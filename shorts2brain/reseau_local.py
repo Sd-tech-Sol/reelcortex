@@ -282,7 +282,8 @@ class Reseau:
 
 # ------------------------------------------------------------------ l'application du réseau local
 def creer_app_lan(reseau: Reseau) -> FastAPI:
-    lan = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    from .serveur import application_fastapi
+    lan = application_fastapi(docs_url=None, redoc_url=None, openapi_url=None)
 
     def jeton_de(request: Request) -> tuple[str | None, str]:
         auth = request.headers.get("authorization", "")

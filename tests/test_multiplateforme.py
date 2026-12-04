@@ -54,6 +54,7 @@ def test_macos_copie_l_ancien_dossier_sans_le_supprimer(tmp_path, monkeypatch):
     monkeypatch.delenv("S2B_DOSSIER_REGLAGES")
     maison = tmp_path / "maison"
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: maison))
+    monkeypatch.setenv("HOME", str(maison))  # platformdirs lit HOME sous macOS
     ancien = maison / ".config" / "shorts2brain"
     ancien.mkdir(parents=True)
     (ancien / "cerveau.txt").write_text("/chemin/synthetique", encoding="utf-8")

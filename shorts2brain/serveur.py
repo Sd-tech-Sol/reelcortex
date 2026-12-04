@@ -226,9 +226,18 @@ def choisir_emplacement(brut: str) -> Path:
     return p
 
 
+def application_fastapi(**options) -> FastAPI:
+    """FastAPI sans télémétrie : produit local, rien n'est mesuré ni envoyé. Les versions récentes de FastAPI branchent
+    OpenTelemetry s'il est installé (et une combinaison de versions plante); les anciennes n'ont pas l'option."""
+    try:
+        return FastAPI(telemetry={"tracing": False, "metrics": False, "logs": False}, **options)
+    except TypeError:
+        return FastAPI(**options)
+
+
 def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
-    app = FastAPI(title="Cerveau shorts2brain", version=__version__, docs_url=None, redoc_url=None,
-                  openapi_url=None)
+    app = application_fastapi(title="Cerveau shorts2brain", version=__version__, docs_url=None, redoc_url=None,
+                              openapi_url=None)
     app.add_middleware(TrustedHostMiddleware,
                        allowed_hosts=sorted({"127.0.0.1", "localhost", "testserver", *(hotes or [])}))
 
