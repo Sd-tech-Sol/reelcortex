@@ -1,4 +1,4 @@
-﻿# Installation de shorts2brain (s2b) sur Windows.
+﻿# Installation de reelcortex (s2b) sur Windows.
 # Lance INSTALLER.cmd (double-clic) plutot que ce fichier directement.
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot

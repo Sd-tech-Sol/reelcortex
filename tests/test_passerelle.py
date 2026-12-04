@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from shorts2brain import passerelle
-from shorts2brain.serveur import creer_app
+from reelcortex import passerelle
+from reelcortex.serveur import creer_app
 
 from .aide_cerveau import cerveau_factice
 

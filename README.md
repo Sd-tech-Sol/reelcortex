@@ -1,29 +1,31 @@
 <div align="center">
 
-# shorts2brain
+# ReelCortex
 
-**Turn the short videos you save “for later” into a searchable, glowing brain of knowledge.**
+**The open-source second brain for short videos.** ReelCortex turns the Instagram Reels, TikToks and YouTube
+Shorts you save “for later” into searchable Markdown notes, shown as a glowing 3D knowledge graph you can explore.
 
-Reels, YouTube Shorts and TikToks become small notes you can search: recipes with quantities, step-by-step
-techniques with pictures, tips with the exact commands. No need to watch the video again.
+Recipes with quantities, step-by-step techniques with pictures, tips with the exact commands: no need to watch the
+video again. Local-first, private, Obsidian-friendly, powered by Whisper and the AI of your choice (Ollama, Claude,
+Codex).
 
-[![CI](https://github.com/Sd-tech-Sol/shorts2brain/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/shorts2brain/actions/workflows/ci.yml)
+[![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-9b7bff.svg)](LICENSE)
 
-[Website](https://sd-tech-sol.github.io/shorts2brain/) ·
+[Website](https://sd-tech-sol.github.io/reelcortex/) ·
 [Install](#install) ·
 [Features](#features) ·
 [FAQ](#faq) ·
 **English** · [Français](README.fr.md)
 
-![Your knowledge as a glowing 3D brain](docs/images/brain_3d.png)
+![ReelCortex: your short videos as a glowing, rotating 3D knowledge graph](docs/images/demo.webp)
 
 </div>
 
 ## Why
 
 You send yourself a recipe, a camping knot, a security trick or a new AI tool “for later”… and never find it again.
-shorts2brain watches those videos for you, writes a clean note for each one, files it in the right place and
+ReelCortex watches those videos for you, writes a clean note for each one, files it in the right place and
 deletes the video. A note weighs 5–200 KB instead of 5–30 MB, so a thousand videos fit in about 100 MB.
 
 Everything stays on your computer as plain Markdown files with small WebP images: readable in any editor, in
@@ -33,13 +35,20 @@ Everything stays on your computer as plain Markdown files with small WebP images
 
 | | |
 |---|---|
-| ![The brain in 3D: each glowing point is a note](docs/images/brain_3d.png) | ![The space atlas: one planet per category](docs/images/atlas.png) |
-| **The brain.** Each neuron is a note, regions are categories, synapses link related notes. | **The atlas.** Your categories as planets, colored like their worlds. |
-| ![The kitchen world](docs/images/world_kitchen.png) | ![Settings: AI engine, language, devices, updates](docs/images/settings.png) |
-| **Worlds.** Each category has its own room; stations unlock as you learn. | **Settings.** AI engine, language, linked devices, updates. |
-
-<p align="center"><img src="docs/images/phone.png" alt="The phone companion" width="280"><br>
-<b>Phone companion.</b> Browse and search your brain, send videos from your phone.</p>
+| ![The brain in 3D: each glowing point is a note](docs/images/brain_3d.png) | ![The same brain in 2D](docs/images/brain_2d.png) |
+| **The brain.** Each neuron is a note, regions are categories, synapses link related notes. | **2D view.** Lighter, clearer, great on small computers. |
+| ![A note: ingredients with quantities and steps](docs/images/note.png) | ![The space atlas: one star per category](docs/images/atlas.png) |
+| **A note.** Ingredients with quantities, steps, source; estimated values marked ≈. | **The space atlas.** Your categories as stars, planets and worlds. |
+| ![A category as a solar system](docs/images/atlas_system.png) | ![A planet you can land on](docs/images/atlas_planet.png) |
+| **A category as a solar system.** Each planet is a subcategory. | **Land on a planet.** Walk its surface or enter its world. |
+| ![The kitchen world](docs/images/world_kitchen.png) | ![The forest camp world](docs/images/world_forest.png) |
+| **Kitchen world.** Stations unlock as you learn recipes. | **Forest camp.** Fire, shelter, water: your outdoor skills. |
+| ![The server room world](docs/images/world_server_room.png) | ![The lab world](docs/images/world_lab.png) |
+| **Server room.** Your cybersecurity notes come alive. | **Lab.** AI and tech notes, each with its own station. |
+| ![Ambiences and scenes](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
+| **50+ ambiences and scenes.** Make the brain yours. | **Linked devices.** Pair a phone or another PC on your Wi-Fi. |
+| ![Settings](docs/images/settings.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
+| **Settings.** AI engine, language, updates. | **Phone companion.** Browse your brain, send videos from your phone. |
 
 ## Features
 
@@ -81,7 +90,7 @@ The video is deleted once the note is written. Each note keeps the link to the o
 
 ## Install
 
-shorts2brain is a full app on **Windows, macOS and Linux**. Phones are companions of a computer (see
+ReelCortex is a full app on **Windows, macOS and Linux**. Phones are companions of a computer (see
 [Phones](#phones)).
 
 You need: a 64-bit computer, about **2 GB** of free disk space (the speech-recognition model is downloaded once,
@@ -89,14 +98,14 @@ about 500 MB) and, ideally, 8 GB of RAM. Python and ffmpeg are handled for you.
 
 ### Windows
 
-**Option 1: installer.** Download `Cerveau-shorts2brain-<version>-installation.exe` from the
-[latest release](https://github.com/Sd-tech-Sol/shorts2brain/releases/latest) and run it (no administrator rights
+**Option 1: installer.** Download `Cerveau-reelcortex-<version>-installation.exe` from the
+[latest release](https://github.com/Sd-tech-Sol/reelcortex/releases/latest) and run it (no administrator rights
 needed).
 
 **Option 2: one command.** Open **PowerShell** and paste:
 
 ```powershell
-irm https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex
 ```
 
 > The app is not code-signed yet. If Windows shows *“Windows protected your PC”*, click **More info → Run anyway**.
@@ -107,7 +116,7 @@ irm https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.ps1 
 Open **Terminal** and paste:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
 ```
 
 > Not code-signed yet: if macOS blocks the launcher, right-click it → **Open**, or allow it in
@@ -116,7 +125,7 @@ curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/insta
 ### Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
 ```
 
 Tested on Ubuntu. Other distributions with a recent glibc should work.
@@ -125,7 +134,7 @@ Tested on Ubuntu. Other distributions with a recent glibc should work.
 <summary><b>Prefer to read a script before running it?</b> (recommended habit)</summary>
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh
+curl -fsSLO https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh
 less install.sh
 sh install.sh
 ```
@@ -137,8 +146,8 @@ On Windows: `irm …/install.ps1 -OutFile install.ps1`, read it, then `powershel
 <summary><b>From source</b> (developers)</summary>
 
 ```bash
-git clone https://github.com/Sd-tech-Sol/shorts2brain.git
-cd shorts2brain
+git clone https://github.com/Sd-tech-Sol/reelcortex.git
+cd reelcortex
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 s2b demo ./demo-brain && s2b --cerveau ./demo-brain open
@@ -155,7 +164,7 @@ in Settings.
 
 ## Getting started
 
-1. Open **shorts2brain** (desktop shortcut or Start menu, or `s2b open` in a terminal). Your browser opens on
+1. Open **ReelCortex** (desktop shortcut or Start menu, or `s2b open` in a terminal). Your browser opens on
    `http://127.0.0.1:8765`.
 2. The first time, a short assistant asks where to keep your brain and which AI engine to use (with a **Test**
    button).
@@ -203,7 +212,7 @@ network and to paired devices, and pairing can be revoked at any time.
 
 ## AI engines and cost
 
-shorts2brain is free. It uses **your own** AI subscription or key, or a fully local model. You choose in Settings.
+ReelCortex is free. It uses **your own** AI subscription or key, or a fully local model. You choose in Settings.
 
 | Engine | What you need | Cost | Where your data goes |
 |---|---|---|---|
@@ -243,7 +252,7 @@ very welcome.
 
 ## Language
 
-shorts2brain speaks **English** and **French**. By default it follows your operating system's language (English
+ReelCortex speaks **English** and **French**. By default it follows your operating system's language (English
 otherwise); change it anytime in **Settings → Language**. Notes are written in the language you choose, separately
 from the interface. Existing notes are never translated or modified without your request.
 
@@ -307,13 +316,13 @@ No. The program and the brain are separate: updates and uninstalling never touch
 
 ## Legal notice
 
-shorts2brain is a personal tool to **remember what you learned**. You are responsible for how you use it:
+ReelCortex is a personal tool to **remember what you learned**. You are responsible for how you use it:
 
 - **Respect the terms of service** of the platforms you use. Some platforms do not allow downloading their videos.
 - **Respect creators' rights.** Every note keeps the link and the name of the original creator. Do not republish
   notes, transcripts or images as your own content.
 - **Personal use.** The app is meant for private, personal note-taking.
-- shorts2brain is an independent project. It is **not affiliated with, endorsed by or sponsored by** Meta (Facebook,
+- ReelCortex is an independent project. It is **not affiliated with, endorsed by or sponsored by** Meta (Facebook,
   Instagram, Messenger), TikTok, YouTube or Google, Anthropic, OpenAI, or Ollama. Product names belong to their
   owners.
 - AI-generated notes can be wrong. Check anything important (health, safety, law, money) at the source.

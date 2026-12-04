@@ -1,4 +1,4 @@
-"""Cerveau de démonstration (shorts2brain/demo.py, `s2b demo`) : synthétique, anglais, mondes et recherche."""
+"""Cerveau de démonstration (reelcortex/demo.py, `s2b demo`) : synthétique, anglais, mondes et recherche."""
 from __future__ import annotations
 
 import re
@@ -6,10 +6,10 @@ from datetime import date
 
 import pytest
 
-from shorts2brain import demo, graphe, mondes
-from shorts2brain.cli import main
-from shorts2brain.fiches import lire_entete
-from shorts2brain.recherche import Index
+from reelcortex import demo, graphe, mondes
+from reelcortex.cli import main
+from reelcortex.fiches import lire_entete
+from reelcortex.recherche import Index
 
 
 def test_cerveau_demo_complet(tmp_path):

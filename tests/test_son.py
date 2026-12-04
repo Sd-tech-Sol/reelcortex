@@ -4,8 +4,8 @@ import time
 import numpy as np
 from fastapi.testclient import TestClient
 
-from shorts2brain import son
-from shorts2brain.serveur import creer_app
+from reelcortex import son
+from reelcortex.serveur import creer_app
 
 from .aide_cerveau import cerveau_factice
 

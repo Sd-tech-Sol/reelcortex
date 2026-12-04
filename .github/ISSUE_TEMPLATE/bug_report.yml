@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for taking the time to report a bug!
         **Never paste private data**: no cookies, API keys, personal paths, private video links or note contents.
-        Security issue? Please do **not** open a public issue: see [SECURITY.md](https://github.com/Sd-tech-Sol/shorts2brain/blob/main/SECURITY.md).
+        Security issue? Please do **not** open a public issue: see [SECURITY.md](https://github.com/Sd-tech-Sol/reelcortex/blob/main/SECURITY.md).
   - type: textarea
     id: what
     attributes:
@@ -28,7 +28,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: shorts2brain version
+      label: reelcortex version
       description: "Shown in Settings, or run `s2b --version`."
       placeholder: "0.2.0"
     validations:

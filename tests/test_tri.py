@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from shorts2brain import tri as tri_mod
-from shorts2brain.etat import Etat
-from shorts2brain.moteurs import creer as creer_moteur
+from reelcortex import tri as tri_mod
+from reelcortex.etat import Etat
+from reelcortex.moteurs import creer as creer_moteur
 
 TITRES = {
     "https://www.facebook.com/reel/1": "Recette de poulet au beurre en 5 minutes",
@@ -26,7 +26,7 @@ def faux_lecteur(url, conf, dossier):
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
     racine = tmp_path / "cerveau"
@@ -171,7 +171,7 @@ def test_miniature_locale_assainie(tmp_path, monkeypatch):
 def test_api_grosse_liste_passe_par_le_tri(cfg, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     monkeypatch.setattr(tri_mod, "lire_carte", faux_lecteur)
     app = creer_app(cfg)
     app.state.trieur._lire = faux_lecteur
@@ -199,7 +199,7 @@ def test_api_grosse_liste_passe_par_le_tri(cfg, monkeypatch):
 
 
 def test_temps_restant_de_l_ouvrier(cfg):
-    from shorts2brain import pipeline, travaux
+    from reelcortex import pipeline, travaux
 
     etat = Etat(cfg.interne / "etat.sqlite")
     for i in range(3):
@@ -263,7 +263,7 @@ def test_apercu_video_une_seule_fois_puis_efface(cfg):
 def test_api_apercu(cfg, monkeypatch):
     from fastapi.testclient import TestClient
 
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     t, _ = _trier(cfg)
 
     def faux_dl(url, base, conf):

@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from shorts2brain import cli, config, maj, son, systeme
-from shorts2brain.serveur import creer_app
+from reelcortex import cli, config, maj, son, systeme
+from reelcortex.serveur import creer_app
 
 from .aide_cerveau import cerveau_factice
 
@@ -38,16 +38,16 @@ def test_dossiers_comme_avant_sous_windows_et_linux(tmp_path, monkeypatch):
     monkeypatch.delenv("S2B_DOSSIER_CACHE")
     monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
-    assert config.dossier_config_utilisateur("win32") == tmp_path / "Roaming" / "shorts2brain"
-    assert config.dossier_cache_utilisateur("win32") == tmp_path / "Local" / "shorts2brain" / "Cache"
+    assert config.dossier_config_utilisateur("win32") == tmp_path / "Roaming" / "reelcortex"
+    assert config.dossier_cache_utilisateur("win32") == tmp_path / "Local" / "reelcortex" / "Cache"
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdgc"))
-    assert config.dossier_config_utilisateur("linux") == tmp_path / "xdg" / "shorts2brain"
-    assert config.dossier_cache_utilisateur("linux") == tmp_path / "xdgc" / "shorts2brain"
+    assert config.dossier_config_utilisateur("linux") == tmp_path / "xdg" / "reelcortex"
+    assert config.dossier_cache_utilisateur("linux") == tmp_path / "xdgc" / "reelcortex"
     monkeypatch.delenv("XDG_CONFIG_HOME")
     monkeypatch.setenv("HOME", str(tmp_path / "maison"))
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "maison"))
-    assert config.dossier_config_utilisateur("linux") == tmp_path / "maison" / ".config" / "shorts2brain"
+    assert config.dossier_config_utilisateur("linux") == tmp_path / "maison" / ".config" / "reelcortex"
 
 
 def test_macos_copie_l_ancien_dossier_sans_le_supprimer(tmp_path, monkeypatch):
@@ -55,11 +55,11 @@ def test_macos_copie_l_ancien_dossier_sans_le_supprimer(tmp_path, monkeypatch):
     maison = tmp_path / "maison"
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: maison))
     monkeypatch.setenv("HOME", str(maison))  # platformdirs lit HOME sous macOS
-    ancien = maison / ".config" / "shorts2brain"
+    ancien = maison / ".config" / "reelcortex"
     ancien.mkdir(parents=True)
     (ancien / "cerveau.txt").write_text("/chemin/synthetique", encoding="utf-8")
     nouveau = config.dossier_config_utilisateur("darwin")
-    assert nouveau == maison / "Library" / "Application Support" / "shorts2brain"
+    assert nouveau == maison / "Library" / "Application Support" / "reelcortex"
     assert (nouveau / "cerveau.txt").read_text(encoding="utf-8") == "/chemin/synthetique"
     assert (ancien / "cerveau.txt").exists()  # jamais supprimé
     # une seule fois : un changement dans le nouveau n'est pas écrasé par l'ancien
@@ -67,7 +67,7 @@ def test_macos_copie_l_ancien_dossier_sans_le_supprimer(tmp_path, monkeypatch):
     config.dossier_config_utilisateur("darwin")
     assert (nouveau / "cerveau.txt").read_text(encoding="utf-8") == "/nouveau"
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))  # un XDG explicite garde la priorité
-    assert config.dossier_config_utilisateur("darwin") == tmp_path / "xdg" / "shorts2brain"
+    assert config.dossier_config_utilisateur("darwin") == tmp_path / "xdg" / "reelcortex"
 
 
 def test_dossier_force_par_variable(tmp_path):
@@ -177,7 +177,7 @@ def test_derniere_version_hors_ligne_jamais_bloquant(tmp_path):
 
 
 def test_mode_installation(tmp_path):
-    site = tmp_path / "env" / "lib" / "site-packages" / "shorts2brain"
+    site = tmp_path / "env" / "lib" / "site-packages" / "reelcortex"
     site.mkdir(parents=True)
     env = tmp_path / "env"
     base = tmp_path / "base"
@@ -190,17 +190,17 @@ def test_mode_installation(tmp_path):
     assert maj.mode_installation(env, site, {}, base) == "pip"
     assert maj.mode_installation(env, site, {}, env) == "systeme"
     depot = tmp_path / "depot"
-    (depot / "shorts2brain").mkdir(parents=True)
+    (depot / "reelcortex").mkdir(parents=True)
     (depot / "pyproject.toml").write_text("", encoding="utf-8")
-    assert maj.mode_installation(env, depot / "shorts2brain", {}, base) == "source"
+    assert maj.mode_installation(env, depot / "reelcortex", {}, base) == "source"
     (depot / ".git").mkdir()
-    assert maj.mode_installation(env, depot / "shorts2brain", {}, base) == "git"
+    assert maj.mode_installation(env, depot / "reelcortex", {}, base) == "git"
     assert maj.mode_installation(env, site, {"dir_info": {"editable": True}}, base) == "source"
 
 
 def test_commandes_de_mise_a_jour(monkeypatch):
     monkeypatch.setattr(maj, "_trouver", lambda nom: f"/outils/{nom}")
-    src = "shorts2brain @ https://github.com/Sd-tech-Sol/shorts2brain/archive/refs/tags/v1.2.3.zip"
+    src = "reelcortex @ https://github.com/Sd-tech-Sol/reelcortex/archive/refs/tags/v1.2.3.zip"
     assert maj.commande_maj("uv", "v1.2.3") == ["/outils/uv", "tool", "install", "--force", src]
     assert maj.commande_maj("pipx", "v1.2.3") == ["/outils/pipx", "install", "--force", src]
     assert maj.commande_maj("pip", "v1.2.3")[1:] == ["-m", "pip", "install", "--upgrade", src]
@@ -212,9 +212,9 @@ def test_commandes_de_mise_a_jour(monkeypatch):
 
 def test_script_windows_attend_puis_relance():
     s = maj.script_windows(["C:\\uv.exe", "tool", "install", "--force", "x @ https://a/b.zip"], 4242,
-                           ["C:\\py.exe", "-m", "shorts2brain", "ouvrir"])
+                           ["C:\\py.exe", "-m", "reelcortex", "ouvrir"])
     assert 'PID eq 4242' in s and "goto attendre" in s
-    assert '"x @ https://a/b.zip"' in s and 'start "" C:\\py.exe -m shorts2brain ouvrir' in s
+    assert '"x @ https://a/b.zip"' in s and 'start "" C:\\py.exe -m reelcortex ouvrir' in s
     assert s.endswith("\r\n")
 
 
@@ -293,7 +293,7 @@ def test_cli_version(capsys, monkeypatch):
     _faux_reseau(monkeypatch)
     assert cli.main(["version"]) == 0
     sortie = capsys.readouterr().out
-    assert f"shorts2brain {maj.__version__}" in sortie and "99.0.0" in sortie
+    assert f"ReelCortex {maj.__version__}" in sortie and "99.0.0" in sortie
     assert cli.main(["version", "--hors-ligne"]) == 0
 
 
@@ -308,7 +308,7 @@ def test_politiques_chrome_identiques_au_reg():
     """Les politiques JSON (Linux) et le script macOS donnent les mêmes adresses que le .reg Windows."""
     racine = Path(__file__).resolve().parent.parent / "outils" / "chrome"
     reg = (racine / "VEILLE_PLEIN_ECRAN.reg").read_bytes().decode("utf-16")
-    pol = json.loads((racine / "linux" / "shorts2brain_veille.json").read_text(encoding="utf-8"))
+    pol = json.loads((racine / "linux" / "reelcortex_veille.json").read_text(encoding="utf-8"))
     for cle in ("AutomaticFullscreenAllowedForUrls", "PopupsAllowedForUrls", "WindowManagementAllowedForUrls"):
         assert cle in reg
         for url in pol[cle]:
@@ -318,9 +318,25 @@ def test_politiques_chrome_identiques_au_reg():
 
 
 def test_etiquette_douteuse_ignoree():
-    from shorts2brain import maj
+    from reelcortex import maj
     assert maj.ETIQUETTE_SURE.fullmatch("v0.2.0")
     assert maj.ETIQUETTE_SURE.fullmatch("v1.2.3-beta.1")
     for mauvais in ("v1.0 & calc", "v1.0\"; rm -rf /", "main", "../x"):
         assert not maj.ETIQUETTE_SURE.fullmatch(mauvais)
         assert "tags/" not in maj.source_de_version(mauvais)
+
+
+def test_ancien_nom_shorts2brain_copie_une_fois(tmp_path, monkeypatch):
+    # 0.3.0 : shorts2brain → ReelCortex. Les réglages de l'ancien dossier sont copiés une fois, jamais supprimés.
+    monkeypatch.delenv("S2B_DOSSIER_REGLAGES")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    ancien = tmp_path / "Roaming" / "shorts2brain"
+    ancien.mkdir(parents=True)
+    (ancien / "cerveau.txt").write_text("C:/cerveau/synthetique", encoding="utf-8")
+    nouveau = config.dossier_config_utilisateur("win32")
+    assert nouveau == tmp_path / "Roaming" / "reelcortex"
+    assert (nouveau / "cerveau.txt").read_text(encoding="utf-8") == "C:/cerveau/synthetique"
+    assert (ancien / "cerveau.txt").exists()
+    (nouveau / "cerveau.txt").write_text("autre", encoding="utf-8")
+    config.dossier_config_utilisateur("win32")
+    assert (nouveau / "cerveau.txt").read_text(encoding="utf-8") == "autre"

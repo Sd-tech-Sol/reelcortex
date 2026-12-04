@@ -5,15 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>shorts2brain: turn short videos into a searchable brain</title>
-  <meta name="description" content="shorts2brain turns the reels, Shorts and TikToks you save for later into small searchable notes, shown as a glowing 3D brain. Free, open source and local-first. Windows, macOS and Linux.">
+  <title>ReelCortex: open-source second brain for Reels, TikTok and YouTube Shorts</title>
+  <meta name="description" content="ReelCortex is a free, open-source, local-first app that turns the Instagram Reels, TikToks and YouTube Shorts you save into searchable Markdown notes and a glowing 3D knowledge graph. Whisper + Ollama, Claude or Codex. Windows, macOS, Linux, with a phone companion.">
+  <meta name="keywords" content="second brain, short video to notes, TikTok to notes, Instagram Reels to notes, YouTube Shorts summarizer, knowledge graph, personal knowledge management, PKM, Obsidian, Markdown, Whisper, Ollama, local-first, open source">
   <meta name="theme-color" content="#04060c">
-  <meta property="og:title" content="shorts2brain">
-  <meta property="og:description" content="Turn the short videos you save “for later” into a searchable, glowing brain of knowledge. Local-first and open source.">
+  <meta property="og:site_name" content="ReelCortex">
+  <meta property="og:title" content="ReelCortex: your saved short videos, as a searchable second brain">
+  <meta property="og:description" content="Open-source and local-first: Reels, TikToks and Shorts become searchable notes in a glowing 3D knowledge graph.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://sd-tech-sol.github.io/shorts2brain/">
-  <meta property="og:image" content="https://sd-tech-sol.github.io/shorts2brain/images/brain_3d.png">
-  <link rel="canonical" href="https://sd-tech-sol.github.io/shorts2brain/">
+  <meta property="og:url" content="https://sd-tech-sol.github.io/reelcortex/">
+  <meta property="og:image" content="https://sd-tech-sol.github.io/reelcortex/images/social_preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://sd-tech-sol.github.io/reelcortex/images/social_preview.png">
+  <link rel="alternate" hreflang="en" href="https://sd-tech-sol.github.io/reelcortex/">
+  <link rel="alternate" hreflang="fr" href="https://sd-tech-sol.github.io/reelcortex/?lang=fr">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ReelCortex","applicationCategory":"ProductivityApplication","operatingSystem":"Windows, macOS, Linux","description":"Open-source, local-first second brain for short videos: turns Instagram Reels, TikToks and YouTube Shorts into searchable Markdown notes shown as a 3D knowledge graph.","url":"https://sd-tech-sol.github.io/reelcortex/","downloadUrl":"https://github.com/Sd-tech-Sol/reelcortex/releases/latest","codeRepository":"https://github.com/Sd-tech-Sol/reelcortex","license":"https://opensource.org/licenses/MIT","inLanguage":["en","fr"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://sd-tech-sol.github.io/reelcortex/images/social_preview.png"}</script>
+  <link rel="canonical" href="https://sd-tech-sol.github.io/reelcortex/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="fr.js" defer></script>
@@ -23,8 +32,8 @@
   <a class="evitement" href="#contenu" data-i18n="skip">Skip to content</a>
 
   <header class="entete">
-    <a class="marque" href="#" aria-label="shorts2brain, back to top" data-i18n-aria="home">
-      <span class="cellule" aria-hidden="true"></span>shorts2brain
+    <a class="marque" href="#" aria-label="ReelCortex, back to top" data-i18n-aria="home">
+      <span class="cellule" aria-hidden="true"></span>ReelCortex
     </a>
     <nav class="menu" aria-label="Main" data-i18n-aria="nav">
       <a href="#features" data-i18n="nav.features">Features</a>
@@ -38,7 +47,7 @@
         <button type="button" data-langue="en" aria-pressed="true" lang="en">EN</button>
         <button type="button" data-langue="fr" aria-pressed="false" lang="fr">FR</button>
       </div>
-      <a class="bouton discret" href="https://github.com/Sd-tech-Sol/shorts2brain">
+      <a class="bouton discret" href="https://github.com/Sd-tech-Sol/reelcortex">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
         <span>GitHub</span>
       </a>
@@ -50,10 +59,10 @@
       <canvas id="cerveau" aria-hidden="true"></canvas>
       <div class="heros-texte">
         <h1 id="titre-heros" data-i18n="hero.title">Every video you saved for later, finally remembered.</h1>
-        <p class="chapeau" data-i18n="hero.lead">shorts2brain watches the reels, Shorts and TikToks you send yourself, writes a small note for each one, and files it in a glowing brain you can search. Recipes keep their quantities, techniques keep their steps, tips keep the exact commands.</p>
+        <p class="chapeau" data-i18n="hero.lead">ReelCortex watches the reels, Shorts and TikToks you send yourself, writes a small note for each one, and files it in a glowing brain you can search. Recipes keep their quantities, techniques keep their steps, tips keep the exact commands.</p>
         <div class="actions">
           <a class="bouton principal" href="#install" data-i18n="hero.install">Install for free</a>
-          <a class="bouton" href="https://github.com/Sd-tech-Sol/shorts2brain" data-i18n="hero.source">View the source code</a>
+          <a class="bouton" href="https://github.com/Sd-tech-Sol/reelcortex" data-i18n="hero.source">View the source code</a>
         </div>
         <p class="note-heros" data-i18n="hero.note">Open source (MIT) and local-first. Windows, macOS and Linux, with your phone as a companion.</p>
       </div>
@@ -86,11 +95,20 @@
     <section id="screenshots" class="bloc" aria-labelledby="titre-captures">
       <h2 id="titre-captures" data-i18n="shots.title">See it</h2>
       <div class="galerie">
-        <figure class="g-grand"><button type="button" class="agrandir"><img src="images/brain_3d.png" alt="The brain in 3D: glowing neurons in colored regions, linked by synapses" data-i18n-alt="shots.a1" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c1">The brain: each neuron is a note.</figcaption></figure>
+        <figure class="g-grand"><button type="button" class="agrandir"><img src="images/demo.webp" alt="The brain in 3D: glowing neurons in colored regions, linked by synapses, slowly rotating" data-i18n-alt="shots.a1" width="840" height="560" loading="lazy"></button><figcaption data-i18n="shots.c1">The brain: each neuron is a note.</figcaption></figure>
         <figure class="g-telephone"><button type="button" class="agrandir"><img src="images/phone.png" alt="The phone companion showing the brain in 2D" data-i18n-alt="shots.a5" width="780" height="1688" loading="lazy"></button><figcaption data-i18n="shots.c5">On your phone.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/atlas.png" alt="The space atlas: one planet per category" data-i18n-alt="shots.a2" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c2">The atlas: your categories as planets.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/world_kitchen.png" alt="The kitchen world, where cooking notes unlock stations" data-i18n-alt="shots.a3" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c3">The kitchen world for your recipes.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/settings.png" alt="Settings: AI engine, language, linked devices and updates" data-i18n-alt="shots.a4" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c4">Settings: AI engine, language, devices.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/brain_2d.png" alt="The same brain in 2D" data-i18n-alt="shots.a6" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c6">2D view: lighter and clearer.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/note.png" alt="A note with ingredients, quantities and steps" data-i18n-alt="shots.a7" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c7">A note: quantities, steps, source.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/atlas_system.png" alt="A category shown as a solar system of subcategories" data-i18n-alt="shots.a8" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c8">A category as a solar system.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/atlas_planet.png" alt="A low-poly planet you can land on" data-i18n-alt="shots.a9" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c9">Land on a planet, enter its world.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/world_forest.png" alt="The forest camp world for outdoor skills" data-i18n-alt="shots.a10" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c10">Forest camp: fire, shelter, water.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/world_server_room.png" alt="The server room world for cybersecurity notes" data-i18n-alt="shots.a11" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c11">Server room for your security notes.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/world_lab.png" alt="The lab world for AI and tech notes" data-i18n-alt="shots.a12" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c12">The lab for AI and tech.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/appearance.png" alt="Ambiences and scenes to restyle the brain" data-i18n-alt="shots.a13" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c13">50+ ambiences and scenes.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/devices.png" alt="Linked devices: pair a phone or another computer" data-i18n-alt="shots.a14" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c14">Linked devices on your Wi-Fi.</figcaption></figure>
       </div>
     </section>
 
@@ -104,21 +122,21 @@
       </div>
       <div class="panneau" role="tabpanel" id="pan-windows" aria-labelledby="tab-windows">
         <p data-i18n="install.win1">Open <strong>PowerShell</strong> and paste:</p>
-        <div class="commande"><code>irm https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.ps1 | iex</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
-        <p data-i18n="install.win2">Or download the installer (<code>.exe</code>) from the <a href="https://github.com/Sd-tech-Sol/shorts2brain/releases/latest">latest release</a>. No administrator rights needed.</p>
+        <div class="commande"><code>irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
+        <p data-i18n="install.win2">Or download the installer (<code>.exe</code>) from the <a href="https://github.com/Sd-tech-Sol/reelcortex/releases/latest">latest release</a>. No administrator rights needed.</p>
         <p class="remarque" data-i18n="install.win3">The app is not code-signed yet. If Windows shows “Windows protected your PC”, choose <em>More info</em>, then <em>Run anyway</em>.</p>
       </div>
       <div class="panneau" role="tabpanel" id="pan-macos" aria-labelledby="tab-macos" hidden>
         <p data-i18n="install.mac1">Open <strong>Terminal</strong> and paste:</p>
-        <div class="commande"><code>curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
+        <div class="commande"><code>curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
         <p class="remarque" data-i18n="install.mac2">Not code-signed yet: if macOS blocks the launcher, right-click it and choose <em>Open</em>, or allow it in System Settings, Privacy &amp; Security.</p>
       </div>
       <div class="panneau" role="tabpanel" id="pan-linux" aria-labelledby="tab-linux" hidden>
         <p data-i18n="install.lin1">Open a terminal and paste:</p>
-        <div class="commande"><code>curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
+        <div class="commande"><code>curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
         <p class="remarque" data-i18n="install.lin2">Tested on Ubuntu. Other distributions with a recent glibc should work.</p>
       </div>
-      <p class="petit" data-i18n="install.after">Updates are one click in the app and never touch your notes or settings. Prefer to read a script before running it? Download it first, read it, then run it. Developers can also <a href="https://github.com/Sd-tech-Sol/shorts2brain/blob/main/CONTRIBUTING.md">install from source</a>.</p>
+      <p class="petit" data-i18n="install.after">Updates are one click in the app and never touch your notes or settings. Prefer to read a script before running it? Download it first, read it, then run it. Developers can also <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/CONTRIBUTING.md">install from source</a>.</p>
       <p class="annonce" role="status" aria-live="polite"></p>
 
       <h3 class="sous-titre" data-i18n="matrix.title">What works where</h3>
@@ -177,7 +195,7 @@
         <li><strong data-i18n="p4.t">Closed by default.</strong> <span data-i18n="p4.d">The app only answers your own computer until you choose to link a device.</span></li>
         <li><strong data-i18n="p5.t">Video content is data, never orders.</strong> <span data-i18n="p5.d">Instructions hidden in a video are ignored, and no code from a video is ever run.</span></li>
       </ul>
-      <p class="petit" data-i18n="privacy.more">Details and threat model in the <a href="https://github.com/Sd-tech-Sol/shorts2brain/blob/main/SECURITY.md">security policy</a>.</p>
+      <p class="petit" data-i18n="privacy.more">Details and threat model in the <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/SECURITY.md">security policy</a>.</p>
     </section>
 
     <section id="faq" class="bloc" aria-labelledby="titre-faq">
@@ -196,17 +214,17 @@
 
   <footer class="pied">
     <div class="pied-haut">
-      <a class="marque" href="#"><span class="cellule" aria-hidden="true"></span>shorts2brain</a>
+      <a class="marque" href="#"><span class="cellule" aria-hidden="true"></span>ReelCortex</a>
       <nav aria-label="Project" data-i18n-aria="footer.nav">
-        <a href="https://github.com/Sd-tech-Sol/shorts2brain">GitHub</a>
-        <a href="https://github.com/Sd-tech-Sol/shorts2brain/releases" data-i18n="footer.releases">Releases</a>
-        <a href="https://github.com/Sd-tech-Sol/shorts2brain/blob/main/CHANGELOG.md" data-i18n="footer.changelog">Changelog</a>
-        <a href="https://github.com/Sd-tech-Sol/shorts2brain/blob/main/CONTRIBUTING.md" data-i18n="footer.contrib">Contribute</a>
-        <a href="https://github.com/Sd-tech-Sol/shorts2brain/blob/main/SECURITY.md" data-i18n="footer.security">Security</a>
+        <a href="https://github.com/Sd-tech-Sol/reelcortex">GitHub</a>
+        <a href="https://github.com/Sd-tech-Sol/reelcortex/releases" data-i18n="footer.releases">Releases</a>
+        <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/CHANGELOG.md" data-i18n="footer.changelog">Changelog</a>
+        <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/CONTRIBUTING.md" data-i18n="footer.contrib">Contribute</a>
+        <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/SECURITY.md" data-i18n="footer.security">Security</a>
       </nav>
     </div>
-    <p class="avertissement" data-i18n="footer.legal">shorts2brain is a personal note-taking tool. Respect the terms of service of the platforms you use and the rights of creators: every note keeps a link to the original video and its creator, and notes are not meant to be republished. shorts2brain is an independent project, not affiliated with or endorsed by Meta, TikTok, YouTube or Google, Anthropic, OpenAI or Ollama. Product names belong to their owners. Nothing here is legal advice.</p>
-    <p class="licence" data-i18n="footer.license">Released under the <a href="https://github.com/Sd-tech-Sol/shorts2brain/blob/main/LICENSE">MIT license</a>. © 2026 Sd-tech-Sol.</p>
+    <p class="avertissement" data-i18n="footer.legal">ReelCortex is a personal note-taking tool. Respect the terms of service of the platforms you use and the rights of creators: every note keeps a link to the original video and its creator, and notes are not meant to be republished. ReelCortex is an independent project, not affiliated with or endorsed by Meta, TikTok, YouTube or Google, Anthropic, OpenAI or Ollama. Product names belong to their owners. Nothing here is legal advice.</p>
+    <p class="licence" data-i18n="footer.license">Released under the <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/LICENSE">MIT license</a>. © 2026 Sd-tech-Sol.</p>
   </footer>
 
   <dialog class="visionneuse" aria-label="Screenshot" data-i18n-aria="viewer">

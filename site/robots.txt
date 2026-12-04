@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sd-tech-sol.github.io/reelcortex/sitemap.xml

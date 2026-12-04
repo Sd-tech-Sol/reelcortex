@@ -3,13 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from shorts2brain import boite, boite_source, reflexes, skill_global
-from shorts2brain.fiches import lire_entete
+from reelcortex import boite, boite_source, reflexes, skill_global
+from reelcortex.fiches import lire_entete
 
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
 
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
@@ -111,7 +111,7 @@ def test_source_sans_lien_ou_introuvable(cfg):
 
 # ------------------------------------------------------------------ skill global
 def test_skill_global_installer_mettre_a_jour_retirer(cfg):
-    from shorts2brain import lobes
+    from reelcortex import lobes
     assert {d["etat"] for d in skill_global.etat(cfg)} == {"absent"}
     texte = skill_global.contenu(cfg)
     assert texte.startswith("---\nname: mon-cerveau\ndescription: ") and str(cfg.cerveau.resolve()) in texte
@@ -177,7 +177,7 @@ def test_menage_domaine_trop_gros(cfg):
 def test_api_deuxieme_temps(cfg):
     from fastapi.testclient import TestClient
 
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     f = _element(cfg)
     c = TestClient(creer_app(cfg))
     H = {"X-S2B": "1"}

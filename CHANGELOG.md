@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to shorts2brain are documented in this file.
+All notable changes to ReelCortex are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -8,6 +8,27 @@ While the version starts with `0.`, minor versions may include breaking changes;
 are always kept.
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-04
+
+### Changed
+
+- **New name: ReelCortex** (was *shorts2brain*). The Python package, the repository and the website use the new
+  name. The `s2b` command still works; `reelcortex` is a new alias. Your settings are copied once from the old
+  folder (`shorts2brain`) to the new one (`reelcortex`); nothing is deleted. If you installed 0.2.0 with the
+  one-line installer, run it again to switch to the new name.
+
+### Fixed
+
+- Windows: dropping or uploading a file could fail because a temporary file stayed open.
+- The server no longer crashes with FastAPI 0.165.1 when OpenTelemetry is installed (FastAPI telemetry is
+  turned off: ReelCortex sends nothing anywhere).
+- `--host 0.0.0.0` is refused: use Settings › Devices for secure access from your other devices.
+
+### Added
+
+- More screenshots, an animated demo, a social preview image, `llms.txt`, a sitemap and structured data on the
+  website.
 
 ## [0.2.0] - 2026-12-03
 
@@ -61,5 +82,6 @@ Private preview (not published).
 - Search that ignores accents and simple plurals; the glowing 3D/2D brain with regions, synapses and growth stages.
 - Messenger/Facebook export import; Windows install script.
 
-[Unreleased]: https://github.com/Sd-tech-Sol/shorts2brain/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/Sd-tech-Sol/shorts2brain/releases/tag/v0.2.0
+[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.3.0
+[0.2.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.2.0

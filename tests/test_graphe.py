@@ -1,7 +1,7 @@
 import time
 
-from shorts2brain import graphe
-from shorts2brain.graphe import stade, synapses
+from reelcortex import graphe
+from reelcortex.graphe import stade, synapses
 
 from .aide_cerveau import cerveau_factice, fiche
 
@@ -27,7 +27,7 @@ def test_synapses_seuil_et_plafond():
 
 
 def test_cerveau_vide_est_une_cellule(tmp_path):
-    from shorts2brain.config import Config
+    from reelcortex.config import Config
 
     cfg = Config.charger(tmp_path)
     d = graphe.construire(cfg)

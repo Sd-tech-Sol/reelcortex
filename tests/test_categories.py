@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from shorts2brain.categories import nom_propre, resoudre
-from shorts2brain.config import Config
+from reelcortex.categories import nom_propre, resoudre
+from reelcortex.config import Config
 
 
 def _cfg(tmp_path: Path) -> Config:

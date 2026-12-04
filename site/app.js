@@ -1,4 +1,4 @@
-/* Page de projet de shorts2brain : langue (EN par défaut, FR au choix, mémorisée), onglets d'installation, boutons
+/* Page de projet de reelcortex : langue (EN par défaut, FR au choix, mémorisée), onglets d'installation, boutons
    « Copier », visionneuse de captures, et le cerveau vivant du héros (canevas 2D, sans bibliothèque).
    Aucune requête réseau : tout est local à la page. */
 (function () {

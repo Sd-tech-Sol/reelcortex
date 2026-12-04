@@ -1,4 +1,4 @@
-from shorts2brain import evolution
+from reelcortex import evolution
 
 from .aide_cerveau import cerveau_factice, fiche
 

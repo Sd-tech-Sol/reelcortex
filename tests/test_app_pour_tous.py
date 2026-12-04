@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from shorts2brain import coffre, pipeline, travaux
-from shorts2brain.config import Config
-from shorts2brain.etat import Etat
-from shorts2brain.serveur import creer_app
+from reelcortex import coffre, pipeline, travaux
+from reelcortex.config import Config
+from reelcortex.etat import Etat
+from reelcortex.serveur import creer_app
 
 H = {"X-S2B": "1"}
 LIEN = "https://www.facebook.com/reel/1234567890123456"
@@ -32,7 +32,7 @@ def reglages_isoles(tmp_path, monkeypatch):
 def _cerveau(tmp_path) -> TestClient:
     racine = tmp_path / "cerveau"
     racine.mkdir()
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
 
     cfg = preparer_cerveau(racine)
     cfg.data["moteur"]["nom"] = "factice"
@@ -179,8 +179,8 @@ def test_tester_moteur_et_ordi(tmp_path):
 
 @pytest.mark.skipif(sys.platform == "win32", reason="faux exécutable en script shell")
 def test_moteur_codex_lecture_seule(tmp_path, monkeypatch):
-    from shorts2brain.images import ImageCle
-    from shorts2brain.moteurs import Codex
+    from reelcortex.images import ImageCle
+    from reelcortex.moteurs import Codex
 
     bac = tmp_path / "bin"
     bac.mkdir()
@@ -210,8 +210,8 @@ def test_conseils_clairs():
 
 
 def test_apercu_image_et_ouvrir_le_dossier(tmp_path, monkeypatch):
-    from shorts2brain import serveur
-    from shorts2brain.serveur import creer_app
+    from reelcortex import serveur
+    from reelcortex.serveur import creer_app
 
     from .aide_cerveau import cerveau_factice
 

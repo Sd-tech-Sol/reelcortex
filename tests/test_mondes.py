@@ -3,8 +3,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from shorts2brain import mondes
-from shorts2brain.serveur import creer_app
+from reelcortex import mondes
+from reelcortex.serveur import creer_app
 
 from .aide_cerveau import cerveau_factice, fiche
 

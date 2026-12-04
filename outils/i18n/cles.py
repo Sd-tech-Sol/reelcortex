@@ -14,7 +14,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[2]
-PAQUET = RACINE / "shorts2brain"
+PAQUET = RACINE / "reelcortex"
 WEB = PAQUET / "web"
 LIT_JS = re.compile(r"""\b_t\(\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")""")
 # Mots passés à _tp / pluriel : singulier et pluriel (ajout d'un « s »)

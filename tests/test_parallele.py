@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from shorts2brain import journal, pipeline, travaux
-from shorts2brain.etat import Etat
-from shorts2brain.moteurs import LimiteAtteinte
+from reelcortex import journal, pipeline, travaux
+from reelcortex.etat import Etat
+from reelcortex.moteurs import LimiteAtteinte
 
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
     racine = tmp_path / "cerveau"
@@ -157,10 +157,10 @@ def test_anciens_echecs_d_interruption_remis(cfg):
 
 def test_ia_qui_dit_hors_sujet_ne_fait_pas_de_fiche(cfg, monkeypatch):
     from PIL import Image
-    from shorts2brain.images import ImageCle
-    from shorts2brain.recherche import Index
-    from shorts2brain.telechargement import Video
-    from shorts2brain.transcription import Transcription
+    from reelcortex.images import ImageCle
+    from reelcortex.recherche import Index
+    from reelcortex.telechargement import Video
+    from reelcortex.transcription import Transcription
 
     def imgs(v, d, du, n):
         f = d / "img_00.jpg"
@@ -200,7 +200,7 @@ def test_journal_masque_les_secrets_et_tourne(cfg, monkeypatch):
 
 def test_api_journal_et_diagnostic(cfg):
     from fastapi.testclient import TestClient
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     c = TestClient(creer_app(cfg))
     H = {"X-S2B": "1"}
     assert c.post("/api/journal/diagnostic", json={"moteur": "factice"}, headers=H).json()["resume"].startswith("Le journal est vide")

@@ -1,0 +1,31 @@
+# ReelCortex
+
+> ReelCortex is a free, open-source (MIT), local-first desktop app that turns the short videos people save "for later"
+> (Instagram Reels, TikToks, YouTube Shorts, Facebook videos) into small searchable Markdown notes, organized in a
+> glowing 3D knowledge graph ("a second brain"). It runs on Windows, macOS and Linux; phones pair as companions.
+
+## What it does
+
+- Downloads a saved short video (yt-dlp), transcribes it locally (Whisper), extracts key frames, and asks an AI engine
+  of the user's choice (Ollama fully local, Claude Code, Codex, or the Anthropic API) to write a structured note:
+  recipes keep quantities, techniques keep numbered steps with pictures, tips keep exact commands.
+- Files each note in a category automatically, links related notes, detects duplicates, then deletes the video:
+  a note weighs 5-200 KB.
+- Shows the notes as a 3D/2D brain, a space atlas (categories as planets) and per-category 3D "worlds".
+- Search ignores accents and simple plurals and uses synonyms and typical questions.
+- Plain Markdown files, readable in Obsidian or by AI coding agents. No account, no telemetry.
+- English and French interface (follows the operating system language).
+
+## Links
+
+- Source code: https://github.com/Sd-tech-Sol/reelcortex
+- Latest release and installers: https://github.com/Sd-tech-Sol/reelcortex/releases/latest
+- README: https://github.com/Sd-tech-Sol/reelcortex/blob/main/README.md
+- Changelog: https://github.com/Sd-tech-Sol/reelcortex/blob/main/CHANGELOG.md
+- License: MIT
+
+## Install
+
+- Windows (PowerShell): `irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex`
+- macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh`
+- Try without your own videos: `reelcortex demo` creates a synthetic English demo brain.

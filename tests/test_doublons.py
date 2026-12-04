@@ -4,20 +4,20 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from shorts2brain import doublons, pipeline
-from shorts2brain.config import Config
-from shorts2brain.images import ImageCle
-from shorts2brain.moteurs import Factice
-from shorts2brain.recherche import Index
-from shorts2brain.telechargement import Video
-from shorts2brain.transcription import Transcription
+from reelcortex import doublons, pipeline
+from reelcortex.config import Config
+from reelcortex.images import ImageCle
+from reelcortex.moteurs import Factice
+from reelcortex.recherche import Index
+from reelcortex.telechargement import Video
+from reelcortex.transcription import Transcription
 
 from .aide_cerveau import fiche
 
 
 @pytest.fixture
 def cerveau(tmp_path, monkeypatch):
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
 
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     racine = tmp_path / "cerveau"
@@ -102,7 +102,7 @@ def test_scanner_et_archiver_sans_rien_supprimer(cerveau):
 def test_api_doublons(cerveau):
     from fastapi.testclient import TestClient
 
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
 
     cfg = cerveau
     fiche(cfg.cerveau, "01_CUISINE_RECETTES", "sauce-tare", "Sauce tare teriyaki maison", ["sauce", "teriyaki", "soja"])

@@ -82,7 +82,7 @@ jobs:
           python outils/exe/faire_icone.py outils/exe/icone.ico
 
       - name: Package Cerveau.exe (PyInstaller)
-        run: pyinstaller --noconfirm --clean --distpath dist --workpath build outils/exe/shorts2brain.spec
+        run: pyinstaller --noconfirm --clean --distpath dist --workpath build outils/exe/reelcortex.spec
 
       - name: Self-test of the packaged app
         shell: pwsh
@@ -152,5 +152,5 @@ jobs:
             gh release upload "$TAG" out/* --clobber
           else
             gh release create "$TAG" out/* --draft --verify-tag \
-              --title "shorts2brain $TAG" --notes-file notes.md
+              --title "reelcortex $TAG" --notes-file notes.md
           fi

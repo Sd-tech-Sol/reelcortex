@@ -1,6 +1,6 @@
 # Security Policy
 
-shorts2brain runs on your own computer and handles personal material: your notes, video transcripts, and sometimes
+ReelCortex runs on your own computer and handles personal material: your notes, video transcripts, and sometimes
 browser cookies or an API key. We take security and privacy reports seriously.
 
 ## Supported versions
@@ -15,7 +15,7 @@ browser cookies or an API key. We take security and privacy reports seriously.
 **Please do not open a public issue for security problems.**
 
 1. Use GitHub's private reporting form:
-   [Report a vulnerability](https://github.com/Sd-tech-Sol/shorts2brain/security/advisories/new).
+   [Report a vulnerability](https://github.com/Sd-tech-Sol/reelcortex/security/advisories/new).
 2. Describe the issue, the affected version and operating system, and the steps to reproduce it.
 3. Use synthetic data only: never send your real notes, cookies, API keys or personal paths.
 
@@ -29,7 +29,7 @@ This is a small volunteer project: there is no bug bounty.
 
 ## Threat model (summary)
 
-What shorts2brain is designed to protect:
+What ReelCortex is designed to protect:
 
 | Area | Design |
 |---|---|
@@ -49,7 +49,7 @@ Known limits:
 - ZIP imports (Messenger/Facebook exports) are meant for your own exports; very large or hostile archives are not a
   supported input.
 - The Windows installer and macOS launcher are **not code-signed** yet: download them only from this repository's
-  [releases](https://github.com/Sd-tech-Sol/shorts2brain/releases) and compare them with `SHA256SUMS.txt`.
+  [releases](https://github.com/Sd-tech-Sol/reelcortex/releases) and compare them with `SHA256SUMS.txt`.
 - A brain folder can contain private transcripts and links. If you sync or share it, that is outside this program's
   control.
 

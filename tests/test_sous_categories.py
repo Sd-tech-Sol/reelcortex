@@ -3,16 +3,16 @@ from pathlib import Path
 
 import pytest
 
-from shorts2brain import consigne, graphe, sous_categories as sc
-from shorts2brain.fiches import lire_entete
-from shorts2brain.moteurs import Factice
+from reelcortex import consigne, graphe, sous_categories as sc
+from reelcortex.fiches import lire_entete
+from reelcortex.moteurs import Factice
 
 from .aide_cerveau import fiche
 
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
     racine = tmp_path / "cerveau"
@@ -63,8 +63,8 @@ def test_graphe_et_consigne_connaissent_les_sous_categories(cfg):
     sc.etiqueter(cfg.cerveau / "01_CUISINE_RECETTES" / "f00.md", "Poulet")
     g = graphe.construire(cfg)
     assert next(n for n in g["neurones"] if n["id"].endswith("f00.md"))["sous_categorie"] == "Poulet"
-    from shorts2brain.telechargement import Video
-    from shorts2brain.transcription import Transcription
+    from reelcortex.telechargement import Video
+    from reelcortex.transcription import Transcription
     texte = consigne.construire(Video(chemin=Path("x.mp4")), Transcription(), [], cfg.categories, "français", 4,
                                 sous_categories=sc.existantes(cfg))
     assert "(sous-catégories : Poulet)" in texte and '"sous_categorie"' in texte
@@ -72,7 +72,7 @@ def test_graphe_et_consigne_connaissent_les_sous_categories(cfg):
 
 def test_api_sous_categories(cfg):
     from fastapi.testclient import TestClient
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     cfg.data["moteur"]["nom"] = "factice"
     app = creer_app(cfg)
     c = TestClient(app)
@@ -93,7 +93,7 @@ def test_api_sous_categories(cfg):
 
 def test_retirer_une_categorie_deplace_fiches_et_images(cfg):
     from PIL import Image
-    from shorts2brain import categories as cat
+    from reelcortex import categories as cat
     cfg.data["general"]["categories"]["08_HISTOIRE_POLITIQUE"] = "politique"
     cfg.sauver()
     fiche(cfg.cerveau, "08_HISTOIRE_POLITIQUE", "complot", "Récit complotiste", ["x"])
@@ -108,21 +108,21 @@ def test_retirer_une_categorie_deplace_fiches_et_images(cfg):
     assert lire_entete(cfg.cerveau / "01_CUISINE_RECETTES" / "progres.md")[0]["categorie"] == "01_CUISINE_RECETTES"
     assert (cfg.cerveau / cat.ECARTEES / "08_HISTOIRE_POLITIQUE" / "complot.md").exists()
     assert "08_HISTOIRE_POLITIQUE" not in cfg.categories and not (cfg.cerveau / "08_HISTOIRE_POLITIQUE").exists()
-    from shorts2brain.config import Config
+    from reelcortex.config import Config
     assert "08_HISTOIRE_POLITIQUE" not in Config.charger(cfg.cerveau).categories  # ne revient pas au chargement
     with pytest.raises(KeyError):
         cat.retirer(cfg, "08_HISTOIRE_POLITIQUE")
 
 
 def test_plus_de_categorie_autre_donne_hors_sujet(cfg):
-    from shorts2brain import categories as cat
+    from reelcortex import categories as cat
     cfg.data["general"]["categories"].pop("99_AUTRE", None)
     cfg.data["general"]["creer_categories"] = False
     assert cat.resoudre({"categorie": "inexistante"}, cfg) == (None, False)
 
 
 def test_evolution_du_camp_par_les_fiches(cfg):
-    from shorts2brain import scenarios
+    from reelcortex import scenarios
     assert scenarios.scenario_de("02_CAMPING_PLEIN_AIR") == "camping" and scenarios.scenario_de("01_CUISINE_RECETTES") is None
     fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "a", "Nœud de chaise : boucle fixe", ["corde"], date="2026-11-01")
     fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "b", "Allumer un feu sous la pluie", ["ferro"], date="2026-11-05")
@@ -138,7 +138,7 @@ def test_evolution_du_camp_par_les_fiches(cfg):
 
 
 def test_facons_d_une_etape(cfg):
-    from shorts2brain import scenarios
+    from reelcortex import scenarios
     fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "a", "Bâche en A sur une ridgeline", ["tarp"], date="2026-11-01")
     fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "b", "Bâche en appentis contre le vent", ["tarp"], date="2026-11-03")
     fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "c", "Feu en tipi sous la pluie", ["feu"], date="2026-11-04")

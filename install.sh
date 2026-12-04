@@ -1,18 +1,18 @@
 #!/bin/sh
-# shorts2brain — installation en une commande (Linux et macOS), sans administrateur.
+# reelcortex — installation en une commande (Linux et macOS), sans administrateur.
 #
-#   curl -LsSf https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh | sh
+#   curl -LsSf https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
 #
 # - Installe avec uv (installé au besoin dans ~/.local/bin), sinon avec Python + venv + pip.
-# - Crée un raccourci : menu des applications (Linux) ou ~/Applications/Cerveau shorts2brain.app (macOS).
+# - Crée un raccourci : menu des applications (Linux) ou ~/Applications/Cerveau reelcortex.app (macOS).
 # - Peut être relancé sans risque (met à jour). Ne touche jamais à ton cerveau ni à tes réglages.
 # Variables : S2B_SOURCE (dossier, roue .whl ou URL à installer à la place du dépôt public),
 #             S2B_LANGUE (fr | en), S2B_SANS_RACCOURCI=1, S2B_SANS_UV=1 (forcer pip).
 set -eu
 
-DEPOT_URL="https://github.com/Sd-tech-Sol/shorts2brain"
-API_URL="https://api.github.com/repos/Sd-tech-Sol/shorts2brain/releases/latest"
-PAQUET="shorts2brain"
+DEPOT_URL="https://github.com/Sd-tech-Sol/reelcortex"
+API_URL="https://api.github.com/repos/Sd-tech-Sol/reelcortex/releases/latest"
+PAQUET="reelcortex"
 PYTHONS=">=3.11,<3.14"
 
 # ---------- langue (français si le système est en français)
@@ -48,7 +48,7 @@ else
     SPEC="$PAQUET @ $DEPOT_URL/archive/refs/heads/main.zip"
   fi
 fi
-dire "shorts2brain : installation depuis $SPEC" "shorts2brain: installing from $SPEC"
+dire "reelcortex : installation depuis $SPEC" "reelcortex: installing from $SPEC"
 
 # ---------- uv (ou repli pip)
 trouver_uv() {
@@ -70,8 +70,8 @@ fi
 
 BIN=""
 if [ -n "$UV" ]; then
-  etape "Installation de shorts2brain avec uv (quelques minutes la première fois)" "Installing shorts2brain with uv (a few minutes the first time)"
-  "$UV" tool install --force --python "$PYTHONS" "$SPEC" || echec "uv n'a pas pu installer shorts2brain." "uv could not install shorts2brain."
+  etape "Installation de reelcortex avec uv (quelques minutes la première fois)" "Installing reelcortex with uv (a few minutes the first time)"
+  "$UV" tool install --force --python "$PYTHONS" "$SPEC" || echec "uv n'a pas pu installer reelcortex." "uv could not install reelcortex."
   BIN=$("$UV" tool dir --bin 2>/dev/null || echo "$HOME/.local/bin")
 else
   etape "Recherche de Python 3.11 ou plus récent" "Looking for Python 3.11 or newer"
@@ -83,13 +83,13 @@ else
   done
   [ -n "$PY" ] || echec "Python 3.11+ introuvable. Installe-le (ex. sudo apt install python3 python3-venv), puis relance." \
                        "Python 3.11+ not found. Install it (e.g. sudo apt install python3 python3-venv), then run again."
-  DONNEES="${XDG_DATA_HOME:-$HOME/.local/share}/shorts2brain"
-  [ "$(uname -s)" = Darwin ] && DONNEES="$HOME/Library/Application Support/shorts2brain-app"
+  DONNEES="${XDG_DATA_HOME:-$HOME/.local/share}/reelcortex"
+  [ "$(uname -s)" = Darwin ] && DONNEES="$HOME/Library/Application Support/reelcortex-app"
   ENV="$DONNEES/venv"
   etape "Installation dans $ENV" "Installing into $ENV"
   [ -x "$ENV/bin/python" ] || "$PY" -m venv "$ENV" || echec "création du venv impossible (paquet python3-venv ?)" "could not create the venv (python3-venv package?)"
   "$ENV/bin/python" -m pip install --quiet --upgrade pip || true
-  "$ENV/bin/python" -m pip install --upgrade "$SPEC" || echec "pip n'a pas pu installer shorts2brain." "pip could not install shorts2brain."
+  "$ENV/bin/python" -m pip install --upgrade "$SPEC" || echec "pip n'a pas pu installer reelcortex." "pip could not install reelcortex."
   BIN="$HOME/.local/bin"
   mkdir -p "$BIN"
   ln -sf "$ENV/bin/s2b" "$BIN/s2b"
@@ -100,7 +100,7 @@ S2B="$BIN/s2b"
 # ---------- raccourci
 if [ -z "${S2B_SANS_RACCOURCI:-}" ]; then
   if [ "$(uname -s)" = Darwin ]; then
-    APP="$HOME/Applications/Cerveau shorts2brain.app"
+    APP="$HOME/Applications/Cerveau reelcortex.app"
     etape "Raccourci : $APP" "Shortcut: $APP"
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
     cat > "$APP/Contents/Resources/Cerveau.command" <<FIN
@@ -116,8 +116,8 @@ FIN
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Cerveau shorts2brain</string>
-  <key>CFBundleIdentifier</key><string>org.shorts2brain.cerveau</string>
+  <key>CFBundleName</key><string>Cerveau reelcortex</string>
+  <key>CFBundleIdentifier</key><string>org.reelcortex.cerveau</string>
   <key>CFBundleExecutable</key><string>Cerveau</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1</string>
@@ -128,9 +128,9 @@ FIN
     APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     etape "Raccourci dans le menu des applications" "Shortcut in the applications menu"
     mkdir -p "$APPS"
-    if [ "$FR" = 1 ]; then NOMR="Cerveau (shorts2brain)"; DESC="Tes vidéos courtes devenues fiches, dans un cerveau 3D"
-    else NOMR="Brain (shorts2brain)"; DESC="Your short videos turned into notes, in a 3D brain"; fi
-    cat > "$APPS/shorts2brain.desktop" <<FIN
+    if [ "$FR" = 1 ]; then NOMR="Cerveau (reelcortex)"; DESC="Tes vidéos courtes devenues fiches, dans un cerveau 3D"
+    else NOMR="Brain (reelcortex)"; DESC="Your short videos turned into notes, in a 3D brain"; fi
+    cat > "$APPS/reelcortex.desktop" <<FIN
 [Desktop Entry]
 Type=Application
 Name=$NOMR
@@ -140,7 +140,7 @@ Terminal=true
 Icon=applications-science
 Categories=Education;Office;
 FIN
-    chmod 644 "$APPS/shorts2brain.desktop"
+    chmod 644 "$APPS/reelcortex.desktop"
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1 || true
   fi
 fi

@@ -1,8 +1,8 @@
 from pathlib import Path
 
-from shorts2brain.fiches import slug
-from shorts2brain.liens import est_video, liens_dans_texte, normaliser
-from shorts2brain.recherche import Index
+from reelcortex.fiches import slug
+from reelcortex.liens import est_video, liens_dans_texte, normaliser
+from reelcortex.recherche import Index
 
 
 def test_normaliser_facebook_et_redirections():
@@ -35,7 +35,7 @@ def test_refuse_les_domaines_qui_imitent_les_plateformes():
 def test_claude_limite_les_outils_et_ne_persiste_pas_la_session(tmp_path, monkeypatch):
     import json
     from types import SimpleNamespace
-    from shorts2brain.moteurs import ClaudeCode
+    from reelcortex.moteurs import ClaudeCode
 
     moteur = ClaudeCode({})
     monkeypatch.setattr(moteur, "verifier", lambda: "claude")
@@ -45,7 +45,7 @@ def test_claude_limite_les_outils_et_ne_persiste_pas_la_session(tmp_path, monkey
         appels.append((cmd, kwargs))
         return SimpleNamespace(returncode=0, stdout=json.dumps({"result": '{"titre":"Test"}'}))
 
-    monkeypatch.setattr("shorts2brain.moteurs.executer", lancer)
+    monkeypatch.setattr("reelcortex.moteurs.executer", lancer)
     assert moteur.analyser(tmp_path, "Consigne de test", []) == {"titre": "Test"}
     cmd, kwargs = appels[0]
     assert cmd[cmd.index("--tools") + 1] == "Read"
@@ -83,7 +83,7 @@ def test_slug_coupe_entre_deux_mots():
 def test_page_d_accueil_versionne_les_scripts(tmp_path, monkeypatch):
     """Après une mise à jour, F5 doit charger les nouveaux scripts (pas ceux du cache)."""
     from fastapi.testclient import TestClient
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
     html = TestClient(creer_app(None)).get("/").text

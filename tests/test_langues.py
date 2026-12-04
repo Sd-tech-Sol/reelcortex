@@ -5,9 +5,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from shorts2brain import cli, consigne, langue, mondes
-from shorts2brain.config import CATEGORIES_EN, DEFAUTS, Config
-from shorts2brain.serveur import creer_app
+from reelcortex import cli, consigne, langue, mondes
+from reelcortex.config import CATEGORIES_EN, DEFAUTS, Config
+from reelcortex.serveur import creer_app
 
 from .aide_cerveau import fiche
 
@@ -104,7 +104,7 @@ def test_langue_js_et_api(reglages, monkeypatch):
                   headers={**H, "Origin": "https://attaquant.example"}).status_code == 403
     r = c.post("/api/langue", json={"choix": "en"}, headers=H)
     assert r.status_code == 200 and r.json() == {"code": "en", "choix": "en"}
-    assert (reglages / "shorts2brain" / "langue.txt").read_text(encoding="utf-8") == "en"
+    assert (reglages / "reelcortex" / "langue.txt").read_text(encoding="utf-8") == "en"
     assert c.get("/api/langue").json()["code"] == "en"
     assert c.post("/api/langue", json={"choix": "klingon"}, headers=H).status_code == 422
     assert c.post("/api/langue", json={"choix": "auto"}, headers=H).json()["code"] == "fr"
@@ -142,7 +142,7 @@ def test_cerveau_existant_garde_ses_reglages(tmp_path, monkeypatch):
 
 
 def test_categorie_autre_anglaise_sert_de_repli(tmp_path, monkeypatch):
-    from shorts2brain import categories
+    from reelcortex import categories
     monkeypatch.setenv("S2B_LANGUE", "en")
     cfg = Config.charger(tmp_path / "neuf")
     cfg.data["general"]["creer_categories"] = False
@@ -186,7 +186,7 @@ def test_mondes_categories_anglaises():
 # ------------------------------------------------------------------ CLI
 def test_cli_alias_anglais(tmp_path, monkeypatch, capsys, reglages):
     appels = {}
-    import shorts2brain.serveur as serveur
+    import reelcortex.serveur as serveur
     monkeypatch.setattr(serveur, "lancer", lambda cfg, hote, port, navigateur: appels.update(
         cfg=cfg, hote=hote, port=port, navigateur=navigateur))
     cerveau = tmp_path / "brain"

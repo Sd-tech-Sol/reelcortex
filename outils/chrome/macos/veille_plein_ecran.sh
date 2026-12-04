@@ -1,11 +1,11 @@
 #!/bin/sh
-# shorts2brain : veille du cerveau en vrai plein écran sur tous les écrans, d'un seul clic (macOS).
+# reelcortex : veille du cerveau en vrai plein écran sur tous les écrans, d'un seul clic (macOS).
 # Mêmes réglages que VEILLE_PLEIN_ECRAN.reg (Windows), pour ton compte seulement (pas besoin d'administrateur) :
 #   AutomaticFullscreenAllowedForUrls, PopupsAllowedForUrls, WindowManagementAllowedForUrls
 #   = http://127.0.0.1:8765 et http://localhost:8765 seulement.
 # Chrome, Chromium et Edge. Vérifie dans chrome://policy après avoir relancé le navigateur. Si une règle n'y paraît
 # pas (certains Mac ne lisent les politiques que d'un profil installé), installe plutôt
-# shorts2brain_veille.mobileconfig (double-clic, puis Réglages Système › Confidentialité et sécurité › Profils).
+# reelcortex_veille.mobileconfig (double-clic, puis Réglages Système › Confidentialité et sécurité › Profils).
 # Pour annuler : sh annuler_veille_plein_ecran.sh
 set -eu
 URLS="http://127.0.0.1:8765 http://localhost:8765"

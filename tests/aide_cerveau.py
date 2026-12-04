@@ -5,7 +5,7 @@ import json
 import random
 from pathlib import Path
 
-from shorts2brain.config import Config
+from reelcortex.config import Config
 
 SUJETS = {
     "01_CUISINE_RECETTES": ["sauce soja", "ail", "wok", "poulet", "pâtes", "gingembre", "four", "pain"],

@@ -122,7 +122,7 @@ def test_desactive_par_defaut(tmp_path):
         assert a.lan("GET", "/api/appareil")[0] == 200
         assert a.local("POST", "/api/appareils/reglage", {"actif": False})[1]["en_ligne"] is False
         # réglage dans les réglages personnels, jamais dans le cerveau
-        assert (tmp_path / "A" / "config" / "shorts2brain" / "appareils" / "appareils.json").exists()
+        assert (tmp_path / "A" / "config" / "reelcortex" / "appareils" / "appareils.json").exists()
         assert not list((tmp_path / "A" / "cerveau").rglob("appareils*.json"))
         nom = a.etat()["moi"]["nom"]
         assert nom == "PC-A"
@@ -184,7 +184,7 @@ def test_jumelage_navigateur_et_surface_restreinte(deux):
     assert a.local("POST", "/api/appareils/revoquer", {"id": ident_acces})[0] == 200
     assert a.lan("GET", "/api/graphe", entetes=temoin)[0] == 401
     # les jetons ne sont gardés que hachés, et jamais dans le cerveau
-    brut = (a.dossier / "config" / "shorts2brain" / "appareils" / "appareils.json").read_text(encoding="utf-8")
+    brut = (a.dossier / "config" / "reelcortex" / "appareils" / "appareils.json").read_text(encoding="utf-8")
     assert jeton not in brut
     assert not any(jeton in f.read_text(encoding="utf-8", errors="ignore") for f in a.cerveau.rglob("*") if f.is_file()
                    and f.suffix in (".json", ".log", ".toml", ".md", ".jsonl"))
@@ -242,7 +242,7 @@ def test_raccourci_ios(deux):
 def test_certificat_limite_aux_adresses_privees(tmp_path):
     from cryptography import x509
 
-    from shorts2brain.certificats import Certificats
+    from reelcortex.certificats import Certificats
 
     c = Certificats(tmp_path, "abcdef0123456789")
     chaine, cle = c.assurer_serveur(["192.168.1.20"])
@@ -287,16 +287,16 @@ def test_decouverte_balise_sans_donnee_personnelle(tmp_path):
 
 
 def test_paquet_de_balise_verifie():
-    from shorts2brain.decouverte import Balise, lire_paquet
+    from reelcortex.decouverte import Balise, lire_paquet
 
-    bon = {"s2b": 1, "id": "0123456789abcdef", "nom": "shorts2brain-ABCD", "port": 8766, "empreinte": "a" * 64}
-    assert lire_paquet(json.dumps(bon).encode(), "192.168.1.9")["nom"] == "shorts2brain-ABCD"
+    bon = {"s2b": 1, "id": "0123456789abcdef", "nom": "reelcortex-ABCD", "port": 8766, "empreinte": "a" * 64}
+    assert lire_paquet(json.dumps(bon).encode(), "192.168.1.9")["nom"] == "reelcortex-ABCD"
     assert lire_paquet(json.dumps(bon).encode(), "8.8.8.8") is None  # hors réseau local
     for mauvais in [{**bon, "id": "../x"}, {**bon, "port": 22}, {**bon, "empreinte": "zz"}, {**bon, "s2b": 2}, [1, 2]]:
         assert lire_paquet(json.dumps(mauvais).encode(), "192.168.1.9") is None
     assert lire_paquet(b"x" * 2000, "192.168.1.9") is None
-    assert lire_paquet(json.dumps({**bon, "nom": "<script>"}).encode(), "192.168.1.9")["nom"] == "shorts2brain"
-    b = Balise(lambda: {"id": "0123456789abcdef", "nom": "shorts2brain-ABCD", "port": 8766, "empreinte": "b" * 64,
+    assert lire_paquet(json.dumps({**bon, "nom": "<script>"}).encode(), "192.168.1.9")["nom"] == "reelcortex"
+    b = Balise(lambda: {"id": "0123456789abcdef", "nom": "reelcortex-ABCD", "port": 8766, "empreinte": "b" * 64,
                         "chemin": "/secret", "cerveau": "x"})
     assert set(json.loads(b.paquet())) == {"s2b", "id", "nom", "port", "empreinte"}
 
@@ -379,7 +379,7 @@ def test_synchronisation_conflit_et_suppression_proposee(deux, tmp_path):
 def test_synchro_refuse_un_manifeste_piege(tmp_path):
     import hashlib
 
-    from shorts2brain import synchro
+    from reelcortex import synchro
 
     bon = b"# fiche\n"
     sha = hashlib.sha256(bon).hexdigest()

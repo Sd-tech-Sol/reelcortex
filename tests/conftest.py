@@ -4,7 +4,7 @@ Un test qui veut l'anglais fait simplement `monkeypatch.setenv("S2B_LANGUE", "en
 """
 import pytest
 
-from shorts2brain import langue
+from reelcortex import langue
 
 
 @pytest.fixture(autouse=True)

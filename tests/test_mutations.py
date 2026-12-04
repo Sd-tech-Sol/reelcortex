@@ -1,5 +1,5 @@
-from shorts2brain import apparence, evolution, immunitaire, mutations
-from shorts2brain.moteurs import Factice
+from reelcortex import apparence, evolution, immunitaire, mutations
+from reelcortex.moteurs import Factice
 
 from .aide_cerveau import cerveau_factice
 

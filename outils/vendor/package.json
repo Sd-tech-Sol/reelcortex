@@ -1,7 +1,7 @@
 {
-  "name": "shorts2brain-vendor",
+  "name": "reelcortex-vendor",
   "private": true,
-  "description": "Construit shorts2brain/web/vendor/cerveau-libs.js (bibliothèques du cerveau visuel, versions fixées).",
+  "description": "Construit reelcortex/web/vendor/cerveau-libs.js (bibliothèques du cerveau visuel, versions fixées).",
   "scripts": { "build": "node build.mjs" },
   "dependencies": {
     "3d-force-graph": "1.80.2",

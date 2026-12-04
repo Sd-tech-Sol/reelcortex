@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "shorts2brain"
-version = "0.2.0"
+name = "reelcortex"
+version = "0.3.0"
 description = "Turn short videos (reels, Shorts, TikTok) into small, searchable knowledge notes, shown as a glowing 3D brain. Local-first."
 readme = "README.md"
 license = "MIT"
@@ -47,10 +47,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://sd-tech-sol.github.io/shorts2brain/"
-Repository = "https://github.com/Sd-tech-Sol/shorts2brain"
-Issues = "https://github.com/Sd-tech-Sol/shorts2brain/issues"
-Changelog = "https://github.com/Sd-tech-Sol/shorts2brain/blob/main/CHANGELOG.md"
+Homepage = "https://sd-tech-sol.github.io/reelcortex/"
+Repository = "https://github.com/Sd-tech-Sol/reelcortex"
+Issues = "https://github.com/Sd-tech-Sol/reelcortex/issues"
+Changelog = "https://github.com/Sd-tech-Sol/reelcortex/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 anthropic = ["anthropic>=0.40"]
@@ -58,13 +58,15 @@ app = ["pywebview>=5"]
 dev = ["pytest>=8", "pytest-timeout>=2.3", "httpx>=0.27"]
 
 [project.scripts]
-s2b = "shorts2brain.cli:main"
+reelcortex = "reelcortex.cli:main"
+s2b = "reelcortex.cli:main"
 
 [project.gui-scripts]
-s2b-app = "shorts2brain.app:main"
+reelcortex-app = "reelcortex.app:main"
+s2b-app = "reelcortex.app:main"
 
 [tool.setuptools.packages.find]
-include = ["shorts2brain*"]
+include = ["reelcortex*"]
 
 [tool.setuptools.package-data]
-shorts2brain = ["web/*", "web/vendor/*", "langues/*.json"]
+reelcortex = ["web/*", "web/vendor/*", "langues/*.json"]

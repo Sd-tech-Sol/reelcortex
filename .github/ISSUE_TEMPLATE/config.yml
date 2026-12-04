@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability (privately)
-    url: https://github.com/Sd-tech-Sol/shorts2brain/security/advisories/new
+    url: https://github.com/Sd-tech-Sol/reelcortex/security/advisories/new
     about: Please do not report security issues in public issues.
   - name: Project page and FAQ
-    url: https://sd-tech-sol.github.io/shorts2brain/
+    url: https://sd-tech-sol.github.io/reelcortex/
     about: Installation guide, privacy and frequently asked questions.

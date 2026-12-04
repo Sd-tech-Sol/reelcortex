@@ -1,4 +1,4 @@
-"""Serveur shorts2brain de test pour les appareils reliés (lancé en sous-processus : un dossier de réglages par
+"""Serveur reelcortex de test pour les appareils reliés (lancé en sous-processus : un dossier de réglages par
 appareil). Variables : RACINE (dossier de travail), PORT (serveur local), PORT_LAN (réseau local), N (fiches),
 ACTIF (1 = réseau local activé au démarrage), NOM (nom affiché). Données synthétiques seulement."""
 from __future__ import annotations
@@ -13,9 +13,9 @@ os.environ["APPDATA"] = str(racine / "config")
 os.environ.setdefault("S2B_LAN_HOTE", "127.0.0.1")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from shorts2brain import appareils  # noqa: E402
-from shorts2brain.recherche import Index  # noqa: E402
-from shorts2brain.serveur import creer_app, preparer_cerveau  # noqa: E402
+from reelcortex import appareils  # noqa: E402
+from reelcortex.recherche import Index  # noqa: E402
+from reelcortex.serveur import creer_app, preparer_cerveau  # noqa: E402
 from tests.aide_cerveau import cerveau_factice  # noqa: E402
 
 cerveau = racine / "cerveau"

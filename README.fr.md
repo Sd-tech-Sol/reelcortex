@@ -1,29 +1,31 @@
 <div align="center">
 
-# shorts2brain
+# ReelCortex
 
-**Les vidéos courtes que tu gardes « pour plus tard » deviennent un cerveau lumineux de connaissances, cherchable.**
+**Le deuxième cerveau libre (open source) pour les vidéos courtes.** ReelCortex transforme les Reels Instagram,
+TikTok et Shorts YouTube que tu gardes « pour plus tard » en fiches Markdown cherchables, affichées dans un graphe
+de connaissances 3D lumineux à explorer.
 
-Reels, shorts YouTube et TikTok deviennent de petites fiches que tu peux chercher : recettes avec quantités,
-techniques pas à pas avec images, astuces avec les commandes exactes. Plus besoin de revoir la vidéo.
+Recettes avec quantités, techniques pas à pas avec images, astuces avec les commandes exactes : plus besoin de revoir
+la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et l'IA de ton choix (Ollama, Claude, Codex).
 
-[![CI](https://github.com/Sd-tech-Sol/shorts2brain/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/shorts2brain/actions/workflows/ci.yml)
+[![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![Licence : MIT](https://img.shields.io/badge/licence-MIT-9b7bff.svg)](LICENSE)
 
-[Site](https://sd-tech-sol.github.io/shorts2brain/?lang=fr) ·
+[Site](https://sd-tech-sol.github.io/reelcortex/?lang=fr) ·
 [Installation](#installation) ·
 [Fonctions](#fonctions) ·
 [FAQ](#faq) ·
 [English](README.md) · **Français**
 
-![Tes connaissances en cerveau 3D lumineux](docs/images/brain_3d.png)
+![ReelCortex : tes vidéos courtes en graphe de connaissances 3D lumineux qui tourne](docs/images/demo.webp)
 
 </div>
 
 ## Pourquoi
 
 Tu t'envoies une recette, un nœud de camping, un truc de sécurité informatique ou un nouvel outil d'IA « pour plus
-tard »… et tu ne le retrouves jamais. shorts2brain regarde ces vidéos pour toi, écrit une fiche claire pour chacune,
+tard »… et tu ne le retrouves jamais. ReelCortex regarde ces vidéos pour toi, écrit une fiche claire pour chacune,
 la range au bon endroit et efface la vidéo. Une fiche pèse de 5 à 200 Ko au lieu de 5 à 30 Mo : mille vidéos
 tiennent dans environ 100 Mo.
 
@@ -34,13 +36,20 @@ dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de 
 
 | | |
 |---|---|
-| ![Le cerveau en 3D : chaque point lumineux est une fiche](docs/images/brain_3d.png) | ![L'atlas spatial : une planète par catégorie](docs/images/atlas.png) |
-| **Le cerveau.** Chaque neurone est une fiche, les régions sont les catégories, les synapses relient les fiches voisines. | **L'atlas.** Tes catégories en planètes, aux couleurs de leurs mondes. |
-| ![Le monde de la cuisine](docs/images/world_kitchen.png) | ![Réglages : moteur IA, langue, appareils, mises à jour](docs/images/settings.png) |
-| **Les mondes.** Chaque catégorie a sa pièce; les postes se débloquent à mesure que tu apprends. | **Réglages.** Moteur IA, langue, appareils reliés, mises à jour. |
-
-<p align="center"><img src="docs/images/phone.png" alt="Le compagnon téléphone" width="280"><br>
-<b>Compagnon téléphone.</b> Parcours et cherche ton cerveau, envoie des vidéos depuis ton téléphone.</p>
+| ![Le cerveau en 3D : chaque point lumineux est une fiche](docs/images/brain_3d.png) | ![Le même cerveau en 2D](docs/images/brain_2d.png) |
+| **Le cerveau.** Chaque neurone est une fiche, les régions sont les catégories, les synapses relient les fiches proches. | **Vue 2D.** Plus légère et plus claire, idéale sur un petit ordi. |
+| ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) |
+| **Une fiche.** Ingrédients avec quantités, étapes, source; valeurs estimées marquées ≈. | **L'atlas spatial.** Tes catégories en étoiles, planètes et mondes. |
+| ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Une planète où se poser](docs/images/atlas_planet.png) |
+| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Pose-toi sur une planète.** Marche à sa surface ou entre dans son monde. |
+| ![Le monde cuisine](docs/images/world_kitchen.png) | ![Le camp en forêt](docs/images/world_forest.png) |
+| **Monde cuisine.** Les postes se débloquent au fil des recettes. | **Camp en forêt.** Feu, abri, eau : tes savoirs de plein air. |
+| ![La salle des serveurs](docs/images/world_server_room.png) | ![Le labo](docs/images/world_lab.png) |
+| **Salle des serveurs.** Tes fiches de cybersécurité prennent vie. | **Labo.** IA et techno, chaque fiche à son poste. |
+| ![Ambiances et scènes](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
+| **Plus de 50 ambiances et scènes.** Un cerveau à ton image. | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. |
+| ![Réglages](docs/images/settings.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
+| **Réglages.** Moteur d'IA, langue, mises à jour. | **Compagnon téléphone.** Parcours ton cerveau, envoie des vidéos depuis ton téléphone. |
 
 ## Fonctions
 
@@ -84,7 +93,7 @@ La vidéo est effacée une fois la fiche écrite. Chaque fiche garde le lien ver
 
 ## Installation
 
-shorts2brain est une application complète sur **Windows, macOS et Linux**. Les téléphones sont des compagnons d'un
+ReelCortex est une application complète sur **Windows, macOS et Linux**. Les téléphones sont des compagnons d'un
 ordinateur (voir [Téléphones](#téléphones)).
 
 Il faut : un ordinateur 64 bits, environ **2 Go** d'espace libre (le modèle de reconnaissance vocale se télécharge une
@@ -92,14 +101,14 @@ fois, environ 500 Mo) et idéalement 8 Go de mémoire vive. Python et ffmpeg son
 
 ### Windows
 
-**Option 1 : installeur.** Télécharge `Cerveau-shorts2brain-<version>-installation.exe` depuis la
-[dernière version](https://github.com/Sd-tech-Sol/shorts2brain/releases/latest) et lance-le (pas besoin d'être
+**Option 1 : installeur.** Télécharge `Cerveau-reelcortex-<version>-installation.exe` depuis la
+[dernière version](https://github.com/Sd-tech-Sol/reelcortex/releases/latest) et lance-le (pas besoin d'être
 administrateur).
 
 **Option 2 : une commande.** Ouvre **PowerShell** et colle :
 
 ```powershell
-irm https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex
 ```
 
 > Le programme n'est pas encore signé. Si Windows affiche « Windows a protégé votre ordinateur », clique sur
@@ -111,7 +120,7 @@ irm https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.ps1 
 Ouvre **Terminal** et colle :
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
 ```
 
 > Pas encore signé : si macOS bloque le lanceur, fais un clic droit → **Ouvrir**, ou autorise-le dans
@@ -120,7 +129,7 @@ curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/insta
 ### Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
 ```
 
 Testé sous Ubuntu. Les autres distributions avec une glibc récente devraient fonctionner.
@@ -129,7 +138,7 @@ Testé sous Ubuntu. Les autres distributions avec une glibc récente devraient f
 <summary><b>Tu préfères lire un script avant de le lancer ?</b> (bonne habitude)</summary>
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.sh
+curl -fsSLO https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh
 less install.sh
 sh install.sh
 ```
@@ -141,8 +150,8 @@ Sous Windows : `irm …/install.ps1 -OutFile install.ps1`, lis-le, puis `powersh
 <summary><b>Depuis le code</b> (développeurs)</summary>
 
 ```bash
-git clone https://github.com/Sd-tech-Sol/shorts2brain.git
-cd shorts2brain
+git clone https://github.com/Sd-tech-Sol/reelcortex.git
+cd reelcortex
 python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts\activate
 pip install -e ".[dev]"
 s2b demo ./cerveau-demo && s2b --cerveau ./cerveau-demo ouvrir
@@ -159,7 +168,7 @@ ne sont jamais touchés**. La vérification se désactive dans les Réglages.
 
 ## Premiers pas
 
-1. Ouvre **shorts2brain** (raccourci du Bureau ou menu Démarrer, ou `s2b ouvrir` dans un terminal). Ton navigateur
+1. Ouvre **ReelCortex** (raccourci du Bureau ou menu Démarrer, ou `s2b ouvrir` dans un terminal). Ton navigateur
    s'ouvre sur `http://127.0.0.1:8765`.
 2. La première fois, un petit assistant te demande où ranger ton cerveau et quel moteur IA utiliser (avec un bouton
    **Tester**).
@@ -206,7 +215,7 @@ réseau local et aux appareils jumelés, et un jumelage se révoque à tout mome
 
 ## Moteurs IA et coût
 
-shorts2brain est gratuit. Il utilise **ton** abonnement ou **ta** clé d'IA, ou un modèle entièrement local. Tu
+ReelCortex est gratuit. Il utilise **ton** abonnement ou **ta** clé d'IA, ou un modèle entièrement local. Tu
 choisis dans les Réglages.
 
 | Moteur | Ce qu'il te faut | Coût | Où vont tes données |
@@ -248,7 +257,7 @@ dans l'intégration continue). Tes retours sont les bienvenus.
 
 ## Langue
 
-shorts2brain parle **anglais** et **français**. Par défaut, il suit la langue de ton système (sinon l'anglais);
+ReelCortex parle **anglais** et **français**. Par défaut, il suit la langue de ton système (sinon l'anglais);
 change-la quand tu veux dans **Réglages → Langue**. Les fiches s'écrivent dans la langue que tu choisis, séparément de
 l'interface. Les fiches existantes ne sont jamais traduites ni modifiées sans ta demande.
 
@@ -313,14 +322,14 @@ de ton cerveau ni à tes réglages.
 
 ## Avis juridique
 
-shorts2brain est un outil personnel pour **te souvenir de ce que tu as appris**. Tu es responsable de l'usage que tu
+ReelCortex est un outil personnel pour **te souvenir de ce que tu as appris**. Tu es responsable de l'usage que tu
 en fais :
 
 - **Respecte les conditions d'utilisation** des plateformes. Certaines interdisent le téléchargement de leurs vidéos.
 - **Respecte les droits des créateurs.** Chaque fiche garde le lien et le nom du créateur d'origine. Ne republie pas
   les fiches, transcriptions ou images comme ton propre contenu.
 - **Usage personnel.** L'application sert à prendre des notes pour soi.
-- shorts2brain est un projet indépendant, **sans lien, approbation ni commandite** de Meta (Facebook, Instagram,
+- ReelCortex est un projet indépendant, **sans lien, approbation ni commandite** de Meta (Facebook, Instagram,
   Messenger), TikTok, YouTube ou Google, Anthropic, OpenAI ou Ollama. Les noms de produits appartiennent à leurs
   propriétaires.
 - Une fiche écrite par une IA peut se tromper. Vérifie à la source tout ce qui compte (santé, sécurité, droit, argent).

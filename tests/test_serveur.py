@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from shorts2brain.serveur import creer_app
+from reelcortex.serveur import creer_app
 
 from .aide_cerveau import cerveau_factice
 
@@ -25,7 +25,7 @@ def test_api_principale(tmp_path):
     assert c.get("/api/image", params={"chemin": "01_CUISINE_RECETTES/img/fiche-0000/01.webp"}).status_code == 200
     assert c.get("/api/evolution").json()["evenements"][0]["type"] == "naissance"
     assert c.get("/web/vendor/cerveau-libs.js").status_code == 200
-    from shorts2brain.recherche import Index
+    from reelcortex.recherche import Index
     Index(tmp_path / ".s2b" / "index.sqlite").reconstruire(tmp_path)
     r = c.get("/api/chercher", params={"q": "fiche"})
     assert r.status_code == 200 and r.json()["resultats"]
@@ -45,9 +45,9 @@ def test_refuse_hote_inconnu(tmp_path):
 
 
 def test_mutations_et_protection_csrf(tmp_path):
-    from shorts2brain import immunitaire, mutations
-    from shorts2brain.config import Config
-    from shorts2brain.moteurs import Factice
+    from reelcortex import immunitaire, mutations
+    from reelcortex.config import Config
+    from reelcortex.moteurs import Factice
 
     c = _client(tmp_path)
     cfg = Config.charger(tmp_path)
@@ -68,7 +68,7 @@ def test_mutations_et_protection_csrf(tmp_path):
 def test_ecoute_reseau_refusee():
     # L'API locale n'a pas d'authentification : --host 0.0.0.0 est refusé (les appareils passent par le mode jumelé)
     import pytest
-    from shorts2brain import serveur
+    from reelcortex import serveur
     for hote in ("0.0.0.0", "192.168.1.50", "::"):
         with pytest.raises(SystemExit):
             serveur.lancer(None, hote=hote, port=1, navigateur=False)

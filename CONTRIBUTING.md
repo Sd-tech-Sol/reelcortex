@@ -1,9 +1,9 @@
-# Contributing to shorts2brain
+# Contributing to ReelCortex
 
 Thanks for your interest! Bug reports, translations, documentation fixes and code are all welcome.
 By taking part you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-- **Bugs and ideas**: open an [issue](https://github.com/Sd-tech-Sol/shorts2brain/issues/new/choose).
+- **Bugs and ideas**: open an [issue](https://github.com/Sd-tech-Sol/reelcortex/issues/new/choose).
 - **Security problems**: never in a public issue, see [SECURITY.md](SECURITY.md).
 - **Bigger changes**: open an issue first so we can agree on the approach before you spend time on it.
 
@@ -12,8 +12,8 @@ By taking part you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 You need **Python 3.11+**, **git** and, to check JavaScript, **Node.js 18+**.
 
 ```bash
-git clone https://github.com/Sd-tech-Sol/shorts2brain.git
-cd shorts2brain
+git clone https://github.com/Sd-tech-Sol/reelcortex.git
+cd reelcortex
 python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
 python -m pip install -e ".[dev]"
@@ -33,26 +33,26 @@ without any AI account.
 
 ```bash
 python -m pytest -q tests                       # all Python tests (fast, offline)
-node --check shorts2brain/web/app.js            # syntax check of each JavaScript file you changed
+node --check reelcortex/web/app.js            # syntax check of each JavaScript file you changed
 python outils/i18n/cles.py                      # translation keys missing from en.json (should be none)
 ```
 
 Continuous integration runs the tests on Windows, macOS and Linux with Python 3.11, 3.12 and 3.13. Please add a test
 for every bug fix or feature. Tests use **synthetic data only** (see `tests/aide_cerveau.py` and
-`shorts2brain/demo.py`): no real names, personal paths, emails, cookies, keys, video links or notes.
+`reelcortex/demo.py`): no real names, personal paths, emails, cookies, keys, video links or notes.
 
 ## Languages (i18n)
 
 The source language of the code is **French**: each visible text is written in French in the code and used as the
 translation key, like a gettext `msgid`. English (the default language for users) lives in
-`shorts2brain/langues/en.json`.
+`reelcortex/langues/en.json`.
 
 - **JavaScript** (interface): `_t('Texte en français')`. Parameters are numbered:
   `_t('Il reste {0} fiches', n)`.
 - **Python**: `from .langue import t`, then `t("Texte {0}", x)`.
 - The first argument must be a **simple string literal** (no f-string, no concatenation), so that
   `outils/i18n/cles.py` can find it.
-- Add the English translation of every new key to `shorts2brain/langues/en.json` (French key → English text). Keep
+- Add the English translation of every new key to `reelcortex/langues/en.json` (French key → English text). Keep
   `{0}` placeholders, emojis, HTML tags and product names exactly. Short, friendly English that says “you”.
 - Glossary: *fiche* = note, *cerveau* = brain, *monde* = world, *veille* = screensaver, *réglages* = Settings,
   *moteur IA* = AI engine, *lobe* = lobe (linked brain).

@@ -4,18 +4,18 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from shorts2brain import boite, consigne, doublons, graphe, pipeline, reflexes
-from shorts2brain.fiches import lire_entete
-from shorts2brain.images import ImageCle
-from shorts2brain.moteurs import Factice
-from shorts2brain.recherche import Index
-from shorts2brain.telechargement import Video
-from shorts2brain.transcription import Transcription
+from reelcortex import boite, consigne, doublons, graphe, pipeline, reflexes
+from reelcortex.fiches import lire_entete
+from reelcortex.images import ImageCle
+from reelcortex.moteurs import Factice
+from reelcortex.recherche import Index
+from reelcortex.telechargement import Video
+from reelcortex.transcription import Transcription
 
 
 @pytest.fixture
 def cerveau(tmp_path, monkeypatch):
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
 
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
@@ -189,7 +189,7 @@ def test_boite_desactivee(cerveau):
 def test_api_boite_lire_adopter_et_refus(cerveau):
     from fastapi.testclient import TestClient
 
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     cfg = cerveau
     _traiter(cfg, "prompt_piege.mp4")
     c = TestClient(creer_app(cfg))

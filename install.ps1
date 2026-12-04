@@ -1,6 +1,6 @@
-# shorts2brain — installation en une commande (Windows), sans administrateur.
+# reelcortex — installation en une commande (Windows), sans administrateur.
 #
-#   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.ps1 | iex"
+#   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex"
 #
 # - Installe avec uv (installé au besoin dans %USERPROFILE%\.local\bin), sinon avec Python + venv + pip.
 # - Crée les raccourcis « Cerveau » (menu Démarrer et Bureau).
@@ -10,9 +10,9 @@
 # L'installation depuis un dossier du dépôt (INSTALLER.cmd / installer.ps1, puis CERVEAU.cmd) marche toujours.
 $ErrorActionPreference = "Stop"
 
-$DepotUrl = "https://github.com/Sd-tech-Sol/shorts2brain"
-$ApiUrl = "https://api.github.com/repos/Sd-tech-Sol/shorts2brain/releases/latest"
-$Paquet = "shorts2brain"
+$DepotUrl = "https://github.com/Sd-tech-Sol/reelcortex"
+$ApiUrl = "https://api.github.com/repos/Sd-tech-Sol/reelcortex/releases/latest"
+$Paquet = "reelcortex"
 $Pythons = ">=3.11,<3.14"
 
 # ---------- langue (français si Windows est en français)
@@ -33,11 +33,11 @@ if ($env:S2B_SOURCE) {
     }
 } else {
     $Tag = $null
-    try { $Tag = (Invoke-RestMethod -Uri $ApiUrl -TimeoutSec 5 -Headers @{ "User-Agent" = "shorts2brain-install" }).tag_name } catch {}
+    try { $Tag = (Invoke-RestMethod -Uri $ApiUrl -TimeoutSec 5 -Headers @{ "User-Agent" = "reelcortex-install" }).tag_name } catch {}
     if ($Tag) { $Spec = "$Paquet @ $DepotUrl/archive/refs/tags/$Tag.zip" }
     else { $Spec = "$Paquet @ $DepotUrl/archive/refs/heads/main.zip" }
 }
-Write-Host (Dire "shorts2brain : installation depuis $Spec" "shorts2brain: installing from $Spec")
+Write-Host (Dire "reelcortex : installation depuis $Spec" "reelcortex: installing from $Spec")
 
 # ---------- uv (ou repli pip)
 function Trouver-Uv {
@@ -61,9 +61,9 @@ if (-not $env:S2B_SANS_UV) {
 }
 
 if ($Uv) {
-    Etape "Installation de shorts2brain avec uv (quelques minutes la première fois)" "Installing shorts2brain with uv (a few minutes the first time)"
+    Etape "Installation de reelcortex avec uv (quelques minutes la première fois)" "Installing reelcortex with uv (a few minutes the first time)"
     & $Uv tool install --force --python $Pythons $Spec
-    if ($LASTEXITCODE -ne 0) { Echec "uv n'a pas pu installer shorts2brain." "uv could not install shorts2brain." }
+    if ($LASTEXITCODE -ne 0) { Echec "uv n'a pas pu installer reelcortex." "uv could not install reelcortex." }
     $Bin = (& $Uv tool dir --bin).Trim()
 } else {
     Etape "Recherche de Python 3.11 ou plus récent" "Looking for Python 3.11 or newer"
@@ -75,12 +75,12 @@ if ($Uv) {
         } catch {}
     }
     if (-not $Py) { Echec "Python 3.11+ introuvable. Installe-le (winget install Python.Python.3.12), puis relance." "Python 3.11+ not found. Install it (winget install Python.Python.3.12), then run again." }
-    $Venv = Join-Path $env:LOCALAPPDATA "shorts2brain\venv"
+    $Venv = Join-Path $env:LOCALAPPDATA "reelcortex\venv"
     Etape "Installation dans $Venv" "Installing into $Venv"
     if (-not (Test-Path "$Venv\Scripts\python.exe")) { & $Py[0] @($Py[1..9] | Where-Object { $_ }) -m venv $Venv }
     & "$Venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
     & "$Venv\Scripts\python.exe" -m pip install --upgrade $Spec
-    if ($LASTEXITCODE -ne 0) { Echec "pip n'a pas pu installer shorts2brain." "pip could not install shorts2brain." }
+    if ($LASTEXITCODE -ne 0) { Echec "pip n'a pas pu installer reelcortex." "pip could not install reelcortex." }
     $Bin = "$Venv\Scripts"
     $pathUser = [Environment]::GetEnvironmentVariable("Path", "User")
     if (($pathUser -split ";") -notcontains $Bin) {
@@ -93,7 +93,7 @@ if (-not (Test-Path $S2b)) { Echec "la commande s2b est introuvable dans $Bin" "
 # ---------- raccourcis (menu Démarrer et Bureau)
 if (-not $env:S2B_SANS_RACCOURCI) {
     Etape "Raccourcis « Cerveau » (menu Démarrer et Bureau)" '"Brain" shortcuts (Start menu and Desktop)'
-    $Nom = Dire "Cerveau (shorts2brain)" "Brain (shorts2brain)"
+    $Nom = Dire "Cerveau (reelcortex)" "Brain (reelcortex)"
     $Shell = New-Object -ComObject WScript.Shell
     foreach ($dossier in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
         if (-not $dossier) { continue }

@@ -5,7 +5,7 @@
     python scripts/cerveau_demo.py /tmp/cerveau-demo --date 2026-12-01 --sans-images
 
 Sert aux captures de la page publique (docs/images/) : jamais le cerveau réel de quelqu'un. Même générateur que
-`s2b demo` (shorts2brain/demo.py), dont le format de fiche est celui de tests/aide_cerveau.py et de fiches.ecrire.
+`s2b demo` (reelcortex/demo.py), dont le format de fiche est celui de tests/aide_cerveau.py et de fiches.ecrire.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from shorts2brain import demo  # noqa: E402
+from reelcortex import demo  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:

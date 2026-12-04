@@ -3,7 +3,7 @@ import json
 import urllib.error
 import zipfile
 
-from shorts2brain import immunitaire as im
+from reelcortex import immunitaire as im
 
 
 def _zip(fichiers: dict[str, str]) -> bytes:

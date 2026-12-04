@@ -1,6 +1,6 @@
 #!/bin/sh
 # Lance le cerveau visuel depuis ce dossier (Linux; aussi utilisé par Cerveau.command sur macOS).
-# Premier lancement : crée l'environnement .venv et installe shorts2brain (quelques minutes).
+# Premier lancement : crée l'environnement .venv et installe reelcortex (quelques minutes).
 # Ensuite : met à jour les composants au besoin (rapide) et ouvre le cerveau dans le navigateur.
 set -eu
 ICI=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -32,5 +32,6 @@ if [ ! -x .venv/bin/python ]; then
   fi
   dire "Installation des composants (quelques minutes la première fois)…" "Installing components (a few minutes the first time)…"
 fi
+.venv/bin/python -m pip show -q shorts2brain >/dev/null 2>&1 && .venv/bin/python -m pip uninstall -y -q shorts2brain >/dev/null 2>&1 || true  # ancien nom (avant 0.3.0)
 .venv/bin/python -m pip install -q -e "$ICI" >/dev/null 2>&1 || .venv/bin/python -m pip install -e "$ICI"
 exec .venv/bin/s2b ouvrir "$@"

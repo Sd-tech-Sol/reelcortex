@@ -5,13 +5,13 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from shorts2brain import moteurs, pipeline, travaux
-from shorts2brain.etat import Etat
-from shorts2brain.images import ImageCle
-from shorts2brain.moteurs import Codex, ClaudeCode, Factice, LimiteAtteinte, _heure_reprise, detecter_limite, leger
-from shorts2brain.recherche import Index
-from shorts2brain.telechargement import Video
-from shorts2brain.transcription import Transcription
+from reelcortex import moteurs, pipeline, travaux
+from reelcortex.etat import Etat
+from reelcortex.images import ImageCle
+from reelcortex.moteurs import Codex, ClaudeCode, Factice, LimiteAtteinte, _heure_reprise, detecter_limite, leger
+from reelcortex.recherche import Index
+from reelcortex.telechargement import Video
+from reelcortex.transcription import Transcription
 
 MSG_CODEX = ("ERROR: You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit "
              "https://chatgpt.com/settings/usage to purchase more credits or try again at 5:17 AM.")
@@ -81,7 +81,7 @@ def test_force_de_pensee_et_version_legere(monkeypatch, tmp_path):
 
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
-    from shorts2brain.serveur import preparer_cerveau
+    from reelcortex.serveur import preparer_cerveau
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "_cfg"))
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
     racine = tmp_path / "cerveau"
@@ -231,7 +231,7 @@ def test_preparation_gardee_puis_reprise_sans_retelecharger(cfg, monkeypatch):
 
 def test_reglages_releve_et_force(cfg):
     from fastapi.testclient import TestClient
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     c = TestClient(creer_app(cfg))
     H = {"X-S2B": "1"}
     assert c.post("/api/reglages", json={"moteur.releve": "codex,ollama", "claude_code.effort": "medium",

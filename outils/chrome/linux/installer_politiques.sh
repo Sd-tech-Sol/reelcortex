@@ -1,5 +1,5 @@
 #!/bin/sh
-# shorts2brain : veille du cerveau en vrai plein écran sur tous les écrans, d'un seul clic (Linux).
+# reelcortex : veille du cerveau en vrai plein écran sur tous les écrans, d'un seul clic (Linux).
 # Autorise SEULEMENT l'appli locale (127.0.0.1:8765 et localhost:8765) à :
 #   - passer en plein écran sans clic sur chaque écran (AutomaticFullscreenAllowedForUrls)
 #   - ouvrir ses fenêtres de veille (PopupsAllowedForUrls)
@@ -11,8 +11,8 @@
 # Pour annuler : sh retirer_politiques.sh, puis chrome://policy › Recharger les règles.
 set -eu
 ICI=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-SOURCE="$ICI/shorts2brain_veille.json"
-NOM=shorts2brain_veille.json
+SOURCE="$ICI/reelcortex_veille.json"
+NOM=reelcortex_veille.json
 SUDO=""
 [ "$(id -u)" -eq 0 ] || SUDO="sudo"
 

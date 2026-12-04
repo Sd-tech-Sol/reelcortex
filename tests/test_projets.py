@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from shorts2brain import passerelle, projets
+from reelcortex import passerelle, projets
 
 
 def _git(d, *a):
@@ -128,7 +128,7 @@ def test_github_absents_et_clonage_refuse_hors_liste(maison, monkeypatch):
 def test_api_projets(maison, monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
-    from shorts2brain.serveur import creer_app
+    from reelcortex.serveur import creer_app
     lances = []
     monkeypatch.setattr(passerelle, "lancer_agent", lambda agent, d, consigne: lances.append((agent["id"], str(d), consigne)) or {"ouvert": agent["nom"]})
     c = TestClient(creer_app(None))  # marche même sans cerveau choisi
