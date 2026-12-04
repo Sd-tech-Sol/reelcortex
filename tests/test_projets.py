@@ -105,7 +105,8 @@ def test_github_absents_et_clonage_refuse_hors_liste(maison, monkeypatch):
                           "pushedAt": "", "isArchived": False},
                          {"nameWithOwner": "Auteur/Nouveau", "description": "Pas cloné", "url": "u2", "isPrivate": False,
                           "pushedAt": "", "isArchived": False}])
-    monkeypatch.setattr(projets.shutil, "which", lambda n: "/usr/bin/" + n)
+    vrai_which = projets.shutil.which
+    monkeypatch.setattr(projets.shutil, "which", lambda n: (vrai_which(n) if n == "git" else "/usr/bin/" + n))
     reel = subprocess.run
 
     def faux_run(args, **k):

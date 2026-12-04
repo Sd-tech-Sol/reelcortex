@@ -179,8 +179,12 @@ def _ip_permise(a: str) -> bool:
 
 def adresses_locales() -> list[str]:
     """Adresses IPv4 privées de cet ordi (réseau local, Tailscale). Aucun paquet n'est envoyé."""
+    import os
     import socket
 
+    force = os.environ.get("S2B_LAN_HOTE", "").strip()
+    if force and force not in ("0.0.0.0", "::"):  # écoute limitée à une adresse : c'est celle qu'on annonce
+        return [force]
     trouvees: set[str] = set()
     for cible in ("192.0.2.1", "10.255.255.255"):  # adresses de documentation : sert seulement à choisir l'interface
         try:

@@ -250,7 +250,8 @@ def test_certificat_limite_aux_adresses_privees(tmp_path):
     nc = ac.extensions.get_extension_for_class(x509.NameConstraints)
     assert nc.critical and any(isinstance(s, x509.DNSName) for s in nc.value.permitted_subtrees)
     assert ac.extensions.get_extension_for_class(x509.BasicConstraints).value.path_length == 0
-    assert oct(cle.stat().st_mode & 0o777) == "0o600" and oct(c.ca_cle.stat().st_mode & 0o777) == "0o600"
+    if sys.platform != "win32":  # Windows : pas de droits POSIX (le dossier de l'usager protège)
+        assert oct(cle.stat().st_mode & 0o777) == "0o600" and oct(c.ca_cle.stat().st_mode & 0o777) == "0o600"
     assert c.assurer_serveur(["192.168.1.20"]) == (chaine, cle)
     avant = c.pem.read_bytes()
     c.assurer_serveur(["10.0.0.5"])  # nouvelle adresse : certificat refait, même autorité

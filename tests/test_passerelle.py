@@ -1,5 +1,6 @@
 """Dépôt dans un cerveau relié et ouverture d'un agent : seulement des AJOUTS, jamais d'écrasement (synthétique)."""
 import json
+import sys
 import subprocess
 from pathlib import Path
 
@@ -88,6 +89,7 @@ def test_vocal_converti_en_m4a(env):
     assert (l / "Cerveau_avant" / "00_BOITE_DEPOT" / r["fichier"]).stat().st_size > 1000
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="simule un terminal Linux; sous Windows, changer sys.platform casse la boucle asyncio")
 def test_ouvrir_un_agent_dans_le_bon_dossier(env, monkeypatch):
     c, cfg, l, lobe = env
     lances = []

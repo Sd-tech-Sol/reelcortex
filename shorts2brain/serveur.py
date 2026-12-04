@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -792,7 +793,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                                        "ou un export Messenger (zip, json, html)."))
         attente = c.interne / "televersements"
         attente.mkdir(parents=True, exist_ok=True)
-        tmp = Path(tempfile.mkstemp(dir=attente, suffix=ext)[1])
+        tmp = _fichier_temporaire(attente, ext)
         taille = 0
         try:
             with open(tmp, "wb") as fh:
@@ -1167,7 +1168,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             raise HTTPException(400, str(e))
         attente = C().interne / "televersements"
         attente.mkdir(parents=True, exist_ok=True)
-        tmp = Path(tempfile.mkstemp(dir=attente, suffix=Path(propre).suffix)[1])
+        tmp = _fichier_temporaire(attente, Path(propre).suffix)
         try:
             taille = 0
             with open(tmp, "wb") as fh:
@@ -1498,6 +1499,13 @@ def port_libre(hote: str, port: int, essais: int = 10) -> int:
             except OSError:
                 continue
     raise RuntimeError(t("Aucun port libre entre {0} et {1}.", port, port + essais - 1))
+
+
+def _fichier_temporaire(dossier: Path, suffixe: str) -> Path:
+    """Fichier temporaire vide, descripteur refermé : sous Windows un descripteur resté ouvert bloque le déplacement."""
+    fd, chemin = tempfile.mkstemp(dir=dossier, suffix=suffixe)
+    os.close(fd)
+    return Path(chemin)
 
 
 HOTES_LOCAUX = ("127.0.0.1", "localhost", "::1")
