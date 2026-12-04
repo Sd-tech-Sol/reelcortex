@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an idea to make shorts2brain better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      placeholder: "When I save a lot of recipes, I would like to…"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What should shorts2brain do? Mock-ups and examples are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Project principles
+      options:
+        - label: The idea keeps everything local-first (no telemetry, nothing sent anywhere except the AI engine the user chose).
+          required: true

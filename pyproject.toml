@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shorts2brain"
+version = "0.2.0"
+description = "Turn short videos (reels, Shorts, TikTok) into small, searchable knowledge notes, shown as a glowing 3D brain. Local-first."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Sd-tech-Sol" }]
+keywords = ["reels", "shorts", "tiktok", "second-brain", "knowledge-base", "note-taking", "obsidian", "markdown",
+            "whisper", "yt-dlp", "claude", "ollama", "local-first", "3d"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Intended Audience :: End Users/Desktop",
+  "Natural Language :: English",
+  "Natural Language :: French",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Video",
+  "Topic :: Office/Business :: News/Diary",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Text Processing :: Markup :: Markdown",
+]
+dependencies = [
+  "yt-dlp>=2025.1.1",
+  "faster-whisper>=1.1.0",
+  "Pillow>=10.0",
+  "imageio-ffmpeg>=0.5.1",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "pypdf>=4",
+  "cryptography>=42",  # Appareils reliés : autorité locale et certificat (Apache-2.0 ou BSD)
+  "segno>=1.6",  # Appareils reliés : QR de jumelage en SVG (BSD)
+  "platformdirs>=4",  # dossiers de réglages et de cache propres à chaque système (MIT)
+  "soundcard>=0.4.5; sys_platform == 'win32' or sys_platform == 'linux'",  # veille : son de l'ordi (capture locale)
+]
+
+[project.urls]
+Homepage = "https://sd-tech-sol.github.io/shorts2brain/"
+Repository = "https://github.com/Sd-tech-Sol/shorts2brain"
+Issues = "https://github.com/Sd-tech-Sol/shorts2brain/issues"
+Changelog = "https://github.com/Sd-tech-Sol/shorts2brain/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=0.40"]
+app = ["pywebview>=5"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+s2b = "shorts2brain.cli:main"
+
+[project.gui-scripts]
+s2b-app = "shorts2brain.app:main"
+
+[tool.setuptools.packages.find]
+include = ["shorts2brain*"]
+
+[tool.setuptools.package-data]
+shorts2brain = ["web/*", "web/vendor/*", "langues/*.json"]

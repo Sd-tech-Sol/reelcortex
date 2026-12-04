@@ -1,0 +1,66 @@
+/* Téléphone compagnon et Réglages › Appareils (TASK-030). Fichier à part : style.css n'est pas touché. */
+
+/* ---------- bouton menu (caché sur grand écran) ---------- */
+.barre .bouton-menu { display: none; }
+
+/* ---------- écran étroit : barre repliée dans un menu, grosses cibles tactiles ---------- */
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .barre { top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; grid-template-columns: 1fr auto; gap: 8px; }
+  .barre .bouton-menu { display: inline-flex; width: 48px; height: 48px; padding: 0; justify-content: center; font-size: 22px;
+    color: var(--texte); background: var(--verre); border: 1px solid var(--bord); box-shadow: var(--ombre);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .barre .actions { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 58px); right: 10px; z-index: 7;
+    display: none; flex-direction: column; align-items: stretch; gap: 6px; max-height: calc(100vh - 90px); overflow-y: auto;
+    padding: 8px; border-radius: 16px; background: var(--verre); border: 1px solid var(--bord); box-shadow: var(--ombre);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .barre.menu-ouvert .actions { display: flex; }
+  .barre .actions .sep { display: none; }
+  .barre .actions .bouton, .barre .actions .bouton.icone, .barre .actions .bouton.compact {
+    width: auto; min-width: 200px; height: 48px; padding: 0 14px; justify-content: flex-start; box-shadow: none; }
+  .barre .actions .bouton > span { display: none !important; }
+  .barre .actions .bouton[data-libelle]::after { content: attr(data-libelle); font-size: 15px; }
+  .barre .actions .bouton svg { width: 22px; height: 22px; }
+  .recherche { height: 48px; }
+  .recherche input { font-size: 16px; }  /* 16 px : iOS ne zoome pas sur le champ */
+  .identite { padding: 6px 12px 6px 8px; }
+  .statut { top: calc(max(10px, env(safe-area-inset-top)) + 60px); left: 10px; right: auto; min-width: 0; max-width: 62vw;
+    padding: 6px 10px; font-size: 12px; }
+  .legende { bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; max-height: 28vh; }
+  .legende li { padding: 10px 11px; font-size: 14px; }
+  .panneau, .panneau.droite, .panneau.gauche { left: 0; right: 0; width: 100vw; top: auto; bottom: 0; height: 82vh;
+    border-radius: 18px 18px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
+  .panneau.droite, .panneau.gauche { transform: translateY(105%); }
+  .panneau.ouvert { transform: none; }
+  .panneau .fermer { width: 44px; height: 44px; }
+  .bouton.petit { min-height: 44px; }
+  .nav-resultats .bouton { min-width: 44px; }
+}
+
+/* ---------- mode distant (téléphone ou autre ordi jumelé) : seulement ce que le réseau local permet ---------- */
+html[data-distant] #btn-nouveau, html[data-distant] #btn-projets, html[data-distant] #btn-boite,
+html[data-distant] #btn-agent, html[data-distant] #btn-mutations, html[data-distant] #btn-musique,
+html[data-distant] #btn-journal, html[data-distant] #btn-reglages, html[data-distant] #btn-apparence,
+html[data-distant] #btn-apprendre, html[data-distant] #btn-dossier-fiche, html[data-distant] #fiche-sous-zone,
+html[data-distant] #btn-ouvrir-document, html[data-distant] #btn-copier-chemin, html[data-distant] .choix-vue,
+html[data-distant] .identite .vue { display: none !important; }
+.bouton-lien-distant { display: none; }
+html[data-distant] .bouton-lien-distant { display: inline-flex; }
+
+.envoi-lien { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .55); padding: 16px; }
+.envoi-lien[hidden] { display: none; }
+.envoi-lien > div { width: min(460px, 100%); padding: 20px; border-radius: 18px; background: var(--verre); border: 1px solid var(--bord);
+  box-shadow: var(--ombre); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.envoi-lien textarea { width: 100%; box-sizing: border-box; min-height: 90px; font-size: 16px; border-radius: 12px; padding: 10px;
+  background: rgba(0, 0, 0, .25); color: var(--texte); border: 1px solid var(--bord); }
+
+/* ---------- Réglages › Appareils ---------- */
+.appareils-qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+.appareils-qr img { width: 190px; height: 190px; border-radius: 10px; background: #fff; image-rendering: pixelated; }
+.appareils-code { font: 600 34px/1.1 ui-monospace, Consolas, monospace; letter-spacing: .18em; }
+.appareils-empreinte { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; opacity: .85; }
+.appareils-ligne { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px dashed var(--bord); }
+.appareils-ligne b { margin-right: auto; }
+.appareils-copie { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.appareils-copie code { flex: 1; overflow-x: auto; white-space: nowrap; display: block; padding: 6px 8px; }
+.appareils-journal { font-size: 12px; max-height: 180px; overflow-y: auto; }
+.appareils-conflits { font-size: 12.5px; }

@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug!
+        **Never paste private data**: no cookies, API keys, personal paths, private video links or note contents.
+        Security issue? Please do **not** open a public issue: see [SECURITY.md](https://github.com/Sd-tech-Sol/shorts2brain/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "I clicked “Learn”, pasted a YouTube Shorts link, and the queue stopped at step 2/5 with…"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the brain
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: shorts2brain version
+      description: "Shown in Settings, or run `s2b --version`."
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 11, Windows 10, macOS, Linux, iPhone (companion), Android (companion), Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: AI engine
+      options: [Claude Code, Codex, Anthropic API, Ollama (local), Not relevant]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error message
+      description: "Run `s2b verifier` and paste the result. Remove anything personal first."
+      render: text

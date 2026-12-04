@@ -1,0 +1,60 @@
+# Security Policy
+
+shorts2brain runs on your own computer and handles personal material: your notes, video transcripts, and sometimes
+browser cookies or an API key. We take security and privacy reports seriously.
+
+## Supported versions
+
+| Version | Supported |
+|---|---|
+| Latest release | Yes |
+| Older releases | No: please update first (Settings → Updates, or re-run the install command) |
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for security problems.**
+
+1. Use GitHub's private reporting form:
+   [Report a vulnerability](https://github.com/Sd-tech-Sol/shorts2brain/security/advisories/new).
+2. Describe the issue, the affected version and operating system, and the steps to reproduce it.
+3. Use synthetic data only: never send your real notes, cookies, API keys or personal paths.
+
+What to expect:
+
+- an acknowledgement within **7 days**;
+- an assessment and, if confirmed, a fix plan within **30 days**;
+- credit in the release notes if you wish (tell us the name or handle to use).
+
+This is a small volunteer project: there is no bug bounty.
+
+## Threat model (summary)
+
+What shorts2brain is designed to protect:
+
+| Area | Design |
+|---|---|
+| **Local web interface** | The server listens on `127.0.0.1` only by default. Unknown `Host` headers are rejected (DNS-rebinding protection), state-changing requests need a custom header and a local origin (CSRF protection), and file access is confined to the brain folder (path traversal is refused). |
+| **Linked devices** | Off by default. When you turn it on, the server also listens on your local network, and only paired devices (one-time code or QR code, revocable token) can use it. |
+| **Video content is data, never instructions** | Transcripts, captions and on-screen text are passed to the AI as untrusted data. The AI engine's instructions tell it never to follow instructions found in a video. |
+| **AI engines** | Claude Code runs in a restricted mode: read-only tool, no MCP servers, no saved session, no automatic customisations. Cloud engines only receive what a note needs (selected frames, transcript, metadata). Ollama keeps everything on your machine when its URL points to `localhost`. |
+| **Self-improvement (“mutations”)** | The app can *suggest* improvements it learned from videos, but **never installs or runs third-party code**. Linked repositories and packages are first checked by a static “immune system” (reputation, age, typosquatting, install hooks, obfuscated code, credential theft, webhooks). Code changes become a written brief for a human or a coding agent to review. |
+| **Secrets** | API keys and cookies are stored in your user settings folder, never inside the brain or the program folder. Logs mask secrets. |
+| **Network** | No telemetry, no analytics. The only automatic request is the optional update check against this repository's GitHub releases, which you can turn off. Everything else is a request you started (downloading a video you added, calling the AI engine you chose). |
+| **Updates** | Updates replace the program only. They never touch your brain folder or your settings. |
+
+Known limits:
+
+- Downloading videos relies on [yt-dlp](https://github.com/yt-dlp/yt-dlp) and on the platforms' own pages: only add links
+  you trust.
+- ZIP imports (Messenger/Facebook exports) are meant for your own exports; very large or hostile archives are not a
+  supported input.
+- The Windows installer and macOS launcher are **not code-signed** yet: download them only from this repository's
+  [releases](https://github.com/Sd-tech-Sol/shorts2brain/releases) and compare them with `SHA256SUMS.txt`.
+- A brain folder can contain private transcripts and links. If you sync or share it, that is outside this program's
+  control.
+
+## Scope
+
+In scope: the code in this repository, its install scripts and the release files it publishes.
+Out of scope: third-party services (video platforms, AI providers), yt-dlp, Whisper models, and issues that require
+an attacker to already control your computer or user account.

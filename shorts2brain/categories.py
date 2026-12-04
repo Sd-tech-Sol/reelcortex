@@ -1,0 +1,165 @@
+"""Catégories du cerveau : choisir la bonne, ou en créer une nouvelle toute seule.
+
+Quand l'IA juge qu'aucune catégorie ne convient (ex. une vidéo de musculation), elle propose
+une nouvelle catégorie. Le programme :
+  1. nettoie le nom (majuscules, sans accents, mots séparés par _) ;
+  2. réutilise une catégorie existante au nom équivalent (pas de doublon) ;
+  3. sinon, lui donne le prochain numéro libre (06_, 07_... avant 99_AUTRE),
+     crée le dossier et l'enregistre dans .s2b/config.toml.
+"""
+from __future__ import annotations
+
+import re
+
+from .config import Config
+from .fiches import sans_accents, slug
+from .langue import t as tl
+
+MAX_CATEGORIES = 40  # garde-fou : au-delà, on range dans la dernière catégorie (autre)
+
+
+def nom_propre(nom: str) -> str:
+    """« Sport & entraînement » -> « SPORT_ENTRAINEMENT » (sans numéro)."""
+    nom = re.sub(r"^\d+_", "", str(nom).strip())
+    return re.sub(r"[^A-Z0-9]+", "_", sans_accents(nom).upper()).strip("_")[:40]
+
+
+def _sans_numero(dossier: str) -> str:
+    return re.sub(r"^\d+_", "", dossier)
+
+
+def existante(voulu: str, categories: dict[str, str]) -> str | None:
+    """Retrouve une catégorie existante, même écrite approximativement par l'IA."""
+    voulu = str(voulu or "").strip()
+    if voulu in categories:
+        return voulu
+    cle = slug(voulu)
+    if not cle or cle == "fiche":
+        return None
+    for nom in categories:
+        s = slug(nom)
+        if cle == s or cle == slug(_sans_numero(nom)) or s.endswith(cle):
+            return nom
+    return None
+
+
+def _prochain_numero(categories: dict[str, str]) -> int:
+    nums = [int(m.group(1)) for c in categories if (m := re.match(r"^(\d+)_", c)) and int(m.group(1)) < 99]
+    return max(nums, default=0) + 1
+
+
+def resoudre(analyse: dict, cfg: Config) -> tuple[str, bool]:
+    """Renvoie (dossier de catégorie, True si elle vient d'être créée)."""
+    categories = cfg.categories
+    trouvee = existante(analyse.get("categorie", ""), categories)
+    if trouvee:
+        return trouvee, False
+
+    # Repli : la catégorie « autre » si elle existe encore; sinon, rien ne convient -> hors sujet (pas de fiche)
+    autre = next((c for c in categories if _sans_numero(c) in ("AUTRE", "AUTRES", "DIVERS", "OTHER", "OTHERS", "MISC")), None)
+    proposition = analyse.get("nouvelle_categorie")
+    if not cfg["general"].get("creer_categories", True) or not isinstance(proposition, dict):
+        return autre, False
+    base = nom_propre(proposition.get("nom", ""))
+    if not base:
+        return autre, False
+
+    # Doublon : la catégorie existe déjà sous un autre numéro (ou l'IA l'a mal recopiée).
+    for nom in categories:
+        if _sans_numero(nom) == base:
+            return nom, False
+    if len(categories) >= MAX_CATEGORIES:
+        return autre, False
+
+    numero = _prochain_numero(categories)
+    if numero >= 99:
+        return autre, False
+    dossier = f"{numero:02d}_{base}"
+    description = str(proposition.get("description") or base.replace("_", " ").lower()).strip()[:200]
+
+    # Insérer avant les catégories 99_ (autre) pour garder l'ordre des dossiers.
+    nouvelles: dict[str, str] = {}
+    for nom, desc in categories.items():
+        if nom.startswith("99_") and dossier not in nouvelles:
+            nouvelles[dossier] = description
+        nouvelles[nom] = desc
+    nouvelles.setdefault(dossier, description)
+    cfg.data["general"]["categories"] = nouvelles
+    cfg.sauver()
+    (cfg.cerveau / dossier).mkdir(parents=True, exist_ok=True)
+    return dossier, True
+
+
+# ------------------------------------------------------------------ retirer une catégorie
+ECARTEES = "00_BOITE_DEPOT/05_FICHES_ECARTEES"
+
+
+def fiches_de(cfg: Config, categorie: str) -> list[str]:
+    d = cfg.cerveau / categorie
+    if not d.is_dir():
+        return []
+    return sorted(f.relative_to(cfg.cerveau).as_posix() for f in d.rglob("*.md")
+                  if "img" not in f.relative_to(d).parts and not f.name.startswith("00_"))
+
+
+def _changer_categorie(fiche, nouvelle: str) -> None:
+    import json as _json
+    txt = fiche.read_text(encoding="utf-8")
+    if txt.startswith("---\n"):
+        fin = txt.find("\n---", 4)
+        tete = re.sub(r"(?m)^categorie:.*$", f"categorie: {_json.dumps(nouvelle, ensure_ascii=False)}", txt[4:fin], count=1)
+        fiche.write_text("---\n" + tete + txt[fin:], encoding="utf-8")
+
+
+def deplacer_fiche(cfg: Config, rel: str, dossier_dest: str, nouvelle_categorie: str | None) -> str:
+    """Déplace une fiche ET ses images (img/<nom>/) vers un autre dossier du cerveau. Rien n'est supprimé."""
+    import shutil
+    src = (cfg.cerveau / rel).resolve()
+    src.relative_to(cfg.cerveau.resolve())  # jamais hors du cerveau
+    dest_dir = cfg.cerveau / dossier_dest
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / src.name
+    i = 2
+    while dest.exists():
+        dest = dest_dir / f"{src.stem}-{i}{src.suffix}"
+        i += 1
+    images = src.parent / "img" / src.stem
+    shutil.move(str(src), str(dest))
+    if images.is_dir():
+        (dest_dir / "img").mkdir(exist_ok=True)
+        shutil.move(str(images), str(dest_dir / "img" / dest.stem))
+        if dest.stem != src.stem:  # renommée : ses liens d'images suivent
+            t = dest.read_text(encoding="utf-8")
+            dest.write_text(t.replace(f"img/{src.stem}/", f"img/{dest.stem}/"), encoding="utf-8")
+    if nouvelle_categorie:
+        _changer_categorie(dest, nouvelle_categorie)
+    return dest.relative_to(cfg.cerveau).as_posix()
+
+
+def retirer(cfg: Config, categorie: str, destinations: dict[str, str] | None = None, defaut: str = "") -> dict:
+    """Retire une catégorie : chaque fiche va dans une autre catégorie ou dans les fiches écartées (récupérables),
+    puis la catégorie sort de la liste (l'IA ne l'utilisera plus). Le dossier n'est retiré que s'il est vide."""
+    from . import structure
+    if categorie not in cfg.categories:
+        raise KeyError(categorie)
+    destinations = destinations or {}
+    autres = set(cfg.categories) - {categorie}
+    deplacees = {}
+    for rel in fiches_de(cfg, categorie):
+        vers = destinations.get(rel, defaut)
+        if vers and vers not in autres:
+            raise ValueError(tl("Destination inconnue : {0}", vers))
+        if vers:
+            deplacees[rel] = deplacer_fiche(cfg, rel, vers, vers)
+        else:
+            deplacees[rel] = deplacer_fiche(cfg, rel, f"{ECARTEES}/{categorie}", None)
+        structure.journaliser(cfg.cerveau, "catégorie retirée", deplacees[rel], rel)
+    cfg.data["general"]["categories"] = {k: v for k, v in cfg.categories.items() if k != categorie}
+    cfg.sauver()
+    dossier = cfg.cerveau / categorie
+    restants = [p for p in dossier.rglob("*") if p.is_file()] if dossier.exists() else []
+    if dossier.exists() and not restants:
+        for p in sorted(dossier.rglob("*"), reverse=True):
+            p.rmdir()
+        dossier.rmdir()
+    return {"deplacees": deplacees, "dossier_garde": bool(restants)}

@@ -1,0 +1,180 @@
+"""Le cerveau vu comme un réseau : fiches = neurones, catégories = régions, liens = synapses.
+
+Structure renvoyée au navigateur :
+- un noyau (la cellule d'origine du cerveau) ;
+- une région par catégorie qui contient au moins une fiche, reliée au noyau ;
+- un neurone par fiche, relié à sa région ;
+- des synapses entre fiches qui partagent au moins 2 mots-clés ou synonymes
+  (au plus 6 par neurone, les plus fortes).
+"""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+from . import lobes
+from .config import PALETTE, Config
+from .fiches import lire_entete
+from .langue import marquer as _t, t as tl
+from .recherche import MOTS_VIDES, fiches_du_cerveau, normaliser
+
+NOMS_STADES = [_t("Cellule"), _t("Amas de neurones"), _t("Réseau"), _t("Cerveau"), _t("Cerveau mature")]  # traduits au rendu
+MAX_SYNAPSES = 6
+MIN_TERMES_COMMUNS = 2
+
+
+# Sigles gardés en majuscules dans les noms de dossiers (« 05_DIY_HOME » → « DIY home »)
+SIGLES = {"DIY", "VPN", "API", "USB", "GPS", "BBQ", "SQL", "CSS", "HTML", "IOS", "MCP", "LLM", "NAS", "ESP", "DNS", "SEO"}
+
+PETITS_MOTS = {"ET", "DE", "DU", "LA", "LE", "EN", "AU", "OU", "OF", "IN", "TO", "ON", "AT", "OR", "A"}
+
+
+def nom_affiche(dossier: str) -> str:
+    """« 04_IA_TECHNOLOGIE » -> « IA technologie » ; « 06_SPORT_ENTRAINEMENT » -> « Sport entrainement »."""
+    if dossier == "98_BOITE_A_OUTILS_IA":
+        return tl("Boîte à outils IA")
+    mots = dossier.split("_")
+    if mots and mots[0].isdigit():
+        mots = mots[1:]
+    if not mots:
+        return dossier
+    sortie = [m if (len(m) <= 2 and m not in PETITS_MOTS) or m in SIGLES else m.lower() for m in mots]
+    if sortie[0].islower():
+        sortie[0] = sortie[0][:1].upper() + sortie[0][1:]
+    return " ".join(sortie)
+
+
+def couleur_region(nom: str, index: int) -> str:
+    if index < len(PALETTE):
+        return PALETTE[index]
+    h = int(hashlib.sha1(nom.encode()).hexdigest(), 16)
+    return PALETTE[h % len(PALETTE)]
+
+
+def stade(nb_fiches: int, seuils: list[int]) -> dict:
+    niveau = sum(1 for s in seuils if nb_fiches >= s)
+    niveau = min(niveau, len(NOMS_STADES) - 1)
+    prochain = next((s for s in seuils if nb_fiches < s), None)
+    return {"niveau": niveau, "nom": tl(NOMS_STADES[niveau]), "fiches": nb_fiches, "prochain_seuil": prochain}
+
+
+def _termes(entete: dict) -> set[str]:
+    bruts = list(entete.get("mots_cles") or []) + list(entete.get("aliases") or []) + list(entete.get("tags") or [])
+    termes = set()
+    for t in bruts:
+        n = " ".join(normaliser(str(t)).replace("-", " ").split())
+        if len(n) > 2:
+            termes.add(n)
+    return termes
+
+
+def _mots(termes: set[str]) -> set[str]:
+    return {m for t in termes for m in t.split() if len(m) >= 4 and m not in MOTS_VIDES}
+
+
+def synapses(termes: dict[str, set[str]], maximum: int = MAX_SYNAPSES,
+             minimum: float = MIN_TERMES_COMMUNS) -> list[dict]:
+    """Liens entre neurones. Poids = termes communs + 0,5 par mot commun (« sauce soja » et
+    « sauce teriyaki » partagent le mot « sauce »). Lien si poids >= 2 ; plafond par neurone."""
+    ids = sorted(termes)
+    mots = {i: _mots(termes[i]) for i in ids}
+    candidats = []
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            communs = termes[a] & termes[b]
+            mots_communs = mots[a] & mots[b]
+            poids = len(communs) + 0.5 * len(mots_communs)
+            if poids >= minimum:
+                candidats.append((round(poids, 1), a, b, sorted(communs | mots_communs)[:5]))
+    candidats.sort(key=lambda c: (-c[0], c[1], c[2]))
+    degre: dict[str, int] = {}
+    gardes = []
+    for poids, a, b, communs in candidats:
+        if degre.get(a, 0) >= maximum or degre.get(b, 0) >= maximum:
+            continue
+        degre[a] = degre.get(a, 0) + 1
+        degre[b] = degre.get(b, 0) + 1
+        gardes.append({"source": a, "target": b, "poids": poids, "communs": communs})
+    return gardes
+
+
+EXT_APERCU = (".webp", ".png", ".jpg", ".jpeg")
+
+
+def image_apercu(cerveau: Path, fiche: Path) -> str:
+    """Première image de la fiche (img/<nom-de-la-fiche>/01.webp…), pour l'aperçu au survol. "" si aucune."""
+    dossier = fiche.parent / "img" / fiche.stem
+    if not dossier.is_dir():
+        return ""
+    images = sorted(p for p in dossier.iterdir() if p.suffix.lower() in EXT_APERCU and p.is_file())
+    return images[0].relative_to(cerveau).as_posix() if images else ""
+
+
+def construire(cfg: Config) -> dict:
+    cerveau = cfg.cerveau
+    categories = cfg.categories
+    ordre = {nom: i for i, nom in enumerate(categories)}
+    neurones, termes = [], {}
+    for f in fiches_du_cerveau(cerveau):
+        e, _ = lire_entete(f)
+        rel = f.relative_to(cerveau).as_posix()
+        cat = rel.split("/")[0]
+        neurones.append({
+            "id": rel,
+            "image": image_apercu(cerveau, f),
+            "titre": str(e.get("titre") or f.stem),
+            "categorie": cat,
+            "type": str(e.get("type") or ""),
+            "sous_categorie": str(e.get("sous_categorie") or "")[:40],
+            "resume": str(e.get("resume") or ""),
+            "date": str(e.get("date_ajout") or ""),
+        })
+        if e.get("type") == "element_ia":  # élément de la boîte à outils IA : son étage s'affiche
+            neurones[-1].update(etat=str(e.get("etat") or "a_essayer"), genre_ia=str(e.get("genre") or ""),
+                                alerte=bool(e.get("alerte")))
+        termes[rel] = _termes(e)
+
+    liens = synapses(termes)
+    degre: dict[str, int] = {}
+    for s in liens:
+        degre[s["source"]] = degre.get(s["source"], 0) + 1
+        degre[s["target"]] = degre.get(s["target"], 0) + 1
+    for n in neurones:
+        n["degre"] = degre.get(n["id"], 0)
+
+    compte: dict[str, int] = {}
+    for n in neurones:
+        compte[n["categorie"]] = compte.get(n["categorie"], 0) + 1
+    regions = []
+    for cat in sorted(compte, key=lambda c: (ordre.get(c, 999), c)):
+        idx = ordre.get(cat, len(ordre) + len(regions))
+        regions.append({
+            "id": f"region:{cat}",
+            "nom": cat,
+            "libelle": nom_affiche(cat),
+            "description": categories.get(cat, ""),
+            "couleur": couleur_region(cat, idx),
+            "fiches": compte[cat],
+        })
+
+    seuils = list(cfg.data.get("visuel", {}).get("seuils_stades", [1, 10, 50, 200]))
+    return {
+        "noyau": {"id": "noyau", "titre": "Noyau"},
+        "regions": regions,
+        "neurones": neurones,
+        "synapses": liens,
+        "stade": stade(len(neurones), seuils),
+        "lobes": lobes.resume_graphe(cfg),
+    }
+
+
+def fiche_valide(cerveau: Path, chemin: str) -> Path | None:
+    """Chemin relatif -> fichier de fiche, seulement s'il est bien une fiche DANS le cerveau."""
+    try:
+        f = (cerveau / chemin).resolve()
+        f.relative_to(cerveau.resolve())
+    except (ValueError, OSError):
+        return None
+    if f.suffix.lower() != ".md" or not f.is_file():
+        return None
+    return f if any(f == x.resolve() for x in fiches_du_cerveau(cerveau)) else None

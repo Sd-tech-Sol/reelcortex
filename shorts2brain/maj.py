@@ -1,0 +1,325 @@
+"""Mises à jour de shorts2brain : version locale, dernière version publiée, commande qui met à jour.
+
+- La vérification lit seulement la dernière « release » du dépôt public (API GitHub), au plus une fois par jour
+  (réponse gardée 24 h dans le cache de l'usager), en 5 secondes au plus. Aucune télémétrie : rien n'est envoyé
+  à part la requête elle-même. Réglage `general.verifier_mises_a_jour` (vrai par défaut) pour l'éteindre.
+- La mise à jour lance la bonne commande selon la façon dont shorts2brain a été installé (uv, pipx, pip dans un
+  environnement virtuel). Une copie git ou un dossier source n'est jamais modifié : on donne la marche à suivre.
+- Une mise à jour ne touche jamais au cerveau ni aux réglages : elle remplace seulement le programme.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import __version__
+from .langue import t
+
+# Dépôt public (facile à changer au moment de la publication, TASK-031)
+DEPOT = "Sd-tech-Sol/shorts2brain"
+URL_DEPOT = f"https://github.com/{DEPOT}"
+URL_API = f"https://api.github.com/repos/{DEPOT}/releases/latest"
+ETIQUETTE_SURE = re.compile(r"v?\d{1,4}(\.\d{1,4}){1,3}([-+.][0-9A-Za-z.]{1,20})?")
+NOM_PAQUET = "shorts2brain"
+DELAI = 5.0
+DUREE_CACHE = 24 * 3600
+DUREE_CACHE_ERREUR = 3600     # hors ligne : on réessaie au plus une fois l'heure
+FICHIER_CACHE = "derniere_version.json"
+MODES_AUTO = ("uv", "pipx", "pip")
+
+
+# ---------- versions
+def cle_version(v: str | None) -> tuple:
+    """« v0.10.2 » → (0, 10, 2, 1, 0); une préversion (rc, a, b, dev) passe avant la version finale."""
+    s = str(v or "").strip().lstrip("vV")
+    principal, _, suite = s.partition("-")
+    nombres: list[int] = []
+    pre = ""
+    for morceau in principal.split("."):
+        m = re.match(r"(\d*)(.*)", morceau)
+        if m.group(1):
+            nombres.append(int(m.group(1)))
+        if m.group(2) or not m.group(1):
+            pre = m.group(2) or morceau
+            break
+    pre = pre or suite
+    while len(nombres) < 3:
+        nombres.append(0)
+    num_pre = int(re.sub(r"\D", "", pre) or 0) if pre else 0
+    return (*nombres[:3], 0 if pre else 1, num_pre)
+
+
+def plus_recente(a: str | None, b: str | None) -> bool:
+    """Vrai si a est une version plus récente que b."""
+    if not a:
+        return False
+    return cle_version(a) > cle_version(b)
+
+
+def version_locale() -> str:
+    return __version__
+
+
+# ---------- dernière version publiée
+def _cache(dossier: Path | None) -> Path:
+    if dossier is None:
+        from .config import dossier_cache_utilisateur
+        dossier = dossier_cache_utilisateur()
+    return dossier / FICHIER_CACHE
+
+
+def _lire_url(url: str, delai: float) -> dict:
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "User-Agent": f"shorts2brain/{__version__}",  # rien sur l'usager
+    })
+    with urllib.request.urlopen(req, timeout=delai) as r:  # noqa: S310 (adresse fixe, https)
+        return json.loads(r.read(1_000_000).decode("utf-8"))
+
+
+def derniere_version(forcer: bool = False, cache: Path | None = None, lire=None,
+                     maintenant: float | None = None) -> dict:
+    """{"version", "url", "publiee", "notes", "erreur", "verifie": horodatage, "source": cache|reseau}."""
+    f = _cache(cache)
+    maintenant = time.time() if maintenant is None else maintenant
+    ancien: dict = {}
+    try:
+        ancien = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        ancien = {}
+    if not forcer and ancien:
+        age = maintenant - float(ancien.get("verifie", 0) or 0)
+        if 0 <= age < (DUREE_CACHE_ERREUR if ancien.get("erreur") else DUREE_CACHE):
+            return {**ancien, "source": "cache"}
+    lire = lire or _lire_url
+    res = {"version": None, "url": f"{URL_DEPOT}/releases", "publiee": None, "notes": "", "erreur": None,
+           "verifie": maintenant}
+    try:
+        d = lire(URL_API, DELAI)
+        tag = str(d.get("tag_name") or "").strip()
+        if not ETIQUETTE_SURE.fullmatch(tag):  # l'étiquette finit dans une commande : forme stricte seulement
+            tag = ""
+        if not tag:
+            raise ValueError(t("réponse sans numéro de version"))
+        res.update(version=tag.lstrip("vV"), tag=tag, url=str(d.get("html_url") or res["url"]),
+                   publiee=d.get("published_at"), notes=str(d.get("body") or "")[:2000])
+    except urllib.error.HTTPError as e:
+        res["erreur"] = (t("aucune version publiée pour l’instant") if e.code == 404
+                         else t("le serveur de versions a répondu {0}", e.code))
+    except Exception as e:  # noqa: BLE001 - hors ligne, délai, réponse illisible : jamais bloquant
+        res["erreur"] = t("vérification impossible ({0})", e.__class__.__name__)
+    if res["erreur"] and ancien.get("version"):
+        # on garde ce qu'on savait déjà, mais on note l'erreur (et on réessaiera plus tard)
+        res.update({k: ancien.get(k) for k in ("version", "tag", "url", "publiee", "notes")})
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass
+    return {**res, "source": "reseau"}
+
+
+# ---------- façon dont shorts2brain est installé
+def _direct_url() -> dict:
+    try:
+        from importlib.metadata import distribution
+        txt = distribution(NOM_PAQUET).read_text("direct_url.json")
+        return json.loads(txt) if txt else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _trouver(nom: str) -> str | None:
+    exe = shutil.which(nom)
+    if exe:
+        return exe
+    suffixe = ".exe" if sys.platform == "win32" else ""
+    for d in (Path.home() / ".local" / "bin", Path.home() / ".cargo" / "bin", Path(sys.prefix) / "bin",
+              Path(sys.prefix) / "Scripts"):
+        f = d / f"{nom}{suffixe}"
+        if f.is_file():
+            return str(f)
+    return None
+
+
+def source_de_version(tag: str | None) -> str:
+    """Ce qu'on installe pour une version donnée : l'archive de la release sur GitHub (pas besoin de git)."""
+    if tag and ETIQUETTE_SURE.fullmatch(tag):
+        return f"{NOM_PAQUET} @ {URL_DEPOT}/archive/refs/tags/{tag}.zip"
+    return f"{NOM_PAQUET} @ {URL_DEPOT}/archive/refs/heads/main.zip"
+
+
+def mode_installation(prefixe: Path | None = None, paquet: Path | None = None, direct: dict | None = None,
+                      base_prefixe: Path | None = None) -> str:
+    """git | source | uv | pipx | pip | systeme."""
+    paquet = paquet or Path(__file__).resolve().parent
+    prefixe = Path(prefixe or sys.prefix)
+    base_prefixe = Path(base_prefixe or sys.base_prefix)
+    direct = _direct_url() if direct is None else direct
+    racine = paquet.parent
+    editable = bool((direct.get("dir_info") or {}).get("editable"))
+    hors_site = "site-packages" not in paquet.parts and "dist-packages" not in paquet.parts
+    if editable or (hors_site and (racine / "pyproject.toml").is_file()):
+        return "git" if (racine / ".git").exists() else "source"
+    if (prefixe / "uv-receipt.toml").is_file():
+        return "uv"
+    if (prefixe / "pipx_metadata.json").is_file() or "pipx" in [p.lower() for p in prefixe.parts]:
+        return "pipx"
+    if prefixe != base_prefixe:
+        return "pip"
+    return "systeme"
+
+
+def commande_maj(mode: str, tag: str | None = None) -> list[str] | None:
+    """La commande qui installe la version voulue, ou None si on ne doit pas (ou ne peut pas) la lancer."""
+    source = source_de_version(tag)
+    if mode == "uv":
+        uv = _trouver("uv")
+        return [uv, "tool", "install", "--force", source] if uv else None
+    if mode == "pipx":
+        pipx = _trouver("pipx")
+        return [pipx, "install", "--force", source] if pipx else None
+    if mode == "pip":
+        return [sys.executable, "-m", "pip", "install", "--upgrade", source]
+    return None
+
+
+def commande_ytdlp(mode: str) -> list[str]:
+    """Met à jour le téléchargeur (yt-dlp) dans l'environnement de shorts2brain."""
+    if mode == "uv":
+        uv = _trouver("uv")
+        if uv:
+            return [uv, "pip", "install", "--python", sys.executable, "--upgrade", "yt-dlp"]
+    if mode == "pipx":
+        pipx = _trouver("pipx")
+        if pipx:
+            return [pipx, "runpip", NOM_PAQUET, "install", "--upgrade", "yt-dlp"]
+    return [sys.executable, "-m", "pip", "install", "--upgrade", "yt-dlp"]
+
+
+def _texte_commande(cmd: list[str]) -> str:
+    return subprocess.list2cmdline(cmd) if sys.platform == "win32" else " ".join(
+        a if a and all(c.isalnum() or c in "-_./:=@" for c in a) else f'"{a}"' for a in cmd)
+
+
+def instructions(mode: str, tag: str | None = None) -> str:
+    """Marche à suivre quand le programme ne se met pas à jour lui-même."""
+    racine = Path(__file__).resolve().parent.parent
+    if mode == "git":
+        return t("Copie de travail git ({0}) : fais « git pull » dans ce dossier, puis relance le cerveau. "
+                 "Rien n’est fait automatiquement ici.", str(racine))
+    if mode == "source":
+        return t("Installé depuis un dossier source ({0}) : télécharge la nouvelle version sur {1}, puis relance "
+                 "l’installation.", str(racine), f"{URL_DEPOT}/releases")
+    cmd = commande_maj(mode, tag)
+    if mode in ("uv", "pipx") and cmd is None:
+        return t("L’outil {0} est introuvable : installe-le ou relance le script d’installation.", mode)
+    if mode == "systeme":
+        cmd = [Path(sys.executable).name, "-m", "pip", "install", "--user", "--upgrade", source_de_version(tag)]
+        return t("Installé dans le Python du système : lance toi-même {0}", _texte_commande(cmd))
+    return t("Commande : {0}", _texte_commande(cmd)) if cmd else ""
+
+
+# ---------- l'état complet, pour l'interface et la ligne de commande
+def etat(verifier: bool = True, forcer: bool = False, cache: Path | None = None, lire=None) -> dict:
+    mode = mode_installation()
+    d = derniere_version(forcer=forcer, cache=cache, lire=lire) if (verifier or forcer) else {}
+    derniere = d.get("version")
+    cmd = commande_maj(mode, d.get("tag"))
+    verifie = d.get("verifie")
+    return {
+        "version": __version__, "verifier": verifier, "derniere": derniere,
+        "nouvelle": plus_recente(derniere, __version__), "url": d.get("url") or f"{URL_DEPOT}/releases",
+        "notes": d.get("notes", ""), "erreur": d.get("erreur"),
+        "verifie_le": datetime.fromtimestamp(verifie, timezone.utc).isoformat() if verifie else None,
+        "mode": mode, "auto": mode in MODES_AUTO and cmd is not None,
+        "commande": _texte_commande(cmd) if cmd else "", "instructions": instructions(mode, d.get("tag")),
+        "maj": dict(STATUT),
+    }
+
+
+# ---------- lancer la mise à jour
+STATUT: dict = {"etat": "aucune", "message": "", "sortie": ""}
+_verrou = threading.Lock()
+
+
+def _commande_relance() -> list[str]:
+    nom = Path(sys.argv[0]).stem.lower() if sys.argv and sys.argv[0] else ""
+    if nom.startswith("s2b-app") or nom == "app":
+        return [sys.executable, "-m", "shorts2brain.app", *sys.argv[1:]]
+    return [sys.executable, "-m", NOM_PAQUET, *sys.argv[1:]]
+
+
+def script_windows(cmd: list[str], pid: int, relance: list[str] | None) -> str:
+    """Petit .cmd qui attend la fin du programme (Windows verrouille un .exe en marche), met à jour, puis relance."""
+    lignes = ["@echo off", "chcp 65001 >nul", "echo shorts2brain : mise a jour / update...",
+              ":attendre", f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul',
+              "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto attendre)",
+              subprocess.list2cmdline(cmd),
+              "if errorlevel 1 goto echec"]
+    if relance:
+        lignes.append(f'start "" {subprocess.list2cmdline(relance)}')
+    lignes += ["exit /b 0", ":echec", "echo.", "echo La mise a jour a echoue / The update failed.", "pause", "exit /b 1"]
+    return "\r\n".join(lignes) + "\r\n"
+
+
+def lancer_windows(cmd: list[str], relance: list[str] | None, lancer=None) -> Path:
+    """Écrit le script, l'ouvre dans sa propre fenêtre; le programme doit ensuite se fermer."""
+    f = Path(tempfile.gettempdir()) / f"s2b_maj_{os.getpid()}.cmd"
+    f.write_text(script_windows(cmd, os.getpid(), relance), encoding="utf-8")
+    if lancer:
+        lancer(f)
+    else:  # pragma: no cover - Windows seulement
+        subprocess.Popen(["cmd", "/c", str(f)], creationflags=getattr(subprocess, "CREATE_NEW_CONSOLE", 0),
+                         close_fds=True)
+    return f
+
+
+def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None, relancer: bool = True,
+                  fermer=None) -> dict:
+    """Lance la mise à jour. Sous Windows : dans une fenêtre à part, après la fermeture du programme, qui le
+    rouvre ensuite. Ailleurs : dans un fil d'exécution; l'interface suit STATUT."""
+    plateforme = plateforme or sys.platform
+    mode = mode_installation()
+    cmd = commande_maj(mode, tag)
+    if mode not in MODES_AUTO or cmd is None:
+        return {"lance": False, "mode": mode, "instructions": instructions(mode, tag)}
+    with _verrou:
+        if STATUT["etat"] == "en_cours":
+            return {"lance": False, "mode": mode, "message": t("Une mise à jour est déjà en cours.")}
+        STATUT.update(etat="en_cours", message=t("Mise à jour en cours…"), sortie="")
+    if plateforme == "win32":
+        lancer_windows(cmd, _commande_relance() if relancer else None, lancer=executer)
+        STATUT.update(etat="relance", message=t("La mise à jour se fait dans une fenêtre à part : le cerveau se ferme, "
+                                                "puis se rouvre tout seul."))
+        if fermer:
+            fermer()
+        return {"lance": True, "mode": mode, "relance": True, "message": STATUT["message"]}
+
+    def travail():
+        try:
+            r = (executer or subprocess.run)(cmd, capture_output=True, text=True, timeout=1800,
+                                             stdin=subprocess.DEVNULL)
+            sortie = ((r.stdout or "") + (r.stderr or ""))[-4000:]
+            if r.returncode == 0:
+                STATUT.update(etat="ok", sortie=sortie, message=t(
+                    "Mise à jour installée. Ferme le cerveau et rouvre-le pour utiliser la nouvelle version."))
+            else:
+                STATUT.update(etat="echec", sortie=sortie, message=t("La mise à jour a échoué (code {0}).", r.returncode))
+        except Exception as e:  # noqa: BLE001
+            STATUT.update(etat="echec", message=t("La mise à jour a échoué : {0}", f"{e.__class__.__name__}: {e}"[:300]))
+
+    threading.Thread(target=travail, daemon=True, name="s2b-maj").start()
+    return {"lance": True, "mode": mode, "relance": False, "message": STATUT["message"],
+            "commande": _texte_commande(cmd)}

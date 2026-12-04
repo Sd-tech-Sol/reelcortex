@@ -1,0 +1,325 @@
+"""TASK-029 : dossiers par système, gestes système, son de l'ordi par OS, mises à jour (sans réseau réel)."""
+from __future__ import annotations
+
+import json
+import urllib.error
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from shorts2brain import cli, config, maj, son, systeme
+from shorts2brain.serveur import creer_app
+
+from .aide_cerveau import cerveau_factice
+
+ENTETES = {"X-S2B": "1"}
+
+
+@pytest.fixture(autouse=True)
+def isole(tmp_path, monkeypatch):
+    """Aucun réglage de l'usager, aucun cache réel, et surtout aucun accès réseau."""
+    for nom in ("S2B_DOSSIER_REGLAGES", "S2B_DOSSIER_CACHE", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA",
+                "LOCALAPPDATA"):
+        monkeypatch.delenv(nom, raising=False)
+    monkeypatch.setenv("S2B_DOSSIER_CACHE", str(tmp_path / "_cache"))
+    monkeypatch.setenv("S2B_DOSSIER_REGLAGES", str(tmp_path / "_cfg"))
+    monkeypatch.setenv("S2B_LANGUE", "fr")
+
+    def interdit(url, delai):
+        raise AssertionError(f"réseau interdit dans les tests : {url}")
+    monkeypatch.setattr(maj, "_lire_url", interdit)
+    maj.STATUT.update(etat="aucune", message="", sortie="")
+
+
+# ---------- dossiers de l'usager
+def test_dossiers_comme_avant_sous_windows_et_linux(tmp_path, monkeypatch):
+    monkeypatch.delenv("S2B_DOSSIER_REGLAGES")
+    monkeypatch.delenv("S2B_DOSSIER_CACHE")
+    monkeypatch.setenv("APPDATA", str(tmp_path / "Roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
+    assert config.dossier_config_utilisateur("win32") == tmp_path / "Roaming" / "shorts2brain"
+    assert config.dossier_cache_utilisateur("win32") == tmp_path / "Local" / "shorts2brain" / "Cache"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdgc"))
+    assert config.dossier_config_utilisateur("linux") == tmp_path / "xdg" / "shorts2brain"
+    assert config.dossier_cache_utilisateur("linux") == tmp_path / "xdgc" / "shorts2brain"
+    monkeypatch.delenv("XDG_CONFIG_HOME")
+    monkeypatch.setenv("HOME", str(tmp_path / "maison"))
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path / "maison"))
+    assert config.dossier_config_utilisateur("linux") == tmp_path / "maison" / ".config" / "shorts2brain"
+
+
+def test_macos_copie_l_ancien_dossier_sans_le_supprimer(tmp_path, monkeypatch):
+    monkeypatch.delenv("S2B_DOSSIER_REGLAGES")
+    maison = tmp_path / "maison"
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: maison))
+    ancien = maison / ".config" / "shorts2brain"
+    ancien.mkdir(parents=True)
+    (ancien / "cerveau.txt").write_text("/chemin/synthetique", encoding="utf-8")
+    nouveau = config.dossier_config_utilisateur("darwin")
+    assert nouveau == maison / "Library" / "Application Support" / "shorts2brain"
+    assert (nouveau / "cerveau.txt").read_text(encoding="utf-8") == "/chemin/synthetique"
+    assert (ancien / "cerveau.txt").exists()  # jamais supprimé
+    # une seule fois : un changement dans le nouveau n'est pas écrasé par l'ancien
+    (nouveau / "cerveau.txt").write_text("/nouveau", encoding="utf-8")
+    config.dossier_config_utilisateur("darwin")
+    assert (nouveau / "cerveau.txt").read_text(encoding="utf-8") == "/nouveau"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))  # un XDG explicite garde la priorité
+    assert config.dossier_config_utilisateur("darwin") == tmp_path / "xdg" / "shorts2brain"
+
+
+def test_dossier_force_par_variable(tmp_path):
+    assert config.dossier_config_utilisateur() == tmp_path / "_cfg"
+    assert config.dossier_cache_utilisateur() == tmp_path / "_cache"
+
+
+# ---------- gestes système
+@pytest.mark.parametrize("plateforme,attendu", [
+    ("win32", ["explorer", "/select,{f}"]),
+    ("darwin", ["open", "-R", "{f}"]),
+    ("linux", ["xdg-open", "{d}"]),
+])
+def test_montrer_dans_explorateur_par_os(tmp_path, plateforme, attendu):
+    f = tmp_path / "a.md"
+    f.write_text("x", encoding="utf-8")
+    vus = []
+    systeme.montrer_dans_explorateur(f, plateforme, lancer=vus.append)
+    assert vus == [[a.format(f=f, d=tmp_path) for a in attendu]]
+
+
+@pytest.mark.parametrize("plateforme,premier", [("win32", "explorer"), ("darwin", "open"), ("linux", "xdg-open")])
+def test_ouvrir_document_par_os(tmp_path, plateforme, premier):
+    vus = []
+    systeme.ouvrir_document(tmp_path / "doc.pdf", plateforme, lancer=vus.append)
+    assert vus[0][0] == premier and vus[0][-1] == str(tmp_path / "doc.pdf")
+
+
+def test_choisir_dossier_replis(tmp_path):
+    def casse(*_):
+        raise RuntimeError("pas d'écran")
+    assert systeme.choisir_dossier("T", tmp_path, essais=[casse, lambda *_: str(tmp_path)]) == str(tmp_path)
+    assert systeme.choisir_dossier("T", tmp_path, essais=[lambda *_: ""]) is None  # annulé
+    with pytest.raises(systeme.ChoixImpossible):
+        systeme.choisir_dossier("T", tmp_path, essais=[casse])
+
+
+def test_parcourir_sans_fenetre_dit_quoi_faire(tmp_path, monkeypatch):
+    def impossible(*a, **k):
+        raise systeme.ChoixImpossible("Fenêtre de choix indisponible : tape le chemin du dossier.")
+    monkeypatch.setattr(systeme, "choisir_dossier", impossible)
+    cl = TestClient(creer_app(cerveau_factice(tmp_path / "c", n=1)))
+    r = cl.post("/api/cerveau/parcourir", headers=ENTETES)
+    assert r.status_code == 501 and "tape le chemin" in r.json()["detail"]
+    monkeypatch.setattr(systeme, "choisir_dossier", lambda *a, **k: str(tmp_path))
+    assert cl.post("/api/projets/parcourir", headers=ENTETES).json() == {"chemin": str(tmp_path)}
+
+
+# ---------- son de l'ordi
+def test_source_monitor_de_la_sortie_par_defaut():
+    sources = [{"id": "alsa_input.micro", "name": "Micro"},
+               {"id": "autre.monitor", "name": "Monitor of Autre"},
+               {"id": "alsa_output.hp.monitor", "name": "Monitor of Haut-parleurs"}]
+    assert son.source_monitor("alsa_output.hp", "Haut-parleurs", sources)["id"] == "alsa_output.hp.monitor"
+    assert son.source_monitor("inconnu", "Haut-parleurs", sources)["id"] == "alsa_output.hp.monitor"
+    assert son.source_monitor("inconnu", "", sources)["id"] == "autre.monitor"
+    assert son.source_monitor("x", "y", sources[:1]) is None
+
+
+def test_son_raison_par_os(monkeypatch):
+    assert son.raison_indisponible("win32") == "" and son.raison_indisponible("linux") == ""
+    assert "BlackHole" in son.raison_indisponible("darwin")
+    monkeypatch.setattr(son.sys, "platform", "darwin")
+    ok, raison = son.Capteur().disponible()
+    assert not ok and "micro" in raison
+
+
+# ---------- mises à jour
+def test_comparer_les_versions():
+    assert maj.plus_recente("v0.2.0", "0.1.0") and maj.plus_recente("0.10.0", "0.9.9")
+    assert maj.plus_recente("1.0.0", "1.0.0rc1") and not maj.plus_recente("1.0.0rc1", "1.0.0")
+    assert not maj.plus_recente("0.1.0", "0.1.0") and not maj.plus_recente(None, "0.1.0")
+
+
+def test_derniere_version_en_cache_24_h(tmp_path):
+    appels = []
+
+    def lire(url, delai):
+        appels.append((url, delai))
+        return {"tag_name": "v9.9.9", "html_url": "https://exemple.invalid/r", "published_at": "2026-12-01T00:00:00Z",
+                "body": "Notes."}
+    d = maj.derniere_version(lire=lire, maintenant=1000.0)
+    assert d["version"] == "9.9.9" and d["tag"] == "v9.9.9" and d["source"] == "reseau"
+    assert appels == [(maj.URL_API, 5.0)]
+    assert maj.derniere_version(lire=lire, maintenant=1000.0 + 23 * 3600)["source"] == "cache"
+    assert len(appels) == 1
+    maj.derniere_version(lire=lire, maintenant=1000.0 + 25 * 3600)
+    assert len(appels) == 2
+    maj.derniere_version(lire=lire, forcer=True, maintenant=1000.0 + 25 * 3600)
+    assert len(appels) == 3
+
+
+def test_derniere_version_hors_ligne_jamais_bloquant(tmp_path):
+    def hors_ligne(url, delai):
+        raise OSError("réseau absent")
+    d = maj.derniere_version(lire=hors_ligne, maintenant=10.0)
+    assert d["version"] is None and "OSError" in d["erreur"]
+
+    def absent(url, delai):
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+    d = maj.derniere_version(lire=absent, forcer=True, maintenant=20.0)
+    assert "aucune version publiée" in d["erreur"]
+    # ce qu'on savait reste connu malgré une panne
+    maj.derniere_version(lire=lambda u, t: {"tag_name": "v0.5.0"}, forcer=True, maintenant=30.0)
+    d = maj.derniere_version(lire=hors_ligne, forcer=True, maintenant=40.0)
+    assert d["version"] == "0.5.0" and d["erreur"]
+
+
+def test_mode_installation(tmp_path):
+    site = tmp_path / "env" / "lib" / "site-packages" / "shorts2brain"
+    site.mkdir(parents=True)
+    env = tmp_path / "env"
+    base = tmp_path / "base"
+    (env / "uv-receipt.toml").write_text("[tool]\n", encoding="utf-8")
+    assert maj.mode_installation(env, site, {}, base) == "uv"
+    (env / "uv-receipt.toml").unlink()
+    (env / "pipx_metadata.json").write_text("{}", encoding="utf-8")
+    assert maj.mode_installation(env, site, {}, base) == "pipx"
+    (env / "pipx_metadata.json").unlink()
+    assert maj.mode_installation(env, site, {}, base) == "pip"
+    assert maj.mode_installation(env, site, {}, env) == "systeme"
+    depot = tmp_path / "depot"
+    (depot / "shorts2brain").mkdir(parents=True)
+    (depot / "pyproject.toml").write_text("", encoding="utf-8")
+    assert maj.mode_installation(env, depot / "shorts2brain", {}, base) == "source"
+    (depot / ".git").mkdir()
+    assert maj.mode_installation(env, depot / "shorts2brain", {}, base) == "git"
+    assert maj.mode_installation(env, site, {"dir_info": {"editable": True}}, base) == "source"
+
+
+def test_commandes_de_mise_a_jour(monkeypatch):
+    monkeypatch.setattr(maj, "_trouver", lambda nom: f"/outils/{nom}")
+    src = "shorts2brain @ https://github.com/Sd-tech-Sol/shorts2brain/archive/refs/tags/v1.2.3.zip"
+    assert maj.commande_maj("uv", "v1.2.3") == ["/outils/uv", "tool", "install", "--force", src]
+    assert maj.commande_maj("pipx", "v1.2.3") == ["/outils/pipx", "install", "--force", src]
+    assert maj.commande_maj("pip", "v1.2.3")[1:] == ["-m", "pip", "install", "--upgrade", src]
+    assert maj.commande_maj("git", "v1.2.3") is None and maj.commande_maj("source", None) is None
+    assert "git pull" in maj.instructions("git")
+    monkeypatch.setattr(maj, "_trouver", lambda nom: None)
+    assert maj.commande_maj("uv", "v1") is None and "introuvable" in maj.instructions("uv")
+
+
+def test_script_windows_attend_puis_relance():
+    s = maj.script_windows(["C:\\uv.exe", "tool", "install", "--force", "x @ https://a/b.zip"], 4242,
+                           ["C:\\py.exe", "-m", "shorts2brain", "ouvrir"])
+    assert 'PID eq 4242' in s and "goto attendre" in s
+    assert '"x @ https://a/b.zip"' in s and 'start "" C:\\py.exe -m shorts2brain ouvrir' in s
+    assert s.endswith("\r\n")
+
+
+def test_mettre_a_jour_git_ne_lance_rien(monkeypatch):
+    monkeypatch.setattr(maj, "mode_installation", lambda: "git")
+    r = maj.mettre_a_jour("v9.9.9", executer=lambda *a, **k: pytest.fail("rien ne doit être lancé"))
+    assert r["lance"] is False and "git pull" in r["instructions"]
+
+
+def test_mettre_a_jour_pip_dans_un_fil(monkeypatch):
+    import subprocess
+    import time
+    monkeypatch.setattr(maj, "mode_installation", lambda: "pip")
+    vus = []
+
+    def executer(cmd, **kw):
+        vus.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "installé", "")
+    r = maj.mettre_a_jour("v9.9.9", executer=executer, plateforme="linux")
+    assert r["lance"] and not r["relance"]
+    for _ in range(200):
+        if maj.STATUT["etat"] != "en_cours":
+            break
+        time.sleep(0.01)
+    assert maj.STATUT["etat"] == "ok" and vus[0][-1].endswith("/tags/v9.9.9.zip")
+
+
+def test_mettre_a_jour_windows_passe_par_un_script(monkeypatch, tmp_path):
+    monkeypatch.setattr(maj, "mode_installation", lambda: "pip")
+    monkeypatch.setattr(maj.tempfile, "gettempdir", lambda: str(tmp_path))
+    lances, fermes = [], []
+    r = maj.mettre_a_jour("v9.9.9", executer=lances.append, plateforme="win32", fermer=lambda: fermes.append(1))
+    assert r["lance"] and r["relance"] and fermes == [1]
+    assert lances[0].suffix == ".cmd" and "v9.9.9.zip" in lances[0].read_text(encoding="utf-8")
+
+
+# ---------- API et ligne de commande
+def _faux_reseau(monkeypatch, tag="v99.0.0"):
+    monkeypatch.setattr(maj, "_lire_url", lambda url, delai: {"tag_name": tag, "html_url": "https://exemple.invalid"})
+
+
+def test_api_version(tmp_path, monkeypatch):
+    _faux_reseau(monkeypatch)
+    cfg = cerveau_factice(tmp_path / "c", n=1)
+    cl = TestClient(creer_app(cfg))
+    d = cl.get("/api/version").json()
+    assert d["version"] == maj.__version__ and d["derniere"] == "99.0.0" and d["nouvelle"] and d["reglable"]
+    assert d["mode"] in ("git", "source", "uv", "pipx", "pip", "systeme")
+    # désactivé : aucune requête
+    assert cl.post("/api/reglages", json={"general.verifier_mises_a_jour": False}, headers=ENTETES).status_code == 200
+    monkeypatch.setattr(maj, "_lire_url", lambda u, t: pytest.fail("vérification désactivée"))
+    (tmp_path / "_cache" / maj.FICHIER_CACHE).unlink()
+    d = cl.get("/api/version").json()
+    assert d["verifier"] is False and d["derniere"] is None and not d["nouvelle"]
+
+
+def test_api_maj_protegee_et_sans_effet_sur_une_copie_git(tmp_path, monkeypatch):
+    _faux_reseau(monkeypatch)
+    monkeypatch.setattr(maj, "mode_installation", lambda: "git")
+    cl = TestClient(creer_app(cerveau_factice(tmp_path / "c", n=1)))
+    assert cl.post("/api/maj").status_code == 403  # sans l'en-tête maison
+    assert cl.post("/api/maj", headers={**ENTETES, "Origin": "https://exemple.invalid"}).status_code == 403
+    r = cl.post("/api/maj", headers=ENTETES).json()
+    assert r["lance"] is False and "git pull" in r["instructions"]
+    assert cl.get("/api/maj").json()["etat"] == "aucune"
+
+
+def test_api_maj_deja_a_jour(tmp_path, monkeypatch):
+    _faux_reseau(monkeypatch, tag="v0.0.1")
+    cl = TestClient(creer_app(cerveau_factice(tmp_path / "c", n=1)))
+    r = cl.post("/api/maj", headers=ENTETES).json()
+    assert r["lance"] is False and "Déjà à jour" in r["message"]
+
+
+def test_cli_version(capsys, monkeypatch):
+    _faux_reseau(monkeypatch)
+    assert cli.main(["version"]) == 0
+    sortie = capsys.readouterr().out
+    assert f"shorts2brain {maj.__version__}" in sortie and "99.0.0" in sortie
+    assert cli.main(["version", "--hors-ligne"]) == 0
+
+
+def test_cli_maj_verifier_seulement(capsys, monkeypatch):
+    _faux_reseau(monkeypatch)
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: pytest.fail("rien ne doit être lancé"))
+    assert cli.main(["update", "--verifier"]) == 0
+    assert "99.0.0" in capsys.readouterr().out
+
+
+def test_politiques_chrome_identiques_au_reg():
+    """Les politiques JSON (Linux) et le script macOS donnent les mêmes adresses que le .reg Windows."""
+    racine = Path(__file__).resolve().parent.parent / "outils" / "chrome"
+    reg = (racine / "VEILLE_PLEIN_ECRAN.reg").read_bytes().decode("utf-16")
+    pol = json.loads((racine / "linux" / "shorts2brain_veille.json").read_text(encoding="utf-8"))
+    for cle in ("AutomaticFullscreenAllowedForUrls", "PopupsAllowedForUrls", "WindowManagementAllowedForUrls"):
+        assert cle in reg
+        for url in pol[cle]:
+            assert f'"{url}"' in reg
+    mac = (racine / "macos" / "veille_plein_ecran.sh").read_text(encoding="utf-8")
+    assert all(cle in mac for cle in pol) and "http://127.0.0.1:8765" in mac
+
+
+def test_etiquette_douteuse_ignoree():
+    from shorts2brain import maj
+    assert maj.ETIQUETTE_SURE.fullmatch("v0.2.0")
+    assert maj.ETIQUETTE_SURE.fullmatch("v1.2.3-beta.1")
+    for mauvais in ("v1.0 & calc", "v1.0\"; rm -rf /", "main", "../x"):
+        assert not maj.ETIQUETTE_SURE.fullmatch(mauvais)
+        assert "tags/" not in maj.source_de_version(mauvais)

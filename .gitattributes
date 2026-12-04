@@ -1,0 +1,7 @@
+# Fins de ligne stables : la reprise repose sur la lecture exacte de git status et git diff.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary

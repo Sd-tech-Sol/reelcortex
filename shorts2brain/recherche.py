@@ -1,0 +1,86 @@
+"""Moteur de recherche local (SQLite FTS5), insensible aux accents et aux ligatures.
+
+« noeud bache » trouve « Nœud pour tendre une bâche ». On cherche dans le
+titre, les mots-clés, les synonymes, les questions et le texte de la fiche,
+avec plus de poids pour le titre et les mots-clés.
+"""
+from __future__ import annotations
+
+import re
+import sqlite3
+from pathlib import Path
+
+from .fiches import lire_entete, sans_accents
+
+MOTS_VIDES = set(
+    "a au aux avec ce ces comment dans de des du en et faire fait je j la le les leur ma mes mon ne ou par pas pour "
+    "qu que quel quelle quels quelles qui sa se ses son sur ta tes ton un une vos votre the of to for how what".split()
+)
+
+FICHIERS_SPECIAUX = {"00_INDEX_GLOBAL.md", "AGENTS.md", "CLAUDE.md", "SKILL.md", "README.md"}
+
+
+def normaliser(texte: str) -> str:
+    return sans_accents(texte).lower()
+
+
+class Index:
+    def __init__(self, fichier: Path):
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(fichier)
+        self.db.execute(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS fiches USING fts5("
+            "chemin UNINDEXED, titre, mots, questions, corps, categorie UNINDEXED, resume UNINDEXED, "
+            "tokenize='unicode61 remove_diacritics 2')"
+        )
+
+    def ajouter(self, cerveau: Path, fiche: Path) -> None:
+        rel = fiche.relative_to(cerveau).as_posix()
+        e, corps = lire_entete(fiche)
+        mots = " ".join(map(str, (e.get("mots_cles") or []) + (e.get("aliases") or []) + (e.get("tags") or [])))
+        questions = " ".join(map(str, e.get("questions") or []))
+        self.db.execute("DELETE FROM fiches WHERE chemin=?", (rel,))
+        self.db.execute(
+            "INSERT INTO fiches(chemin, titre, mots, questions, corps, categorie, resume) VALUES (?,?,?,?,?,?,?)",
+            (rel, normaliser(str(e.get("titre", fiche.stem))), normaliser(mots), normaliser(questions),
+             normaliser(corps), str(e.get("categorie", fiche.parent.name)), str(e.get("resume", ""))),
+        )
+        self.db.commit()
+
+    def retirer(self, chemin: str) -> None:
+        self.db.execute("DELETE FROM fiches WHERE chemin=?", (chemin,))
+        self.db.commit()
+
+    def reconstruire(self, cerveau: Path) -> int:
+        self.db.execute("DELETE FROM fiches")
+        n = 0
+        for f in fiches_du_cerveau(cerveau):
+            self.ajouter(cerveau, f)
+            n += 1
+        return n
+
+    def chercher(self, requete: str, n: int = 10) -> list[dict]:
+        mots = [m for m in re.findall(r"\w+", normaliser(requete)) if m not in MOTS_VIDES and len(m) > 1]
+        if not mots:
+            return []
+        # pluriels simples : « baches » -> « bache* »
+        racines = [(m[:-1] if len(m) > 4 and m[-1] in "sx" else m) for m in mots]
+        termes = [f'"{r}"*' for r in racines]
+        sql = (
+            "SELECT chemin, categorie, resume, snippet(fiches, 4, '[', ']', ' … ', 12) extrait, "
+            "bm25(fiches, 0, 10.0, 5.0, 4.0, 1.0) score FROM fiches WHERE fiches MATCH ? ORDER BY score LIMIT ?"
+        )
+        resultats = []
+        for operateur in (" AND ", " OR "):
+            resultats = self.db.execute(sql, (operateur.join(termes), n)).fetchall()
+            if resultats:
+                break
+        return [dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=r[3]) for r in resultats]
+
+
+def fiches_du_cerveau(cerveau: Path):
+    for f in sorted(cerveau.rglob("*.md")):
+        rel = f.relative_to(cerveau)
+        if rel.parts[0].startswith((".", "00_")) or f.name in FICHIERS_SPECIAUX or "img" in rel.parts:
+            continue
+        yield f

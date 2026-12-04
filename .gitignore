@@ -1,0 +1,43 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+cookies.txt
+
+# Secrets, sessions et donnees personnelles generees localement
+.env
+.env.*
+!.env.example
+cookies*.txt
+*.cookies
+*.pem
+*.key
+.s2b/
+*.sqlite
+*.sqlite-*
+*.db
+Cerveau_Videos/
+00_BOITE_DEPOT/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.m4v
+*.avi
+*.3gp
+*.zip
+.audit/
+
+# Outils de construction des bibliothèques web
+outils/vendor/node_modules/
+# Construction de l'exe
+build/
+dist/
+outils/exe/sortie/
+outils/exe/icone.ico
+outils/exe/icone.png
+verification.json
+

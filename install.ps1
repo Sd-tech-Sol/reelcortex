@@ -1,0 +1,116 @@
+# shorts2brain — installation en une commande (Windows), sans administrateur.
+#
+#   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Sd-tech-Sol/shorts2brain/main/install.ps1 | iex"
+#
+# - Installe avec uv (installé au besoin dans %USERPROFILE%\.local\bin), sinon avec Python + venv + pip.
+# - Crée les raccourcis « Cerveau » (menu Démarrer et Bureau).
+# - Peut être relancé sans risque (met à jour). Ne touche jamais à ton cerveau ni à tes réglages.
+# Variables : S2B_SOURCE (dossier, roue .whl ou URL à installer à la place du dépôt public),
+#             S2B_LANGUE (fr | en), S2B_SANS_RACCOURCI=1, S2B_SANS_UV=1 (forcer pip).
+# L'installation depuis un dossier du dépôt (INSTALLER.cmd / installer.ps1, puis CERVEAU.cmd) marche toujours.
+$ErrorActionPreference = "Stop"
+
+$DepotUrl = "https://github.com/Sd-tech-Sol/shorts2brain"
+$ApiUrl = "https://api.github.com/repos/Sd-tech-Sol/shorts2brain/releases/latest"
+$Paquet = "shorts2brain"
+$Pythons = ">=3.11,<3.14"
+
+# ---------- langue (français si Windows est en français)
+$FR = $false
+if ($env:S2B_LANGUE) { $FR = $env:S2B_LANGUE -like "fr*" }
+else { try { $FR = (Get-UICulture).TwoLetterISOLanguageName -eq "fr" } catch {} }
+function Dire($fr, $en) { if ($FR) { $fr } else { $en } }
+function Etape($fr, $en) { Write-Host "`n==> $(Dire $fr $en)" -ForegroundColor Cyan }
+function Echec($fr, $en) { Write-Host "`n$(Dire "Erreur : $fr" "Error: $en")" -ForegroundColor Red; exit 1 }
+
+# ---------- quoi installer
+if ($env:S2B_SOURCE) {
+    $Source = $env:S2B_SOURCE
+    if ($Source -match "^(https?://|git\+)") { $Spec = "$Paquet @ $Source" }
+    else {
+        if (-not (Test-Path $Source)) { Echec "S2B_SOURCE introuvable : $Source" "S2B_SOURCE not found: $Source" }
+        $Spec = (Resolve-Path $Source).Path
+    }
+} else {
+    $Tag = $null
+    try { $Tag = (Invoke-RestMethod -Uri $ApiUrl -TimeoutSec 5 -Headers @{ "User-Agent" = "shorts2brain-install" }).tag_name } catch {}
+    if ($Tag) { $Spec = "$Paquet @ $DepotUrl/archive/refs/tags/$Tag.zip" }
+    else { $Spec = "$Paquet @ $DepotUrl/archive/refs/heads/main.zip" }
+}
+Write-Host (Dire "shorts2brain : installation depuis $Spec" "shorts2brain: installing from $Spec")
+
+# ---------- uv (ou repli pip)
+function Trouver-Uv {
+    $c = Get-Command uv -ErrorAction SilentlyContinue
+    if ($c) { return $c.Source }
+    foreach ($f in @("$env:USERPROFILE\.local\bin\uv.exe", "$env:USERPROFILE\.cargo\bin\uv.exe")) { if (Test-Path $f) { return $f } }
+    return $null
+}
+$Uv = $null
+if (-not $env:S2B_SANS_UV) {
+    $Uv = Trouver-Uv
+    if (-not $Uv) {
+        Etape "Installation de uv (gestionnaire Python, dans ton dossier personnel)" "Installing uv (Python manager, in your home folder)"
+        try {
+            $env:UV_NO_MODIFY_PATH = "1"
+            Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression | Out-Null
+        } catch {}
+        $Uv = Trouver-Uv
+        if (-not $Uv) { Write-Host (Dire "uv n'a pas pu être installé : repli sur Python + pip." "Could not install uv: falling back to Python + pip.") }
+    }
+}
+
+if ($Uv) {
+    Etape "Installation de shorts2brain avec uv (quelques minutes la première fois)" "Installing shorts2brain with uv (a few minutes the first time)"
+    & $Uv tool install --force --python $Pythons $Spec
+    if ($LASTEXITCODE -ne 0) { Echec "uv n'a pas pu installer shorts2brain." "uv could not install shorts2brain." }
+    $Bin = (& $Uv tool dir --bin).Trim()
+} else {
+    Etape "Recherche de Python 3.11 ou plus récent" "Looking for Python 3.11 or newer"
+    $Py = $null
+    foreach ($c in @(@("py", "-3"), @("python"))) {
+        try {
+            $v = & $c[0] @($c[1..9] | Where-Object { $_ }) -c "import sys; print(sys.version_info >= (3,11))" 2>$null
+            if ($v -eq "True") { $Py = $c; break }
+        } catch {}
+    }
+    if (-not $Py) { Echec "Python 3.11+ introuvable. Installe-le (winget install Python.Python.3.12), puis relance." "Python 3.11+ not found. Install it (winget install Python.Python.3.12), then run again." }
+    $Venv = Join-Path $env:LOCALAPPDATA "shorts2brain\venv"
+    Etape "Installation dans $Venv" "Installing into $Venv"
+    if (-not (Test-Path "$Venv\Scripts\python.exe")) { & $Py[0] @($Py[1..9] | Where-Object { $_ }) -m venv $Venv }
+    & "$Venv\Scripts\python.exe" -m pip install --quiet --upgrade pip
+    & "$Venv\Scripts\python.exe" -m pip install --upgrade $Spec
+    if ($LASTEXITCODE -ne 0) { Echec "pip n'a pas pu installer shorts2brain." "pip could not install shorts2brain." }
+    $Bin = "$Venv\Scripts"
+    $pathUser = [Environment]::GetEnvironmentVariable("Path", "User")
+    if (($pathUser -split ";") -notcontains $Bin) {
+        [Environment]::SetEnvironmentVariable("Path", ($pathUser.TrimEnd(";") + ";" + $Bin), "User")
+    }
+}
+$S2b = Join-Path $Bin "s2b.exe"
+if (-not (Test-Path $S2b)) { Echec "la commande s2b est introuvable dans $Bin" "the s2b command was not found in $Bin" }
+
+# ---------- raccourcis (menu Démarrer et Bureau)
+if (-not $env:S2B_SANS_RACCOURCI) {
+    Etape "Raccourcis « Cerveau » (menu Démarrer et Bureau)" '"Brain" shortcuts (Start menu and Desktop)'
+    $Nom = Dire "Cerveau (shorts2brain)" "Brain (shorts2brain)"
+    $Shell = New-Object -ComObject WScript.Shell
+    foreach ($dossier in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
+        if (-not $dossier) { continue }
+        $lnk = $Shell.CreateShortcut((Join-Path $dossier "$Nom.lnk"))
+        $lnk.TargetPath = $S2b
+        $lnk.Arguments = "ouvrir"
+        $lnk.WorkingDirectory = $env:USERPROFILE
+        $lnk.Description = Dire "Ouvre ton cerveau de fiches" "Opens your brain of notes"
+        $lnk.Save()
+    }
+}
+
+# ---------- fin
+Etape "Vérification" "Check"
+& $S2b version --hors-ligne
+if ($LASTEXITCODE -ne 0) { Echec "s2b ne démarre pas." "s2b does not start." }
+if ($Uv -and (($env:Path -split ";") -notcontains $Bin)) { & $Uv tool update-shell 2>$null | Out-Null }
+Write-Host ""
+Write-Host (Dire "C'est prêt. Ouvre ton cerveau avec le raccourci « Cerveau » (ou « s2b ouvrir » dans un nouveau terminal). Mise à jour plus tard : « s2b maj »." `
+                 'All set. Open your brain with the "Brain" shortcut (or "s2b ouvrir" in a new terminal). To update later: "s2b update".') -ForegroundColor Green
