@@ -44,9 +44,7 @@ code { font-family: var(--mono); font-size: .88em; padding: .1em .35em; border-r
   border-bottom: 1px solid rgba(155, 123, 255, .1);
 }
 .marque { display: inline-flex; align-items: center; gap: 10px; color: var(--encre); text-decoration: none; font: 650 1.06rem/1 var(--titre); letter-spacing: .01em; }
-.cellule { position: relative; width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; }
-.cellule::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #efeaff; box-shadow: 0 0 10px var(--synapse), 0 0 22px var(--synapse); }
-.cellule::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--synapse); opacity: .6; }
+.cellule { width: 28px; height: 28px; border-radius: 7px; display: inline-block; vertical-align: middle; filter: drop-shadow(0 0 8px rgba(155,123,255,.5)); }
 .menu { display: flex; gap: 22px; margin-left: auto; }
 .menu a { color: var(--brume); text-decoration: none; font-size: .95rem; }
 .menu a:hover { color: var(--encre); }

@@ -120,23 +120,13 @@ _ICONES: dict[str, bytes] = {}
 
 
 def _icone_png(taille: int) -> bytes:
+    """Logo ReelCortex rendu à la taille demandée (fichiers web/logo-<taille>.png)."""
     if taille not in _ICONES:
-        from PIL import Image, ImageDraw
-
-        img = Image.new("RGB", (taille, taille), (5, 6, 15))
-        d = ImageDraw.Draw(img)
-        c, r1, r2 = taille / 2, taille * 0.19, taille * 0.36
-        d.ellipse([c - r2, c - r2, c + r2, c + r2], outline=(155, 123, 255), width=max(2, taille // 28))
-        d.ellipse([c - r1, c - r1, c + r1, c + r1], fill=(155, 123, 255))
-        b = io.BytesIO()
-        img.save(b, "PNG")
-        _ICONES[taille] = b.getvalue()
+        _ICONES[taille] = (WEB / f"logo-{taille}.png").read_bytes()
     return _ICONES[taille]
 
 
-ICONE_SVG = ("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='#05060f'/>"
-             "<circle cx='32' cy='32' r='12' fill='#9B7BFF'/><circle cx='32' cy='32' r='23' fill='none' stroke='#9B7BFF' "
-             "stroke-width='3'/></svg>")
+ICONE_SVG = (WEB / "logo.svg").read_bytes()  # le logo ReelCortex (planète-cerveau, anneau de pellicule)
 
 
 class Reseau:

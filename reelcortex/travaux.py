@@ -146,7 +146,7 @@ class Ouvrier:
             with pipeline.verrou_traitement(cfg) as rafraichir:
                 self._traiter(cfg, rafraichir)
         except pipeline.DejaEnCours as e:
-            self.publier("erreur", message=str(e), conseil=t("Regarde s’il y a une autre fenêtre « Mon cerveau » ouverte. Si rien n’avance nulle part, réessaie dans 3 minutes : un traitement figé est remplacé tout seul."))
+            self.publier("erreur", message=str(e), conseil=t("Regarde s’il y a une autre fenêtre « ReelCortex » ouverte. Si rien n’avance nulle part, réessaie dans 3 minutes : un traitement figé est remplacé tout seul."))
         except Exception as e:  # le moteur ne démarre pas, etc. : rien n'est marqué en échec
             import traceback
             self.publier("erreur", message=str(e), conseil=conseil(str(e)),

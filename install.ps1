@@ -1,9 +1,9 @@
-# reelcortex — installation en une commande (Windows), sans administrateur.
+﻿# reelcortex — installation en une commande (Windows), sans administrateur.
 #
 #   powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex"
 #
 # - Installe avec uv (installé au besoin dans %USERPROFILE%\.local\bin), sinon avec Python + venv + pip.
-# - Crée les raccourcis « Cerveau » (menu Démarrer et Bureau).
+# - Crée les raccourcis « ReelCortex » (menu Démarrer et Bureau), avec le logo.
 # - Peut être relancé sans risque (met à jour). Ne touche jamais à ton cerveau ni à tes réglages.
 # Variables : S2B_SOURCE (dossier, roue .whl ou URL à installer à la place du dépôt public),
 #             S2B_LANGUE (fr | en), S2B_SANS_RACCOURCI=1, S2B_SANS_UV=1 (forcer pip).
@@ -92,16 +92,23 @@ if (-not (Test-Path $S2b)) { Echec "la commande s2b est introuvable dans $Bin" "
 
 # ---------- raccourcis (menu Démarrer et Bureau)
 if (-not $env:S2B_SANS_RACCOURCI) {
-    Etape "Raccourcis « Cerveau » (menu Démarrer et Bureau)" '"Brain" shortcuts (Start menu and Desktop)'
-    $Nom = Dire "Cerveau (reelcortex)" "Brain (reelcortex)"
+    Etape "Raccourcis « ReelCortex » (menu Démarrer et Bureau)" '"ReelCortex" shortcuts (Start menu and Desktop)'
+    $Nom = "ReelCortex"
+    $Icone = (& $S2b chemin-icone 2>$null | Select-Object -Last 1)
     $Shell = New-Object -ComObject WScript.Shell
     foreach ($dossier in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
         if (-not $dossier) { continue }
+        # Raccourcis posés par les versions précédentes de ce script (anciens noms) : remplacés
+        foreach ($ancien in @("Cerveau (reelcortex)", "Brain (reelcortex)", "Cerveau (shorts2brain)", "Brain (shorts2brain)")) {
+            $vieux = Join-Path $dossier "$ancien.lnk"
+            if (Test-Path $vieux) { Remove-Item $vieux -ErrorAction SilentlyContinue }
+        }
         $lnk = $Shell.CreateShortcut((Join-Path $dossier "$Nom.lnk"))
         $lnk.TargetPath = $S2b
         $lnk.Arguments = "ouvrir"
         $lnk.WorkingDirectory = $env:USERPROFILE
-        $lnk.Description = Dire "Ouvre ton cerveau de fiches" "Opens your brain of notes"
+        if ($Icone -and (Test-Path $Icone)) { $lnk.IconLocation = "$Icone,0" }
+        $lnk.Description = Dire "Ouvre ReelCortex : tes vidéos courtes devenues fiches" "Opens ReelCortex: your short videos turned into notes"
         $lnk.Save()
     }
 }
@@ -112,5 +119,5 @@ Etape "Vérification" "Check"
 if ($LASTEXITCODE -ne 0) { Echec "s2b ne démarre pas." "s2b does not start." }
 if ($Uv -and (($env:Path -split ";") -notcontains $Bin)) { & $Uv tool update-shell 2>$null | Out-Null }
 Write-Host ""
-Write-Host (Dire "C'est prêt. Ouvre ton cerveau avec le raccourci « Cerveau » (ou « s2b ouvrir » dans un nouveau terminal). Mise à jour plus tard : « s2b maj »." `
-                 'All set. Open your brain with the "Brain" shortcut (or "s2b ouvrir" in a new terminal). To update later: "s2b update".') -ForegroundColor Green
+Write-Host (Dire "C'est prêt. Ouvre ReelCortex avec le raccourci « ReelCortex » (ou « reelcortex ouvrir » dans un nouveau terminal). Mise à jour plus tard : « reelcortex maj »." `
+                 'All set. Open ReelCortex with the "ReelCortex" shortcut (or "reelcortex open" in a new terminal). To update later: "reelcortex update".') -ForegroundColor Green

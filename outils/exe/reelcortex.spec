@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Construction de Cerveau.exe (dossier autonome : Python, ffmpeg, Whisper, interface). Lancé par le flux
+# Construction de ReelCortex.exe (dossier autonome : Python, ffmpeg, Whisper, interface). Lancé par le flux
 # GitHub Actions `.github/workflows/installeur-windows.yml` :  pyinstaller --noconfirm outils/exe/reelcortex.spec
 from pathlib import Path
 
@@ -33,9 +33,9 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [],
     exclude_binaries=True,
-    name="Cerveau",
+    name="ReelCortex",
     icon=str(ICI / "icone.ico"),
     console=False,
     version=str(ICI / "version.txt") if (ICI / "version.txt").exists() else None,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="Cerveau")
+coll = COLLECT(exe, a.binaries, a.datas, name="ReelCortex")

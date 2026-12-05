@@ -9,6 +9,20 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-05
+
+### Changed
+
+- **New logo**: a brain-planet with a film-strip ring (the app icon, shortcuts, installer, website, phone app).
+- **One name everywhere: ReelCortex.** The app header, window title, shortcuts, Start menu entry, macOS app and
+  Windows installer (`ReelCortex-<version>-setup.exe`, `ReelCortex.exe`) no longer say “Cerveau/Brain”. Updating
+  replaces the old shortcuts.
+
+### Added
+
+- Shortcuts get the logo (Windows `.ico`, Linux menu icon); `RACCOURCI.cmd` creates a desktop shortcut for a
+  source checkout.
+
 ## [0.3.0] - 2026-12-04
 
 ### Changed
@@ -82,6 +96,7 @@ Private preview (not published).
 - Search that ignores accents and simple plurals; the glowing 3D/2D brain with regions, synapses and growth stages.
 - Messenger/Facebook export import; Windows install script.
 
-[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.2.0

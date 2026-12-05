@@ -40,10 +40,7 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; paddi
 .identite { display: flex; gap: 12px; align-items: center; padding: 9px 16px 9px 12px; border-radius: var(--rayon); }
 .titre { font-weight: 600; letter-spacing: .3px; }
 .stade { font-size: 12.5px; color: var(--texte-doux); }
-.logo { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; position: relative; }
-.logo::before, .logo::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--accent); opacity: .45; animation: onde 3.2s ease-out infinite; }
-.logo::after { animation-delay: 1.6s; }
-.logo span { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+.logo { width: 32px; height: 32px; border-radius: 8px; display: block; flex: none; filter: drop-shadow(0 0 8px rgba(155,123,255,.45)); }
 @keyframes onde { from { transform: scale(.45); opacity: .8; } to { transform: scale(1.25); opacity: 0; } }
 
 .recherche { display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 44px; border-radius: 999px; }

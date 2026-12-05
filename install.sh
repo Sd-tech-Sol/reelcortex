@@ -4,7 +4,7 @@
 #   curl -LsSf https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
 #
 # - Installe avec uv (installé au besoin dans ~/.local/bin), sinon avec Python + venv + pip.
-# - Crée un raccourci : menu des applications (Linux) ou ~/Applications/Cerveau reelcortex.app (macOS).
+# - Crée un raccourci « ReelCortex » : menu des applications (Linux, avec le logo) ou ~/Applications/ReelCortex.app (macOS).
 # - Peut être relancé sans risque (met à jour). Ne touche jamais à ton cerveau ni à tes réglages.
 # Variables : S2B_SOURCE (dossier, roue .whl ou URL à installer à la place du dépôt public),
 #             S2B_LANGUE (fr | en), S2B_SANS_RACCOURCI=1, S2B_SANS_UV=1 (forcer pip).
@@ -100,36 +100,40 @@ S2B="$BIN/s2b"
 # ---------- raccourci
 if [ -z "${S2B_SANS_RACCOURCI:-}" ]; then
   if [ "$(uname -s)" = Darwin ]; then
-    APP="$HOME/Applications/Cerveau reelcortex.app"
+    APP="$HOME/Applications/ReelCortex.app"
     etape "Raccourci : $APP" "Shortcut: $APP"
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-    cat > "$APP/Contents/Resources/Cerveau.command" <<FIN
+    cat > "$APP/Contents/Resources/ReelCortex.command" <<FIN
 #!/bin/sh
 # Ferme cette fenêtre pour arrêter le cerveau. / Close this window to stop the brain.
 exec "$S2B" ouvrir
 FIN
-    cat > "$APP/Contents/MacOS/Cerveau" <<'FIN'
+    cat > "$APP/Contents/MacOS/ReelCortex" <<'FIN'
 #!/bin/sh
-exec open -a Terminal "$(dirname -- "$0")/../Resources/Cerveau.command"
+exec open -a Terminal "$(dirname -- "$0")/../Resources/ReelCortex.command"
 FIN
     cat > "$APP/Contents/Info.plist" <<'FIN'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Cerveau reelcortex</string>
-  <key>CFBundleIdentifier</key><string>org.reelcortex.cerveau</string>
-  <key>CFBundleExecutable</key><string>Cerveau</string>
+  <key>CFBundleName</key><string>ReelCortex</string>
+  <key>CFBundleIdentifier</key><string>org.reelcortex.app</string>
+  <key>CFBundleExecutable</key><string>ReelCortex</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1</string>
 </dict></plist>
 FIN
-    chmod +x "$APP/Contents/MacOS/Cerveau" "$APP/Contents/Resources/Cerveau.command"
+    chmod +x "$APP/Contents/MacOS/ReelCortex" "$APP/Contents/Resources/ReelCortex.command"
   else
     APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
     etape "Raccourci dans le menu des applications" "Shortcut in the applications menu"
     mkdir -p "$APPS"
-    if [ "$FR" = 1 ]; then NOMR="Cerveau (reelcortex)"; DESC="Tes vidéos courtes devenues fiches, dans un cerveau 3D"
-    else NOMR="Brain (reelcortex)"; DESC="Your short videos turned into notes, in a 3D brain"; fi
+    NOMR="ReelCortex"
+    if [ "$FR" = 1 ]; then DESC="Tes vidéos courtes devenues fiches, dans un cerveau 3D"
+    else DESC="Your short videos turned into notes, in a 3D brain"; fi
+    ICONE="$("$S2B" chemin-icone --png 2>/dev/null || true)"
+    [ -f "$ICONE" ] || ICONE="applications-science"
+    rm -f "$APPS/shorts2brain.desktop"  # ancien nom (avant 0.3.0), posé par ce script
     cat > "$APPS/reelcortex.desktop" <<FIN
 [Desktop Entry]
 Type=Application
@@ -137,7 +141,7 @@ Name=$NOMR
 Comment=$DESC
 Exec="$S2B" ouvrir
 Terminal=true
-Icon=applications-science
+Icon=$ICONE
 Categories=Education;Office;
 FIN
     chmod 644 "$APPS/reelcortex.desktop"
@@ -155,5 +159,5 @@ case ":$PATH:" in
           "Note: add $BIN to your PATH (or open a new terminal) to type \"s2b\" anywhere." ;;
 esac
 printf '\n'
-dire "C'est prêt. Pour ouvrir ton cerveau : « s2b ouvrir » (ou le raccourci Cerveau). Mise à jour plus tard : « s2b maj »." \
-     "All set. To open your brain: \"s2b ouvrir\" (or the Brain shortcut). To update later: \"s2b update\"."
+dire "C'est prêt. Pour ouvrir ReelCortex : « reelcortex ouvrir » (ou le raccourci ReelCortex). Mise à jour plus tard : « reelcortex maj »." \
+     "All set. To open ReelCortex: \"reelcortex open\" (or the ReelCortex shortcut). To update later: \"reelcortex update\"."

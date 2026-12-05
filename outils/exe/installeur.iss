@@ -7,7 +7,7 @@
 
 [Setup]
 AppId={{6E1F4C2A-8B3D-4C7E-9A51-2D9F0B7C3E14}
-AppName=Cerveau reelcortex
+AppName=ReelCortex
 AppVersion={#Version}
 AppPublisher=Sd-tech-Sol
 AppPublisherURL=https://github.com/Sd-tech-Sol/reelcortex
@@ -18,10 +18,10 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=sortie
-OutputBaseFilename=Cerveau-reelcortex-{#Version}-installation
+OutputBaseFilename=ReelCortex-{#Version}-setup
 SetupIconFile=icone.ico
-UninstallDisplayIcon={app}\Cerveau.exe
-UninstallDisplayName=Cerveau reelcortex
+UninstallDisplayIcon={app}\ReelCortex.exe
+UninstallDisplayName=ReelCortex
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -36,20 +36,27 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 [CustomMessages]
 en.Raccourcis=Shortcuts:
 fr.Raccourcis=Raccourcis :
-en.Bureau=Create a "Cerveau" shortcut on the desktop
-fr.Bureau=Créer un raccourci « Cerveau » sur le Bureau
+en.Bureau=Create a "ReelCortex" shortcut on the desktop
+fr.Bureau=Créer un raccourci « ReelCortex » sur le Bureau
 en.Ouvrir=Open the brain now
-fr.Ouvrir=Ouvrir le Cerveau maintenant
+fr.Ouvrir=Ouvrir ReelCortex maintenant
 
 [Tasks]
 Name: "bureau"; Description: "{cm:Bureau}"; GroupDescription: "{cm:Raccourcis}"
 
 [Files]
-Source: "..\..\dist\Cerveau\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\dist\ReelCortex\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Cerveau reelcortex"; Filename: "{app}\Cerveau.exe"
-Name: "{autodesktop}\Cerveau"; Filename: "{app}\Cerveau.exe"; Tasks: bureau
+Name: "{autoprograms}\ReelCortex"; Filename: "{app}\ReelCortex.exe"
+Name: "{autodesktop}\ReelCortex"; Filename: "{app}\ReelCortex.exe"; Tasks: bureau
+
+[InstallDelete]
+; Anciens noms (avant 0.3.1) : raccourcis et programme posés par les versions précédentes de cet installeur
+Type: files; Name: "{autodesktop}\Cerveau.lnk"
+Type: files; Name: "{autoprograms}\Cerveau reelcortex.lnk"
+Type: files; Name: "{autoprograms}\Cerveau shorts2brain.lnk"
+Type: files; Name: "{app}\Cerveau.exe"
 
 [Run]
-Filename: "{app}\Cerveau.exe"; Description: "{cm:Ouvrir}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\ReelCortex.exe"; Description: "{cm:Ouvrir}"; Flags: nowait postinstall skipifsilent

@@ -81,13 +81,13 @@ jobs:
           "S2B_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           python outils/exe/faire_icone.py outils/exe/icone.ico
 
-      - name: Package Cerveau.exe (PyInstaller)
+      - name: Package ReelCortex.exe (PyInstaller)
         run: pyinstaller --noconfirm --clean --distpath dist --workpath build outils/exe/reelcortex.spec
 
       - name: Self-test of the packaged app
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath dist\Cerveau\Cerveau.exe -ArgumentList '--verifier','--sortie','verification.json' -Wait -PassThru
+          $p = Start-Process -FilePath dist\ReelCortex\ReelCortex.exe -ArgumentList '--verifier','--sortie','verification.json' -Wait -PassThru
           Get-Content verification.json
           if ($p.ExitCode -ne 0) { throw "Self-test failed (exit code $($p.ExitCode))" }
 

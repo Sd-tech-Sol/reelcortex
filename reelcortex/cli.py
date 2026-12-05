@@ -226,6 +226,12 @@ def cmd_analyser_lien(args) -> None:
     print(immunitaire.en_markdown(rapports))
 
 
+def cmd_chemin_icone(args) -> None:
+    """Chemin du logo installé avec le paquet : .ico (Windows) ou PNG 256 px (Linux)."""
+    web = Path(__file__).parent / "web"
+    print(web / ("logo-256.png" if args.png else "logo.ico"))
+
+
 def cmd_version(args) -> None:
     from . import maj
     from .langue import t
@@ -332,6 +338,9 @@ def main(argv: list[str] | None = None) -> int:
     a = sp.add_parser("version", help=t("version installée et dernière version publiée"))
     a.add_argument("--hors-ligne", "--offline", action="store_true", help=t("ne pas regarder la dernière version en ligne"))
     a.set_defaults(f=cmd_version)
+    a = sp.add_parser("chemin-icone", help=argparse.SUPPRESS)  # pour les scripts d'installation (raccourcis)
+    a.add_argument("--png", action="store_true")
+    a.set_defaults(f=cmd_chemin_icone)
     a = sp.add_parser("maj", aliases=["update"], help=t("mettre à jour ReelCortex et yt-dlp (le cerveau n'est pas touché)"))
     a.add_argument("--verifier", "--check", action="store_true", help=t("seulement regarder s'il y a une nouvelle version"))
     a.add_argument("--yt-dlp", action="store_true", help=t("seulement mettre à jour le téléchargeur yt-dlp"))

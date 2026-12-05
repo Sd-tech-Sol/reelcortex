@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="reelcortex/web/logo-256.png" alt="Logo de ReelCortex" width="120">
+
 # ReelCortex
 
 **Le deuxième cerveau libre (open source) pour les vidéos courtes.** ReelCortex transforme les Reels Instagram,

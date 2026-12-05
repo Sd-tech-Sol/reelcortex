@@ -1,4 +1,4 @@
-"""Point d'entrée de Cerveau.exe (PyInstaller)."""
+"""Point d'entrée de ReelCortex.exe (PyInstaller)."""
 import multiprocessing
 
 from reelcortex.app import main

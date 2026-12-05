@@ -1,0 +1,6 @@
+@echo off
+rem Cree (ou remplace) le raccourci "ReelCortex" sur le Bureau, avec le logo, vers CERVEAU.cmd de ce dossier.
+rem Ne touche a rien d autre : un ancien raccourci (ex. "Mon cerveau") reste, supprime-le toi-meme si tu veux.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=New-Object -ComObject WScript.Shell; $l=$s.CreateShortcut([IO.Path]::Combine([Environment]::GetFolderPath('Desktop'),'ReelCortex.lnk')); $l.TargetPath='%~dp0CERVEAU.cmd'; $l.WorkingDirectory='%~dp0'; $l.IconLocation='%~dp0reelcortex\web\logo.ico,0'; $l.Description='ReelCortex'; $l.Save()"
+echo Raccourci "ReelCortex" cree sur le Bureau.
+pause

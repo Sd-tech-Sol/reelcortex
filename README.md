@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="reelcortex/web/logo-256.png" alt="ReelCortex logo" width="120">
+
 # ReelCortex
 
 **The open-source second brain for short videos.** ReelCortex turns the Instagram Reels, TikToks and YouTube

@@ -151,11 +151,11 @@ class Capteur:
             import numpy  # noqa: F401
             import soundcard  # noqa: F401  (sous Linux, l'import parle déjà au serveur de son)
         except ImportError as e:
-            return False, t("module manquant ({0}) : relance « Mon cerveau » pour l'installer", e.__class__.__name__)
+            return False, t("module manquant ({0}) : relance « ReelCortex » pour l'installer", e.__class__.__name__)
         except Exception as e:  # noqa: BLE001
             if sys.platform.startswith("linux"):
                 return False, t("aucun serveur de son PulseAudio ou PipeWire joignable ({0})", e.__class__.__name__)
-            return False, t("module manquant ({0}) : relance « Mon cerveau » pour l'installer", e.__class__.__name__)
+            return False, t("module manquant ({0}) : relance « ReelCortex » pour l'installer", e.__class__.__name__)
         return True, ""
 
     def entrer(self) -> None:
