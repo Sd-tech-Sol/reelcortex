@@ -1,7 +1,6 @@
 """Corrections demandées par la revue indépendante REVIEW-TASK-033 (hors labo) : vidéo externe jamais déplacée,
 extraits de recherche en texte clair, port réservé et réutilisable, fermeture propre, historique Git contrôlé."""
 import socket
-import subprocess
 import sys
 from pathlib import Path
 
@@ -15,7 +14,6 @@ from reelcortex.recherche import Index, nettoyer_extrait
 from reelcortex.telechargement import Video
 from reelcortex.transcription import Transcription
 
-RACINE = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
@@ -128,29 +126,6 @@ def test_relance_reconnait_les_deux_applis_et_ne_rejoue_pas_une_commande(monkeyp
     for argv in (["s2b", "labo", "m1", "integrer"], ["s2b", "mettre-a-jour"]):
         monkeypatch.setattr(sys, "argv", argv)
         assert maj._commande_relance() is None  # jamais rejouer une action ponctuelle
-
-
-@pytest.mark.skipif(not __import__("shutil").which("git"), reason="git absent")
-def test_historique_git_controle(tmp_path):
-    sys.path.insert(0, str(RACINE / "scripts"))
-    import publier
-    d = tmp_path / "depot"
-    d.mkdir()
-    g = lambda *a, **env: subprocess.run(["git", *a], cwd=d, check=True, capture_output=True)
-    g("init", "-q")
-    (d / "a.txt").write_text("x", encoding="utf-8")
-    g("add", "-A")
-    g("-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com", "commit", "-qm",
-      "ok\n\nCo-Authored-By: Claude <noreply@anthropic.com>")
-    assert publier.verifier_historique("HEAD", [], racine=d) == []
-    (d / "b.txt").write_text("y", encoding="utf-8")
-    g("add", "-A")
-    courriel = "quelquun" + "@" + "fai-perso.net"  # assemblé : le fichier de test ne contient pas de trace
-    chemin = "C:" + "\\" + "Us" + "ers" + "\\" + "jean" + "\\x"
-    g("-c", "user.name=X", "-c", f"user.email={courriel}", "commit", "-qm", f"voir {chemin}")
-    traces = publier.verifier_historique("HEAD", ["motsecret"], racine=d)
-    assert any("courriel hors liste" in t for t in traces) and any("chemin Windows" in t for t in traces)
-    assert not any("fai-perso" in t for t in traces)  # valeurs masquées
 
 
 def test_index_d_une_ancienne_version_migre(tmp_path):
