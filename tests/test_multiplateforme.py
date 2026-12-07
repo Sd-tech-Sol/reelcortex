@@ -214,8 +214,11 @@ def test_script_windows_attend_puis_relance():
     s = maj.script_windows(["C:\\uv.exe", "tool", "install", "--force", "x @ https://a/b.zip"], 4242,
                            ["C:\\py.exe", "-m", "reelcortex", "ouvrir"])
     assert 'PID eq 4242' in s and "goto attendre" in s
-    assert '"x @ https://a/b.zip"' in s and 'start "" C:\\py.exe -m reelcortex ouvrir' in s
+    assert '"x @ https://a/b.zip"' in s and 'start "" "C:\\py.exe" "-m" "reelcortex" "ouvrir"' in s
     assert s.endswith("\r\n")
+    # caractères spéciaux de CMD dans un chemin : jamais interprétés
+    s2 = maj.script_windows(["C:\\R&D\\100%\\uv.exe", "tool"], 1, None)
+    assert '"C:\\R&D\\100%%\\uv.exe" "tool"' in s2
 
 
 def test_mettre_a_jour_git_ne_lance_rien(monkeypatch):

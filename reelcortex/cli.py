@@ -24,7 +24,7 @@ def _cerveau(args) -> Config:
 
 
 def cmd_init(args) -> None:
-    chemin = Path(args.chemin or args.cerveau or (Path.home() / "Documents" / "Cerveau_Videos")).expanduser().resolve()
+    chemin = Path(args.chemin or args.cerveau or (Path.home() / "Documents" / t("Cerveau_Videos"))).expanduser().resolve()
     cfg = Config.charger(chemin)
     if args.moteur:
         cfg.data["moteur"]["nom"] = args.moteur
@@ -193,7 +193,7 @@ ACTIONS_EN = {"list": "lister", "approve": "approuver", "reject": "refuser", "un
 
 
 def cmd_mutations(args) -> None:
-    from . import mutations
+    from . import immunitaire, mutations
 
     args.action = ACTIONS_EN.get(args.action, args.action)
     cfg = _cerveau(args)
@@ -211,12 +211,38 @@ def cmd_mutations(args) -> None:
         print(f"{p['titre']} : {p['statut']}")
         if p["statut"] == "approuvee":
             print(t("Mandat prêt : {0}", cfg.interne / 'mutations' / p['id'] / 'MANDAT.md'))
+            print(t("Pour le faire coder et tester dans une copie : s2b labo {0}", p['id']))
         return
     liste = mutations.lister(cfg)
     if not liste:
         print(t("Aucune mutation pour l'instant."))
     for p in liste:
-        print(t("[{0}] {1}\n    {2} — {3} — santé : {4}", p['statut'], p['id'], p['genre'], p['titre'], p['sante']['verdict']))
+        print(t("[{0}] {1}\n    {2} — {3} — santé : {4}", p['statut'], p['id'], p['genre'], p['titre'], immunitaire.nom_verdict(p['sante']['verdict'])))
+
+
+def cmd_labo(args) -> None:
+    """Labo des mutations (TASK-033) : lancer (attend la fin), voir le rapport, intégrer, annuler, refuser."""
+    from . import labo
+
+    cfg = _cerveau(args)
+    try:
+        if args.action in ("rapport", "report") or args.rapport:
+            d = labo.dossier(cfg, args.id) / "RAPPORT_LABO.md"
+            print(d.read_text(encoding="utf-8") if d.is_file() else t("Pas encore de rapport pour cette mutation."))
+        elif args.action in ("integrer", "integrate"):
+            print(labo.integrer(cfg, args.id, empreinte=args.empreinte, confirmer=args.confirmer)["message"])
+        elif args.action in ("annuler", "undo"):
+            print(labo.annuler(cfg, args.id)["message"])
+        elif args.action in ("refuser", "reject"):
+            labo.refuser(cfg, args.id)
+            print(t("Refusée : rien n'a été intégré."))
+        else:
+            print(t("Labo lancé : copie du programme, agent, contrôle, tests (plusieurs minutes)…"))
+            labo.commande_agent(cfg, labo.dossier(cfg, args.id) / "code")
+            labo.executer_labo(cfg, args.id)
+            print((labo.dossier(cfg, args.id) / "RAPPORT_LABO.md").read_text(encoding="utf-8"))
+    except labo.ErreurLabo as e:
+        sys.exit(str(e))
 
 
 def cmd_analyser_lien(args) -> None:
@@ -306,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     moteurs = ["claude-code", "codex", "anthropic", "ollama", "factice"]
 
     a = sp.add_parser("init", help=t("créer le cerveau et ses dossiers"))
-    a.add_argument("chemin", nargs="?", help=t("dossier du cerveau (défaut : Documents/Cerveau_Videos)"))
+    a.add_argument("chemin", nargs="?", help=t("dossier du cerveau (défaut : Documents/{0})", t("Cerveau_Videos")))
     a.add_argument("--moteur", "--engine", choices=moteurs)
     a.set_defaults(f=cmd_init)
 
@@ -355,6 +381,18 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("action", nargs="?", choices=["lister", "approuver", "refuser", "annuler", *ACTIONS_EN], default="lister")
     a.add_argument("id", nargs="?")
     a.set_defaults(f=cmd_mutations)
+
+    a = sp.add_parser("labo", aliases=["lab"],
+                      help=t("labo des mutations : l'agent code une mutation approuvée dans une copie, contrôle et tests"))
+    a.add_argument("id", help=t("identifiant de la mutation (voir  s2b mutations)"))
+    a.add_argument("action", nargs="?", default="lancer",
+                   choices=["lancer", "rapport", "integrer", "annuler", "refuser", "run", "report", "integrate", "undo", "reject"])
+    a.add_argument("--confirmer", "--confirm", action="store_true",
+                   help=t("intégrer une mutation dont le contrôle est « douteux », après avoir lu ses signaux"))
+    a.add_argument("--rapport", "--report", action="store_true", help=t("afficher le rapport (comme l'action rapport)"))
+    a.add_argument("--empreinte", "--fingerprint", default=None,
+                   help=t("empreinte de la copie figée lue dans le rapport (au moins 12 caractères), exigée pour intégrer"))
+    a.set_defaults(f=cmd_labo)
 
     a = sp.add_parser("analyser-lien", aliases=["immunitaire", "analyze-link", "immune"],
                       help=t("système immunitaire : analyser un dépôt GitHub ou un paquet PyPI/npm (rien n'est exécuté)"))

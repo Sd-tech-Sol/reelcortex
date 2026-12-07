@@ -88,3 +88,43 @@ def test_page_d_accueil_versionne_les_scripts(tmp_path, monkeypatch):
     monkeypatch.setenv("APPDATA", str(tmp_path / "_cfg"))
     html = TestClient(creer_app(None)).get("/").text
     assert '/web/app.js?v=' in html and '/web/style.css?v=' in html
+
+
+def test_images_cles_gardent_un_ecran_de_texte_sur_le_meme_fond(tmp_path):
+    """Une commande affichée dans un terminal, sur le même fond que l'écran d'avant, est une nouvelle image."""
+    from PIL import Image, ImageDraw
+    from reelcortex.images import _dhash, _distance
+
+    def ecran(texte, terminal):
+        im = Image.new("RGB", (576, 1024), (12, 24, 50))
+        d = ImageDraw.Draw(im)
+        if terminal:
+            d.rounded_rectangle([30, 280, 546, 520], radius=18, fill=(12, 12, 18))
+            for k in range(4):  # quatre lignes de commande
+                for j, mot in enumerate(texte.split()):
+                    d.rectangle([50 + j * 120, 320 + k * 48, 50 + j * 120 + 18 * len(mot), 340 + k * 48], fill=(230, 230, 230))
+        else:
+            d.rectangle([180, 300, 400, 330], fill=(120, 200, 255))
+        return im
+    a, b = ecran("Open PowerShell", False), ecran("Get-ChildItem C:\\ -Recurse", True)
+    assert _distance(_dhash(a), _dhash(b)) > 32
+    assert _distance(_dhash(a), _dhash(a.copy())) == 0
+
+
+def test_images_cles_un_ecran_sombre_avec_du_texte_n_est_pas_un_ecran_noir(tmp_path):
+    """Constaté sur une vidéo de design « néon » : fond presque noir + texte vif, toutes les images étaient écartées."""
+    import subprocess
+    from PIL import Image, ImageDraw
+    from reelcortex.images import extraire
+    from reelcortex.telechargement import ffmpeg_exe
+    for i in range(3):
+        im = Image.new("RGB", (360, 640), (4, 3, 12))
+        d = ImageDraw.Draw(im)
+        for k in range(3):  # fines lignes vives (moyenne < 12, mais beaucoup de contraste)
+            d.rectangle([30 + i * 100 + k * 40, 80 + k * 160, 60 + i * 100 + k * 40, 120 + k * 160], fill=(0, 240, 255))
+        im.save(tmp_path / f"d{i}.png")
+    video = tmp_path / "neon.mp4"
+    subprocess.run([ffmpeg_exe(), "-loglevel", "error", "-framerate", "0.5", "-i", str(tmp_path / "d%d.png"),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "10", str(video)], check=True)
+    images = extraire(video, tmp_path / "sortie", 6.0)
+    assert len(images) == 3

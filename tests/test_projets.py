@@ -19,6 +19,7 @@ def _git(d, *a):
 def _depot(d: Path, readme="# Projet\n\nUn outil pour classer des fichiers.\n", remote=None, methode=False, vieux=False):
     d.mkdir(parents=True)
     _git(d, "init", "-q", "-b", "main")
+    _git(d, "config", "core.autocrlf", "false")  # même résultat quels que soient les réglages Git du système
     (d / "README.md").write_text(readme, encoding="utf-8")
     if methode:
         (d / "AGENTS.md").write_text("règles", encoding="utf-8")

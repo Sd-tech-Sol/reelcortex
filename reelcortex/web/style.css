@@ -850,3 +850,21 @@ section.reglage[hidden] { display: none; }
 /* atlas en écran de veille : seulement l'espace, aucun panneau */
 .atlas-veille .atlas-ariane, .atlas-veille .atlas-console, .atlas-veille .atlas-aide, .atlas-veille .atlas-bulle, .atlas-veille .atlas-x { display: none !important; }
 body.veille .atlas-veille .atlas-canvas { cursor: none; }
+
+/* ---------- labo des mutations (TASK-033) */
+.labo { margin-top: 10px; padding: 10px 12px; border: 1px solid rgba(155, 123, 255, .35); border-radius: 12px; background: rgba(155, 123, 255, .06); }
+.labo h4 { margin: 0 0 6px; font-size: 14px; }
+.labo-aide { opacity: .85; font-size: 12.5px; margin: 6px 0; }
+.labo-erreur { color: #ff7b8a; font-size: 12.5px; }
+.labo-etapes { list-style: none; padding: 0; margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; }
+.labo-etapes li { opacity: .55; } .labo-etapes li.fait { opacity: 1; color: #5dd39e; } .labo-etapes li.actuel { opacity: 1; color: #ffd166; } .labo-etapes li.rate { opacity: 1; color: #ff7b8a; }
+.labo-fichiers { font: 12px/1.5 ui-monospace, Consolas, monospace; margin: 6px 0; padding-left: 16px; }
+.labo-resume pre { white-space: pre-wrap; font-size: 12px; max-height: 260px; overflow: auto; }
+.fenetre-diff { position: fixed; inset: 0; background: rgba(4, 4, 10, .72); z-index: 9000; display: flex; align-items: center; justify-content: center; }
+.fenetre-diff[hidden] { display: none; }
+.fenetre-diff-boite { width: min(1100px, 92vw); height: min(780px, 86vh); background: #0e0d18; border: 1px solid #2c2a44; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; }
+.fenetre-diff-tete { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid #2c2a44; }
+pre.diff { margin: 0; padding: 12px 14px; overflow: auto; flex: 1; font: 12.5px/1.5 ui-monospace, Consolas, monospace; color: #cfcde4; }
+pre.diff .d-plus { color: #6ee7a8; background: rgba(46, 160, 67, .14); display: inline-block; width: 100%; }
+pre.diff .d-moins { color: #ff8a96; background: rgba(248, 81, 73, .14); display: inline-block; width: 100%; }
+pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-weight: 700; }

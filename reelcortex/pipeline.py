@@ -12,7 +12,7 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
 from typing import Callable
 
-from . import (boite, categories, consigne, doublons, evolution, fiches, images, mutations, sous_categories, structure,
+from . import (boite, categories, consigne, doublons, evolution, fiches, images, immunitaire, mutations, sous_categories, structure,
                transcription)
 from .config import Config
 from .etat import Etat
@@ -306,12 +306,23 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
 
     if est_local:
         f = Path(source)
-        if cfg["video"].get("supprimer_videos_deposees"):
+        # seules les vidéos DÉPOSÉES dans la boîte de dépôt sont rangées ou supprimées; un fichier ajouté depuis
+        # n'importe quel autre dossier (même dans le cerveau) reste exactement où il était
+        try:
+            geree = f.resolve().is_relative_to((cfg.cerveau / structure.DEPOT_VIDEOS).resolve())
+        except OSError:
+            geree = False
+        if not geree:
+            pass
+        elif cfg["video"].get("supprimer_videos_deposees"):
             f.unlink(missing_ok=True)
-        else:
+        elif f.exists():
             dest = cfg.cerveau / structure.VIDEOS_TRAITEES
             dest.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(f), str(dest / f.name))
+            cible, n = dest / f.name, 1
+            while cible.exists():  # jamais écraser une vidéo déjà rangée du même nom
+                cible, n = dest / f"{f.stem}-{n}{f.suffix}", n + 1
+            shutil.move(str(f), str(cible))
 
     shutil.rmtree(prep, ignore_errors=True)  # fiche faite : la préparation gardée ne sert plus
     index.ajouter(cfg.cerveau, fiche)
@@ -341,7 +352,7 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
             prop = mutations.creer(cfg, analyse, fiche.relative_to(cfg.cerveau).as_posix(), source, moteur)
             if prop:
                 progres(0, t("Idée d'évolution pour le cerveau ({0}) : {1} — santé : {2}. À voir dans l'onglet Mutations.",
-                             prop['genre'], prop['titre'], prop['sante']['verdict']))
+                             prop['genre'], prop['titre'], immunitaire.nom_verdict(prop['sante']['verdict'])))
         except Exception as e:  # une idée d'évolution ne doit jamais faire échouer une fiche
             print(t("  (idée d'évolution non enregistrée : {0})", e))
     return fiche

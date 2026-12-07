@@ -266,7 +266,7 @@ def test_decouverte_balise_sans_donnee_personnelle(tmp_path):
     a = Appareil(tmp_path / "A", "PC-A", env={"DECOUVERTE": "1", "S2B_BALISE_PORT": str(pa), "S2B_BALISE_CIBLES": f"127.0.0.1:{pb}"})
     b = Appareil(tmp_path / "B", "PC-B", env={"DECOUVERTE": "1", "S2B_BALISE_PORT": str(pb), "S2B_BALISE_CIBLES": f"127.0.0.1:{pa}"})
     try:
-        for _ in range(80):
+        for _ in range(240):  # jusqu'à 60 s : sous une suite chargée, la première balise peut tarder
             v = b.etat()["voisins"]
             if v:
                 break

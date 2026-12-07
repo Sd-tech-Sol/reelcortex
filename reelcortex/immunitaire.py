@@ -75,7 +75,9 @@ def _get(url: str, limite: int, accept: str = "application/json") -> bytes:
 
 
 def get_json(url: str) -> dict:
-    return json.loads(_get(url, 5 * 1024 * 1024))
+    # 40 Mo : la fiche PyPI d'un paquet populaire dépasse vite 5 Mo (rapidfuzz : 9 Mo, toutes ses versions et roues);
+    # à 5 Mo, un paquet sain et connu sortait « Impossible à vérifier ».
+    return json.loads(_get(url, 40 * 1024 * 1024))
 
 
 def get_octets(url: str) -> bytes:
@@ -108,7 +110,7 @@ def _ext(nom: str) -> str:
 def scanner_archive(octets: bytes) -> tuple[list[Signal], dict]:
     """Analyse une archive ZIP en mémoire. Ne l'extrait jamais sur le disque."""
     signaux: list[Signal] = []
-    stats = {"fichiers": 0, "analyses": 0}
+    stats = {"fichiers": 0, "analyses": 0, "non_lus": 0}
     try:
         z = zipfile.ZipFile(io.BytesIO(octets))
     except zipfile.BadZipFile:
@@ -131,6 +133,7 @@ def scanner_archive(octets: bytes) -> tuple[list[Signal], dict]:
         if ext not in EXT_TEXTE and base not in {"Makefile", "Dockerfile", "setup.py", "package.json"}:
             continue
         if info.file_size > TAILLE_MAX_FICHIER:
+            stats["non_lus"] += 1
             continue
         texte = z.read(info).decode("utf-8", errors="replace")
         stats["analyses"] += 1
@@ -158,6 +161,7 @@ def scanner_archive(octets: bytes) -> tuple[list[Signal], dict]:
                 if vus[cle] <= 3:
                     signaux.append(Signal(gravite, tl(quoi), nom))
     if len(infos) > FICHIERS_MAX:
+        stats["non_lus"] += len(infos) - FICHIERS_MAX
         signaux.append(Signal("info", tl("Dépôt très gros : seuls les {0} premiers fichiers ont été lus", FICHIERS_MAX)))
     return signaux, stats
 
@@ -265,6 +269,23 @@ def identifier(lien: str) -> tuple[str, tuple]:
     return "lien", (lien,)
 
 
+NOMS_VERDICTS = {"Sain": _t("Sain"), "Douteux": _t("Douteux"), "Rejeté": _t("Rejeté"),
+                 "Impossible à vérifier": _t("Impossible à vérifier"), "Non analysé": _t("Non analysé"),
+                 "Aucun composant externe": _t("Aucun composant externe")}
+
+
+NOMS_GRAVITES = {"critique": _t("critique"), "eleve": _t("élevé"), "moyen": _t("moyen"), "info": _t("info")}
+
+
+def nom_gravite(g: str) -> str:
+    return tl(NOMS_GRAVITES[g]) if g in NOMS_GRAVITES else g
+
+
+def nom_verdict(v: str) -> str:
+    """Le verdict reste un code français dans les fichiers; on l'affiche dans la langue de l'usager."""
+    return tl(NOMS_VERDICTS[v]) if v in NOMS_VERDICTS else v
+
+
 def verdict(signaux: list[Signal]) -> tuple[str, str]:
     g = [s.gravite for s in signaux]
     if "critique" in g:
@@ -300,19 +321,36 @@ def analyser(lien: str, get_json=get_json, get_octets=get_octets) -> Rapport:
         return Rapport(cible=lien, genre=genre, verdict="Impossible à vérifier",
                        resume=tl("Analyse impossible : {0}. Ne pas utiliser sans vérification.", e))
     r.verdict, r.resume = verdict(r.signaux)
+    r.infos["couverture"] = couverture(r)
+    if r.verdict == "Sain" and r.infos["couverture"] != "complete":
+        r.resume = tl("Aucun signe inquiétant dans ce qui a pu être lu, mais l'analyse est limitée ({0}) : "
+                      "vérifie toi-même avant de l'utiliser.", tl(NOMS_COUVERTURE[r.infos["couverture"]]))
     return r
+
+
+NOMS_COUVERTURE = {"complete": _t("tout le code lu"), "partielle": _t("une partie des fichiers n'a pas été lue"),
+                   "metadonnees": _t("informations publiées seulement, code du paquet non lu")}
+
+
+def couverture(r: Rapport) -> str:
+    """Ce que l'analyse a réellement lu : à distinguer du verdict."""
+    if r.genre in ("pypi", "npm"):
+        return "metadonnees"
+    if r.genre == "github":
+        return "partielle" if r.infos.get("non_lus") else "complete"
+    return "metadonnees"
 
 
 def en_markdown(rapports: list[Rapport]) -> str:
     lignes = [tl("# Rapport de santé (système immunitaire)"), "",
               tl("Analyse statique : rien n'a été exécuté ni installé. Ce rapport aide à décider, il ne garantit rien."), ""]
     for r in rapports:
-        lignes += [f"## {r.verdict} — {r.cible}", "", r.resume, ""]
+        lignes += [f"## {nom_verdict(r.verdict)} — {r.cible}", "", r.resume, ""]
         for k, v in r.infos.items():
             if v not in (None, ""):
                 lignes.append(f"- {k} : {v}")
         if r.signaux:
             lignes += ["", tl("Signaux :")]
-            lignes += [f"- [{s.gravite}] {s.quoi}" + (f" (`{s.ou}`)" if s.ou else "") for s in r.signaux]
+            lignes += [f"- [{nom_gravite(s.gravite)}] {s.quoi}" + (f" (`{s.ou}`)" if s.ou else "") for s in r.signaux]
         lignes.append("")
     return "\n".join(lignes)

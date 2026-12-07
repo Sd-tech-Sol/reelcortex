@@ -12,13 +12,13 @@ import uuid
 from pathlib import Path
 
 from .config import dossier_config_utilisateur
-from .langue import t
+from .langue import marquer as _t, t
 
-DEFAUT = [
-    {"titre": "Traiter la boîte de dépôt", "texte": "Lis les règles du cerveau (AGENTS.md) et traite la boîte de dépôt."},
-    {"titre": "Nouveaux courriels", "texte": "Va chercher mes nouveaux courriels Gmail sur ce sujet et traite-les selon les règles du cerveau."},
-    {"titre": "Point de passation", "texte": "Écris le point de passation de la session selon les règles du cerveau."},
-    {"titre": "Chronologie à jour", "texte": "Mets à jour la chronologie avec ce qui est nouveau, en citant la source de chaque fait."},
+DEFAUT = [  # traduits au moment de les montrer (tant que l'usager ne les a pas modifiés)
+    {"titre": _t("Traiter la boîte de dépôt"), "texte": _t("Lis les règles du cerveau (AGENTS.md) et traite la boîte de dépôt.")},
+    {"titre": _t("Nouveaux courriels"), "texte": _t("Va chercher mes nouveaux courriels Gmail sur ce sujet et traite-les selon les règles du cerveau.")},
+    {"titre": _t("Point de passation"), "texte": _t("Écris le point de passation de la session selon les règles du cerveau.")},
+    {"titre": _t("Chronologie à jour"), "texte": _t("Mets à jour la chronologie avec ce qui est nouveau, en citant la source de chaque fait.")},
 ]
 
 
@@ -41,7 +41,7 @@ def lister() -> list[dict]:
     try:
         return [_valider(r) for r in json.loads(_fichier().read_text(encoding="utf-8"))]
     except (OSError, json.JSONDecodeError, ValueError, TypeError):
-        return [_valider(r) for r in DEFAUT]
+        return [_valider({"titre": t(r["titre"]), "texte": t(r["texte"])}) for r in DEFAUT]
 
 
 def enregistrer(liste: list) -> list[dict]:

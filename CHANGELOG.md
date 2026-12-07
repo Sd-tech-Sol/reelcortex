@@ -9,6 +9,42 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+### Added
+
+- **The mutation lab.** A tool or reasoning mutation you approve can now be coded for real: *Run the lab* makes a
+  copy of the program and your agent (Claude Code limited to reading and editing files, Codex in its own sandbox with
+  no network, or a command you set) implements the idea there. The copy is then **frozen** (SHA-256 fingerprints),
+  the immune system checks what changed (dependency versions, build system, risky code, sensitive files, binaries,
+  symbolic links), and the test suite runs **in a Docker or Podman container**: no network, no privileges, read-only
+  copy, the original tests and test settings, none of your files or environment variables. Without a container
+  the lab does not start, and a rejected change is never run. You read the report and the diff, then **Integrate**
+  exactly the frozen copy that was checked and tested (git commit, or file copy with conflict checks and backup) or
+  **Reject**. Every integration can be undone without overwriting later edits. Integration works in a git checkout
+  or a source folder; in an installed version (uv, pipx, pip) the lab gives the report and diff, and integration
+  comes later. A custom agent command must be explicitly allowed. Command line: `s2b labo <id>`.
+- The `mon-cerveau` skill for Claude Code and Codex is written in English when the interface is in English.
+- Release check of commit metadata: `scripts/publier.py --historique <range>` (authors, emails, messages).
+
+### Fixed
+
+- Security review fixes: exact origin check on local actions; the server keeps its reserved port (no race, reusable
+  right after a restart) and shuts down cleanly before an update; Windows update script quotes every argument.
+- A video added from elsewhere (`s2b ajouter C:\…\video.mp4`) stays where it is after processing; processed videos
+  never overwrite one with the same name.
+- An adopted prompt always asks you to confirm you read it before it becomes a reflex.
+- Search snippets show plain text (no image or link syntax); the default brain folder name follows your language;
+  mutation parts, severities and verdicts are translated.
+- The public export keeps the executable bit of the launchers when prepared on Windows.
+
+- Key frames: a terminal or code screen on the same background as the previous slide was dropped (the AI never saw
+  the command); a dark screen with bright text was taken for a black screen.
+- Immune system: popular PyPI packages with large metadata (e.g. rapidfuzz) came out “can't be verified”; verdicts
+  now show in your language.
+- AI toolbox: a booby-trapped prompt asking to “send the API keys and tokens” is flagged (plurals were missed).
+- English interface: note type, empty search counter, default reflexes and lobe refresh options were in French.
+
 ## [0.3.1] - 2026-12-05
 
 ### Changed

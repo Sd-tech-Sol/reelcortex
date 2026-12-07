@@ -33,6 +33,22 @@ class Index:
             "chemin UNINDEXED, titre, mots, questions, corps, categorie UNINDEXED, resume UNINDEXED, "
             "tokenize='unicode61 remove_diacritics 2')"
         )
+        self._migrer()
+
+    VERSION = 2  # 2 : corps indexé en texte clair (images et liens Markdown retirés)
+
+    def _migrer(self) -> None:
+        """Un index d'une version précédente est mis au format actuel à l'ouverture, sans rien perdre."""
+        version = self.db.execute("PRAGMA user_version").fetchone()[0]
+        if version >= self.VERSION:
+            return
+        lignes = self.db.execute("SELECT rowid, corps FROM fiches").fetchall()
+        for rowid, corps in lignes:
+            propre = nettoyer_extrait(corps)
+            if propre != corps:
+                self.db.execute("UPDATE fiches SET corps=? WHERE rowid=?", (propre, rowid))
+        self.db.execute(f"PRAGMA user_version = {self.VERSION}")
+        self.db.commit()
 
     def ajouter(self, cerveau: Path, fiche: Path) -> None:
         rel = fiche.relative_to(cerveau).as_posix()
@@ -43,7 +59,7 @@ class Index:
         self.db.execute(
             "INSERT INTO fiches(chemin, titre, mots, questions, corps, categorie, resume) VALUES (?,?,?,?,?,?,?)",
             (rel, normaliser(str(e.get("titre", fiche.stem))), normaliser(mots), normaliser(questions),
-             normaliser(corps), str(e.get("categorie", fiche.parent.name)), str(e.get("resume", ""))),
+             normaliser(nettoyer_extrait(corps)), str(e.get("categorie", fiche.parent.name)), str(e.get("resume", ""))),
         )
         self.db.commit()
 
@@ -67,7 +83,7 @@ class Index:
         racines = [(m[:-1] if len(m) > 4 and m[-1] in "sx" else m) for m in mots]
         termes = [f'"{r}"*' for r in racines]
         sql = (
-            "SELECT chemin, categorie, resume, snippet(fiches, 4, '[', ']', ' … ', 12) extrait, "
+            "SELECT chemin, categorie, resume, snippet(fiches, 4, '', '', ' … ', 12) extrait, "
             "bm25(fiches, 0, 10.0, 5.0, 4.0, 1.0) score FROM fiches WHERE fiches MATCH ? ORDER BY score LIMIT ?"
         )
         resultats = []
@@ -75,7 +91,7 @@ class Index:
             resultats = self.db.execute(sql, (operateur.join(termes), n)).fetchall()
             if resultats:
                 break
-        return [dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=r[3]) for r in resultats]
+        return [dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=nettoyer_extrait(r[3])) for r in resultats]
 
 
 def fiches_du_cerveau(cerveau: Path):
@@ -84,3 +100,21 @@ def fiches_du_cerveau(cerveau: Path):
         if rel.parts[0].startswith((".", "00_")) or f.name in FICHIERS_SPECIAUX or "img" in rel.parts:
             continue
         yield f
+
+
+_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)?")
+_LIEN = re.compile(r"\[([^\]]*)\]\([^)]*\)?")
+_WIKI = re.compile(r"\[\[([^\]|]*)(?:\|[^\]]*)?\]\]")
+_RESTE = re.compile(r"!?\]\([^)\s]*\)?|\(img/[^)\s]*\)?|!\[|[\[\]]")
+
+
+def nettoyer_extrait(texte: str | None) -> str:
+    """Extrait de recherche en texte clair : images retirées, liens réduits à leur texte, morceaux coupés effacés."""
+    if not texte:
+        return ""
+    texte = _IMAGE.sub("", texte)
+    texte = _WIKI.sub(r"\1", texte)
+    texte = _LIEN.sub(r"\1", texte)
+    texte = _RESTE.sub("", texte)
+    texte = re.sub(r"(^|\s)[>#*_`]+(?=\s)", " ", texte)
+    return re.sub(r"\s+", " ", texte).strip()

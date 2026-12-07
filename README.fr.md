@@ -72,8 +72,11 @@ dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de 
 - **Compagnon téléphone.** Jumelle ton téléphone par code QR sur le réseau de la maison.
 - **Ton IA, ton choix.** Claude Code, Codex, l'API Anthropic ou un modèle Ollama 100 % local.
 - **S'améliorer, en sécurité.** Quand une vidéo montre un outil ou une idée utile, le cerveau peut proposer une
-  *mutation*. Dépôts et paquets cités passent d'abord par un *système immunitaire*. Rien n'est jamais installé ni
-  lancé sans toi.
+  *mutation*. Dépôts et paquets cités passent d'abord par un *système immunitaire*. Une mutation d'apparence
+  s'essaie et s'annule; une mutation d'outil passe au **labo** : ton agent d'IA (Claude Code, Codex) la code dans une
+  copie du programme, les changements sont contrôlés et les tests roulent dans un conteneur isolé (Docker Desktop ou
+  Podman, sans réseau). Tu lis le diff avant de l'intégrer (ou de l'annuler plus tard); l'intégration se fait pour
+  l'instant dans une copie git ou un dossier source. Rien n'est jamais installé ni lancé sur ton ordi sans toi.
 - **Anglais et français**, selon la langue de ton système.
 
 ## Comment ça marche
@@ -103,7 +106,7 @@ fois, environ 500 Mo) et idéalement 8 Go de mémoire vive. Python et ffmpeg son
 
 ### Windows
 
-**Option 1 : installeur.** Télécharge `Cerveau-reelcortex-<version>-installation.exe` depuis la
+**Option 1 : installeur.** Télécharge `ReelCortex-<version>-setup.exe` depuis la
 [dernière version](https://github.com/Sd-tech-Sol/reelcortex/releases/latest) et lance-le (pas besoin d'être
 administrateur).
 

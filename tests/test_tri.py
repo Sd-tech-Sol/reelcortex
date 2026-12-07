@@ -211,7 +211,8 @@ def test_temps_restant_de_l_ouvrier(cfg):
         f = cfg.cerveau / "04_IA_TECHNOLOGIE" / f"{source[-1]}.md"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text('---\ntitre: "x"\n---\n', encoding="utf-8")
-        vus.append(dict(o.statut))
+        if c is cfg:  # un ouvrier d'un test précédent encore en vie ne compte pas
+            vus.append(dict(o.statut))
         return f
     pipeline_traiter = pipeline.traiter_un
     pipeline.traiter_un = faux_traiter

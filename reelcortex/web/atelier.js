@@ -262,7 +262,7 @@
       elt('h1', '', _t('Bienvenue !')),
       elt('p', 'resume', _t('Ton cerveau est un simple dossier sur ton ordi : chaque vidéo apprise y devient une fiche. Choisis où le ranger (le dossier proposé convient très bien).')),
       ligne,
-      elt('p', 'petit-texte', _t('Si tu choisis un dossier déjà rempli (comme Documents), un sous-dossier « Cerveau_Videos » y est créé.')),
+      elt('p', 'petit-texte', _t('Si tu choisis un dossier déjà rempli (comme Documents), un sous-dossier « {0} » y est créé.', _t('Cerveau_Videos'))),
       erreur, elt('div', 'ligne-boutons fin', null));
     c.lastChild.appendChild(creer);
   }
@@ -1746,7 +1746,7 @@
       relier.disabled = false;
     });
     const surv = document.createElement('select');
-    [[0, _t('jamais (seulement à l\u2019ouverture)')], [1, 'chaque minute'], [2, _t('toutes les 2 minutes')], [5, _t('toutes les 5 minutes')], [15, _t('toutes les 15 minutes')]]
+    [[0, _t('jamais (seulement à l\u2019ouverture)')], [1, _t('chaque minute')], [2, _t('toutes les 2 minutes')], [5, _t('toutes les 5 minutes')], [15, _t('toutes les 15 minutes')]]
       .forEach(([v, t]) => surv.appendChild(new Option(t, String(v))));
     lire('/api/reglages').then((r) => { surv.value = String(r.valeurs['lobes.surveillance_minutes'] ?? 2); }).catch(() => {});
     surv.addEventListener('change', async () => {
@@ -2601,7 +2601,7 @@
       tete.append(elt('b', '', x.titre), elt('span', `etiquette ${x.etat === 'adopte' ? 'sain' : ''}`, ETAGES[x.etat] || x.etat),
         elt('span', 'etiquette', x.domaine.replace(/_/g, ' ').toLowerCase()));
       if (x.version > 1) tete.appendChild(elt('span', 'etiquette', `v${x.version}`));
-      if (!x.complet) tete.appendChild(elt('span', 'etiquette douteux', 'partiel'));
+      if (!x.complet) tete.appendChild(elt('span', 'etiquette douteux', _t('partiel')));
       if (x.alerte.length) tete.appendChild(elt('span', 'etiquette rejete', _t('⚠ alerte')));
       if (x.a_reverifier) tete.appendChild(elt('span', 'etiquette douteux', _t('à revérifier')));
       carte.appendChild(tete);
@@ -2722,6 +2722,9 @@
     let confirmer = false;
     if (x.alerte.length) {
       if (!window.confirm(_t("Cet élément porte des signes de consigne piégée ({0}).\n\nL’as-tu lu et veux-tu vraiment l’adopter ?", x.alerte.join('; ')))) return;
+      confirmer = true;
+    } else if (x.genre === 'prompt') {
+      if (!window.confirm(_t("Ce prompt vient d’une vidéo et deviendra un réflexe donné à ton agent. La détection de pièges n’est qu’indicative.\n\nL’as-tu lu en entier ?"))) return;
       confirmer = true;
     }
     try {

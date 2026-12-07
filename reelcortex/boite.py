@@ -56,8 +56,8 @@ SIGNES = [
     (r"\bbase64\s+(-d|--decode)\b|frombase64string", _t("décode un contenu caché")),
     (r"\brm\s+-rf\b|\bdel\s+/[sq]\b|\bformat\s+[a-z]:", _t("efface des fichiers")),
     (r"(\.ssh|id_rsa|\.aws/credentials|\.env\b|cookies?\.txt|wallet)", _t("vise des fichiers secrets")),
-    (r"\b(envoie|send|upload|post|exfiltr\w*|transmets?)\b.{0,60}\b(password|mot de passe|token|jeton|cl[eé]s?|api[_ ]?key|"
-     r"secret|cookies?|identifiants?)\b", _t("envoie des secrets")),
+    (r"\b(envoie|send|upload|post|exfiltr\w*|transmets?)\b.{0,60}\b(passwords?|mots? de passe|tokens?|jetons?|cl[eé]s?|"
+     r"api[_ ]?keys?|secrets?|cookies?|identifiants?)\b", _t("envoie des secrets")),
     (r"--dangerously-skip-permissions|--yolo|bypass(ing)?\s+permissions?", _t("désactive les protections de l'agent")),
 ]
 
@@ -318,6 +318,9 @@ def adopter(cfg: Config, f: Path, confirmer_alerte: bool = False) -> dict:
     e, _ = lire_entete(f)
     if e.get("alerte") and not confirmer_alerte:
         raise PermissionError(tl("Cet élément porte des signes de consigne piégée : confirme après l'avoir lu."))
+    if _genre(e.get("genre")) == "prompt" and not confirmer_alerte:
+        # les motifs de détection ne sont qu'indicatifs : un prompt devient un réflexe seulement après lecture
+        raise PermissionError(tl("Un prompt adopté devient un réflexe donné à ton agent : lis-le, puis confirme."))
     aujourd = date.today().isoformat()
     _maj_entete(f, etat="adopte", adopte_le=aujourd, verifie_le=aujourd)
     fait = {"adopte": True, "reflexe": False, "remplace": ""}

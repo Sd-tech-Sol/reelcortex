@@ -181,9 +181,9 @@ def mode_installation(prefixe: Path | None = None, paquet: Path | None = None, d
     return "systeme"
 
 
-def commande_maj(mode: str, tag: str | None = None) -> list[str] | None:
+def commande_maj(mode: str, tag: str | None = None, source: str | None = None) -> list[str] | None:
     """La commande qui installe la version voulue, ou None si on ne doit pas (ou ne peut pas) la lancer."""
-    source = source_de_version(tag)
+    source = source or source_de_version(tag)
     if mode == "uv":
         uv = _trouver("uv")
         return [uv, "tool", "install", "--force", source] if uv else None
@@ -254,11 +254,36 @@ STATUT: dict = {"etat": "aucune", "message": "", "sortie": ""}
 _verrou = threading.Lock()
 
 
-def _commande_relance() -> list[str]:
-    nom = Path(sys.argv[0]).stem.lower() if sys.argv and sys.argv[0] else ""
-    if nom.startswith("s2b-app") or nom == "app":
+RELANCABLES = ("ouvrir", "open", "cerveau", "brain")  # l'ouverture du cerveau (tous ses noms), rien d'autre
+
+
+def _commande_relance() -> list[str] | None:
+    """Ce qu'on rouvre après une mise à jour sous Windows : l'appli, ou le cerveau ouvert en ligne de commande.
+    Une autre commande ponctuelle (mise à jour, labo…) n'est JAMAIS rejouée."""
+    nom = re.split(r"[\\/]", sys.argv[0])[-1].lower() if sys.argv and sys.argv[0] else ""
+    nom = re.sub(r"\.(exe|py|pyw|cmd)$", "", nom)
+    if nom.startswith(("s2b-app", "reelcortex-app")) or nom == "app":
         return [sys.executable, "-m", "reelcortex.app", *sys.argv[1:]]
-    return [sys.executable, "-m", NOM_PAQUET, *sys.argv[1:]]
+    positionnels, sauter = [], False
+    for a in sys.argv[1:]:
+        if sauter:
+            sauter = False
+        elif a in ("--cerveau", "--brain", "-c"):
+            sauter = True  # sa valeur n'est pas une commande
+        elif not a.startswith("-"):
+            positionnels.append(a)
+    commande = positionnels[0] if positionnels else None
+    if commande is None or commande in RELANCABLES:
+        return [sys.executable, "-m", NOM_PAQUET, *sys.argv[1:]]
+    return None
+
+
+def ligne_cmd(args: list[str]) -> str:
+    """Ligne pour un script .cmd : chaque argument entre guillemets (& | < > ^ restent littéraux), % doublé
+    (sinon CMD remplacerait %NOM% par une variable). Un guillemet dans un argument est refusé."""
+    if any('"' in a for a in args):
+        raise ValueError(t("Guillemet interdit dans un chemin de mise à jour."))
+    return " ".join('"' + a.replace("%", "%%") + '"' for a in args)
 
 
 def script_windows(cmd: list[str], pid: int, relance: list[str] | None) -> str:
@@ -266,10 +291,10 @@ def script_windows(cmd: list[str], pid: int, relance: list[str] | None) -> str:
     lignes = ["@echo off", "chcp 65001 >nul", "echo reelcortex : mise a jour / update...",
               ":attendre", f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul',
               "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto attendre)",
-              subprocess.list2cmdline(cmd),
+              ligne_cmd(cmd),
               "if errorlevel 1 goto echec"]
     if relance:
-        lignes.append(f'start "" {subprocess.list2cmdline(relance)}')
+        lignes.append(f'start "" {ligne_cmd(relance)}')
     lignes += ["exit /b 0", ":echec", "echo.", "echo La mise a jour a echoue / The update failed.", "pause", "exit /b 1"]
     return "\r\n".join(lignes) + "\r\n"
 
@@ -287,12 +312,12 @@ def lancer_windows(cmd: list[str], relance: list[str] | None, lancer=None) -> Pa
 
 
 def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None, relancer: bool = True,
-                  fermer=None) -> dict:
+                  fermer=None, source: str | None = None) -> dict:
     """Lance la mise à jour. Sous Windows : dans une fenêtre à part, après la fermeture du programme, qui le
     rouvre ensuite. Ailleurs : dans un fil d'exécution; l'interface suit STATUT."""
     plateforme = plateforme or sys.platform
     mode = mode_installation()
-    cmd = commande_maj(mode, tag)
+    cmd = commande_maj(mode, tag, source)
     if mode not in MODES_AUTO or cmd is None:
         return {"lance": False, "mode": mode, "instructions": instructions(mode, tag)}
     with _verrou:

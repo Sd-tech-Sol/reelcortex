@@ -27,7 +27,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, apparence, boite, boite_source, coffre, diagnostic, doublons, evolution, graphe, lobes, modeles, mutations, passerelle, reflexes, structure, travaux, tri as tri_mod
+from . import __version__, apparence, boite, boite_source, coffre, diagnostic, doublons, evolution, graphe, labo, lobes, modeles, mutations, passerelle, reflexes, structure, travaux, tri as tri_mod
 from .config import Config, memoriser_cerveau
 from .etat import Etat
 from .fiches import lire_entete
@@ -166,8 +166,10 @@ def protection_csrf(request: Request) -> None:
         raise HTTPException(403, t("Action refusée (en-tête manquant)"))
     origine = request.headers.get("origin")
     if origine:
+        # l'origine doit être EXACTEMENT l'interface servie ici : même schéma, même hôte, même port
+        attendu = f"{request.url.scheme}://{request.headers.get('host', '')}"
         hote = origine.split("://", 1)[-1].split(":", 1)[0]
-        if hote not in ("127.0.0.1", "localhost"):
+        if origine.rstrip("/") != attendu or hote not in ("127.0.0.1", "localhost"):
             raise HTTPException(403, t("Action refusée (origine étrangère)"))
 
 
@@ -216,11 +218,11 @@ def choisir_emplacement(brut: str) -> Path:
         raise ValueError(t("Donne le chemin complet du dossier (ex. C:\\Users\\toi\\Documents\\Cerveau_Videos)."))
     p = p.resolve()
     if p == Path(p.anchor) or p == Path.home().resolve():
-        p = p / "Cerveau_Videos"
+        p = p / t("Cerveau_Videos")
     if p.exists() and not p.is_dir():
         raise ValueError(t("Ce chemin est un fichier, pas un dossier."))
     if p.exists() and not (p / ".s2b").exists() and any(p.iterdir()):
-        p = p / "Cerveau_Videos"  # ne jamais éparpiller nos dossiers dans un dossier déjà rempli
+        p = p / t("Cerveau_Videos")  # ne jamais éparpiller nos dossiers dans un dossier déjà rempli
     if not p.parent.exists():
         raise ValueError(t("Le dossier parent n'existe pas : {0}", p.parent))
     return p
@@ -239,7 +241,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     app = application_fastapi(title="ReelCortex", version=__version__, docs_url=None, redoc_url=None,
                               openapi_url=None)
     app.add_middleware(TrustedHostMiddleware,
-                       allowed_hosts=sorted({"127.0.0.1", "localhost", "testserver", *(hotes or [])}))
+                       allowed_hosts=sorted({"127.0.0.1", "localhost", *(hotes or []),
+                                             *(["testserver"] if os.environ.get("PYTEST_CURRENT_TEST") else [])}))
 
     @app.middleware("http")
     async def entetes_securite(request: Request, call_next):
@@ -655,6 +658,46 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             r["erreur"] = str(e)[:200]
             return r
 
+    # ---------- labo des mutations (TASK-033) : l'agent code la mutation dans une copie, contrôle, tests
+    @app.get("/api/mutations/{ident}/labo")
+    def api_labo(ident: str):
+        try:
+            r = labo.rapport(C(), ident)
+        except labo.ErreurLabo as e:
+            raise HTTPException(404, str(e))
+        r["actif"] = labo.actif(ident)
+        return r
+
+    @app.get("/api/mutations/{ident}/labo/diff")
+    def api_labo_diff(ident: str):
+        try:
+            return {"diff": labo.diff(C(), ident)}
+        except labo.ErreurLabo as e:
+            raise HTTPException(404, str(e))
+
+    @app.post("/api/mutations/{ident}/labo/{action}", dependencies=[Depends(protection_csrf)])
+    async def api_labo_action(ident: str, action: str, request: Request):
+        corps = await request.json() if request.headers.get("content-type", "").startswith("application/json") else {}
+        try:
+            if action == "lancer":
+                return labo.lancer(C(), ident)
+            if action == "integrer":
+                if ouvrier.actif():
+                    raise HTTPException(409, t("Un traitement est en cours : attends qu'il finisse avant d'intégrer."))
+                empreinte = corps.get("empreinte")
+                if not isinstance(empreinte, str) or not empreinte:
+                    raise HTTPException(400, t("Empreinte du rapport manquante : relis le rapport avant d'intégrer."))
+                return await asyncio.to_thread(labo.integrer, C(), ident, empreinte, bool(corps.get("confirmer")))
+            if action == "annuler":
+                if ouvrier.actif():
+                    raise HTTPException(409, t("Un traitement est en cours : attends qu'il finisse avant d'annuler."))
+                return await asyncio.to_thread(labo.annuler, C(), ident)
+            if action == "refuser":
+                return labo.refuser(C(), ident)
+        except labo.ErreurLabo as e:
+            raise HTTPException(409, str(e))
+        raise HTTPException(404, t("Action inconnue"))
+
     @app.post("/api/mutations/{ident}/{action}", dependencies=[Depends(protection_csrf)])
     def api_decider(ident: str, action: str):
         if action in ("archiver", "remettre"):
@@ -703,7 +746,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return JSONResponse({
             "version": __version__, "pret": c is not None,
             "cerveau": c.cerveau.name if c else None, "chemin": str(c.cerveau) if c else None,
-            "defaut": str(Path.home() / "Documents" / "Cerveau_Videos"), "windows": sys.platform == "win32",
+            "defaut": str(Path.home() / "Documents" / t("Cerveau_Videos")), "windows": sys.platform == "win32",
         })
 
     # ---------- version et mises à jour (maj.py) : jamais au démarrage, seulement quand l'interface le demande
@@ -728,13 +771,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         if not d["nouvelle"]:
             return {"lance": False, "mode": d["mode"], "message": t("Déjà à jour (version {0}).", d["version"])}
 
-        def fermer():  # Windows : le programme doit être fermé pour être remplacé; le script le rouvre ensuite
-            import os
-            import threading
-            threading.Timer(1.5, lambda: os._exit(0)).start()
-
         dern = maj_mod.derniere_version()
-        return maj_mod.mettre_a_jour(dern.get("tag") or f"v{d['derniere']}", fermer=fermer)
+        return maj_mod.mettre_a_jour(dern.get("tag") or f"v{d['derniere']}", fermer=fermer_programme)
 
     # ---------- assistant : choisir ou créer le cerveau
     @app.post("/api/cerveau/parcourir", dependencies=[Depends(protection_csrf)])
@@ -1497,17 +1535,53 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     return app
 
 
-def port_libre(hote: str, port: int, essais: int = 10) -> int:
+_SERVEURS: list = []  # serveurs uvicorn en marche : fermés proprement avant une mise à jour
+
+
+def enregistrer_serveur(serveur) -> None:
+    _SERVEURS.append(serveur)
+
+
+def fermer_programme(delai: float = 1.5, secours: float = 10.0) -> None:
+    """Windows remplace le programme seulement une fois fermé : arrêt normal du serveur (requêtes en cours finies),
+    puis sortie forcée en dernier recours (fenêtre de l'appli encore ouverte, fil bloqué)."""
+    import threading
+
+    def arreter():
+        for srv in list(_SERVEURS):
+            srv.should_exit = True
+        threading.Timer(secours, lambda: os._exit(0)).start()
+
+    threading.Timer(delai, arreter).start()
+
+
+def reserver_socket(hote: str, port: int, essais: int = 10):
+    """Réserve le port demandé (ou le suivant libre) et GARDE le socket pour le serveur : aucune course entre la
+    vérification et l'ouverture. Famille IPv6 pour « ::1 »; port réutilisable juste après un redémarrage."""
     import socket
 
+    famille = socket.AF_INET6 if ":" in hote else socket.AF_INET
+    adresse = "127.0.0.1" if hote == "localhost" else hote
     for p in range(port, port + essais):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            try:
-                s.bind((hote, p))
-                return p
-            except OSError:
-                continue
+        s = socket.socket(famille, socket.SOCK_STREAM)
+        try:
+            if os.name == "nt":
+                s.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
+            else:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # sockets TIME_WAIT d'avant le redémarrage
+            s.bind((adresse, p))
+            s.listen(128)
+            s.set_inheritable(True)
+            return s, p
+        except OSError:
+            s.close()
     raise RuntimeError(t("Aucun port libre entre {0} et {1}.", port, port + essais - 1))
+
+
+def port_libre(hote: str, port: int, essais: int = 10) -> int:
+    s, p = reserver_socket(hote, port, essais)
+    s.close()
+    return p
 
 
 def _fichier_temporaire(dossier: Path, suffixe: str) -> Path:
@@ -1517,7 +1591,7 @@ def _fichier_temporaire(dossier: Path, suffixe: str) -> Path:
     return Path(chemin)
 
 
-HOTES_LOCAUX = ("127.0.0.1", "localhost", "::1")
+HOTES_LOCAUX = ("127.0.0.1", "localhost")  # « ::1 » : le filtre d'hôte ne reconnaît pas « [::1] », donc refusé
 
 
 def lancer(cfg: Config | None, hote: str = "127.0.0.1", port: int = 8765, navigateur: bool = True) -> None:
@@ -1531,11 +1605,16 @@ def lancer(cfg: Config | None, hote: str = "127.0.0.1", port: int = 8765, naviga
 
     import uvicorn
 
-    port = port_libre(hote, port)
-    url = f"http://{'127.0.0.1' if hote == 'localhost' else hote}:{port}/"
+    sock, reel = reserver_socket(hote, port)
+    if reel != port:
+        print(t("Le port {0} est occupé : le cerveau prend le port {1}.", port, reel))
+    port = reel
+    url = f"http://{'127.0.0.1' if hote == 'localhost' else ('[::1]' if hote == '::1' else hote)}:{port}/"
     print(t("Cerveau ouvert sur {0}  (Ctrl+C pour fermer)", url))
     if cfg is None:
         print(t("Aucun cerveau encore : l'assistant de premier lancement s'ouvre dans le navigateur."))
     if navigateur:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
-    uvicorn.run(creer_app(cfg), host=hote, port=port, log_level="warning")
+    serveur = uvicorn.Server(uvicorn.Config(creer_app(cfg), log_level="warning"))
+    enregistrer_serveur(serveur)
+    serveur.run(sockets=[sock])

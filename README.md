@@ -70,7 +70,11 @@ Everything stays on your computer as plain Markdown files with small WebP images
 - **Phone companion.** Pair your phone with a QR code on your home network.
 - **Choose your AI.** Claude Code, Codex, the Anthropic API, or a 100% local Ollama model.
 - **Self-improvement, safely.** When a video shows a useful tool or idea, the brain can suggest a *mutation*. Linked
-  repositories and packages are first checked by an *immune system*. Nothing is ever installed or run without you.
+  repositories and packages are first checked by an *immune system*. A visual mutation can be previewed and undone;
+  a tool mutation goes to the **lab**: your AI agent (Claude Code, Codex) codes it in a copy of the program, the
+  changes are checked, and the test suite runs in an isolated container (Docker Desktop or Podman, no network). You
+  read the diff before you integrate it (or undo it later); integration works in a git checkout or source folder
+  for now. Nothing is ever installed or run on your computer without you.
 - **English and French**, following your system language.
 
 ## How it works
@@ -100,7 +104,7 @@ about 500 MB) and, ideally, 8 GB of RAM. Python and ffmpeg are handled for you.
 
 ### Windows
 
-**Option 1: installer.** Download `Cerveau-reelcortex-<version>-installation.exe` from the
+**Option 1: installer.** Download `ReelCortex-<version>-setup.exe` from the
 [latest release](https://github.com/Sd-tech-Sol/reelcortex/releases/latest) and run it (no administrator rights
 needed).
 

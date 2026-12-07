@@ -1353,7 +1353,7 @@
     const pluriel = (k, mot) => _tp(k, mot);
     const ETAGES = { a_essayer: _t('à essayer'), adopte: _t('adopté'), remplace: _t('remplacé') };
     const sous = neurone && n.etat ? _t("Boîte à outils IA · {0} · {1}", n.genreIa || _t('élément'), ETAGES[n.etat] || n.etat)
-      : neurone ? `${reg ? reg.libelle : n.categorie} · ${n.type || 'fiche'}`
+      : neurone ? `${reg ? reg.libelle : n.categorie} · ${n.type ? nomType(n.type) : _t('fiche')}`
       : n.genre === 'region' ? _t("{0}{1} · clic : entrer dedans", pluriel(n.fiches, 'fiche'), n.sous ? ` · ${pluriel(n.sous, 'sous-catégorie')}` : '')
       : n.genre === 'sousregion' ? _t("Sous-catégorie · {0}", pluriel(n.fiches, 'fiche'))
       : n.genre === 'lobe' ? _t("Lobe relié · {0}{1} · clic : entrer dedans", pluriel(n.docs, 'document'), n.present === false ? _t(' · dossier introuvable') : '')
@@ -1459,6 +1459,13 @@
       bq.replaceWith(div);
     });
   }
+  // Le type est écrit en français dans les fiches (recette, astuce…) : on l'affiche dans la langue de l'interface.
+  function nomType(t) {
+    const noms = { recette: _t('recette'), technique: _t('technique'), astuce: _t('astuce'), outil: _t('outil'),
+      information: _t('information'), info: _t('information'), divertissement: _t('divertissement'), tutoriel: _t('tutoriel') };
+    return noms[t] || t;
+  }
+
   async function ouvrirFiche(chemin) {
     let d;
     try { d = await api(`/api/fiche?chemin=${encodeURIComponent(chemin)}`); }
@@ -1469,7 +1476,7 @@
     puce.replaceChildren();
     const point = elt('i'); point.style.background = couleurRegion(cat);
     const region = etat.donnees && etat.donnees.regions.find((r) => r.nom === cat);
-    puce.append(point, (region ? region.libelle : cat) + (e.type ? ` · ${e.type}` : ''));
+    puce.append(point, (region ? region.libelle : cat) + (e.type ? ` · ${nomType(e.type)}` : ''));
     $('#fiche-titre').textContent = e.titre || chemin;
     etat.ouvert = { genre: 'fiche', chemin };
     majChoixSous(cat, e.type === 'element_ia' ? null : String(e.sous_categorie || ''));
@@ -1690,7 +1697,7 @@
         ? new Set(docs.filter((x) => x.lobe === etat.vue).map((x) => x.chemin))
         : new Set(r.resultats.map((x) => x.chemin));
       const n = r.resultats.length + docs.length;
-      $('#compteur-recherche').textContent = n ? _t("{0} trouvé{1}", n, n > 1 ? 's' : '') : 'aucun';
+      $('#compteur-recherche').textContent = n ? _t("{0} trouvé{1}", n, n > 1 ? 's' : '') : _t('aucun résultat');
       etat.resultats = [...r.resultats.map((x) => ({ ...x, genre: 'fiche' })), ...docs.map((x) => ({ ...x, genre: 'document', type: x.genre }))];
       etat.requete = q;
       afficherResultats();
@@ -1990,8 +1997,12 @@
     return r.json();
   }
   const NOMS_GENRES = { graphique: _t('Apparence'), raisonnement: _t('Raisonnement'), outil: _t('Outil') };
-  const NOMS_STATUTS = { proposee: _t('En attente'), appliquee: _t('Appliquée'), approuvee: _t('Approuvée (mandat prêt)'), refusee: _t('Refusée'), annulee: _t('Annulée'), archivee: _t('Archivée') };
+  const NOMS_STATUTS = { proposee: _t('En attente'), appliquee: _t('Appliquée'), approuvee: _t('Approuvée (prête pour le labo)'), refusee: _t('Refusée'), annulee: _t('Annulée'), archivee: _t('Archivée'),
+    en_labo: _t('Au labo'), testee: _t('Testée au labo'), labo_echec: _t('Labo en échec'), integree: _t('Intégrée') };
   const classeVerdict = (v) => ({ Sain: 'sain', Douteux: 'douteux', 'Rejeté': 'rejete' }[v] || '');
+  const nomVerdict = (v) => ({ Sain: _t('Sain'), Douteux: _t('Douteux'), 'Rejeté': _t('Rejeté'), 'Impossible à vérifier': _t('Impossible à vérifier'), 'Non analysé': _t('Non analysé'), 'Aucun composant externe': _t('Aucun composant externe') }[v] || v);
+  const NOMS_PARTIES = { interface: _t('interface'), 'graphe 3D': _t('graphe 3D'), 'analyse des vidéos': _t('analyse des vidéos'), transcription: _t('transcription'), recherche: _t('recherche'), 'organisation des fiches': _t('organisation des fiches'), 'boîte à outils': _t('boîte à outils'), 'moteur IA': _t('moteur IA'), installation: _t('installation') };
+  const nomPartie = (p) => NOMS_PARTIES[p] || p;
   etat.apercu = null;
 
   async function chargerMutations() {
@@ -2038,8 +2049,8 @@
     const c = elt('div', 'carte');
     const puces = elt('div', 'puces');
     puces.append(elt('span', 'etiquette', NOMS_GENRES[m.genre] || m.genre), elt('span', 'etiquette', NOMS_STATUTS[m.statut] || m.statut));
-    puces.appendChild(elt('span', `etiquette ${classeVerdict(m.sante && m.sante.verdict)}`, _t("Santé : {0}", m.sante ? m.sante.verdict : '?')));
-    if (m.partie) puces.appendChild(elt('span', 'etiquette partie', _t("Partie : {0}", m.partie)));
+    puces.appendChild(elt('span', `etiquette ${classeVerdict(m.sante && m.sante.verdict)}`, _t("Santé : {0}", m.sante ? nomVerdict(m.sante.verdict) : '?')));
+    if (m.partie) puces.appendChild(elt('span', 'etiquette partie', _t("Partie : {0}", nomPartie(m.partie))));
     const etoiles = elt('span', 'etoiles', '★'.repeat(m.pertinence || 0) + '☆'.repeat(5 - (m.pertinence || 0)));
     etoiles.title = _t("Utilité pour ton application : {0} sur 5", m.pertinence || '?');
     puces.appendChild(etoiles);
@@ -2073,18 +2084,20 @@
       const det = elt('details');
       det.appendChild(elt('summary', '', _t("Rapport du système immunitaire ({0} composant{1})", m.sante.rapports.length, m.sante.rapports.length > 1 ? 's' : '')));
       for (const r of m.sante.rapports) {
-        det.appendChild(elt('p', '', `${r.verdict} — ${r.cible}`));
+        det.appendChild(elt('p', '', `${nomVerdict(r.verdict)} — ${r.cible}`));
         det.appendChild(elt('p', '', r.resume));
         if (r.signaux && r.signaux.length) {
           const ul = elt('ul');
-          r.signaux.forEach((sg) => ul.appendChild(elt('li', '', `[${sg.gravite}] ${sg.quoi}${sg.ou ? ` (${sg.ou})` : ''}`)));
+          r.signaux.forEach((sg) => ul.appendChild(elt('li', '', `[${nomGravite(sg.gravite)}] ${sg.quoi}${sg.ou ? ` (${sg.ou})` : ''}`)));
           det.appendChild(ul);
         }
       }
       c.appendChild(det);
     }
-    if (m.statut === 'approuvee') c.appendChild(elt('p', '', _t("Mandat prêt dans .s2b/mutations/{0}/MANDAT.md : donne-le à Claude Code ou Codex pour l'implémenter.", m.id)));
     const actions = elt('div', 'actions-carte');
+    if (m.genre !== 'graphique' && ['approuvee', 'en_labo', 'testee', 'labo_echec', 'integree'].includes(m.statut)) {
+      c.appendChild(sectionLabo(m));
+    }
     if (m.statut === 'proposee') {
       if (m.genre === 'graphique' && m.apparence_proposee) {
         const essayer = elt('button', 'bouton petit', _t('Essayer l\'aperçu'));
@@ -2111,6 +2124,155 @@
     if (actions.children.length) c.appendChild(actions);
     return c;
   }
+
+  // ---------------------------------------------------------------- labo des mutations (TASK-033)
+  const ETAPES_LABO = [['copie', _t('Copie du programme')], ['agent', _t("L'agent code la mutation")],
+    ['controle', _t('Contrôle immunitaire')], ['tests', _t('Tests dans un conteneur isolé')]];
+  const NOMS_GRAVITE = { critique: _t('critique'), eleve: _t('élevé'), moyen: _t('moyen'), info: _t('info') };
+  const nomGravite = (g) => NOMS_GRAVITE[g] || g;
+  async function posterJSON(url, corps) {
+    const r = await fetch(url, { method: 'POST', headers: { 'X-S2B': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(corps || {}) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status);
+    return r.json();
+  }
+  function sectionLabo(m) {
+    const s = elt('div', 'labo');
+    s.appendChild(elt('h4', '', _t('🧪 Labo')));
+    const corps = elt('div', 'labo-corps');
+    s.appendChild(corps);
+    const url = `/api/mutations/${encodeURIComponent(m.id)}/labo`;
+    if (m.statut === 'approuvee') {
+      corps.appendChild(elt('p', 'labo-aide', _t("Ton agent (Claude Code, Codex…) code cette idée dans une copie du programme. Le labo fige la copie, contrôle ses changements et lance les tests dans un conteneur isolé (Docker ou Podman). Rien n'est intégré sans ton clic.")));
+      const go = elt('button', 'bouton petit vert', _t('🧪 Lancer le labo'));
+      go.addEventListener('click', async () => {
+        go.disabled = true;
+        try { await posterJSON(`${url}/lancer`); chargerMutations(); } catch (e) { go.disabled = false; toast(_t("Impossible : {0}", e.message)); }
+      });
+      corps.appendChild(go);
+      return s;
+    }
+    corps.appendChild(elt('p', 'labo-aide', _t('Chargement…')));
+    (async () => {
+      let d;
+      try { d = await api(url); } catch { return; }
+      corps.replaceChildren();
+      const e = d.etat || {};
+      const en_cours = d.actif || e.statut === 'en_cours';
+      const ol = elt('ol', 'labo-etapes');
+      const ordre = ETAPES_LABO.map((x) => x[0]);
+      const ici = ordre.indexOf(e.etape);
+      ETAPES_LABO.forEach(([k, lib], i) => {
+        const fini = e.statut === 'pret' || e.etape === 'fini' || (ici > i);
+        const actuel = en_cours && e.etape === k;
+        const rate = e.statut === 'echec' && e.etape === k;
+        ol.appendChild(elt('li', fini ? 'fait' : actuel ? 'actuel' : rate ? 'rate' : '', `${fini ? '✓' : actuel ? '⏳' : rate ? '✗' : '·'} ${lib}`));
+      });
+      corps.appendChild(ol);
+      if (en_cours) {
+        corps.appendChild(elt('p', 'labo-aide', _t("Le labo travaille… (l'agent peut prendre plusieurs minutes)")));
+        setTimeout(() => { if ($('#panneau-mutations').classList.contains('ouvert')) chargerMutations(); }, 2500);
+        return;
+      }
+      if (e.statut === 'echec') corps.appendChild(elt('p', 'labo-erreur', _t("Échec : {0}", e.erreur || '?')));
+      const r = d.rapport;
+      if (r && m.statut !== 'labo_echec') {
+        const c = r.controle, ts = r.tests;
+        const puces = elt('div', 'puces');
+        puces.append(elt('span', 'etiquette', _t("{0} fichier(s) · +{1} / −{2}", c.fichiers.length, c.plus, c.moins)),
+          elt('span', `etiquette ${classeVerdict(c.verdict)}`, _t("Contrôle : {0}", nomVerdict(c.verdict))),
+          elt('span', `etiquette ${ts.reussis ? 'sain' : ts.lances ? 'rejete' : 'douteux'}`,
+            ts.reussis ? _t("Tests : {0} réussis", (ts.compte || {}).passed || 0) : ts.lances ? _t('Tests : en échec') : _t('Tests : non lancés')));
+        corps.appendChild(puces);
+        const ul = elt('ul', 'labo-fichiers');
+        c.fichiers.slice(0, 12).forEach((f) => ul.appendChild(elt('li', '', `${f.etat === 'ajoute' ? '＋' : f.etat === 'supprime' ? '－' : '✎'} ${f.chemin}  (+${f.plus} / −${f.moins})`)));
+        corps.appendChild(ul);
+        if (c.signaux && c.signaux.length) {
+          const det = elt('details');
+          det.appendChild(elt('summary', '', _t("Signaux du contrôle ({0})", c.signaux.length)));
+          const u2 = elt('ul');
+          c.signaux.forEach((sg) => u2.appendChild(elt('li', '', `[${nomGravite(sg.gravite)}] ${sg.fichier} : ${sg.texte}${sg.ligne ? ` — ${sg.ligne}` : ''}`)));
+          det.appendChild(u2);
+          corps.appendChild(det);
+        }
+        if (r.agent && r.agent.resume) {
+          const det = elt('details', 'labo-resume');
+          det.appendChild(elt('summary', '', _t("Ce que l'agent a fait")));
+          det.appendChild(elt('pre', '', r.agent.resume));
+          corps.appendChild(det);
+        }
+        if (ts.lances && ts.conteneur) corps.appendChild(elt('p', 'labo-aide', _t("Tests lancés dans un conteneur {0} sans réseau, copie figée en lecture seule.", ts.conteneur)));
+        if (!ts.reussis && ts.raison) corps.appendChild(elt('p', 'labo-aide', ts.raison));
+      }
+      const acts = elt('div', 'actions-carte');
+      if (r && ['testee', 'integree'].includes(m.statut)) {
+        const voir = elt('button', 'bouton petit', _t('Voir les changements'));
+        voir.addEventListener('click', () => afficherDiff(m));
+        acts.appendChild(voir);
+      }
+      if (m.statut === 'testee') {
+        const bloque = r && r.controle.verdict === 'Rejeté';
+        if (bloque) corps.appendChild(elt('p', 'labo-erreur', _t('Bloquée par le système immunitaire : intégration impossible.')));
+        else if (r && r.tests.reussis && !r.integrable) corps.appendChild(elt('p', 'labo-aide', _t("Version installée : l'intégration d'une mutation arrive dans une prochaine version. Le rapport et les changements restent à toi; une copie git ou un dossier source permet d'intégrer.")));
+        else if (r && r.tests.reussis) {
+          const ok = elt('button', 'bouton petit vert', _t('Intégrer'));
+          ok.addEventListener('click', async () => {
+            const douteux = r.controle.verdict === 'Douteux';
+            if (douteux && !confirm(_t('Contrôle « douteux » : as-tu lu les signaux ? Intégrer quand même ?'))) return;
+            ok.disabled = true;
+            try { const res = await posterJSON(`${url}/integrer`, { empreinte: r.empreinte, confirmer: douteux }); toast(res.message || _t('Mutation intégrée'), '#5dd39e', true); }
+            catch (err) { toast(_t("Impossible : {0}", err.message)); }
+            chargerMutations();
+          });
+          acts.appendChild(ok);
+        } else if (r) corps.appendChild(elt('p', 'labo-erreur', _t("Intégration impossible tant que les tests n'ont pas réussi dans le conteneur.")));
+      }
+      if (['testee', 'labo_echec'].includes(m.statut)) {
+        const re = elt('button', 'bouton petit', _t('Relancer le labo'));
+        re.addEventListener('click', async () => { try { await posterJSON(`${url}/lancer`); chargerMutations(); } catch (err) { toast(_t("Impossible : {0}", err.message)); } });
+        const non = elt('button', 'bouton petit rouge', _t('Refuser'));
+        non.addEventListener('click', async () => { try { await posterJSON(`${url}/refuser`); chargerMutations(); } catch (err) { toast(_t("Impossible : {0}", err.message)); } });
+        acts.append(re, non);
+      }
+      if (m.statut === 'integree') {
+        corps.appendChild(elt('p', 'labo-aide', (m.integration && m.integration.message) || _t('Mutation intégrée')));
+        const an = elt('button', 'bouton petit', _t("Annuler l'intégration"));
+        an.addEventListener('click', async () => {
+          an.disabled = true;
+          try { const res = await posterJSON(`${url}/annuler`); toast(res.message, '#5dd39e', true); } catch (err) { toast(_t("Impossible : {0}", err.message)); }
+          chargerMutations();
+        });
+        acts.appendChild(an);
+      }
+      if (acts.children.length) corps.appendChild(acts);
+    })();
+    return s;
+  }
+  async function afficherDiff(m) {
+    let d;
+    try { d = await api(`/api/mutations/${encodeURIComponent(m.id)}/labo/diff`); } catch (e) { toast(_t("Impossible : {0}", e.message)); return; }
+    let f = $('#fenetre-diff');
+    if (!f) {
+      f = elt('div', 'fenetre-diff'); f.id = 'fenetre-diff';
+      f.addEventListener('click', (ev) => { if (ev.target === f) f.hidden = true; });
+      document.body.appendChild(f);
+    }
+    f.replaceChildren();
+    const boite = elt('div', 'fenetre-diff-boite');
+    const tete = elt('div', 'fenetre-diff-tete');
+    const fermer = elt('button', 'bouton petit', '✕');
+    fermer.addEventListener('click', () => { f.hidden = true; });
+    tete.append(elt('b', '', _t("Changements proposés : {0}", m.titre || m.id)), fermer);
+    const pre = elt('pre', 'diff');
+    for (const ligne of (d.diff || _t('Aucun changement')).split('\n')) {
+      const cl = ligne.startsWith('+++') || ligne.startsWith('---') ? 'd-fichier' : ligne.startsWith('@@') ? 'd-bloc'
+        : ligne.startsWith('+') ? 'd-plus' : ligne.startsWith('-') ? 'd-moins' : '';
+      pre.appendChild(elt('span', cl, `${ligne}\n`));
+    }
+    boite.append(tete, pre);
+    f.appendChild(boite);
+    f.hidden = false;
+  }
+  document.addEventListener('keydown', (ev) => { const f = $('#fenetre-diff'); if (ev.key === 'Escape' && f && !f.hidden) { f.hidden = true; ev.stopPropagation(); } }, true);
 
   function apercu(m) {
     if (!etat.apercu) etat.apercu = { sauvee: { ...etat.apparence }, mutation: m };

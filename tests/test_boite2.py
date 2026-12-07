@@ -150,7 +150,7 @@ def test_menage_propose_et_fusionne(cfg):
     c.write_text(a.read_text(encoding="utf-8"), encoding="utf-8")
     boite._maj_entete(c, domaine="ECRITURES")
     _element(cfg, titre="Revue", domaine="CODE")
-    boite.adopter(cfg, c)  # un réflexe pointe vers c
+    boite.adopter(cfg, c, confirmer_alerte=True)  # un réflexe pointe vers c
     props = boite.menage(cfg)
     assert props["fusions"] == [{"genre": "prompt", "libelle": "Prompts", "source": "ECRITURES",
                                  "cible": "ECRITURE", "elements": 1}]

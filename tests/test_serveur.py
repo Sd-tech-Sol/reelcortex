@@ -58,7 +58,10 @@ def test_mutations_et_protection_csrf(tmp_path):
     url = f"/api/mutations/{p['id']}/approuver"
     assert c.post(url).status_code == 403  # sans en-tête : refusé
     assert c.post(url, headers={"X-S2B": "1", "Origin": "https://attaquant.example"}).status_code == 403
-    r = c.post(url, headers={"X-S2B": "1", "Origin": "http://127.0.0.1:8765"})
+    # origine d'un autre port local : refusée (l'origine doit être exactement l'interface servie)
+    assert c.post(url, headers={"X-S2B": "1", "Origin": "http://127.0.0.1:9999",
+                                "Host": "127.0.0.1:8765"}).status_code == 403
+    r = c.post(url, headers={"X-S2B": "1", "Origin": "http://127.0.0.1:8765", "Host": "127.0.0.1:8765"})
     assert r.status_code == 200 and r.json()["statut"] == "appliquee"
     assert c.get("/api/apparence").json()["forme_neurone"] == "cristal"
     assert c.post(url, headers={"X-S2B": "1"}).status_code == 409  # déjà traitée

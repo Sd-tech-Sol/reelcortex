@@ -104,6 +104,15 @@ DEFAUTS: dict = {
         # Permettre d'aller chercher sur Internet la source complète d'un élément (sur clic seulement)
         "reseau": False,
     },
+    "labo": {
+        # Labo des mutations (TASK-033) : qui code la mutation dans la copie du programme.
+        # "" = le moteur choisi s'il sait coder (Claude Code, Codex); "claude-code", "codex" ou "commande"
+        "agent": "",
+        # Agent personnalisé : {dossier} = la copie du programme, {consigne} = le fichier CONSIGNE_LABO.md
+        "commande": "",
+        "delai_agent_min": 30,
+        "delai_tests_min": 15,
+    },
     "tri": {
         # Une liste d'au moins ce nombre de liens passe d'abord par le tri rapide (0 = jamais automatiquement)
         "seuil": 20,
@@ -180,6 +189,7 @@ COMMENTAIRES = {
     "video": "# cookies_navigateur : pour les vidéos privées. Sur Windows, \"firefox\" marche le mieux.",
     "transcription": "# modele_whisper : tiny/base (rapide) ... small (bon compromis) ... large-v3 (précis, lent)",
     "images": "# Réglages qui contrôlent la place prise par chaque fiche.",
+    "labo": "# agent = \"\" (le moteur s'il sait coder), claude-code, codex ou commande (avec {dossier} et {consigne})",
 }
 
 

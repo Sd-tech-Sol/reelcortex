@@ -43,12 +43,12 @@ def _repond(url: str, delai: float = 1.5) -> dict | None:
 def demarrer_serveur(cfg, port: int):
     import uvicorn
 
-    from .serveur import creer_app, port_libre
+    from .serveur import creer_app, enregistrer_serveur, reserver_socket
 
-    port = port_libre("127.0.0.1", port)
-    serveur = uvicorn.Server(uvicorn.Config(creer_app(cfg), host="127.0.0.1", port=port, log_level="warning",
-                                            log_config=None))
-    fil = threading.Thread(target=serveur.run, name="s2b-serveur", daemon=True)
+    sock, port = reserver_socket("127.0.0.1", port)
+    serveur = uvicorn.Server(uvicorn.Config(creer_app(cfg), log_level="warning", log_config=None))
+    enregistrer_serveur(serveur)
+    fil = threading.Thread(target=serveur.run, kwargs={"sockets": [sock]}, name="s2b-serveur", daemon=True)
     fil.start()
     for _ in range(200):  # jusqu'à 20 s
         if serveur.started:

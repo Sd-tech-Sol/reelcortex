@@ -55,7 +55,7 @@ window.S2B_FR = {
     'f5.t': 'Une veille qui danse',
     'f5.d': 'Ton cerveau, plein écran, qui pulse au son de la musique de ton ordi.',
     'f6.t': 'Il s\'améliore, en sécurité',
-    'f6.d': 'Quand une vidéo montre un outil utile, le cerveau propose un changement. Un système immunitaire examine d\'abord le code cité, et rien n\'est jamais installé ni lancé sans toi.',
+    'f6.d': 'Quand une vidéo montre un outil utile, le cerveau propose un changement. Un système immunitaire examine d\'abord le code cité; au labo, ton agent d\'IA code le changement dans une copie et les tests roulent dans un conteneur isolé avant ta décision. Rien n\'est installé sans toi.',
     'how.title': 'D\'un lien à une fiche en quatre étapes',
     's1.t': 'Dépose un lien',
     's1.d': 'Colle des liens, glisse des vidéos ou importe ton export Messenger. La file fait le reste.',
