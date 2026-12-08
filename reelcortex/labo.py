@@ -44,6 +44,10 @@ from datetime import datetime
 from pathlib import Path
 
 from . import __version__, conteneur, evolution, immunitaire, maj, mutations
+try:  # packaging : dépendance déclarée; une copie source pas encore réinstallée peut ne pas l'avoir
+    from . import dependances as roues_dep
+except ImportError:  # pragma: no cover
+    roues_dep = None
 from .config import Config
 from .langue import marquer as _t, t
 
@@ -434,7 +438,7 @@ def preparer_copie(cfg: Config, ident: str, mode: str | None = None, racine: Pat
     """Fabrique base/ et code/. Copie git : fichiers suivis (commit de départ noté). Dossier source : arbre copié.
     Programme installé : la mutation installée en service, sinon l'archive officielle de la version (DEC-031)."""
     d = dossier(cfg, ident)
-    for x in ("base", "code", "fige", "paquets"):
+    for x in ("base", "code", "fige", "paquets", "dependances"):
         if (d / x).exists():
             shutil.rmtree(d / x)  # seulement nos propres copies, sous .s2b/labo/<court>/
     base, code = d / "base", d / "code"
@@ -772,7 +776,7 @@ def controler(base: Path, code: Path, analyser=immunitaire.analyser, liens: list
                                         "ligne": l[1:].strip()[:160]})
     # dépendances : versions comprises, construction comprise
     ea, eb = exigences(base / "pyproject.toml"), exigences(code / "pyproject.toml")
-    rapports, nouvelles, image, points_entree = [], [], [], False
+    rapports, nouvelles, execution, image, points_entree = [], [], [], [], False
     if ea is None or eb is None:
         signaux.append({"gravite": "critique", "fichier": "pyproject.toml",
                         "texte": t("pyproject.toml illisible : dépendances impossibles à vérifier")})
@@ -787,6 +791,7 @@ def controler(base: Path, code: Path, analyser=immunitaire.analyser, liens: list
                 signaux.append({"gravite": "critique", "fichier": "pyproject.toml",
                                 "texte": t("Dépendance existante changée ou déplacée ({0}) : interdit au labo", section)})
         nouvelles = sorted(x for x in _toutes(eb) - _toutes(ea) if nom_exigence(x) not in noms_base)
+        execution = sorted(x for x in set(eb["projet"]) - set(ea["projet"]) if nom_exigence(x) not in noms_base)
         for ex in nouvelles:
             if "@" in ex or "://" in ex or ex.startswith(("git+", "file:")):
                 signaux.append({"gravite": "critique", "fichier": "pyproject.toml",
@@ -827,7 +832,8 @@ def controler(base: Path, code: Path, analyser=immunitaire.analyser, liens: list
         verdict = "Sain"
     return {"fichiers": fichiers, "diff": "".join(morceaux), "diff_tronque": total > LIMITE_DIFF,
             "plus": sum(f["plus"] for f in fichiers), "moins": sum(f["moins"] for f in fichiers),
-            "signaux": uniques, "dependances_nouvelles": nouvelles, "rapports": rapports, "verdict": verdict,
+            "signaux": uniques, "dependances_nouvelles": nouvelles, "dependances_execution": execution,
+            "rapports": rapports, "verdict": verdict,
             "exigences_image": image, "points_entree": points_entree}
 
 
@@ -855,7 +861,7 @@ def verifier_conteneur(cfg: Config) -> str:
 
 
 def tester(cfg: Config, ident: str, ctl: dict, executer=None, exe_conteneur: str | None = None,
-           mode: str = "source") -> dict:
+           mode: str = "source", deps: dict | None = None) -> dict:
     """Tests de la copie figée dans un conteneur; tests existants et configuration de pytest d'origine. Pour une
     version installée : paquets construits d'abord (mutation et origine), puis tests sur le paquet de la mutation."""
     from .moteurs import executer as executer_defaut
@@ -869,9 +875,24 @@ def tester(cfg: Config, ident: str, ctl: dict, executer=None, exe_conteneur: str
     ca = Path(r["certificat_ca"]).expanduser() if r.get("certificat_ca") else None
     nom = f"s2b-labo-{d.name}"
     delai = max(1, int(r["delai_tests_min"])) * 60
-    paquets = {}
+    paquets, preparees = {}, {}
+    ca = ca if ca and ca.is_file() else None
     try:
-        image = conteneur.preparer_image(exe, ctl["exigences_image"], executer, ca=ca if ca and ca.is_file() else None)
+        if mode in maj.MODES_AUTO and ctl.get("dependances_execution"):
+            preparees = preparer_dependances(d, ctl, exe, executer, delai, ca, **(deps or {}))
+            if "raison" in preparees:
+                return {"lances": False, "reussis": False, "raison": preparees["raison"],
+                        "dependances": {k: v for k, v in preparees.items() if k != "raison"}}
+        # les versions préparées pour l'ordinateur sont DEMANDÉES (pas seulement contraintes) : même un paquet dont
+        # le marqueur est faux sous Linux (ex. colorama pour Windows) est dans l'image des tests (revue 036 B2)
+        image = conteneur.preparer_image(exe, ctl["exigences_image"] + preparees.get("contraintes", []), executer,
+                                         ca=ca, contraintes=preparees.get("contraintes", []))
+        if preparees.get("roues"):
+            absents = inventaire_absents(exe, image, nom, delai, executer, preparees["roues"])
+            if absents:
+                return {"lances": False, "reussis": False, "dependances": preparees,
+                        "raison": t("Paquets ajoutés absents de l'image des tests (non vérifiables) : {0}",
+                                    ", ".join(absents))}
         if mode in maj.MODES_AUTO:
             paquets = construire_paquets(d, exe, image, nom, delai, executer)
             if "raison" in paquets:
@@ -907,11 +928,115 @@ def tester(cfg: Config, ident: str, ctl: dict, executer=None, exe_conteneur: str
     compte = {k: ref.get(k, 0) + nouv.get(k, 0) for k in set(ref) | set(nouv)}
     if paquets and "S2B_PAQUET_TESTE:" not in sortie:
         reussis, raison = False, raison or t("Les tests n'ont pas porté sur le paquet : résultat refusé.")
+    if preparees:
+        paquets["dependances"] = preparees
     out = {"lances": True, "reussis": reussis, "code_retour": res.returncode, "compte": compte, **paquets,
            "origine": base, "reference": {"attendus": attendus, **ref}, "nouveaux": nouv, "sortie": sortie[-6000:],
            "conteneur": Path(exe).name, "image": conteneur.detail_image(exe, image, executer) or image}
     if raison:
         out["raison"] = raison
+    return out
+
+
+def inventaire_absents(exe: str, image: str, nom: str, delai: float, executer, roues: list[dict]) -> list[str]:
+    """Les paquets prévus qui ne sont PAS dans l'image des tests à la version prévue."""
+    r = conteneur.executer_borne(exe, conteneur.commande_inventaire(exe, image, nom + "-inv"), nom + "-inv",
+                                 min(delai, 300), executer)
+    presents = {}
+    for ligne in (r.stdout or "").splitlines():
+        if ligne.startswith("S2B_INVENTAIRE "):
+            try:
+                presents = {roues_dep.canonicalize_name(k): v for k, v in json.loads(ligne[15:]).items()}
+            except (ValueError, AttributeError):
+                presents = {}
+    return [f"{x['nom']} {x['version']}" for x in roues if presents.get(x["nom"]) != x["version"]]
+
+
+def _chemins(paquet: Path | None) -> list[str]:
+    """Le dossier des paquets Python en service (celui qui contient reelcortex/)."""
+    return [str((paquet or paquet_installe()).parent)]
+
+
+def preparer_dependances(d: Path, ctl: dict, exe: str, executer, delai: float, ca: Path | None = None,
+                         cible: dict | None = None, lire_pypi=None, analyser=immunitaire.analyser,
+                         paquet: Path | None = None) -> dict:
+    """Roues des dépendances ajoutées, pour CET ordinateur (DEC-032) : téléchargées dans un conteneur avec réseau
+    mais sans code de la mutation, puis vérifiées ici sans rien exécuter. Résultat : les roues à installer (avec
+    leurs empreintes), ou {"raison": …}."""
+    if roues_dep is None:
+        return {"raison": t("Le module Python « packaging » manque : réinstalle ReelCortex, puis relance le labo.")}
+    cible = cible or roues_dep.cible_hote()
+    lire_pypi = lire_pypi or roues_dep.lire_pypi
+    deja = roues_dep.installes(_chemins(paquet))
+    out = {"cible": roues_dep.resume_cible(cible), "roues": [], "analyses": [], "contraintes": []}
+    try:
+        besoins = roues_dep.utiles(ctl["dependances_execution"], cible["marqueurs"])
+    except roues_dep.ErreurDependances as e:
+        return {**out, "raison": str(e)}
+    if not besoins:
+        return out  # rien à ajouter sur cet ordinateur (marqueurs)
+    requises = roues_dep.requises_de(_chemins(paquet))
+    f0 = roues_dep.fermeture(besoins, {}, deja, cible["marqueurs"], requises)
+    if f0["conflits"]:
+        return {**out, "raison": t("La mutation changerait un paquet déjà installé : {0}", "; ".join(f0["conflits"][:3]))}
+    if not f0["manquants"]:
+        return out  # tout est déjà en service, dépendances comprises : rien à télécharger
+    racine = d / "dependances"
+    if racine.exists():
+        shutil.rmtree(racine)
+    entree, sortie = racine / "demande", racine / "roues"
+    entree.mkdir(parents=True)
+    sortie.mkdir()
+    os.chmod(sortie, 0o777)  # l'utilisateur sans droits du conteneur y écrit
+    _lisible(entree)
+    demandes = [str(r) for r in besoins]
+    (entree / "contraintes.txt").write_text("".join(c + "\n" for c in roues_dep.contraintes(deja)), encoding="utf-8")
+    f = None
+    for _ in range(roues_dep.TOURS):
+        (entree / "exigences.txt").write_text("".join(x + "\n" for x in demandes), encoding="utf-8")
+        for x in sortie.iterdir():
+            x.unlink()
+        nom = f"s2b-labo-{d.name}-deps"
+        try:
+            r = conteneur.executer_borne(exe, conteneur.commande_telechargement(exe, entree, sortie, nom, cible, ca),
+                                         nom, delai, executer)
+        except subprocess.TimeoutExpired:
+            return {**out, "raison": t("Le téléchargement des dépendances n'a pas fini à temps.")}
+        if r.returncode != 0:
+            detail = ((r.stdout or "") + "\n" + (r.stderr or "")).strip()[-600:]
+            return {**out, "raison": t("Dépendances introuvables pour cet ordinateur (roues seulement) : {0}", detail)}
+        roues, refus = roues_dep.lire_roues(sortie, cible)
+        if refus:
+            return {**out, "raison": "; ".join(refus[:3])}
+        f = roues_dep.fermeture(besoins, roues, deja, cible["marqueurs"], requises)
+        if f["conflits"]:
+            return {**out, "raison": t("La mutation changerait un paquet déjà installé : {0}", "; ".join(f["conflits"][:3]))}
+        nouveaux = [m for m in f["manquants"] if m not in demandes]
+        if not f["manquants"]:
+            break
+        if not nouveaux:
+            break
+        demandes += nouveaux  # dépendance propre à cet ordinateur (marqueur) : on la demande explicitement
+    if f is None or f["manquants"]:
+        return {**out, "raison": t("Dépendances impossibles à préparer pour cet ordinateur : {0}",
+                                   ", ".join((f or {}).get("manquants", [])[:5]))}
+    garder = {r["fichier"] for r in f["ajouts"]}
+    for x in sortie.iterdir():
+        if x.name not in garder:
+            x.unlink()  # téléchargées par le conteneur mais inutiles ici
+    for roue in f["ajouts"]:
+        refus = roues_dep.verifier_pypi(roue, lire_pypi)
+        if refus:
+            return {**out, "raison": refus}
+        rap = analyser(f"https://pypi.org/project/{roue['nom']}/").vers_dict()
+        out["analyses"].append({"nom": roue["nom"], "version": roue["version"], "verdict": rap["verdict"],
+                                "resume": rap.get("resume", "")})
+        if rap["verdict"] in ("Rejeté", "Impossible à vérifier"):
+            return {**out, "raison": t("Dépendance « {0} » : {1}. Intégration impossible.", roue["nom"],
+                                       immunitaire.nom_verdict(rap["verdict"]))}
+    out["roues"] = [{k: r[k] for k in ("nom", "version", "fichier", "sha256", "taille")} for r in f["ajouts"]]
+    out["contraintes"] = [f"{r['nom']}=={r['version']}" for r in f["ajouts"]]
+    out["douteux"] = sorted(a["nom"] for a in out["analyses"] if a["verdict"] == "Douteux")
     return out
 
 
@@ -980,7 +1105,8 @@ def peut_lancer(prop: dict) -> str | None:
 
 
 def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=None, telecharger=_telecharger,
-                  analyser=immunitaire.analyser, mode=None, racine=None, exe_conteneur=None, paquet=None) -> dict:
+                  analyser=immunitaire.analyser, mode=None, racine=None, exe_conteneur=None, paquet=None,
+                  cible=None, lire_pypi=None) -> dict:
     """Le cycle complet, d'un seul tenant (appelé dans un fil par `lancer`)."""
     prop = mutations.lire(cfg, ident)
     if not prop:
@@ -1019,7 +1145,13 @@ def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=N
                      "raison": t("Rejeté par le contrôle : rien n'a été exécuté, intégration impossible.")}
         else:
             _ecrire_etat(cfg, ident, etape="tests", note=t("Tests dans un conteneur isolé"))
-            tests = tester(cfg, ident, ctl, executer=executer_tests, exe_conteneur=exe_conteneur, mode=copie["mode"])
+            tests = tester(cfg, ident, ctl, executer=executer_tests, exe_conteneur=exe_conteneur, mode=copie["mode"],
+                           deps={"cible": cible, "lire_pypi": lire_pypi, "analyser": analyser, "paquet": paquet})
+            for nom_dep in (tests.get("dependances") or {}).get("douteux", []):
+                ctl["signaux"].append({"gravite": "eleve", "fichier": "pyproject.toml",
+                                       "texte": t("Paquet ajouté « {0} » : {1}", nom_dep, immunitaire.nom_verdict("Douteux"))})
+                if ctl["verdict"] == "Sain":
+                    ctl["verdict"] = "Douteux"
             if tests.get("lances") and not verifier_fige(d, fg["manifeste"]):
                 tests.update(reussis=False, raison=t("La copie figée a changé pendant les tests : résultat refusé."))
         (d / "tests_sortie.txt").write_text(tests.get("sortie", ""), encoding="utf-8")
@@ -1134,6 +1266,12 @@ def en_markdown(prop: dict, r: dict) -> str:
         l += ["", f"## {t('Signaux')}", ""]
         l += [f"- [{t(GRAVITES.get(s['gravite'], s['gravite']))}] `{s['fichier']}` : {s['texte']}" +
               (f" — `{s['ligne']}`" if s.get("ligne") else "") for s in c["signaux"]]
+    prep = ts.get("dependances") or {}
+    if prep.get("roues"):
+        l += ["", f"## {t('Paquets ajoutés')}", ""]
+        verdicts = {a["nom"]: a["verdict"] for a in prep.get("analyses", [])}
+        l += [f"- `{x['nom']}` {x['version']} ({immunitaire.nom_verdict(verdicts.get(x['nom'], '?'))})"
+              for x in prep["roues"]]
     if r["agent"].get("resume"):
         l += ["", "## " + t("Résumé de l'agent"), "", r["agent"]["resume"].strip()]
     return "\n".join(l) + "\n"
@@ -1346,9 +1484,10 @@ def raison_non_integrable(rap: dict) -> str | None:
         return t("Cette installation (application emballée ou Python du système) ne peut pas recevoir de mutation : "
                  "le rapport et les changements restent consultables.")
     ctl = rap.get("controle") or {}
-    if ctl.get("dependances_nouvelles"):
-        return t("Cette mutation ajoute une dépendance : une version installée ne peut pas encore la recevoir "
-                 "(installation hors ligne, sans dépendance). Utilise une copie git ou un dossier source.")
+    if ctl.get("dependances_execution") is None and ctl.get("dependances_nouvelles"):
+        return t("Rapport d'une version précédente du labo : relance le labo pour préparer les dépendances.")
+    if ctl.get("dependances_execution") and not ((rap.get("tests") or {}).get("dependances") or {}).get("cible"):
+        return t("Les dépendances ajoutées n'ont pas été préparées pour cet ordinateur : relance le labo.")
     if ctl.get("points_entree"):
         return t("Cette mutation change les points d'entrée du programme : une version installée ne peut pas la "
                  "recevoir. Utilise une copie git ou un dossier source.")
@@ -1359,13 +1498,42 @@ def raison_non_integrable(rap: dict) -> str | None:
 
 def installeur(fermer=None):
     """Installe une roue du labo hors ligne, sans dépendances, dans l'environnement en service (DEC-031)."""
-    def installer(roue: str) -> dict:
+    def installer(roue: str, autres: list[str] = ()) -> dict:
         mode = maj.mode_installation()
-        cmd = maj.commande_roue(mode, roue)
+        cmd = maj.commande_roue(mode, roue, autres)
         if cmd is None:
             return {"lance": False, "message": t("Outil d'installation introuvable (uv) : intégration impossible.")}
         return maj.mettre_a_jour(None, commande=cmd, fermer=fermer)
     return installer
+
+
+def _roues_dependances(cfg: Config, ident: str, rap: dict, paquet) -> list[Path]:
+    """Les roues des dépendances ajoutées, intactes, et TOUJOURS exactement celles qu'il faut ici (rien de ce qui
+    est en service n'a changé depuis le labo)."""
+    if not (rap.get("controle") or {}).get("dependances_execution"):
+        return []
+    prep = (rap.get("tests") or {}).get("dependances") or {}
+    d = dossier(cfg, ident) / "dependances" / "roues"
+    fichiers = []
+    for r in prep.get("roues", []):
+        f = d / r["fichier"]
+        if not f.is_file() or est_lien(f) or _sha(f) != r["sha256"]:
+            raise ErreurLabo(t("Roue de dépendance absente ou modifiée ({0}) : relance le labo.", r["fichier"]))
+        fichiers.append(f)
+    # même un plan vide est recalculé : ce qui est en service peut avoir changé depuis le labo (revue 036 B1)
+    if roues_dep is None:
+        raise ErreurLabo(t("Le module Python « packaging » manque : réinstalle ReelCortex, puis relance le labo."))
+    cible = roues_dep.cible_hote()
+    try:
+        roues, refus = roues_dep.lire_roues(d, cible) if d.is_dir() else ({}, [])
+        besoins = roues_dep.utiles((rap.get("controle") or {}).get("dependances_execution") or [], cible["marqueurs"])
+    except roues_dep.ErreurDependances as e:
+        raise ErreurLabo(str(e)) from e
+    f = roues_dep.fermeture(besoins, roues, roues_dep.installes(_chemins(paquet)), cible["marqueurs"],
+                            roues_dep.requises_de(_chemins(paquet)))
+    if refus or f["conflits"] or f["manquants"] or sorted(r["fichier"] for r in f["ajouts"]) != sorted(x.name for x in fichiers):
+        raise ErreurLabo(t("Les paquets en service ont changé depuis le labo : relance le labo."))
+    return fichiers
 
 
 def _integrer_installe(cfg: Config, ident: str, prop: dict, rap: dict, info: dict, installer, paquet) -> dict:
@@ -1380,11 +1548,14 @@ def _integrer_installe(cfg: Config, ident: str, prop: dict, rap: dict, info: dic
     if not installe_exact(avant, paquet):
         raise ErreurLabo(t("La version en service a changé depuis le labo (mise à jour, autre mutation ou fichier "
                            "retouché) : relance le labo."))
-    info.update(etat="en_cours", attendu=empreintes_roue(roue), avant=avant, roue=roue.name)
+    autres = _roues_dependances(cfg, ident, rap, paquet)
+    info.update(etat="en_cours", attendu=empreintes_roue(roue), avant=avant, roue=roue.name,
+                deps=[f.name for f in autres])
     prop["integration"] = info
     mutations._historique(prop, "testee", t("Installation de la mutation en cours"))
     mutations._sauver(cfg, prop)
-    res = (installer or installeur())(str(roue))
+    inst = installer or installeur()
+    res = inst(str(roue), [str(f) for f in autres]) if autres else inst(str(roue))
     if not res.get("lance"):
         prop["integration"] = {**info, "etat": "echec"}
         mutations._historique(prop, "testee", t("L'installation n'a pas pu démarrer : rien n'a changé."))
@@ -1412,7 +1583,9 @@ def confirmer_installations(cfg: Config, paquet: Path | None = None, statut_maj:
                 if info.get("etat") != "en_cours":
                     continue
                 ident = prop["id"]
-                if installe_exact(info.get("attendu") or {}, paquet):
+                deps_ok = cle != "integration" or not info.get("deps") or roues_dep.en_service(
+                    [dossier(cfg, ident) / "dependances" / "roues" / n for n in info.get("deps") or []], _chemins(paquet))
+                if installe_exact(info.get("attendu") or {}, paquet) and deps_ok:
                     info["etat"] = "confirmee"
                     pile = [x for x in pile_installees(cfg) if x.get("ident") != ident]
                     if cle == "integration":
@@ -1552,7 +1725,10 @@ def _annuler_installe(cfg: Config, ident: str, prop: dict, info: dict, installer
         prop["annulation"] = {**annul, "etat": "echec"}
         mutations._sauver(cfg, prop)
         raise ErreurLabo(res.get("instructions") or res.get("message") or t("Installation impossible."))
-    return {"message": res.get("message") or t("Retour à la version d'avant en cours d'installation.")}
+    msg = res.get("message") or t("Retour à la version d'avant en cours d'installation.")
+    if info.get("deps"):
+        msg += " " + t("Les paquets ajoutés par la mutation restent installés (inutilisés) : rien n'est supprimé.")
+    return {"message": msg}
 
 
 def annuler(cfg: Config, ident: str, racine: Path | None = None, installer=None, paquet: Path | None = None) -> dict:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reelcortex"
-version = "0.5.0"
+version = "0.6.0"
 description = "Turn short videos (reels, Shorts, TikTok) into small, searchable knowledge notes, shown as a glowing 3D brain. Local-first."
 readme = "README.md"
 license = "MIT"
@@ -43,6 +43,7 @@ dependencies = [
   "cryptography>=42",  # Appareils reliés : autorité locale et certificat (Apache-2.0 ou BSD)
   "segno>=1.6",  # Appareils reliés : QR de jumelage en SVG (BSD)
   "platformdirs>=4",  # dossiers de réglages et de cache propres à chaque système (MIT)
+  "packaging>=23",  # labo : roues, marqueurs et versions des dépendances ajoutées (Apache-2.0 ou BSD)
   "soundcard>=0.4.5; sys_platform == 'win32' or sys_platform == 'linux'",  # veille : son de l'ordi (capture locale)
 ]
 

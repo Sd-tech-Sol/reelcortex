@@ -9,6 +9,23 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-07
+
+### Added
+
+- Mutation lab: in an installed version (uv, pipx, pip), a mutation that adds a library can now be integrated. The
+  wheels are downloaded for your computer in a container that has network access but none of the mutation's code,
+  then checked on your computer without running anything (PyPI hash, no `.pth` file, no change to an installed
+  package, immune analysis of every added package). The lab tests use the same versions, and everything is
+  installed offline in one step. Undoing keeps the added packages (unused). A Windows-only package that cannot be
+  installed in the Linux test container cannot be tested, so such a mutation stays non-integrable.
+
+### Changed
+
+- New dependency: `packaging` (wheel tags, markers and versions for the lab).
+- Build workflows now use GitHub actions that run on Node 24 (checkout v7, setup-python v7, artifacts v7/v8,
+  Pages v5/v6), ahead of the removal of Node 20 from GitHub runners.
+
 ## [0.5.0] - 2026-12-07
 
 ### Added
@@ -149,7 +166,10 @@ Private preview (not published).
 - Search that ignores accents and simple plurals; the glowing 3D/2D brain with regions, synapses and growth stages.
 - Messenger/Facebook export import; Windows install script.
 
-[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.6.0
+[0.5.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.5.0
+[0.4.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.4.0
 [0.3.1]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.2.0

@@ -2194,6 +2194,17 @@
           det.appendChild(u2);
           corps.appendChild(det);
         }
+        const prep = ts.dependances || {};
+        if (prep.roues && prep.roues.length) {
+          const det = elt('details');
+          det.appendChild(elt('summary', '', _t("Paquets ajoutés ({0})", prep.roues.length)));
+          const verdicts = {};
+          (prep.analyses || []).forEach((a) => { verdicts[a.nom] = a.verdict; });
+          const u3 = elt('ul');
+          prep.roues.forEach((x) => u3.appendChild(elt('li', '', `${x.nom} ${x.version} — ${nomVerdict(verdicts[x.nom] || '?')}`)));
+          det.appendChild(u3);
+          corps.appendChild(det);
+        }
         if (r.agent && r.agent.resume) {
           const det = elt('details', 'labo-resume');
           det.appendChild(elt('summary', '', _t("Ce que l'agent a fait")));

@@ -181,16 +181,17 @@ def mode_installation(prefixe: Path | None = None, paquet: Path | None = None, d
     return "systeme"
 
 
-def commande_roue(mode: str, roue: str) -> list[str] | None:
+def commande_roue(mode: str, roue: str, autres: list[str] = ()) -> list[str] | None:
     """Installe une roue du labo (TASK-034, DEC-031) dans l'environnement EN SERVICE : hors ligne, sans dépendances,
-    sans construction. Rien n'est téléchargé ni résolu sur l'ordinateur."""
+    sans construction. Rien n'est téléchargé ni résolu sur l'ordinateur. `autres` : roues des dépendances ajoutées,
+    préparées et vérifiées au labo (DEC-032), installées dans la même commande."""
     if mode == "uv":
         uv = _trouver("uv")
         return [uv, "pip", "install", "--python", sys.executable, "--no-deps", "--reinstall", "--no-index",
-                "--only-binary", ":all:", roue] if uv else None
+                "--only-binary", ":all:", roue, *autres] if uv else None
     if mode in ("pipx", "pip"):
         return [sys.executable, "-m", "pip", "install", "--no-deps", "--force-reinstall", "--no-index",
-                "--only-binary", ":all:", "--disable-pip-version-check", roue]
+                "--only-binary", ":all:", "--disable-pip-version-check", roue, *autres]
     return None
 
 

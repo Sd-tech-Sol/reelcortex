@@ -98,18 +98,41 @@ def _installer_roue(roue: str | Path, site: Path) -> None:
 class Conteneur:
     """Docker simulé : vérifie l'isolement demandé et rejoue une sortie pytest."""
 
-    def __init__(self, sortie=None, code=None, extra_roue=None, paquet_teste=True, **kw):
+    def __init__(self, sortie=None, code=None, extra_roue=None, paquet_teste=True, telechargement=None,
+                 image_absente=False, inventaire_manque=(), **kw):
         self.sortie, self.code = sortie_conteneur(**kw) if sortie is None else (sortie, code or 0)
         self.lances, self.extra_roue, self.paquet_teste = [], extra_roue, paquet_teste
+        self.telechargement, self.demandes, self.contraintes_image = telechargement, [], []
+        self.image_absente, self.inventaire_manque, self.exigences_image = image_absente, set(inventaire_manque), []
 
     def __call__(self, cmd, delai, **kw):
         assert cmd[0] == "docker-simule" and "env" not in kw  # aucune variable de l'usager transmise
         if cmd[1:3] == ["image", "inspect"]:
-            return _fini("sha256:image-simulee")
-        if cmd[1] in ("build", "rm"):
+            return _fini("", 1) if self.image_absente and "--format" not in cmd else _fini("sha256:image-simulee")
+        if cmd[1] == "build":
+            self.contraintes_image.append((Path(cmd[-1]) / "contraintes.txt").read_text(encoding="utf-8"))
+            self.exigences_image.append((Path(cmd[-1]) / "exigences.txt").read_text(encoding="utf-8"))
+            return _fini()
+        if cmd[1] == "rm":
             return _fini()
         assert cmd[1] == "run"
         self.lances.append(cmd)
+        if conteneur.SCRIPT_INVENTAIRE in cmd:  # l'image contient ce qu'on lui a DEMANDÉ (pas les contraintes)
+            assert cmd[cmd.index("--network") + 1] == "none" and "--mount" not in cmd
+            import json as _json
+            pins = dict(x.split("==", 1) for x in (self.exigences_image[-1] if self.exigences_image else "").split()
+                        if "==" in x and ";" not in x)
+            pins = {k: v for k, v in pins.items() if k not in self.inventaire_manque}
+            return _fini("S2B_INVENTAIRE " + _json.dumps(pins))
+        if "download" in cmd:  # le seul conteneur avec réseau : aucun code de la mutation n'y est monté
+            assert "--network" not in cmd and "--read-only" in cmd and cmd[cmd.index("--cap-drop") + 1] == "ALL"
+            mont = _montages(cmd)
+            assert set(mont) <= {"/in", "/out", "/ca"} and any(m.endswith("dst=/in,readonly") for m in
+                                                                 (cmd[i + 1] for i, x in enumerate(cmd) if x == "--mount"))
+            assert {"--only-binary", "--python-version", "--platform", "-c"} <= set(cmd)
+            demandes = (Path(mont["/in"]) / "exigences.txt").read_text(encoding="utf-8").split()
+            self.demandes.append(demandes)
+            return self.telechargement(demandes, Path(mont["/out"])) if self.telechargement else _fini()
         assert cmd[cmd.index("--network") + 1] == "none" and "--read-only" in cmd
         assert cmd[cmd.index("--cap-drop") + 1] == "ALL" and "no-new-privileges" in cmd
         assert cmd[cmd.index("--user") + 1] == "65534:65534"
@@ -452,9 +475,6 @@ def test_version_installee_changee_depuis_le_labo_refusee(tmp_path):
 
 
 @pytest.mark.parametrize("modif, attendu", [
-    (lambda c: (_ajoute_bonsoir(c), (c / "pyproject.toml").write_text(
-        (c / "pyproject.toml").read_text(encoding="utf-8").replace('"pillow>=10"', '"pillow>=10", "nouveau>=1"'),
-        encoding="utf-8", newline="\n")), "ajoute une dépendance"),
     (lambda c: (_ajoute_bonsoir(c), (c / "pyproject.toml").write_text(
         (c / "pyproject.toml").read_text(encoding="utf-8") + '\n[project.scripts]\nautre = "reelcortex.outil:bonsoir"\n',
         encoding="utf-8", newline="\n")), "points d'entrée"),
