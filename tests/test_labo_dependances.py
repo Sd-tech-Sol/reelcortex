@@ -195,7 +195,8 @@ def test_dependance_transitive_douteuse_demande_confirmation(tmp_path, monkeypat
                       installer=lambda *a: pytest.fail("rien ne doit être installé"))
 
 
-def test_marqueur_faux_rien_a_telecharger(tmp_path):
+def test_marqueur_faux_rien_a_telecharger(tmp_path, monkeypatch):
+    monkeypatch.setattr(dependances, "cible_hote", lambda: CIBLE)  # la cible Windows simulée, même sous macOS (CI)
     cfg, site, r, boite = cycle(tmp_path, exigence="seulmac>=1; sys_platform == 'darwin'")
     assert boite.demandes == [] and r["tests"]["reussis"] and r["tests"]["dependances"]["roues"] == []
     poses = []
