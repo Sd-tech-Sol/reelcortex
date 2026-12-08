@@ -12,7 +12,11 @@ service worker et les icônes. Surface permise (liste blanche) : l'interface (fi
 fiche, une image, la recherche (sans les lobes de l'hôte), l'apparence et les mondes en lecture, les événements
 d'évolution, l'ajout d'un LIEN à la file d'apprentissage, le manifeste et les fichiers de fiches (synchronisation
 et lobe réseau). Rien qui change un réglage, lance un agent ou une commande, ou ouvre un fichier sur l'hôte.
-Hôtes HTTP : seulement une adresse IP (pas de nom de domaine : protège contre le « DNS rebinding »).
+Hôtes HTTP : seulement une adresse IP (pas de nom de domaine : protège contre le « DNS rebinding »), sauf le nom
+public choisi par l'usager pour l'accès par Internet (TASK-048, opt-in), et seulement quand la requête arrive par le
+tunnel local (connexion depuis 127.0.0.1 : Tailscale Funnel ou autre). Par Internet : jamais le code à 6 chiffres,
+seulement les invitations personnelles, et seulement les accès dont le droit « internet » est ouvert.
+Chaque accès a ses droits (catégories, envoi de liens, copie), appliqués ici à chaque lecture.
 """
 from __future__ import annotations
 
@@ -33,7 +37,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, appareils, evolution, graphe
-from .certificats import Certificats, _ip_permise, adresses_locales, lisible
+from .certificats import Certificats, _ip_permise, adresses_locales, genre_adresse, lisible
 from .config import Config
 from .langue import active, t
 
@@ -48,6 +52,8 @@ PUBLICS = {"/jumeler", "/jumeler.js", "/api/jumeler", "/api/appareil", "/certifi
 RELAIS_GET = {"/langue.js", "/api/apparence", "/api/mondes", "/api/monde", "/api/evolution", "/api/evolution_categorie"}
 EXT_IMAGES = {".webp", ".png", ".jpg", ".jpeg", ".gif"}
 MAX_CORPS = 64 * 1024
+# en-têtes posés par un relais (tailscaled, cloudflared, nginx…) : la requête vient d'ailleurs que du réseau local
+ENTETES_TUNNEL = ("x-forwarded-for", "x-forwarded-host", "forwarded", "tailscale-funnel-request", "cf-connecting-ip")
 
 
 # ------------------------------------------------------------------ appel interne d'une application ASGI
@@ -85,12 +91,17 @@ async def appeler(app, methode: str, chemin: str, query: str = "", corps: bytes 
     return sortie["statut"], sortie["entetes"], bytes(sortie["corps"])
 
 
-def _hote_permis(hote: str) -> bool:
-    h = hote.strip()
+def _nom_hote(hote: str) -> str:
+    h = hote.strip().lower()
     if h.startswith("["):
-        h = h[1:].split("]", 1)[0]
-    elif h.count(":") == 1:
-        h = h.split(":", 1)[0]
+        return h[1:].split("]", 1)[0]
+    if h.count(":") == 1:
+        return h.split(":", 1)[0]
+    return h
+
+
+def _hote_permis(hote: str) -> bool:
+    h = _nom_hote(hote)
     if h == "localhost":
         return True
     try:
@@ -283,15 +294,35 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
 
     def origine_ok(request: Request) -> bool:
         origine = request.headers.get("origin")
-        return origine is None or origine == f"https://{request.headers.get('host', '')}"
+        permises = {f"https://{request.headers.get('host', '')}"}
+        if getattr(request.state, "internet", False):
+            permises.add(f"https://{appareils.distance()['hote']}")
+        return origine is None or origine in permises
 
     @lan.middleware("http")
     async def garde(request: Request, call_next):
-        if not _hote_permis(request.headers.get("host", "")):
+        hote = request.headers.get("host", "")
+        pair = request.client.host if request.client else "?"
+        dist = appareils.distance()
+        par_nom = bool(dist["hote"]) and _nom_hote(hote) == dist["hote"]
+        # relayée par un tunnel local (Tailscale Funnel ou autre) : venue d'Internet, quel que soit l'hôte annoncé
+        relayee = pair in ("127.0.0.1", "::1") and any(request.headers.get(k) for k in ENTETES_TUNNEL)
+        internet = par_nom or relayee
+        if not internet and not _hote_permis(hote):
             return JSONResponse({"detail": "Hôte refusé"}, status_code=400)
-        ip = request.client.host if request.client else "?"
-        if not _ip_permise(ip):  # jamais Internet, même si l'ordi a une adresse publique
-            return JSONResponse({"detail": "Adresse refusée"}, status_code=403)
+        if internet:
+            if not dist["actif"]:
+                return JSONResponse({"detail": t("Accès par Internet fermé (Réglages › Appareils).")}, status_code=403)
+            # le nom public n'arrive QUE par le tunnel local (tailscaled ou autre, sur cet ordi)
+            if pair not in ("127.0.0.1", "::1") or not (par_nom or _hote_permis(hote)):
+                return JSONResponse({"detail": "Adresse refusée"}, status_code=403)
+            ip = _ip_relayee(request.headers.get("x-forwarded-for", ""))
+        else:
+            ip = pair
+            if not _ip_permise(ip):  # jamais Internet en direct, même si l'ordi a une adresse publique
+                return JSONResponse({"detail": "Adresse refusée"}, status_code=403)
+        request.state.internet = internet
+        request.state.ip = ip
         chemin = request.url.path
         if chemin not in PUBLICS:
             if not reseau.refus.permis(ip):
@@ -307,6 +338,10 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
                     rep = JSONResponse({"detail": "Appareil non jumelé"}, status_code=401)
                 return _entetes(rep)
             request.state.appareil = app_
+            request.state.droits = appareils.droits_de(app_)
+            if internet and not request.state.droits["internet"]:
+                appareils.journaliser("acces_refuse", ip, f"{app_['nom']} : accès par Internet fermé")
+                return _entetes(JSONResponse({"detail": t("Accès par Internet fermé pour cet appareil.")}, status_code=403))
             if request.method not in ("GET", "HEAD") and source == "temoin":
                 if request.headers.get("x-s2b") != "1" or not origine_ok(request):
                     return _entetes(JSONResponse({"detail": "Action refusée (origine)"}, status_code=403))
@@ -328,6 +363,12 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
             raise HTTPException(409, "Aucun cerveau sur cet appareil pour l'instant.")
         return c
 
+    def droits(request: Request) -> dict:
+        return getattr(request.state, "droits", None) or appareils.droits_de(None)
+
+    def permise(request: Request, chemin_rel: str) -> bool:
+        return appareils.categorie_permise(droits(request), chemin_rel.replace("\\", "/").split("/", 1)[0])
+
     # -------------------------------------------------------------- public : identité, certificat, jumelage, PWA
     @lan.get("/api/appareil")
     def ident():
@@ -343,8 +384,20 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
                         headers={"Content-Disposition": 'attachment; filename="reelcortex.crt"'})
 
     @lan.get("/jumeler")
-    def page_jumeler():
+    def page_jumeler(request: Request, invitation: str = Query("", max_length=200)):
         moi = appareils.lire()
+        if invitation:  # lien personnel : un nom, un bouton, rien à installer
+            corps = (
+                f"<h1>{html.escape(t('{0} t’invite à visiter son cerveau', moi['nom']))}</h1>"
+                f"<p>{html.escape(t('Rien à installer : choisis ton nom et entre. Ce lien ne sert qu’une fois.'))}</p>"
+                '<form id="f"><input id="code" type="hidden">'
+                f'<input id="nom" maxlength="40" aria-label="{html.escape(t("Ton nom"))}" '
+                f'placeholder="{html.escape(t("Ton nom (ex. Julie)"))}" style="letter-spacing:0">'
+                f'<button type="submit">{html.escape(t("Entrer"))}</button></form>'
+                '<p id="msg" role="status"></p>'
+                f'<div id="textes" hidden data-ok="{html.escape(t("Bienvenue ! Ouverture du cerveau…"))}" '
+                f'data-ko="{html.escape(t("Refusé : {0}"))}"></div>')
+            return _page(t("Invitation — ReelCortex"), corps, "/jumeler.js")
         emp = reseau.certificats().empreinte()
         corps = (
             f"<h1>{html.escape(t('Jumeler avec {0}', moi['nom']))}</h1>"
@@ -380,6 +433,12 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
             raise HTTPException(400, "JSON attendu")
         if not isinstance(corps, dict):
             raise HTTPException(400, "JSON attendu")
+        ip = getattr(request.state, "ip", ip)
+        if corps.get("invitation"):
+            return _accepter_invitation(request, corps, ip)
+        if getattr(request.state, "internet", False):  # par Internet : jamais le code à 6 chiffres
+            appareils.journaliser("jumelage_refuse", ip, "code à 6 chiffres refusé par Internet")
+            raise HTTPException(403, t("Par Internet, seule une invitation personnelle permet d'entrer."))
         ok, raison = reseau.jumelage.essayer(corps.get("code"), ip)
         if not ok:
             messages = {"trop_d_essais": t("Trop d'essais : attends 5 minutes."),
@@ -398,6 +457,28 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
         if appareil:
             sortie["jeton"] = jeton  # un autre reelcortex le garde dans SES réglages personnels
         rep = JSONResponse(sortie)
+        rep.set_cookie(TEMOIN, jeton, max_age=400 * 86400, httponly=True, secure=True, samesite="strict", path="/")
+        return rep
+
+    def _accepter_invitation(request: Request, corps: dict, ip: str) -> JSONResponse:
+        if not reseau.jumelage.par_adresse.permis(ip):
+            appareils.journaliser("jumelage_limite", ip, "trop d'essais d'invitation")
+            raise HTTPException(429, t("Trop d'essais : attends 5 minutes."))
+        reseau.jumelage.par_adresse.noter(ip)
+        inv = appareils.utiliser_invitation(corps.get("invitation"))
+        if not inv:
+            appareils.journaliser("invitation_refusee", ip, "invitation inconnue, déjà utilisée ou expirée")
+            raise HTTPException(403, t("Invitation inconnue, déjà utilisée ou expirée : demande un nouveau lien."))
+        try:
+            nom = appareils.nom_valide(corps.get("nom") or inv["nom"])
+        except ValueError:
+            nom = inv["nom"]
+        if nom != inv["nom"]:
+            nom = appareils.nom_valide(f"{inv['nom']} ({nom})"[:40])
+        jeton, entree = appareils.creer_jeton(nom, "invite", inv["droits"])
+        appareils.journaliser("invitation_acceptee", ip, f"{entree['nom']}")
+        rep = JSONResponse({"appareil": appareils.public(), "id_acces": entree["id"],
+                            "accueil": inv.get("accueil", "cerveau")})
         rep.set_cookie(TEMOIN, jeton, max_age=400 * 86400, httponly=True, secure=True, samesite="strict", path="/")
         return rep
 
@@ -443,8 +524,24 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
         return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
 
     async def relais(request: Request):
-        statut, entetes, corps = await appeler(reseau.app_principale, "GET", request.url.path,
-                                               request.url.query or "")
+        chemin = request.url.path
+        d = droits(request)
+        restreint = d["categories"] != "toutes"
+        if restreint and chemin in ("/api/monde", "/api/evolution_categorie"):
+            if not appareils.categorie_permise(d, request.query_params.get("categorie", "")):
+                raise HTTPException(404, t("Catégorie inconnue"))
+        statut, entetes, corps = await appeler(reseau.app_principale, "GET", chemin, request.url.query or "")
+        if restreint and statut == 200 and chemin in ("/api/mondes", "/api/evolution"):
+            try:
+                donnees = json.loads(corps)
+                if chemin == "/api/mondes":
+                    donnees["categories"] = [c for c in donnees.get("categories", [])
+                                             if appareils.categorie_permise(d, c.get("categorie", ""))]
+                else:
+                    donnees["evenements"] = [e for e in donnees.get("evenements", []) if _evenement_permis(d, e)]
+                corps = json.dumps(donnees, ensure_ascii=False).encode("utf-8")
+            except (json.JSONDecodeError, AttributeError, TypeError):
+                raise HTTPException(502, "Réponse illisible")
         return Response(corps, status_code=statut, media_type=entetes.get("content-type"),
                         headers={"Cache-Control": entetes.get("cache-control", "no-store")})
 
@@ -452,44 +549,61 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
         lan.add_api_route(chemin, relais, methods=["GET"])
 
     @lan.get("/api/info")
-    def info():
+    def info(request: Request):
         c = reseau.cfg()
         moi = appareils.lire()
+        d = droits(request)
         return {"version": __version__, "pret": c is not None, "cerveau": c.cerveau.name if c else None, "chemin": None,
-                "windows": False, "distant": True, "appareil": moi["nom"]}
+                "windows": False, "distant": True, "appareil": moi["nom"],
+                "droits": {"envoyer": d["envoyer"], "toutes": d["categories"] == "toutes"}}
 
     @lan.get("/api/graphe")
-    def api_graphe():
-        g = graphe.construire(Config.charger(C().cerveau))
+    def api_graphe(request: Request):
+        cfg = Config.charger(C().cerveau)
+        g = graphe.construire(cfg)
         g["lobes"] = []  # les autres cerveaux de l'hôte ne sont pas partagés
+        d = droits(request)
+        if d["categories"] != "toutes":  # seulement ce que l'hôte a choisi de montrer à cette personne
+            g["neurones"] = [n for n in g["neurones"] if appareils.categorie_permise(d, n["categorie"])]
+            g["regions"] = [r for r in g["regions"] if appareils.categorie_permise(d, r["nom"])]
+            ids = {n["id"] for n in g["neurones"]}
+            g["synapses"] = [x for x in g["synapses"] if x["source"] in ids and x["target"] in ids]
+            seuils = list(cfg.data.get("visuel", {}).get("seuils_stades", [1, 10, 50, 200]))
+            g["stade"] = graphe.stade(len(g["neurones"]), seuils)
         return g
 
     @lan.get("/api/fiche")
-    def api_fiche(chemin: str = Query(..., max_length=500)):
+    def api_fiche(request: Request, chemin: str = Query(..., max_length=500)):
         from .fiches import lire_entete
 
         f = graphe.fiche_valide(C().cerveau, chemin)
-        if not f:
+        if not f or not permise(request, f.relative_to(C().cerveau.resolve()).as_posix()):
             raise HTTPException(404, "Fiche introuvable")
         entete, corps = lire_entete(f)
         return {"chemin": chemin, "entete": entete, "markdown": corps}
 
     @lan.get("/api/image")
-    def api_image(chemin: str = Query(..., max_length=500)):
+    def api_image(request: Request, chemin: str = Query(..., max_length=500)):
         from fastapi.responses import FileResponse
 
         from .serveur import _dans_le_cerveau
 
         f = _dans_le_cerveau(C().cerveau, chemin)
+        if f and not permise(request, f.relative_to(C().cerveau.resolve()).as_posix()):
+            f = None
         if not f or f.suffix.lower() not in EXT_IMAGES or not f.is_file():
             raise HTTPException(404, "Image introuvable")
         return FileResponse(f, headers={"Cache-Control": "max-age=86400"})
 
     @lan.get("/api/chercher")
-    def api_chercher(q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100)):
+    def api_chercher(request: Request, q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100)):
         from .recherche import Index
 
-        return {"resultats": Index(C().interne / "index.sqlite").chercher(q, n=n), "lobes": []}
+        d = droits(request)
+        if d["categories"] == "toutes":
+            return {"resultats": Index(C().interne / "index.sqlite").chercher(q, n=n), "lobes": []}
+        tous = Index(C().interne / "index.sqlite").chercher(q, n=100)
+        return {"resultats": [r for r in tous if permise(request, str(r.get("chemin", "")))][:n], "lobes": []}
 
     @lan.get("/api/file")
     def api_file():
@@ -510,11 +624,14 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
             cerveau = reseau.cfg()
             dernier = depuis if (depuis >= 0 or cerveau is None) else len(evolution.lire(cerveau))
             attente = 0
+            d = droits(request)
             while not await request.is_disconnected():
                 c = reseau.cfg()
                 if c is not None:
                     for e in evolution.lire(c, depuis=dernier):
                         dernier = max(dernier, int(e.get("n", 0)))
+                        if not _evenement_permis(d, e):
+                            continue
                         yield f"id: {dernier}\nevent: evolution\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"
                 attente += 1
                 if attente >= 15:
@@ -528,6 +645,8 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
     @lan.post("/api/apprendre")
     async def api_apprendre(request: Request):
         """Seule écriture permise : ajouter des LIENS à la file d'apprentissage (téléphone, Raccourci iOS, partage)."""
+        if not droits(request)["envoyer"]:
+            raise HTTPException(403, t("L’hôte ne t’a pas permis d’envoyer des vidéos à ce cerveau."))
         brut = b""
         async for morceau in request.stream():
             brut += morceau
@@ -555,7 +674,7 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
         corps = json.dumps({"texte": texte, "lancer": True, "trier": "auto"}).encode("utf-8")
         statut, entetes, rep = await appeler(reseau.app_principale, "POST", "/api/apprendre", corps=corps,
                                              entetes={"X-S2B": "1", "Content-Type": "application/json"})
-        ip = request.client.host if request.client else "?"
+        ip = getattr(request.state, "ip", "?")
         appareils.journaliser("lien_recu", ip, f"{request.state.appareil['nom']} : statut {statut}")
         return Response(rep, status_code=statut, media_type=entetes.get("content-type", "application/json"))
 
@@ -572,20 +691,81 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
         return _page(t("Envoyer au cerveau — ReelCortex"), corps, "/web/appareils_partage.js")
 
     # -------------------------------------------------------------- jumelé : copie des fiches (lobe réseau, synchronisation)
-    @lan.get("/api/lan/manifeste")
+    def exiger_copie(request: Request) -> None:
+        if not droits(request)["copie"]:
+            raise HTTPException(403, t("L’hôte ne t’a pas permis de copier ce cerveau."))
+
+    @lan.get("/api/lan/manifeste", dependencies=[Depends(exiger_copie)])
     def api_manifeste():
         c = C()
         return {"appareil": appareils.public(), "fichiers": reseau.manifeste(c)}
 
-    @lan.get("/api/lan/fichier")
+    @lan.get("/api/lan/fichier", dependencies=[Depends(exiger_copie)])
     def api_fichier(chemin: str = Query(..., max_length=500)):
         f = reseau.fichiers_partages(C()).get(chemin)
         if not f or not f.is_file():
             raise HTTPException(404, "Fichier introuvable")
         return Response(f.read_bytes(), media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
 
+    # -------------------------------------------------------------- jumelé : SA carte au trésor (TASK-046)
+    from . import tresors
+
+    def _acces(request: Request) -> str:
+        return request.state.appareil["id"]
+
+    @lan.get("/api/tresors/carte")
+    def api_tresors_carte(request: Request):
+        d = droits(request)
+        return {"tresors": tresors.carte(C().cerveau, _acces(request), lambda c: appareils.categorie_permise(d, c))}
+
+    @lan.post("/api/tresors/{ident}/ouvrir")
+    def api_tresors_ouvrir(ident: str, request: Request):
+        d = droits(request)
+        try:
+            r = tresors.ouvrir(C().cerveau, ident[:12], _acces(request), request.state.appareil["nom"],
+                               lambda c: appareils.categorie_permise(d, c))
+        except KeyError:
+            raise HTTPException(404, "Trésor introuvable")
+        except PermissionError as e:
+            raise HTTPException(409, t(str(e)))
+        if r["premier"]:
+            appareils.journaliser("tresor_trouve", getattr(request.state, "ip", "?"), f"{request.state.appareil['nom']} : {r['titre']}")
+        return r
+
+    @lan.get("/api/tresors/{ident}/media")
+    def api_tresors_media(ident: str, request: Request):
+        from fastapi.responses import FileResponse
+
+        c = C()
+        # seulement un trésor de CETTE personne, déjà trouvé par elle
+        e = next((x for x in tresors.carte(c.cerveau, _acces(request), lambda k: appareils.categorie_permise(droits(request), k))
+                  if x["id"] == ident and x["trouve"]), None)
+        t_ = next((x for x in tresors.lire(c.cerveau) if x["id"] == ident), None) if e else None
+        f = tresors.fichier_media(c.cerveau, t_) if t_ else None
+        if not f:
+            raise HTTPException(404, "Média introuvable")
+        return FileResponse(f, media_type=tresors.TYPES_MIME[f.suffix.lower()], headers={"Cache-Control": "no-store"})
+
     lan.mount("/web", StaticFiles(directory=WEB), name="web")
     return lan
+
+
+def _ip_relayee(xff: str) -> str:
+    """Adresse du visiteur ajoutée par le tunnel local (dernière de X-Forwarded-For) : clé des limites et du journal."""
+    import ipaddress as _ip
+
+    dernier = xff.split(",")[-1].strip() if xff else ""
+    try:
+        return str(_ip.ip_address(dernier))
+    except ValueError:
+        return "internet"
+
+
+def _evenement_permis(droits: dict, e: dict) -> bool:
+    if droits.get("categories", "toutes") == "toutes":
+        return True
+    cat = e.get("categorie") if isinstance(e, dict) else None
+    return isinstance(cat, str) and appareils.categorie_permise(droits, cat)
 
 
 def _page_non_jumele(reseau: Reseau) -> HTMLResponse:
@@ -634,10 +814,17 @@ def dossier_copie(brut: str, nom: str, cfg: Config | None) -> Path:
 
 # ------------------------------------------------------------------ routes de gestion (serveur local seulement)
 def _liens(reseau: Reseau, code: str) -> list[str]:
+    return [x["lien"] for x in _liens_genres(reseau, code)]
+
+
+def _liens_genres(reseau: Reseau, code: str) -> list[dict]:
+    """Un lien par adresse, avec son genre (« local » : même Wi-Fi; « tailscale » : partout), dans l'ordre de
+    proposition (`adresses_locales`)."""
     port = appareils.lire()["port"]
     emp = reseau.certificats().empreinte()
     adresses = adresses_locales() or ["127.0.0.1"]
-    return [f"https://{a}:{port}/jumeler?code={quote(code)}&empreinte={emp}" for a in adresses]
+    return [{"adresse": a, "genre": genre_adresse(a), "lien": f"https://{a}:{port}/jumeler?code={quote(code)}&empreinte={emp}"}
+            for a in adresses]
 
 
 def _qr(texte: str) -> str:
@@ -671,9 +858,18 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
             if v["id"] in connus:
                 appareils.maj_adresse_distant(v["id"], v["adresse"], v["port"])
         d = appareils.lire() if voisins else d
+        c = cfg()
+        cats = []
+        if c is not None:
+            try:
+                cats = sorted({f.relative_to(c.cerveau).parts[0] for f in graphe.fiches_du_cerveau(c.cerveau)})
+            except OSError:
+                cats = []
         return {"moi": appareils.public(d), "empreinte": emp, "empreinte_lisible": lisible(emp),
                 "actif": d["actif"], "en_ligne": reseau.en_ligne, "erreur": reseau.erreur, "decouverte": d["decouverte"],
                 "adresses": adresses_locales(), "port": d["port"], "jumeles": appareils.jumeles(),
+                "invitations": appareils.invitations(), "distance": appareils.distance(), "categories": cats,
+                "durees": list(appareils.DUREES_INVITATION),
                 "distants": appareils.distants(), "voisins": [v | {"jumele": v["id"] in connus} for v in voisins],
                 "journal": list(appareils.RECENTS)[:30], "code": reseau.jumelage.etat()}
 
@@ -700,8 +896,16 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
         if not reseau.en_ligne:
             raise HTTPException(409, t("Active d’abord « Relier mes appareils »."))
         c = reseau.jumelage.nouveau()
-        liens = _liens(reseau, c["code"])
-        return c | {"liens": liens, "qr": _qr(liens[0]), "empreinte_lisible": lisible(reseau.certificats().empreinte())}
+        genres = _liens_genres(reseau, c["code"])
+        liens = [x["lien"] for x in genres]
+        # un QR pour le Wi-Fi (le premier) et, s'il y en a un, un pour Tailscale (joignable hors de la maison)
+        qrs, vus = [], set()
+        for x in genres:
+            if x["genre"] not in vus:
+                vus.add(x["genre"])
+                qrs.append({"genre": x["genre"], "adresse": x["adresse"], "qr": _qr(x["lien"])})
+        return c | {"liens": liens, "liens_genres": genres, "qr": qrs[0]["qr"], "qrs": qrs,
+                    "empreinte_lisible": lisible(reseau.certificats().empreinte())}
 
     @r.post("/code/annuler", dependencies=action)
     def api_code_annuler():
@@ -714,6 +918,83 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
         if not appareils.revoquer(str(corps.get("id", ""))[:20]):
             raise HTTPException(404, "Appareil inconnu")
         return etat()
+
+    @r.post("/droits", dependencies=action)
+    async def api_droits(request: Request):
+        corps = await request.json()
+        try:
+            appareils.regler_droits(str(corps.get("id", ""))[:20], corps.get("droits"))
+        except KeyError:
+            raise HTTPException(404, "Appareil inconnu")
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return etat()
+
+    def _liens_invitation(secret: str) -> list[dict]:
+        """Internet d'abord (si ouvert), puis Tailscale et le Wi-Fi."""
+        port = appareils.lire()["port"]
+        sortie = []
+        dist = appareils.distance()
+        if dist["actif"]:
+            sortie.append({"genre": "internet", "adresse": dist["hote"],
+                           "lien": f"https://{dist['hote']}/jumeler?invitation={quote(secret)}"})
+        for a in adresses_locales() or ["127.0.0.1"]:
+            sortie.append({"genre": genre_adresse(a), "adresse": a,
+                           "lien": f"https://{a}:{port}/jumeler?invitation={quote(secret)}"})
+        return sortie
+
+    @r.post("/inviter", dependencies=action)
+    async def api_inviter(request: Request):
+        """Lien personnel (QR) pour UNE personne, avec ses droits. Le secret n'est montré qu'une fois."""
+        if not reseau.en_ligne:
+            raise HTTPException(409, t("Active d’abord « Relier mes appareils »."))
+        corps = await request.json()
+        try:
+            heures = int(corps.get("heures", 72))
+            secret, entree = appareils.creer_invitation(str(corps.get("nom") or ""), corps.get("droits") or {}, heures,
+                                                        str(corps.get("accueil") or "cerveau"))
+        except (ValueError, TypeError) as e:
+            raise HTTPException(400, str(e))
+        liens = _liens_invitation(secret)
+        qrs, vus = [], set()
+        for x in liens:
+            if x["genre"] not in vus:
+                vus.add(x["genre"])
+                qrs.append({"genre": x["genre"], "adresse": x["adresse"], "qr": _qr(x["lien"])})
+        return {"invitation": {k: v for k, v in entree.items() if k != "empreinte"}, "liens": liens, "qrs": qrs}
+
+    @r.post("/invitations/{ident}/annuler", dependencies=action)
+    def api_annuler_invitation(ident: str):
+        if not appareils.annuler_invitation(ident[:20]):
+            raise HTTPException(404, "Invitation inconnue")
+        return etat()
+
+    @r.get("/internet")
+    async def api_internet():
+        from . import acces_distant
+
+        return await asyncio.to_thread(acces_distant.etat, appareils.lire()["port"])
+
+    @r.post("/internet", dependencies=action)
+    async def api_internet_regler(request: Request):
+        """Ouvre ou ferme l'accès par Internet. `funnel` : lance aussi `tailscale funnel` (si l'usager le demande)."""
+        from . import acces_distant
+
+        corps = await request.json()
+        port = appareils.lire()["port"]
+        sortie: dict = {}
+        if corps.get("funnel") == "activer":
+            sortie["funnel"] = await asyncio.to_thread(acces_distant.activer, port)
+        elif corps.get("funnel") == "desactiver":
+            sortie["funnel"] = await asyncio.to_thread(acces_distant.desactiver)
+        champs = {k: corps[k] for k in ("hote", "actif") if k in corps}
+        if champs:
+            try:
+                appareils.regler(distance=champs)
+            except ValueError as e:
+                raise HTTPException(400, str(e))
+            appareils.journaliser("internet", "", "accès par Internet " + ("ouvert" if appareils.distance()["actif"] else "fermé"))
+        return sortie | {"etat": etat()}
 
     @r.post("/raccourci", dependencies=action)
     async def api_raccourci(request: Request):

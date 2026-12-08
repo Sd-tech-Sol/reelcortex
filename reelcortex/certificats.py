@@ -186,11 +186,14 @@ def adresses_locales() -> list[str]:
     if force and force not in ("0.0.0.0", "::"):  # écoute limitée à une adresse : c'est celle qu'on annonce
         return [force]
     trouvees: set[str] = set()
+    route: set[str] = set()  # l'adresse de l'interface qui sort vers Internet : en général le Wi-Fi ou le câble
     for cible in ("192.0.2.1", "10.255.255.255"):  # adresses de documentation : sert seulement à choisir l'interface
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
                 s.connect((cible, 9))
                 trouvees.add(s.getsockname()[0])
+                if cible == "192.0.2.1":
+                    route.add(s.getsockname()[0])
         except OSError:
             pass
     try:
@@ -198,5 +201,34 @@ def adresses_locales() -> list[str]:
             trouvees.add(info[4][0])
     except OSError:
         pass
-    privees = sorted(a for a in trouvees if _ip_permise(a) and not a.startswith("127."))
-    return privees
+    privees = [a for a in trouvees if _ip_permise(a) and not a.startswith("127.")]
+    return sorted(privees, key=lambda a: _rang_adresse(a, route))
+
+
+def genre_adresse(a: str) -> str:
+    """« tailscale » (100.64.0.0/10, joignable de partout par tes appareils Tailscale) ou « local »."""
+    try:
+        return "tailscale" if ipaddress.ip_address(a) in ipaddress.ip_network("100.64.0.0/10") else "local"
+    except ValueError:
+        return "local"
+
+
+def _rang_adresse(a: str, route: set[str]) -> tuple:
+    """Ordre de proposition (le QR principal prend la première) : l'adresse du Wi-Fi ou du câble d'abord, puis les
+    réseaux de maison (192.168, 10), puis 172.16/12 (souvent les cartes virtuelles de Docker, WSL, Hyper-V),
+    Tailscale en dernier. Avant : ordre alphabétique, donc Tailscale (100.x) passait devant le Wi-Fi."""
+    tail = genre_adresse(a) == "tailscale"
+    ip = ipaddress.ip_address(a)
+    if not tail and a in route:
+        rang = 0
+    elif ip in ipaddress.ip_network("192.168.0.0/16"):
+        rang = 1
+    elif ip in ipaddress.ip_network("10.0.0.0/8"):
+        rang = 2
+    elif ip in ipaddress.ip_network("172.16.0.0/12"):
+        rang = 3
+    elif tail:
+        rang = 5
+    else:
+        rang = 4
+    return (rang, tuple(int(x) for x in a.split(".")) if ip.version == 4 else (0,))

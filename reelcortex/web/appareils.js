@@ -39,8 +39,59 @@
     l.append(c, b); return l;
   }
 
+  // ------------------------------------------------------------------ plein écran (TASK-037) : seulement le cerveau ou le monde
+  let boutonPlein = null;
+  function pleinEcran(activer) {
+    const on = activer ?? !document.body.classList.contains('plein-ecran');
+    document.body.classList.toggle('plein-ecran', on);
+    const d = document.documentElement;
+    if (on && d.requestFullscreen && !document.fullscreenElement) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* iPhone : on cache quand même l'interface */ });
+    if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    if (boutonPlein) {
+      boutonPlein.textContent = on ? '⤡' : '⛶';
+      boutonPlein.setAttribute('aria-label', on ? _t('Quitter le plein écran') : _t('Plein écran : seulement le cerveau'));
+      boutonPlein.title = boutonPlein.getAttribute('aria-label');
+    }
+  }
+  window.S2BPleinEcran = pleinEcran;
+  document.addEventListener('fullscreenchange', () => {  // retour arrière d'Android ou Échap : on réaffiche tout
+    if (!document.fullscreenElement && document.body.classList.contains('plein-ecran')) pleinEcran(false);
+  });
+  function brancherPlein() {
+    boutonPlein = elt('button', 'bouton-plein', '⛶'); boutonPlein.type = 'button';
+    boutonPlein.addEventListener('click', (e) => { e.stopPropagation(); pleinEcran(); });
+    document.body.appendChild(boutonPlein);
+    pleinEcran(false);
+  }
+
+  // ------------------------------------------------------------------ icône 📱 et ouverture au démarrage (TASK-037)
+  let ouvertAuDemarrage = false;
+  function ouvrirAppareils(auto) {
+    try { localStorage.setItem('s2b-reglages-onglet', 'appareils'); } catch { /* */ }
+    ouvertAuDemarrage = !!auto;
+    if (window.S2B) window.S2B.basculerPanneau('panneau-reglages', true);
+  }
+  async function proposerAuDemarrage() {
+    if (distant) return;
+    try { if (localStorage.getItem('s2b-appareils-demarrage') === 'non') return; } catch { /* */ }
+    for (let i = 0; i < 20 && !window.S2B; i++) await new Promise((r) => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, 2500));  // le cerveau s'affiche d'abord
+    try {
+      const info = await lire('/api/info');
+      if (!info.pret) return;  // premier lancement : le choix du dossier passe avant
+      const e = await lire('/api/appareils');
+      if ((e.jumeles || []).length || (e.distants || []).length) return;
+      if (document.querySelector('.panneau.ouvert') || document.body.classList.contains('monde-ouvert')) return;
+      ouvrirAppareils(true);
+    } catch { /* serveur pas prêt : pas de proposition cette fois */ }
+  }
+
   // ------------------------------------------------------------------ téléphone : menu ☰, libellés, mode distant
   function preparerTelephone() {
+    brancherPlein();
+    const bApp = $('#btn-appareils');
+    if (bApp) bApp.addEventListener('click', () => ouvrirAppareils(false));
+    proposerAuDemarrage();
     const barre = $('.barre'); const actions = $('.barre .actions');
     if (!barre || !actions) return;
     const menu = elt('button', 'bouton icone bouton-menu', '☰');
@@ -63,6 +114,11 @@
     lien.dataset.libelle = lien.getAttribute('aria-label');
     lien.addEventListener('click', ouvrirEnvoi);
     actions.prepend(lien);
+    // visiteur (TASK-048) : l'hôte décide de ce qui est permis; sans envoi, pas de bouton « ＋ Lien »
+    lire('/api/info').then((i) => {
+      if (i && i.droits && i.droits.envoyer === false) lien.remove();
+      if (i && i.droits && !i.droits.toutes) document.documentElement.classList.add('visiteur-partiel');
+    }).catch(() => { /* */ });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { /* certificat non installé : pas d'appli */ });
   }
 
@@ -98,6 +154,16 @@
     const s = elt('section', 'reglage');
     s.append(elt('h2', 'sous-titre', _t('Appareils reliés')),
       elt('p', 'petit-texte', _t('Relie ton téléphone et tes autres ordis sur le même Wi-Fi : voir ce cerveau, lui envoyer des vidéos, en garder une copie. Désactivé tant que tu ne l’actives pas; chaque appareil doit être jumelé avec un code, et tu peux lui retirer l’accès à tout moment.')));
+    if (ouvertAuDemarrage) {  // ouvert tout seul : on dit pourquoi, et comment ne plus le voir
+      ouvertAuDemarrage = false;
+      const note = elt('div', 'appareils-demarrage');
+      const non = elt('button', 'bouton petit', _t('Ne plus l’ouvrir au démarrage')); non.type = 'button';
+      non.addEventListener('click', () => { try { localStorage.setItem('s2b-appareils-demarrage', 'non'); } catch { /* */ } note.remove(); toast(_t('D’accord : l’icône 📱 en haut reste là quand tu voudras.'), VERT); });
+      note.append(elt('p', 'appareils-demarrage-texte', _t('📱 Aucun appareil n’est encore relié : jumelle ton téléphone pour voir ton cerveau dessus et lui envoyer des vidéos.')), non);
+      s.appendChild(note);
+    }
+    const tableauAcces = window.S2BAcces && !distant ? window.S2BAcces.tableau() : null;  // TASK-048
+    if (tableauAcces) s.appendChild(tableauAcces);
     const corps = elt('div'); s.appendChild(corps);
     let minuteur = null;
     let dernierCode = null;
@@ -137,13 +203,26 @@
         bloc.appendChild(bJ);
         if (dernierCode && e.code.actif) {
           const q = elt('div', 'appareils-qr');
-          const img = document.createElement('img'); img.src = dernierCode.qr; img.alt = _t('QR de jumelage');
+          const NOMS_RESEAU = { local: _t('📶 Même Wi-Fi'), tailscale: _t('🌐 Tailscale (partout, si le téléphone a Tailscale)') };
+          const qrs = dernierCode.qrs || [{ genre: 'local', qr: dernierCode.qr }];
+          const images = elt('div', 'appareils-qrs');
+          qrs.forEach((x) => {
+            const fig = elt('figure', 'appareils-qr-un');
+            const img = document.createElement('img'); img.src = x.qr; img.alt = _t('QR de jumelage');
+            fig.append(img);
+            if (qrs.length > 1) fig.append(elt('figcaption', 'petit-texte', NOMS_RESEAU[x.genre] || x.genre));
+            images.appendChild(fig);
+          });
           const droite = elt('div');
           droite.append(elt('div', 'appareils-code', dernierCode.code),
             elt('p', 'petit-texte', _t('Scanne le QR avec l’appareil photo du téléphone, ou ouvre l’adresse et tape le code. Valable encore {0} s, {1} essai(s).', e.code.reste, e.code.essais_restants)));
-          q.append(img, droite);
+          q.append(images, droite);
           bloc.append(q, elt('p', 'petit-texte', _t('Ou colle ce lien dans l’autre ReelCortex (Réglages › Appareils) :')));
-          dernierCode.liens.forEach((l) => bloc.appendChild(ligneCopie(l)));
+          (dernierCode.liens_genres || dernierCode.liens.map((l) => ({ lien: l }))).forEach((x) => {
+            const ligne = ligneCopie(x.lien);
+            if (x.genre) ligne.prepend(elt('span', 'petit-texte', (NOMS_RESEAU[x.genre] || x.genre).split(' (')[0]));
+            bloc.appendChild(ligne);
+          });
           const annuler = elt('button', 'bouton petit', _t('Annuler le code')); annuler.type = 'button';
           annuler.addEventListener('click', async () => { await envoyer('/api/appareils/code/annuler').catch(() => {}); dernierCode = null; dessiner(); });
           bloc.appendChild(annuler);
@@ -152,17 +231,8 @@
         }
         z.push(bloc);
       }
-      // appareils qui peuvent lire CE cerveau
-      z.push(elt('h3', 'sous-titre', _t('Appareils qui ont accès à ce cerveau')));
-      if (!e.jumeles.length) z.push(elt('p', 'petit-texte', _t('Aucun pour l’instant.')));
-      const GENRES = { navigateur: _t('navigateur'), appareil: _t('autre ReelCortex'), raccourci: _t('Raccourci iPhone') };
-      e.jumeles.forEach((j) => {
-        const l = elt('div', 'appareils-ligne');
-        l.append(elt('b', '', j.nom), elt('span', 'petit-texte', `${GENRES[j.genre] || j.genre} · ${_t('vu : {0}', j.vu ? new Date(j.vu).toLocaleString(window.S2B_LOCALE) : _t('jamais'))}`));
-        const r = elt('button', 'bouton petit rouge', _t('Retirer l’accès')); r.type = 'button';
-        r.addEventListener('click', async () => { try { await envoyer('/api/appareils/revoquer', { id: j.id }); toast(_t('Accès retiré'), VERT); } catch (err) { toast(err.message, ROUGE); } dessiner(); });
-        l.appendChild(r); z.push(l);
-      });
+      // les personnes et appareils qui ont accès : tableau « Qui peut voir mon cerveau » (acces.js)
+      if (!tableauAcces) e.jumeles.forEach((j) => z.push(elt('div', 'appareils-ligne', j.nom)));
       // téléphone : Android (partage) et iPhone (Raccourci)
       if (e.en_ligne) {
         const det = elt('details'); det.appendChild(elt('summary', '', _t('📱 Envoyer des vidéos depuis le téléphone')));
@@ -218,9 +288,10 @@
       clearTimeout(minuteur);
       if (s.isConnected && !s.hidden && (e.code.actif || e.decouverte)) minuteur = setTimeout(dessiner, e.code.actif ? 3000 : 6000);
     };
-    const dessinerJumeles = () => setTimeout(dessiner, 200);
+    const dessinerJumeles = () => setTimeout(() => { dessiner(); if (tableauAcces) tableauAcces.rafraichir(); }, 200);
+    document.addEventListener('s2b-appareils-maj', () => { if (s.isConnected) dessiner(); });
     dessiner();
-    new MutationObserver(() => { if (!s.hidden && s.isConnected) dessiner(); }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => { if (!s.hidden && s.isConnected) { dessiner(); if (tableauAcces) tableauAcces.rafraichir(); } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
     return s;
   }
 

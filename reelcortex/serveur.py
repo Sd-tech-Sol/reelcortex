@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import threading
 import re
 import shutil
 import subprocess
@@ -819,6 +820,82 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             ouvrier.lancer()
         return {"trouves": len(sources), "ajoutes": nouveaux, "deja": len(sources) - nouveaux}
 
+    # ---------- mode autodidacte (TASK-042) : le cerveau cherche seul des vidéos sur un sujet, chaque jour
+    from . import autodidacte as auto_mod
+
+    def _connu(url: str) -> bool:
+        etat_ = Etat(C().interne / "etat.sqlite")
+        return etat_.db.execute("SELECT 1 FROM elements WHERE source = ?", (normaliser(url),)).fetchone() is not None
+
+    def _auto_ajouter(urls: list[str], sujet: str) -> dict:
+        return _ajouter([normaliser(u) for u in urls], f"autodidacte : {sujet}"[:80], True, "non")
+
+    @app.get("/api/autodidacte")
+    def api_auto():
+        return {"sujets": auto_mod.lire(C().cerveau), "defaut": auto_mod.DEFAUT}
+
+    @app.post("/api/autodidacte", dependencies=[Depends(protection_csrf)])
+    async def api_auto_creer(request: Request):
+        try:
+            sj = auto_mod.creer(C().cerveau, await request.json())
+        except ValueError as e:
+            raise HTTPException(400, t(str(e)))
+        threading.Thread(target=lambda: _auto_passer(sj["id"], True), daemon=True, name="s2b-autodidacte").start()  # premier passage
+        return sj
+
+    @app.post("/api/autodidacte/{ident}", dependencies=[Depends(protection_csrf)])
+    async def api_auto_modifier(ident: str, request: Request):
+        try:
+            return auto_mod.modifier(C().cerveau, ident[:8], await request.json())
+        except KeyError:
+            raise HTTPException(404, "Sujet introuvable")
+        except ValueError as e:
+            raise HTTPException(400, t(str(e)))
+
+    @app.post("/api/autodidacte/{ident}/retirer", dependencies=[Depends(protection_csrf)])
+    def api_auto_retirer(ident: str):
+        if not auto_mod.retirer(C().cerveau, ident[:8]):
+            raise HTTPException(404, "Sujet introuvable")
+        return {"retire": True}
+
+    def _auto_passer(ident: str, forcer: bool = False) -> dict:
+        try:
+            return auto_mod.passer(C().cerveau, ident, _connu, _auto_ajouter, forcer)
+        except KeyError:
+            return {"trouves": 0}
+
+    @app.post("/api/autodidacte/{ident}/chercher", dependencies=[Depends(protection_csrf)])
+    async def api_auto_chercher(ident: str):
+        if not any(x["id"] == ident for x in auto_mod.lire(C().cerveau)):
+            raise HTTPException(404, "Sujet introuvable")
+        return await asyncio.to_thread(_auto_passer, ident[:8], True)
+
+    @app.post("/api/autodidacte/{ident}/decider", dependencies=[Depends(protection_csrf)])
+    async def api_auto_decider(ident: str, request: Request):
+        corps = await request.json()
+        try:
+            p = auto_mod.decider(C().cerveau, ident[:8], str(corps.get("video", ""))[:20], bool(corps.get("garder")))
+        except KeyError:
+            raise HTTPException(404, "Proposition introuvable")
+        sj = next((x for x in auto_mod.lire(C().cerveau) if x["id"] == ident), {"sujet": ""})
+        return {"ajout": _auto_ajouter([p["url"]], sj["sujet"]) if p else None}
+
+    def _auto_veille() -> None:  # une fois par jour et par sujet actif (vérifié toutes les 30 minutes)
+        import time as _time
+
+        _time.sleep(90)
+        while True:
+            try:
+                if S["cfg"] is not None:
+                    for ident in auto_mod.a_passer(S["cfg"].cerveau):
+                        _auto_passer(ident)
+            except Exception:  # noqa: BLE001 - la veille ne doit jamais tomber
+                pass
+            _time.sleep(1800)
+
+    if os.environ.get("S2B_AUTODIDACTE", "1") != "0":
+        threading.Thread(target=_auto_veille, daemon=True, name="s2b-autodidacte-veille").start()
+
     @app.post("/api/apprendre", dependencies=[Depends(protection_csrf)])
     async def api_apprendre(request: Request):
         corps = await request.json()
@@ -1536,6 +1613,9 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return await asyncio.to_thread(diagnostic.analyser, dossier)
 
     reseau_local.brancher(app, lambda: S["cfg"], protection_csrf)  # Appareils reliés (TASK-030), désactivé par défaut
+    from . import tresors as tresors_mod
+
+    tresors_mod.brancher_local(app, C, protection_csrf)  # chasse au trésor (TASK-046)
     app.mount("/web", StaticFiles(directory=WEB), name="web")
     return app
 

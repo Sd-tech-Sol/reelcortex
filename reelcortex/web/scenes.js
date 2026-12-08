@@ -1,6 +1,6 @@
 /* Scènes du cerveau : la FORME du cerveau (disposition des fiches, forme des neurones, décor, liens, caméra).
    Indépendantes des ambiances (couleurs, lumière) : on change l'une sans toucher l'autre. Chargé AVANT app.js.
-   dispo : physique | spirale | grille | anneaux | sphere | helice | colonnes | arbre | disque
+   dispo : physique | spirale | grille | anneaux | sphere | helice | colonnes | arbre | disque (+ figures de figures.js)
    forme : defaut | immeuble | neon | etoile | cellule | cube | cristal | pyramide | anneau | tour | pixel
    decor : '' | galaxie | ville | vivant | sol_neon | eau | etoiles | brume
    liens : tous | synapses | aucun · courbe : courbure des liens (null = celle des réglages) · vue : biais | haut | dessus · lum : lueur */
@@ -65,5 +65,6 @@
     S('labyrinthe', _t('Labyrinthe'), _t('Rétro et jeu'), '🧩', 'colonnes', 'pixel', 'ville', 'aucun', { vue: 'dessus' }, _t('Des rangées de blocs vues de haut.')),
     S('tours_lumiere', _t('Tours de lumière'), _t('Rétro et jeu'), '🗼', 'colonnes', 'tour', 'brume', 'aucun', { vue: 'biais' }, _t('Des tours rondes alignées dans la brume.')),
   ];
+  if (window.S2BFigures) liste.push(...window.S2BFigures.scenes);  // figures sacrées et cosmiques (TASK-041)
   window.S2BScenes = { liste };
 })();

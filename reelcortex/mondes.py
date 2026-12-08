@@ -15,6 +15,7 @@ import time
 import unicodedata
 from pathlib import Path
 
+from . import charte
 from .config import Config
 from .fiches import lire_entete
 from .langue import langue_ia, marquer as _t, t as tl
@@ -31,10 +32,13 @@ OBJETS = [
     # général
     "table", "etagere", "ecran", "machine", "plante", "etabli", "tableau", "fauteuil", "feu_camp", "tente", "arbre",
     "chevalet", "micro", "coffre",
+    # dehors (TASK-039)
+    "ruisseau", "souche_carte", "billot", "marmite_feu", "corde_noeuds", "canne_peche", "trousse", "bac_compost",
+    "arbre_fruitier", "carre_potager",
 ]
 GESTES = ["couper", "remuer", "enfourner", "laver", "ouvrir", "dresser", "soulever", "courir", "etirer", "tirer",
           "balancer", "boire", "frapper", "taper", "inspecter", "brancher", "lire", "ecrire", "arroser", "marteler",
-          "presenter", "peindre", "chanter", "compter"]
+          "presenter", "peindre", "chanter", "compter", "puiser", "pecher", "nouer"]
 TENUES = ["chef", "sportif", "hacker", "scientifique", "jardinier", "campeur", "employe", "artisan", "artiste"]
 # Noms affichés des tenues (les identifiants ci-dessus ne changent jamais); traduits au rendu.
 NOMS_TENUES = {"chef": _t("Chef"), "sportif": _t("Sportif"), "hacker": _t("Hacker"), "scientifique": _t("Scientifique"),
@@ -141,12 +145,16 @@ TYPES: dict[str, dict] = {
         "perso": {"haut": "#b23a2e", "bas": "#34384f", "chapeau": "#2c6e8f"},
         "niveaux": [_t("Perdu en forêt"), _t("Campeur du dimanche"), _t("Coureur des bois"), _t("Trappeur"), _t("Maître du bois")],
         "postes": [
+            # TASK-039 : tout est dehors et fidèle au camping (un ruisseau, pas un lavabo; une souche, pas une table)
             _p("feu", _t("Le feu"), "feu_camp", "remuer", _t("Il attise le feu."), ["feu", "allumer", "foyer", "braise"]),
             _p("abri", _t("L'abri"), "tente", "marteler", _t("Il plante les piquets."), ["abri", "tente", "bache", "cabane", "bivouac"]),
-            _p("bois", _t("Le bois"), "arbre", "marteler", _t("Il fend du bois."), ["hache", "bois", "scie", "couteau", "buche"]),
-            _p("eau", _t("L'eau"), "evier", "laver", _t("Il filtre l'eau."), ["eau", "filtr", "purif", "gourde"]),
-            _p("orientation", _t("S'orienter"), "table", "lire", _t("Il lit la carte."), ["carte", "boussole", "orientation", "gps"]),
-            _p("cuisine", _t("Cuisine au camp"), "feu_camp", "remuer", _t("Il cuisine sur le feu."), ["cuisine", "cuire", "repas", "bannique"]),
+            _p("bois", _t("Le bois"), "billot", "marteler", _t("Il fend des bûches sur le billot."), ["hache", "bois", "scie", "couteau", "buche"]),
+            _p("eau", _t("L'eau"), "ruisseau", "puiser", _t("Il puise l'eau du ruisseau et la filtre."), ["eau", "filtr", "purif", "gourde", "ruisseau"]),
+            _p("orientation", _t("S'orienter"), "souche_carte", "lire", _t("Il lit la carte et la boussole sur une souche."), ["carte", "boussole", "orientation", "gps"]),
+            _p("cuisine", _t("Cuisine au camp"), "marmite_feu", "remuer", _t("Il remue le chaudron sur le feu."), ["cuisine", "cuire", "repas", "bannique"]),
+            _p("noeuds", _t("Les nœuds"), "corde_noeuds", "nouer", _t("Il fait un nœud sur la corde de la bâche."), ["noeud", "corde", "paracorde", "attache", "nouer", "brelage"]),
+            _p("peche", _t("La pêche"), "canne_peche", "pecher", _t("Il lance sa ligne au bord du ruisseau."), ["peche", "pecher", "poisson", "canne", "appat", "leurre"]),
+            _p("secours", _t("Premiers soins"), "trousse", "ouvrir", _t("Il ouvre la trousse de premiers soins."), ["secours", "soin", "blessure", "trousse", "urgence"]),
         ],
     },
     "atelier": {
@@ -170,9 +178,9 @@ TYPES: dict[str, dict] = {
         "niveaux": [_t("Pouce brun"), _t("Semeur"), _t("Jardinier"), _t("Maraîcher"), _t("Main verte")],
         "postes": [
             _p("semis", _t("Semis"), "plante", "arroser", _t("Elle arrose les semis."), ["semis", "semer", "graine", "germ"]),
-            _p("potager", _t("Potager"), "plante", "arroser", _t("Elle soigne le potager."), ["potager", "legume", "tomate", "recolte"]),
-            _p("arbres", _t("Arbres et taille"), "arbre", "couper", _t("Elle taille l'arbre."), ["arbre", "taille", "verger", "fruit"]),
-            _p("compost", _t("Sol et compost"), "coffre", "ouvrir", _t("Elle retourne le compost."), ["compost", "sol", "terre", "engrais", "paillis"]),
+            _p("potager", _t("Potager"), "carre_potager", "arroser", _t("Elle soigne le potager."), ["potager", "legume", "tomate", "recolte"]),
+            _p("arbres", _t("Arbres et taille"), "arbre_fruitier", "couper", _t("Elle taille l'arbre fruitier."), ["arbre", "taille", "verger", "fruit"]),
+            _p("compost", _t("Sol et compost"), "bac_compost", "balancer", _t("Elle retourne le compost."), ["compost", "sol", "terre", "engrais", "paillis"]),
             _p("outils", _t("Outils du jardin"), "etabli", "inspecter", _t("Elle range ses outils."), ["outil", "pelle", "rateau", "secateur"]),
         ],
     },
@@ -253,7 +261,10 @@ MOTS_EN: dict[str, dict[str, list[str]]] = {
               "bois": ["axe", "wood", "saw", "knife", "firewood"],
               "eau": ["water", "filter", "bottle"],
               "orientation": ["map", "compass", "navigat"],
-              "cuisine": ["cooking", "cook", "meal", "bannock"]},
+              "cuisine": ["cooking", "cook", "meal", "bannock"],
+              "noeuds": ["knot", "rope", "paracord", "lashing"],
+              "peche": ["fishing", "fish", "rod", "bait", "lure"],
+              "secours": ["first aid", "injury", "wound", "emergency"]},
     "atelier": {"bois": ["wood", "carpentry", "saw", "plank", "furniture"],
                 "reparer": ["repair", "fix", "broken", "solder", "wire"],
                 "outils": ["tool", "drill", "wrench", "screwdriver"],
@@ -455,6 +466,8 @@ def definition(cfg: Config, categorie: str) -> dict:
         d = {**base, "nom": rec.get("nom") or base["nom"], "icone": rec.get("icone") or "✨", "postes": rec.get("postes") or base["postes"],
              "decor": {**base["decor"], **(rec.get("decor") or {})}, "perso": {**base["perso"], **(rec.get("perso") or {})},
              "tenue": rec.get("tenue") or base["tenue"], "nom_perso": rec.get("nom_perso") or base["nom_perso"]}
+        if isinstance(rec.get("dehors"), bool):
+            d["ext"] = rec["dehors"]
     else:
         if ident not in TYPES:
             ident = type_auto(categorie)
@@ -494,24 +507,31 @@ def catalogue(cfg: Config, categories: list[str]) -> dict:
     reg = lire_reglages(cfg)
     return {"types": [{"id": k, "nom": tl(v["nom"]), "icone": v["icone"]} for k, v in TYPES.items()],
             "tenues": TENUES, "noms_tenues": {k: tl(v) for k, v in NOMS_TENUES.items()}, "objets": OBJETS, "gestes": GESTES,
-            "categories": [{"categorie": c, "type": (reg.get(c) or {}).get("type") or type_auto(c), "auto": "type" not in (reg.get(c) or {})}
+            "categories": [{"categorie": c, "type": (reg.get(c) or {}).get("type") or type_auto(c), "auto": "type" not in (reg.get(c) or {}),
+                            "batiment": ((reg.get(c) or {}).get("recette") or {}).get("batiment") if (reg.get(c) or {}).get("type") == "ia" else None,
+                            "proposition": isinstance((reg.get(c) or {}).get("proposition"), dict)}
                            for c in categories]}
 
 
 # ------------------------------------------------------------------ l'IA propose un monde (tu décides)
-CONSIGNE = """Tu conçois une petite pièce 3D (un « monde ») qui illustre une catégorie de fiches de connaissances.
+CONSIGNE = """Tu conçois une petite pièce 3D (un « monde ») qui illustre une catégorie de fiches de connaissances,
+et le bâtiment de cette catégorie dans BrainCraft (le cerveau en monde à blocs). Tu suis la charte de l'application.
 Catégorie : « {categorie} ». Quelques fiches de cette catégorie :
 {fiches}
 
+CHARTE DES MONDES
+{guide}
+
 Réponds UNIQUEMENT en JSON, sans texte autour, avec ce format exact :
 {{"nom": "nom court du lieu (ex. Cuisine du chef)", "icone": "un seul emoji",
- "base": un de {types},
+ "base": un de {types}, "dehors": true si le lieu est à l'extérieur, sinon false,
+ "batiment": {{"genre": un genre de bâtiment BrainCraft, "mur": un matériau, "toit": un matériau, "coin": un matériau}},
  "tenue": une de {tenues}, "nom_perso": "nom court du personnage",
  "decor": {{"sol": "#rrggbb", "murs": "#rrggbb", "accent": "#rrggbb"}},
  "perso": {{"haut": "#rrggbb", "bas": "#rrggbb", "chapeau": "#rrggbb"}},
  "postes": [{{"nom": "nom du poste", "objet": un de {objets}, "geste": un de {gestes},
    "action": "phrase courte : ce que fait le personnage", "mots": ["mots-clés minuscules qui reviennent dans les fiches"]}}]}}
-Entre 4 et 8 postes, chacun lié à un vrai thème qui revient dans ces fiches, avec 3 à 10 mots-clés. Pas de marque.
+Entre 4 et 9 postes, chacun lié à un vrai thème qui revient dans ces fiches, avec 3 à 10 mots-clés. Pas de marque.
 Écris le nom du lieu, du personnage, des postes et les actions en {langue}; les mots-clés dans la langue des fiches."""
 
 
@@ -519,28 +539,37 @@ def _ligne(x: dict) -> str:
     return "- " + " ".join(x["titre"].split())[:110]
 
 
-def valider_recette(rep: dict) -> dict:
-    """Garde seulement ce que le moteur sait dessiner; refuse une réponse inutilisable."""
+def valider_recette(rep: dict, textes: list[str] | None = None) -> dict:
+    """Garde seulement ce que le moteur sait dessiner, selon la charte (TASK-047) : lieu cohérent (dedans/dehors),
+    geste permis pour l'objet, mots-clés présents dans les fiches, bâtiment BrainCraft du catalogue. Refuse une
+    réponse inutilisable. Les corrections faites sont gardées (« corrections ») pour que l'usager les voie."""
     if not isinstance(rep, dict):
         raise ValueError(tl("Réponse de l'IA illisible."))
-    postes, vus = [], set()
-    for p in (rep.get("postes") or [])[:8]:
+    base = rep.get("base") if rep.get("base") in TYPES else "bibliotheque"
+    dehors = rep["dehors"] if isinstance(rep.get("dehors"), bool) else bool(TYPES[base].get("ext"))
+    postes, vus, corrections = [], set(), []
+    for p in (rep.get("postes") or [])[:9]:
         if not isinstance(p, dict):
             continue
         nom = _texte(p.get("nom"), 40)
         mots = [_plat(_texte(m, 30)) for m in (p.get("mots") or []) if _texte(m, 30)][:12]
+        if textes is not None:
+            mots = charte.mots_presents(mots, textes)
         if not nom or not mots or nom.lower() in vus:
+            continue
+        corrige, notes = charte.corriger_poste({"objet": p.get("objet"), "geste": p.get("geste")}, dehors)
+        corrections += [f"{nom} : {n}" for n in notes]
+        if corrige is None:
             continue
         vus.add(nom.lower())
         ident = re.sub(r"[^a-z0-9]+", "_", _plat(nom)).strip("_")[:24] or f"p{len(postes)}"
-        postes.append({"id": ident, "nom": nom, "objet": p.get("objet") if p.get("objet") in OBJETS else "table",
-                       "geste": p.get("geste") if p.get("geste") in GESTES else "inspecter",
+        postes.append({"id": ident, "nom": nom, "objet": corrige["objet"], "geste": corrige["geste"],
                        "action": _texte(p.get("action"), 90) or tl("Le personnage s'occupe de : {0}.", nom.lower()), "mots": mots})
     if len(postes) < 3:
         raise ValueError(tl("L'IA n'a pas proposé assez de postes. Réessaie plus tard."))
     icone = str(rep.get("icone") or "✨")[:2]
     return {"nom": _texte(rep.get("nom"), 40) or tl("Monde sur mesure"), "icone": icone,
-            "base": rep.get("base") if rep.get("base") in TYPES else "bibliotheque",
+            "base": base, "dehors": dehors, "batiment": charte.batiment(rep.get("batiment")), "corrections": corrections[:20],
             "tenue": rep.get("tenue") if rep.get("tenue") in TENUES else None,
             "nom_perso": _texte(rep.get("nom_perso"), 30) or None,
             "decor": _couleurs(rep.get("decor"), ("sol", "murs", "accent")),
@@ -557,8 +586,8 @@ def proposer(cfg: Config, categorie: str, moteur) -> dict:
         rep = moteur.analyser(Path(d), CONSIGNE.format(
             categorie=re.sub(r"^\d+_", "", categorie).replace("_", " ").title(), fiches="\n".join(_ligne(x) for x in ech),
             types=", ".join(TYPES), tenues=", ".join(TENUES), objets=", ".join(OBJETS), gestes=", ".join(GESTES),
-            langue=langue_ia()), [])
-    recette = valider_recette(rep)
+            langue=langue_ia(), guide=charte.guide(OBJETS)), [])
+    recette = valider_recette(rep, [x["brut"] for x in fiches])
     recette["quand"] = time.time()
     tout = lire_reglages(cfg)
     r = dict(tout.get(categorie) or {})
@@ -586,3 +615,37 @@ def appliquer_proposition(cfg: Config, categorie: str) -> dict:
 def proposition(cfg: Config, categorie: str) -> dict | None:
     p = (lire_reglages(cfg).get(categorie) or {}).get("proposition")
     return p if isinstance(p, dict) else None
+
+
+# ------------------------------------------------------------------ nouvelles catégories (TASK-047)
+def a_proposer(cfg: Config, categories: list[str]) -> list[str]:
+    """Catégories sans monde choisi ni proposé, avec au moins 3 fiches : l'IA peut leur imaginer un monde."""
+    reg = lire_reglages(cfg)
+    out = []
+    for c in categories:
+        r = reg.get(c) or {}
+        if r.get("type") or r.get("recette") or r.get("proposition") or r.get("ia_tentee"):
+            continue
+        if type_auto(c) != "bibliotheque":  # un de nos mondes lui va déjà : rien à inventer
+            continue
+        if len(_fiches(cfg, c)) >= 3:
+            out.append(c)
+    return out
+
+
+def proposer_nouveaux(cfg: Config, categories: list[str], fabrique, maximum: int = 2) -> list[str]:
+    """Prépare une proposition pour les nouvelles catégories (au plus `maximum` à la fois, une seule tentative
+    chacune). Rien n'est appliqué : l'usager voit « Nouveau monde proposé » et décide."""
+    faites = []
+    for c in a_proposer(cfg, categories)[:maximum]:
+        tout = lire_reglages(cfg)
+        r = dict(tout.get(c) or {})
+        r["ia_tentee"] = time.time()
+        tout[c] = r
+        _ecrire(cfg, tout)
+        try:
+            proposer(cfg, c, fabrique())
+            faites.append(c)
+        except Exception:  # noqa: BLE001 — une IA absente ou une réponse refusée ne bloque rien
+            continue
+    return faites

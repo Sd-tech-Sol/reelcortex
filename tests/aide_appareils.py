@@ -11,6 +11,7 @@ racine = Path(os.environ["RACINE"])
 os.environ["XDG_CONFIG_HOME"] = str(racine / "config")
 os.environ["APPDATA"] = str(racine / "config")
 os.environ.setdefault("S2B_LAN_HOTE", "127.0.0.1")
+os.environ.setdefault("S2B_AUTODIDACTE", "0")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from reelcortex import appareils  # noqa: E402

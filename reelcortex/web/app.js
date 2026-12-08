@@ -40,6 +40,10 @@
   etat.decorExtra = (() => { try { return localStorage.getItem('s2b-decor') || ''; } catch { return ''; } })();
   const A = () => etat.apparence;
   const fond = (t) => (t === 'clair' ? A().fond_clair : A().fond_sombre);
+  // TASK-040 : avec un fond décoré (fonds.js, derrière le graphe), le graphe devient transparent
+  const decor = () => !!(window.S2BFonds && window.S2BFonds.actif());
+  const fondGraphe = (t) => (decor() ? 'rgba(0,0,0,0)' : fond(t));
+  const fondScene = (t) => (decor() ? null : new L.THREE.Color(fond(t)));
   // Vitesse du mouvement : rotation du cerveau et « respiration » des neurones.
   const VITESSES = [
     { nom: _t('Arrêt'), court: '0', rotation: 0, souffle: 0 },
@@ -436,6 +440,7 @@
     try { localStorage.setItem('s2b-effets', etat.effets); } catch { /* stockage indisponible */ }
     if (etat.graphe && etat.mode3d && !grand.actif) etat.graphe.linkDirectionalParticles(particules);
     regleBloom();
+    if (window.S2BFonds) window.S2BFonds.maj();
   }
   function appliquerLuminosite(v) {
     etat.luminosite = Math.min(1.3, Math.max(0.3, Number(v) || 0.75));
@@ -612,6 +617,14 @@
     if (noyau) Object.assign(noyau, { fx: 0, fy: 0, fz: 0, x: 0, y: 0, z: 0 });
     const pose = etat.mode3d ? (n, x, y, z) => { n.fx = n.x = x; n.fy = n.y = y; n.fz = n.z = z; }
       : (n, x, y, z) => { n.fx = n.x = x; n.fy = n.y = z; };  // en 2D, on regarde la scène d'en haut
+    const FG = window.S2BFigures;
+    if (FG && FG.dispos[dispo]) {  // figures (TASK-041) : œil, arbre de vie, Fibonacci, mandala… dessinées face à toi
+      const plan = FG.dispos[dispo].plan;
+      const place = etat.mode3d ? pose : plan === 'sol' ? pose : (n, x, y) => { n.fx = n.x = x; n.fy = n.y = -y; };
+      FG.dispos[dispo]({ dispo, groupes, noms, noyau, h: graineTexte, place });
+      if (etat.decor && String(R().decor).startsWith('fig_')) decorScene();  // la figure a bougé : son décor suit
+      return;
+    }
     if (dispo === 'spirale') {
       const K = Math.max(1, noms.length);
       noms.forEach((g, k) => {
@@ -750,6 +763,11 @@
       const motes = nuage(900, 30, 420, 3.5, ['#ff9ecf', '#c9b8ff', '#9ef0e0', '#ffd6a5']); motes.userData.flotte = true;
       etat.decor.push(motes);
     }
+    const FG = window.S2BFigures;
+    if (FG && FG.decors[dec]) {  // décor vivant de la figure (TASK-041)
+      const r = FG.reglages(), jeu = PALETTES[A().jeu_couleurs] || PALETTES.neon;
+      etat.decor.push(...FG.decors[dec](T, { couleur: r.couleur || A().couleur_accent || '#9b7bff', sombre, fond: fond(etat.theme), couleurs: jeu.regions.slice(0, 6) }));
+    }
     // décor de l'ambiance choisie (en plus de celui de la scène)
     const ex = etat.decorExtra, acc = new T.Color(A().couleur_accent || '#9b7bff');
     if (ex === 'etoiles' && dec !== 'galaxie' && dec !== 'etoiles') etat.decor.push(nuage(1800, 900, 2400, 7, ['#ffffff', '#cfe0ff', '#ffe9c4']));
@@ -784,11 +802,12 @@
     for (const o of etat.decor) {
       if (o.userData.tourne) o.rotation.y = s * o.userData.tourne;
       if (o.userData.flotte) { o.rotation.y = s * 0.015; o.position.y = Math.sin(s * 0.3) * 6; }
+      if (o.userData.anime) o.userData.anime(s);
     }
   }
   function vueScene(immediat) {  // ville et galaxie se regardent d'en haut, en biais
     if (!etat.mode3d || !etat.graphe) return;
-    const v = { biais: { x: 260, y: 230, z: 260 }, haut: { x: 0, y: 330, z: 230 }, dessus: { x: 0, y: 460, z: 1 } }[R().vue];
+    const v = { biais: { x: 260, y: 230, z: 260 }, haut: { x: 0, y: 330, z: 230 }, dessus: { x: 0, y: 460, z: 1 }, face: { x: 0, y: 20, z: 520 } }[R().vue];
     if (v) etat.graphe.cameraPosition(v, { x: 0, y: 0, z: 0 }, immediat ? 0 : 800);
   }
   function choisirScene(sc) {
@@ -823,8 +842,8 @@
   const vitesseParticules = (l) => (l.genre === 'synapse' ? 0.006 : 0.0035) * A().vitesse_particules;
 
   function creerGraphe3D() {
-    const G = L.ForceGraph3D({ controlType: 'orbit', rendererConfig: { powerPreference: 'high-performance', antialias: true } })(el)
-      .backgroundColor(fond(etat.theme))
+    const G = L.ForceGraph3D({ controlType: 'orbit', rendererConfig: { powerPreference: 'high-performance', antialias: true, alpha: true } })(el)
+      .backgroundColor(fondGraphe(etat.theme))
       .showNavInfo(false)
       .nodeThreeObject(objetNoeud)
       .nodeLabel(() => '')
@@ -848,7 +867,7 @@
     const ctrl = G.controls();
     if (ctrl) { ctrl.autoRotate = VITESSES[etat.vitesse].rotation > 0; ctrl.autoRotateSpeed = VITESSES[etat.vitesse].rotation; }
     // Fond opaque dans la scène : sans ça, l'effet de lueur rend le fond gris-bleu (canal alpha).
-    G.scene().background = new L.THREE.Color(fond(etat.theme));
+    G.scene().background = fondScene(etat.theme);
     if (new URLSearchParams(location.search).has('sanslueur') || pref('s2b-sans-lueur') === '1') return G;  // ordis lents
     try {
       etat.bloom = new L.UnrealBloomPass(new L.THREE.Vector2(innerWidth, innerHeight), A().lueur_force, A().lueur_rayon, 0.5);  // seuil haut : pas de voile blanc
@@ -1103,7 +1122,7 @@
   // ---------------------------------------------------------------- rendu 2D (repli)
   function creerGraphe2D() {
     const G = L.ForceGraph()(el)
-      .backgroundColor(fond(etat.theme))
+      .backgroundColor(fondGraphe(etat.theme))
       .autoPauseRedraw(false)
       .nodeLabel(() => '')
       .nodeCanvasObject((n, ctx) => {
@@ -1173,6 +1192,7 @@
   }
   function cliquer(n) {
     if (!n) return;
+    window.dispatchEvent(new CustomEvent('s2b-clic-noeud', { detail: { id: n.id } }));  // l'œil cligne (TASK-041)
     etat.choisiId = n.id;  // reste allumé : on voit où on est
     if (n.genre === 'neurone' && !etat.dans && !(etat.donnees && etat.donnees.vueLobe) && n.categorie) {
       const reg = [...etat.noeuds.values()].find((x) => x.genre === 'region' && x.categorie === n.categorie);
@@ -1301,7 +1321,7 @@
     (etat.pile || []).forEach((niv, i) => {  // niveaux au-dessus : un clic y remonte
       if (!niv.dans) return;
       const b = elt('button', 'ariane-racine', niv.dans.titre);
-      b.addEventListener('click', () => { const k = etat.pile.length - i - 1; for (let j = 0; j < k; j++) setTimeout(sortir, j * 30); });
+      b.addEventListener('click', () => { const k = etat.pile.length - i; for (let j = 0; j < k; j++) setTimeout(sortir, j * 30); });  // pile[i].dans est rendu après k sorties
       z.append(elt('span', 'ariane-sep', '›'), b);
     });
     z.append(elt('span', 'ariane-sep', '›'), point, ici);
@@ -1595,6 +1615,7 @@
 
   // ---------------------------------------------------------------- statut, légende
   function afficherStatut(d) {
+    majFonds();  // couleurs des régions connues : le fond s'y accorde
     const s = d.stade;
     $('#stade').textContent = d.vueLobe ? s.nom : _t("Stade {0} · {1}", s.niveau, s.nom);
     const c = $('#compteurs');
@@ -1859,12 +1880,13 @@
     etat.theme = t; sauverTheme(t);
     document.documentElement.dataset.theme = t;
     document.documentElement.style.setProperty('--fond', fond(t));
+    majFonds();
     const G = etat.graphe;
     if (!G) return;
-    G.backgroundColor(fond(t));
+    G.backgroundColor(fondGraphe(t));
     if (etat.mode3d) {
       if (etat.bloom) etat.bloom.enabled = t === 'sombre';
-      G.scene().background = new L.THREE.Color(fond(t));
+      G.scene().background = fondScene(t);
       G.linkOpacity(opaciteLiens());
       etat.objets.clear();
       G.nodeThreeObject(objetNoeud);
@@ -1872,6 +1894,7 @@
       decorScene();
     }
   }
+  window.addEventListener('s2b-figure', () => decorScene());  // couleur, vitesse ou densité de la figure changée
   $('#btn-theme').addEventListener('click', () => appliquerTheme(etat.theme === 'sombre' ? 'clair' : 'sombre'));
   $('#btn-evolution').addEventListener('click', () => basculerPanneau('panneau-evolution'));
   $('#btn-2d3d').textContent = etat.mode3d ? '3D' : '2D';
@@ -1945,6 +1968,7 @@
   addEventListener('scroll', cacherBulle, true);
   majBoutonNoms();
   $('#btn-atlas').addEventListener('click', () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); });
+  $('#btn-braincraft').addEventListener('click', () => window.dispatchEvent(new CustomEvent('s2b-braincraft', { detail: {} })));
   $('#btn-centrer').addEventListener('click', () => { if (etat.graphe) { focaliser(null); if (etat.dans) sortir(); else ajuster(900, 90, null, true); } });
   function appliquerVitesse(v) {
     etat.vitesse = v;
@@ -1972,15 +1996,25 @@
     document.documentElement.style.fontSize = t !== 100 ? `${t}%` : '';
     document.body.classList.toggle('sans-legende', pref('s2b-legende') === '0');
   }
+  function fondDecor() {  // appelé par fonds.js quand le fond change
+    const G = etat.graphe;
+    if (!G) return;
+    G.backgroundColor(fondGraphe(etat.theme));
+    if (etat.mode3d) {
+      G.scene().background = fondScene(etat.theme);
+      try { G.renderer().setClearColor(fond(etat.theme), decor() ? 0 : 1); } catch { /* */ }
+    }
+  }
+  function majFonds() { if (window.S2BFonds) setTimeout(() => window.S2BFonds.maj(), 0); }
   function appliquerApparence(a) {
     etat.apparence = Object.assign({}, etat.apparence, a);
     appliquerAccent();
     document.documentElement.style.setProperty('--fond', fond(etat.theme));
     const G = etat.graphe;
     if (!G) return;
-    G.backgroundColor(fond(etat.theme));
+    G.backgroundColor(fondGraphe(etat.theme));
     if (etat.mode3d) {
-      G.scene().background = new L.THREE.Color(fond(etat.theme));
+      G.scene().background = fondScene(etat.theme);
       if (etat.bloom) { etat.bloom.strength = A().lueur_force; etat.bloom.radius = A().lueur_rayon; }
       G.linkOpacity(opaciteLiens()).linkCurvature(courbure).linkDirectionalParticles(particules)
         .linkDirectionalParticleSpeed(vitesseParticules);
@@ -1988,6 +2022,7 @@
       G.nodeThreeObject(objetNoeud);
     }
     if (etat.donnees) { poserDonnees(construireDonnees(etat.donnees)); afficherStatut(etat.donnees); }
+    majFonds();
   }
 
   // ---------------------------------------------------------------- mutations
@@ -2362,6 +2397,8 @@
     }
     etat.donnees = d;
     window.dispatchEvent(new CustomEvent('s2b-vue', { detail: { vue: etat.vue, lobe: d.vueLobe || null } }));
+    window.dispatchEvent(new CustomEvent('s2b-graphe', { detail: { stade: d.stade, neurones: (d.neurones || []).length,
+      regions: (d.regions || []).map((r) => ({ nom: r.libelle || r.nom, couleur: r.couleur })) } }));  // page d'ouverture (TASK-038)
     if (typeof etat.graphe.dagMode === 'function') etat.graphe.dagMode(null);
     poserDonnees(construireDonnees(d));
     afficherStatut(d);
@@ -2421,7 +2458,7 @@
   addEventListener('resize', () => { if (etat.graphe) etat.graphe.width(innerWidth).height(innerHeight); });
   let demarre = false;
   function surligner(ids) { etat.recherche = ids; }
-  window.S2B = { toast, basculerPanneau, ouvrirFiche, ouvrirDocument, demarrer, choisirVue, appliquerApparence, appliquerAccent,
+  window.S2B = { fondDecor, toast, basculerPanneau, ouvrirFiche, ouvrirDocument, demarrer, choisirVue, appliquerApparence, appliquerAccent,
     surligner, copierTexte, noeuds: () => etat.noeuds, cliquer: (id) => cliquer(etat.noeuds.get(id)), niveau: () => etat.dans && { ...etat.dans },
     rafraichir: () => rafraichirBientot(), apparence: () => ({ ...etat.apparence }), donnees: () => etat.donnees,
     couleurRegion: (c) => couleurRegion(c), couleurLobe: (l) => couleurLobe(l), vue: () => etat.vue, palettes: () => PALETTES,

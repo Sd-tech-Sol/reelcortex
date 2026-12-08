@@ -9,6 +9,12 @@ Tout vit dans les réglages personnels (`<config>/reelcortex/appareils/`), jamai
 
 Jumelage : code à 6 chiffres affiché sur cet appareil, valable 5 minutes, 5 essais au plus puis verrouillé;
 limite d'essais par adresse et au total. Le jeton rendu est long (256 bits) et révocable.
+
+Invitations (TASK-048) : un lien personnel (secret de 256 bits, empreinte seulement gardée) valable une fois et
+pour une durée choisie, au nom d'une personne et avec ses droits (catégories visibles, envoi de liens, copie,
+accès par Internet). Droits gardés avec chaque accès et appliqués par le serveur du réseau local.
+Accès par Internet (opt-in) : un nom d'hôte précis (ex. Tailscale Funnel « machine.tailnet.ts.net ») dont les
+requêtes arrivent par le tunnel local; par là, seules les invitations jumellent (jamais le code à 6 chiffres).
 """
 from __future__ import annotations
 
@@ -44,7 +50,8 @@ def _fichier() -> Path:
 def _defaut() -> dict:
     ident = secrets.token_hex(8)
     return {"id": ident, "nom": f"reelcortex-{ident[:4].upper()}", "actif": False, "port": PORT_DEFAUT,
-            "decouverte": False, "jumeles": [], "distants": []}
+            "decouverte": False, "jumeles": [], "distants": [], "invitations": [],
+            "distance": {"actif": False, "hote": ""}}
 
 
 def lire() -> dict:
@@ -96,6 +103,20 @@ def regler(**champs) -> dict:
             d["decouverte"] = champs["decouverte"]
         if "nom" in champs:
             d["nom"] = nom_valide(champs["nom"])
+        if "distance" in champs:
+            v = champs["distance"]
+            if not isinstance(v, dict):
+                raise ValueError("réglage d'accès par Internet invalide")
+            dist = dict(d.get("distance") or {"actif": False, "hote": ""})
+            if "hote" in v:
+                dist["hote"] = hote_distance_valide(v["hote"])
+            if "actif" in v:
+                if not isinstance(v["actif"], bool):
+                    raise ValueError("oui/non attendu")
+                if v["actif"] and not dist.get("hote"):
+                    raise ValueError("Indique d'abord l'adresse publique (ex. mon-pc.mon-reseau.ts.net).")
+                dist["actif"] = v["actif"]
+            d["distance"] = dist
         if "port" in champs:
             p = champs["port"]
             if not isinstance(p, int) or isinstance(p, bool) or not 1024 <= p <= 65535:
@@ -111,18 +132,101 @@ def public(d: dict | None = None) -> dict:
     return {"id": d["id"], "nom": d["nom"], "port": d["port"]}
 
 
+_RE_HOTE = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+
+
+def hote_distance_valide(hote) -> str:
+    """Nom d'hôte public de CET ordi (tunnel local : Tailscale Funnel ou autre). Vide = aucun."""
+    h = str(hote or "").strip().lower()
+    for prefixe in ("https://", "http://"):
+        if h.startswith(prefixe):
+            h = h[len(prefixe):]
+    h = h.split("/", 1)[0].rstrip(".")
+    if not h:
+        return ""
+    if not _RE_HOTE.fullmatch(h) or h.endswith(".invalid") or h == "localhost":
+        raise ValueError("Adresse publique invalide (ex. mon-pc.mon-reseau.ts.net).")
+    return h
+
+
+def distance() -> dict:
+    d = lire().get("distance") or {}
+    return {"actif": bool(d.get("actif")) and bool(d.get("hote")), "hote": str(d.get("hote") or "")}
+
+
+# ------------------------------------------------------------------ droits de chaque accès (TASK-048)
+# Les accès d'avant gardent tout ce qu'ils avaient (aucune surprise); une invitation commence fermée.
+DROITS_DEFAUT = {"categories": "toutes", "envoyer": True, "copie": True, "internet": True}
+DROITS_INVITE = {"categories": "toutes", "envoyer": False, "copie": False, "internet": True}
+MAX_CATEGORIES = 300
+
+
+def droits_valides(brut, base: dict | None = None) -> dict:
+    if not isinstance(brut, dict):
+        raise ValueError("droits invalides")
+    d = dict(base or DROITS_DEFAUT)
+    if "categories" in brut:
+        c = brut["categories"]
+        if c == "toutes":
+            d["categories"] = "toutes"
+        elif isinstance(c, list) and len(c) <= MAX_CATEGORIES:
+            propres = []
+            for x in c:
+                x = str(x)
+                if not x or len(x) > 120 or "/" in x or "\\" in x or x.startswith(".") or "\x00" in x:
+                    raise ValueError("catégorie invalide")
+                if x not in propres:
+                    propres.append(x)
+            d["categories"] = propres
+        else:
+            raise ValueError("catégories : « toutes » ou une liste attendue")
+    for k in ("envoyer", "copie", "internet"):
+        if k in brut:
+            if not isinstance(brut[k], bool):
+                raise ValueError("oui/non attendu")
+            d[k] = brut[k]
+    return d
+
+
+def droits_de(entree: dict | None) -> dict:
+    if not entree:
+        return dict(DROITS_DEFAUT)
+    try:
+        return droits_valides(entree.get("droits") or {}, DROITS_DEFAUT)
+    except ValueError:  # fichier abîmé : le moins possible
+        return {"categories": [], "envoyer": False, "copie": False, "internet": False}
+
+
+def categorie_permise(droits: dict, categorie: str) -> bool:
+    c = droits.get("categories", "toutes")
+    return c == "toutes" or categorie in c
+
+
+def regler_droits(ident: str, droits) -> dict:
+    with _verrou:
+        d = lire()
+        for e in d["jumeles"]:
+            if e["id"] == ident:
+                e["droits"] = droits_valides(droits, droits_de(e))
+                ecrire(d)
+                journaliser("droits", "", f"{e['nom']} : droits changés")
+                return {k: v for k, v in e.items() if k != "empreinte"}
+    raise KeyError(ident)
+
+
 # ------------------------------------------------------------------ jetons des appareils jumelés
 def _hacher(jeton: str) -> str:
     return hashlib.sha256(jeton.encode("utf-8")).hexdigest()
 
 
-def creer_jeton(nom: str, genre: str = "navigateur") -> tuple[str, dict]:
+def creer_jeton(nom: str, genre: str = "navigateur", droits: dict | None = None) -> tuple[str, dict]:
     """Nouvel appareil jumelé. Le jeton n'est rendu qu'une fois; seule son empreinte est gardée."""
-    if genre not in ("navigateur", "appareil", "raccourci"):
+    if genre not in ("navigateur", "appareil", "raccourci", "invite"):
         raise ValueError("genre inconnu")
     jeton = secrets.token_urlsafe(32)
     entree = {"id": secrets.token_hex(6), "nom": nom_valide(nom), "genre": genre, "empreinte": _hacher(jeton),
-              "cree": datetime.now().isoformat(timespec="seconds"), "vu": None}
+              "cree": datetime.now().isoformat(timespec="seconds"), "vu": None,
+              "droits": droits_valides(droits or {}, DROITS_DEFAUT)}
     with _verrou:
         d = lire()
         d["jumeles"].append(entree)
@@ -153,7 +257,73 @@ def verifier_jeton(jeton: str | None) -> dict | None:
 
 
 def jumeles() -> list[dict]:
-    return [{k: v for k, v in e.items() if k != "empreinte"} for e in lire()["jumeles"]]
+    return [{k: v for k, v in e.items() if k != "empreinte"} | {"droits": droits_de(e)} for e in lire()["jumeles"]]
+
+
+# ------------------------------------------------------------------ invitations personnelles (TASK-048)
+DUREES_INVITATION = (1, 24, 72, 168, 720)  # heures
+
+
+ACCUEILS = ("cerveau", "braincraft")
+
+
+def creer_invitation(nom: str, droits: dict | None = None, heures: int = 72, accueil: str = "cerveau") -> tuple[str, dict]:
+    """Lien personnel à usage unique. Le secret n'est rendu qu'une fois; seule son empreinte est gardée.
+    `accueil` : où le visiteur arrive (le cerveau, ou directement BrainCraft, le monde à blocs — TASK-043)."""
+    if heures not in DUREES_INVITATION:
+        raise ValueError("durée invalide")
+    if accueil not in ACCUEILS:
+        raise ValueError("accueil invalide")
+    secret = secrets.token_urlsafe(32)
+    maintenant = time.time()
+    entree = {"id": secrets.token_hex(6), "nom": nom_valide(nom), "empreinte": _hacher(secret),
+              "droits": droits_valides(droits or {}, DROITS_INVITE), "accueil": accueil,
+              "cree": datetime.now().isoformat(timespec="seconds"), "expire_ts": maintenant + heures * 3600,
+              "expire": datetime.fromtimestamp(maintenant + heures * 3600).isoformat(timespec="minutes")}
+    with _verrou:
+        d = lire()
+        d["invitations"] = [i for i in d.get("invitations", []) if i.get("expire_ts", 0) > maintenant][-49:]
+        d["invitations"].append(entree)
+        ecrire(d)
+    journaliser("invitation", "", f"invitation créée pour {entree['nom']} ({heures} h)")
+    return secret, entree
+
+
+def invitations() -> list[dict]:
+    m = time.time()
+    return [{k: v for k, v in i.items() if k != "empreinte"} for i in lire().get("invitations", [])
+            if i.get("expire_ts", 0) > m]
+
+
+def annuler_invitation(ident: str) -> bool:
+    with _verrou:
+        d = lire()
+        reste = [i for i in d.get("invitations", []) if i["id"] != ident]
+        if len(reste) == len(d.get("invitations", [])):
+            return False
+        d["invitations"] = reste
+        ecrire(d)
+    journaliser("invitation_annulee", "", ident)
+    return True
+
+
+def utiliser_invitation(secret) -> dict | None:
+    """L'invitation correspondante (retirée : elle ne sert qu'une fois), ou None."""
+    if not isinstance(secret, str) or not 20 <= len(secret) <= 200:
+        return None
+    h = _hacher(secret)
+    with _verrou:
+        d = lire()
+        m = time.time()
+        trouve = None
+        for i in d.get("invitations", []):
+            if hmac.compare_digest(i.get("empreinte", ""), h):
+                trouve = i
+        if not trouve:
+            return None
+        d["invitations"] = [i for i in d["invitations"] if i["id"] != trouve["id"]]
+        ecrire(d)
+        return trouve if trouve.get("expire_ts", 0) > m else None
 
 
 def revoquer(ident: str) -> bool:

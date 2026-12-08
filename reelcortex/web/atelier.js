@@ -1661,7 +1661,7 @@
     sAide.append(aide, bj);
     // quatre onglets au lieu d'une longue page : on ne voit qu'un groupe de réglages à la fois
     const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, sMoteur, sTrans, sFiches]],
-      ['apprendre', _t('🎓 Apprentissage'), [sVitesse, sDoub, sTri, sBoite]],
+      ['apprendre', _t('🎓 Apprentissage'), [sectionAutodidacte(section), sVitesse, sDoub, sTri, sBoite]],
       ['cerveaux', _t('🧠 Cerveaux'), [sLobes, sSous]],
       ['avance', _t('🔒 Avancé'), [sCookies, sAide]]];
     if (window.S2BAppareils) ONGLETS.splice(3, 0, ['appareils', _t('📱 Appareils'), [window.S2BAppareils.section()]]);  // TASK-030
@@ -1682,7 +1682,8 @@
     });
     z.replaceChildren(barreOnglets, ...ONGLETS.flatMap(([, , secs]) => secs));
     simplifierReglages(z); montrer(actif);
-    const ajouter = (sec) => { sec.dataset.onglet = 'cerveaux'; z.insertBefore(sec, sSous); simplifierReglages(sec); montrer(actif); };
+    const ajouter = (sec) => { sec.dataset.onglet = 'cerveaux'; if (sSous.parentNode === z) z.insertBefore(sec, sSous); else z.appendChild(sec);  // panneau redessiné entre-temps
+      simplifierReglages(sec); montrer(actif); };
     sectionAgents().then(ajouter);
     sectionModelesReflexes().then(ajouter);
   }
@@ -1965,7 +1966,7 @@
     const det = sectionPerso();
     det.open = true; det.classList.add('dans-apparence');
     const nav = elt('div', 'nav-apparence');
-    [[_t('Lumière'), null], [_t('Ambiances'), _t('Ambiances')], [_t('Scène'), _t('Scène du cerveau')], [_t('Palettes'), _t('Palettes de couleurs')]].forEach(([nom, titre]) => {
+    [[_t('Lumière'), null], [_t('Fond'), _t('Fond d’écran')], [_t('Ambiances'), _t('Ambiances')], [_t('Scène'), _t('Scène du cerveau')], [_t('Palettes'), _t('Palettes de couleurs')]].forEach(([nom, titre]) => {
       const b = elt('button', 'filtre-ambiance', nom);
       b.addEventListener('click', () => {
         const cible = titre ? [...det.querySelectorAll('h3.groupe')].find((h) => h.textContent.startsWith(titre)) : det;
@@ -1974,6 +1975,147 @@
       nav.appendChild(b);
     });
     z.replaceChildren(nav, det);
+  }
+  // réglages des figures (TASK-041) : couleur, vitesse, densité, animation (pour ce navigateur)
+  function reglagesFigures() {
+    const FG = window.S2BFigures, r = FG.reglages();
+    const z = elt('details', 'reglages-figures');
+    z.appendChild(elt('summary', '', _t('✨ Réglages des figures (œil, arbre de vie, mandala…)')));
+    const coul = document.createElement('input'); coul.type = 'color'; coul.value = r.couleur || '#9b7bff';
+    const auto = document.createElement('input'); auto.type = 'checkbox'; auto.checked = !r.couleur;
+    coul.addEventListener('input', () => { auto.checked = false; FG.regler('couleur', coul.value); });
+    auto.addEventListener('change', () => FG.regler('couleur', auto.checked ? '' : coul.value));
+    const lC = elt('label', 'case'); lC.append(auto, elt('span', '', _t(' Couleur de l’ambiance')), coul);
+    const curseur = (texte, cle, min, max, pas) => {
+      const l = elt('label', 'curseur'); const i = document.createElement('input'); i.type = 'range'; i.min = min; i.max = max; i.step = pas; i.value = r[cle];
+      const v = elt('span', 'valeur', `${Math.round(r[cle] * 100)} %`);
+      i.addEventListener('change', () => { FG.regler(cle, parseFloat(i.value)); v.textContent = `${Math.round(i.value * 100)} %`; });
+      l.append(elt('span', '', texte), i, v); return l;
+    };
+    const an = document.createElement('input'); an.type = 'checkbox'; an.checked = r.anime;
+    an.addEventListener('change', () => FG.regler('anime', an.checked));
+    const lA = elt('label', 'case'); lA.append(an, elt('span', '', _t(' Figure animée (l’œil cligne, l’arbre pulse, les orbites tournent)')));
+    z.append(lC, curseur(_t('Vitesse'), 'vitesse', 0, 3, 0.1), curseur(_t('Densité des particules'), 'densite', 0.3, 2, 0.1), lA,
+      elt('p', 'petit-texte', _t('Choisis une figure dans la galerie ci-dessus; ces réglages valent pour toutes les figures, sur ce navigateur.')));
+    return z;
+  }
+  // mode autodidacte (TASK-042) : un sujet, et le cerveau cherche seul des vidéos chaque jour
+  function sectionAutodidacte(section) {
+    const s = section(_t('🎓 Apprendre seul un sujet'), _t('Donne un sujet : chaque jour, ton cerveau cherche des vidéos courtes sur YouTube (sans compte ni clé) et te les propose. Par défaut, elles attendent ton ✓ avant d’être apprises.'));
+    const corps = elt('div'); s.appendChild(corps);
+    const dessiner = async () => {
+      let d; try { d = await lire('/api/autodidacte'); } catch (e) { corps.replaceChildren(elt('p', 'resultat-test ko', e.message)); return; }
+      const z = [];
+      const f = elt('div', 'auto-form');
+      const sujet = Object.assign(elt('input', 'champ-texte'), { placeholder: _t('ex. la cuisine du bœuf'), maxLength: 120 });
+      const sous = Object.assign(elt('input', 'champ-texte'), { placeholder: _t('sous-sujets, séparés par des virgules (facultatif) : marinade, fumage…'), maxLength: 400 });
+      const ajouter = elt('button', 'bouton petit vert', _t('Apprendre ce sujet')); ajouter.type = 'button';
+      ajouter.addEventListener('click', async () => {
+        try { await envoyer('/api/autodidacte', { sujet: sujet.value, sous_sujets: sous.value }); toast(_t('C’est parti : je cherche des vidéos sur « {0} »…', sujet.value), VERT); setTimeout(dessiner, 4000); }
+        catch (e) { toast(e.message, ROUGE); }
+        dessiner();
+      });
+      f.append(sujet, sous, ajouter); z.push(f);
+      (d.sujets || []).forEach((sj) => {
+        const c = elt('div', 'auto-sujet');
+        const tete = elt('div', 'auto-tete');
+        const act = Object.assign(elt('input'), { type: 'checkbox', checked: sj.actif });
+        act.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { actif: act.checked }).catch((e) => toast(e.message, ROUGE)));
+        tete.append(act, elt('b', '', sj.sujet), elt('span', 'petit-texte', sj.dernier ? _t('dernière recherche : {0}', sj.dernier) : _t('pas encore cherché')));
+        c.appendChild(tete);
+        // réglages : par jour, durée, mode, mots exclus
+        const r = elt('div', 'auto-reglages');
+        const nb = Object.assign(elt('input', 'champ-texte court'), { type: 'number', min: 1, max: 30, value: sj.par_jour });
+        nb.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { par_jour: parseInt(nb.value, 10) || 5 }).catch((e) => toast(e.message, ROUGE)));
+        const du = Object.assign(elt('input', 'champ-texte court'), { type: 'number', min: 15, max: 1200, value: sj.duree_max });
+        du.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { duree_max: parseInt(du.value, 10) || 180 }).catch((e) => toast(e.message, ROUGE)));
+        const mode = elt('select', 'champ-texte');
+        mode.append(new Option(_t('À valider (je décide)'), 'a_valider'), new Option(_t('Direct (apprendre tout de suite)'), 'direct')); mode.value = sj.mode;
+        mode.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mode: mode.value }).catch((e) => toast(e.message, ROUGE)));
+        const ex = Object.assign(elt('input', 'champ-texte'), { value: (sj.mots_exclus || []).join(', '), placeholder: _t('mots exclus (ex. publicité, réaction)') });
+        ex.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mots_exclus: ex.value }).catch((e) => toast(e.message, ROUGE)));
+        const l = (t2, el) => { const x = elt('label', 'etiquette-champ', t2); x.appendChild(el); return x; };
+        r.append(l(_t('Vidéos par jour '), nb), l(_t('Durée max (s) '), du), l(_t('Mode '), mode), l(_t('Mots exclus '), ex));
+        c.appendChild(r);
+        const boutons = elt('div', 'ligne-boutons');
+        const bc = elt('button', 'bouton petit', _t('🔎 Chercher maintenant')); bc.type = 'button';
+        bc.addEventListener('click', async () => { bc.disabled = true; try { const x = await envoyer(`/api/autodidacte/${sj.id}/chercher`); toast(_t('{0} vidéo(s) trouvée(s)', x.trouves || 0), VERT); } catch (e) { toast(e.message, ROUGE); } dessiner(); });
+        const br = elt('button', 'bouton petit rouge', _t('Retirer ce sujet')); br.type = 'button';
+        br.addEventListener('click', async () => { if (!confirm(_t('Retirer le sujet « {0} » ? Les fiches déjà apprises restent.', sj.sujet))) return; await envoyer(`/api/autodidacte/${sj.id}/retirer`).catch(() => {}); dessiner(); });
+        boutons.append(bc, br); c.appendChild(boutons);
+        // à valider
+        if ((sj.propositions || []).length) {
+          c.appendChild(elt('p', 'etiquette-champ', _t('À valider ({0}) :', sj.propositions.length)));
+          sj.propositions.forEach((pr) => {
+            const li = elt('div', 'auto-prop');
+            const lien = Object.assign(elt('a', '', pr.titre || pr.url), { href: pr.url, target: '_blank', rel: 'noopener noreferrer' });
+            const meta = elt('span', 'petit-texte', `${pr.chaine || ''} · ${Math.round(pr.duree || 0)} s`);
+            const oui = elt('button', 'bouton petit vert', '✓'); oui.type = 'button'; oui.title = _t('Apprendre cette vidéo');
+            const non = elt('button', 'bouton petit', '✗'); non.type = 'button'; non.title = _t('Écarter (une chaîne écartée 3 fois n’est plus proposée)');
+            const decide = async (garder) => { try { await envoyer(`/api/autodidacte/${sj.id}/decider`, { video: pr.id, garder }); if (garder) toast(_t('Ajoutée à la file d’apprentissage ✓'), VERT); } catch (e) { toast(e.message, ROUGE); } dessiner(); };
+            oui.addEventListener('click', () => decide(true)); non.addEventListener('click', () => decide(false));
+            li.append(lien, meta, oui, non); c.appendChild(li);
+          });
+        }
+        const err = (sj.journal || []).find((j) => j.erreur);
+        if (err && sj.journal[0] === err) c.appendChild(elt('p', 'resultat-test ko', _t('Dernière recherche ratée : {0}', err.erreur)));
+        z.push(c);
+      });
+      corps.replaceChildren(...z);
+    };
+    dessiner();
+    new MutationObserver(() => { if (!s.hidden && s.isConnected) dessiner(); }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
+    return s;
+  }
+  function sectionFond() {
+    const F = window.S2BFonds;
+    const z = elt('div', 'bloc-fond');
+    z.appendChild(elt('h3', 'groupe', _t('Fond d’écran — le décor derrière le cerveau')));
+    const grille = elt('div', 'grille-ambiances');
+    const dessiner = () => {
+      const r = F.reglages();
+      grille.replaceChildren();
+      F.liste().forEach(([id, icone, nom]) => {
+        const b = elt('button', `ambiance${r.fond === id ? ' active' : ''}`); b.type = 'button';
+        const ap = elt('span', 'apercu-ambiance apercu-fond');
+        try { const c = F.apercu(id, 150, 70); ap.appendChild(c); } catch { ap.textContent = icone; }
+        b.append(ap, elt('b', '', `${icone} ${nom}`));
+        if (id === 'auto') b.title = _t('Chaque ambiance a son fond : nébuleuse, mandala, étoiles, dégradé… (en ce moment : {0})', (F.liste().find((x) => x[0] === F.type()) || [, , F.type()])[2]);
+        b.addEventListener('click', () => {
+          if (id === 'image' && !F.reglages().image) { choix.click(); return; }
+          F.choisir(id); dessiner();
+        });
+        grille.appendChild(b);
+      });
+    };
+    const choix = document.createElement('input'); choix.type = 'file'; choix.accept = 'image/*'; choix.hidden = true;
+    choix.addEventListener('change', () => {
+      const f = choix.files && choix.files[0]; if (!f) return;
+      F.mettreImage(f).then(() => { toast(_t('Fond : ton image'), VERT); dessiner(); }).catch((e) => toast(e.message, ROUGE));
+      choix.value = '';
+    });
+    const bImage = elt('button', 'bouton petit', _t('🖼️ Choisir une image…')); bImage.type = 'button';
+    bImage.addEventListener('click', () => choix.click());
+    const r = F.reglages();
+    const intens = elt('label', 'curseur');
+    const ri = document.createElement('input'); ri.type = 'range'; ri.min = '0.15'; ri.max = '1'; ri.step = '0.05'; ri.value = r.intensite;
+    const vi = elt('span', 'valeur', `${Math.round(r.intensite * 100)} %`);
+    ri.addEventListener('input', () => { F.regler('intensite', parseFloat(ri.value)); vi.textContent = `${Math.round(ri.value * 100)} %`; });
+    intens.append(elt('span', '', _t('Intensité du fond')), ri, vi);
+    const anime = elt('label', 'case');
+    const ca = document.createElement('input'); ca.type = 'checkbox'; ca.checked = r.anime;
+    ca.addEventListener('change', () => F.regler('anime', ca.checked));
+    anime.append(ca, elt('span', '', _t(' Fond animé (il tourne et scintille doucement; fixe en effets légers)')));
+    const ouv = elt('label', 'case');
+    const co = document.createElement('input'); co.type = 'checkbox'; co.checked = !window.S2BOuverture || window.S2BOuverture.active();
+    co.addEventListener('change', () => { if (window.S2BOuverture) window.S2BOuverture.regler(co.checked); });
+    const revoir = elt('button', 'bouton petit', _t('▶ Revoir l’ouverture')); revoir.type = 'button';
+    revoir.addEventListener('click', () => { if (window.S2BOuverture) window.S2BOuverture.jouer(true); });
+    ouv.append(co, elt('span', '', _t(' Ouverture animée au lancement (une fois par onglet; un clic la passe)')));
+    dessiner();
+    z.append(grille, intens, anime, ouv, revoir, bImage, choix,
+      elt('p', 'petit-texte', _t('Le fond est réglé pour ce navigateur. Ton image reste sur cet appareil; elle n’est envoyée nulle part.')));
+    return z;
   }
   function sectionPerso() {
     const det = elt('details', 'reglage perso');
@@ -2010,6 +2152,8 @@
     ce.addEventListener('change', () => { S().choisirEffets(ce.checked ? 'complet' : 'leger'); toast(ce.checked ? _t('Effets complets : plus beau, plus lourd.') : _t('Effets légers : plus fluide.')); });
     eff.append(ce, elt('span', '', _t(' Effets complets (particules sur chaque lien — plus lourd)')));
     det.appendChild(eff);
+    // fond d'écran (TASK-040) : le décor derrière le cerveau, dessiné en code; « Auto » suit l'ambiance
+    if (window.S2BFonds) det.appendChild(sectionFond());
     // ambiances : un clic, tout le look change (scène, palette, fond, lueur, décor)
     det.appendChild(elt('h3', 'groupe', _t("Ambiances ({0}) — couleurs et lumière", S().ambiances().length)));
     const groupes = [...new Set(S().ambiances().map((x) => x.groupe))];
@@ -2061,7 +2205,10 @@
       scenes.filter((sc) => groupeSc === 'Tous' || sc.groupe === groupeSc).forEach((sc) => {
         const b = elt('button', `scene-choix${S().scene() === sc.id ? ' active' : ''}`);
         b.dataset.scene = sc.id; b.title = sc.texte;
-        b.append(elt('span', 'icone-scene', sc.icone), elt('b', '', sc.nom), elt('span', 'petit-texte', sc.texte));
+        if (sc.figure && window.S2BFigures) {  // figures (TASK-041) : aperçu animé de la vraie disposition
+          const ap = elt('span', 'apercu-figure'); ap.appendChild(window.S2BFigures.apercu(sc, 150, 84)); b.classList.add('scene-figure');
+          b.append(ap, elt('b', '', `${sc.icone} ${sc.nom}`), elt('span', 'petit-texte', sc.texte));
+        } else b.append(elt('span', 'icone-scene', sc.icone), elt('b', '', sc.nom), elt('span', 'petit-texte', sc.texte));
         b.addEventListener('click', () => {
           grilleSc.querySelectorAll('.scene-choix').forEach((x) => x.classList.remove('active')); b.classList.add('active');
           S().choisirScene(sc.id); toast(_t("Scène : {0}", sc.nom));
@@ -2076,6 +2223,7 @@
     });
     dessinerScenes();
     det.append(filtresSc, grilleSc);
+    if (window.S2BFigures) det.appendChild(reglagesFigures());
     // palettes toutes faites
     det.appendChild(elt('h3', 'groupe', _t('Palettes de couleurs')));
     const grillePal = elt('div', 'grille-palettes');

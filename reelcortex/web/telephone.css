@@ -42,7 +42,7 @@ html[data-distant] #btn-agent, html[data-distant] #btn-mutations, html[data-dist
 html[data-distant] #btn-journal, html[data-distant] #btn-reglages, html[data-distant] #btn-apparence,
 html[data-distant] #btn-apprendre, html[data-distant] #btn-dossier-fiche, html[data-distant] #fiche-sous-zone,
 html[data-distant] #btn-ouvrir-document, html[data-distant] #btn-copier-chemin, html[data-distant] .choix-vue,
-html[data-distant] .identite .vue { display: none !important; }
+html[data-distant] .identite .vue, html[data-distant] #btn-appareils { display: none !important; }
 .bouton-lien-distant { display: none; }
 html[data-distant] .bouton-lien-distant { display: inline-flex; }
 
@@ -56,6 +56,9 @@ html[data-distant] .bouton-lien-distant { display: inline-flex; }
 /* ---------- Réglages › Appareils ---------- */
 .appareils-qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
 .appareils-qr img { width: 190px; height: 190px; border-radius: 10px; background: #fff; image-rendering: pixelated; }
+.appareils-qrs { display: flex; gap: 14px; flex-wrap: wrap; }
+.appareils-qr-un { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 200px; text-align: center; }
+.appareils-copie > span.petit-texte { white-space: nowrap; margin-right: 6px; }
 .appareils-code { font: 600 34px/1.1 ui-monospace, Consolas, monospace; letter-spacing: .18em; }
 .appareils-empreinte { font-family: ui-monospace, Consolas, monospace; font-size: 12px; word-break: break-all; opacity: .85; }
 .appareils-ligne { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px dashed var(--bord); }
@@ -64,3 +67,49 @@ html[data-distant] .bouton-lien-distant { display: inline-flex; }
 .appareils-copie code { flex: 1; overflow-x: auto; white-space: nowrap; display: block; padding: 6px 8px; }
 .appareils-journal { font-size: 12px; max-height: 180px; overflow-y: auto; }
 .appareils-conflits { font-size: 12.5px; }
+
+/* ---------- plein écran (TASK-037) : seulement le cerveau, ou seulement le monde ---------- */
+.bouton-plein { display: none; position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 60;
+  width: 48px; height: 48px; border-radius: 50%; font-size: 22px; line-height: 1; color: var(--texte, #e8ecff);
+  background: rgba(10, 13, 24, .55); border: 1px solid rgba(255, 255, 255, .18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+body.plein-ecran .bouton-plein { display: block; opacity: .55; }
+body.plein-ecran .barre, body.plein-ecran .statut, body.plein-ecran .legende, body.plein-ecran #ariane,
+body.plein-ecran .monde-tete, body.plein-ecran .monde-cote, body.plein-ecran .monde-bandeau { display: none !important; }
+body.veille .bouton-plein, body.monde-ouvert:not(.plein-ecran) .bouton-plein { display: none !important; }
+.monde-etroit { display: none; }
+.appareils-demarrage { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent, #9b7bff);
+  background: rgba(155, 123, 255, .08); }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  .bouton-plein { display: block; }
+  /* monde : titre sur sa ligne, boutons plus petits, liste des postes repliée (bouton « 📋 Postes ») */
+  .monde-tete { flex-wrap: wrap; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; gap: 6px; }
+  .monde-titre { flex: 1 1 100%; order: -1; padding: 8px 12px; }
+  .monde-bouton { height: 38px; padding: 0 10px; font-size: 13px; }
+  .monde-etroit { display: inline-flex; align-items: center; }
+  .monde-ecran:not(.liste-ouverte) .monde-cote { display: none; }
+  .monde-bandeau { left: 12px; right: 12px; transform: none; max-width: none; flex-wrap: wrap; row-gap: 2px; animation: none; }
+  .monde-ecran:not(.liste-ouverte) .monde-bandeau { bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
+.appareils-demarrage-texte { margin: 0 0 8px; font-size: 14px; }
+
+/* ---------- Qui peut voir mon cerveau (TASK-048) ---------- */
+.acces-tableau { margin: 8px 0 18px; }
+.acces-carte { border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: rgba(255,255,255,.02); }
+.acces-tete { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.acces-tete b { font-size: 1.05em; }
+.acces-point { color: #666a88; font-size: .8em; }
+.acces-point.actif { color: #5dd39e; }
+.acces-resume { margin: 4px 0 6px; }
+.acces-droits { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.acces-puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px 22px; }
+.acces-puces.acces-inactif { opacity: .45; }
+.acces-puce { border: 1px solid var(--bord); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: .92em; }
+.acces-puce:has(input:checked) { border-color: #9b7bff; background: rgba(155,123,255,.15); }
+.acces-invitation-pret { border: 1px dashed #9b7bff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.acces-invitation-pret h4 { margin: 0 0 8px; }
+.acces-internet { margin-top: 14px; }
+.acces-liste { padding-left: 18px; display: flex; flex-direction: column; gap: 10px; }
+.acces-liste li { list-style: none; }
+.acces-liste li > span:first-child { display: block; margin-bottom: 4px; }
+.acces-sortie { white-space: pre-wrap; font-size: .8em; max-height: 180px; overflow: auto; }
+.acces-note { opacity: .85; }

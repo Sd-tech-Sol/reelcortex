@@ -23,6 +23,8 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); color: var(--texte); }
 #graphe { position: fixed; inset: 0; }
+#fond-decor { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }  /* TASK-040 : décor derrière le graphe */
+#fond-decor[hidden] { display: none; }
 button { font: inherit; color: inherit; }
 code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; padding: .1em .35em; border-radius: 6px; background: rgba(155, 123, 255, .14); }
 
@@ -691,6 +693,8 @@ body.plongee-flash .voile-plongee { animation: eclot .7s ease-out forwards;
 .apercu-ambiance { position: relative; display: block; height: 54px; border-radius: 8px; overflow: hidden; }
 .apercu-ambiance i { position: absolute; width: 11px; height: 11px; border-radius: 50%; }
 .icone-ambiance { position: absolute; right: 5px; bottom: 3px; font-size: 13px; opacity: .85; }
+.apercu-fond canvas { width: 100%; height: 100%; display: block; }
+.bloc-fond .curseur { margin-top: 10px; }
 
 /* atlas spatial */
 .atlas-ecran { position: fixed; inset: 0; z-index: 30; background: #03040a; color: #e8ecff; font-family: Inter, system-ui, sans-serif; }
@@ -868,3 +872,91 @@ pre.diff { margin: 0; padding: 12px 14px; overflow: auto; flex: 1; font: 12.5px/
 pre.diff .d-plus { color: #6ee7a8; background: rgba(46, 160, 67, .14); display: inline-block; width: 100%; }
 pre.diff .d-moins { color: #ff8a96; background: rgba(248, 81, 73, .14); display: inline-block; width: 100%; }
 pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-weight: 700; }
+
+/* BrainCraft (TASK-039) : le cerveau en monde à blocs */
+.bc-ecran { position: fixed; inset: 0; z-index: 35; background: #8ec9ff; color: #e8ecff; font-family: Inter, system-ui, sans-serif; overflow: hidden; }
+.bc-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.bc-tete { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+.bc-tete > * { pointer-events: auto; }
+.bc-titre { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: baseline; padding: 9px 16px; border-radius: 14px; background: rgba(10, 13, 24, .72); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .1); }
+.bc-titre b { font-size: 16px; white-space: nowrap; }
+.bc-titre span { font-size: 13px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-aide { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 12px; font-size: 12px; background: rgba(10, 13, 24, .6); white-space: nowrap; pointer-events: none; }
+.bc-etiquettes { position: absolute; inset: 0; pointer-events: none; }
+.bc-etiquette { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: grid; justify-items: center; gap: 1px; padding: 5px 10px; border-radius: 10px;
+  font: inherit; color: #fff; background: rgba(10, 13, 24, .72); border: 1px solid rgba(255, 255, 255, .18); white-space: nowrap; }
+.bc-etiquette b { font-size: 13px; }
+.bc-etiquette span { font-size: 11px; opacity: .8; }
+.bc-etiquette:hover { border-color: var(--accent); }
+.bc-panneau { position: absolute; top: 70px; right: 14px; bottom: 14px; width: min(380px, 92vw); overflow-y: auto; padding: 16px; border-radius: 16px;
+  background: rgba(10, 13, 24, .86); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .12); }
+.bc-panneau[hidden] { display: none; }
+.bc-panneau .monde-fermer { position: sticky; top: 0; float: right; }
+.bc-panneau h3 { margin: 4px 0 2px; font-size: 18px; }
+.bc-genre { font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.bc-sous { margin: 0 0 10px; font-size: 13px; opacity: .8; }
+.bc-fiches { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.bc-fiches li { display: flex; gap: 8px; align-items: baseline; }
+.bc-fiches button { flex: 1; text-align: left; font: inherit; font-size: 13px; color: #e8ecff; background: rgba(255, 255, 255, .05); border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
+.bc-fiches button:hover { border-color: var(--accent); }
+.bc-date { font-size: 11px; opacity: .6; white-space: nowrap; }
+body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important; }
+@media (max-width: 760px) {
+  .bc-titre span { display: none; }
+  .bc-aide { display: none; }
+  .bc-panneau { top: auto; left: 10px; right: 10px; width: auto; height: 55vh; }
+}
+
+/* ---------- page d'ouverture (TASK-038) ---------- */
+.ouverture { position: fixed; inset: 0; z-index: 10000; background: radial-gradient(ellipse at center, #0b0b22 0%, #03030a 70%);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; transition: opacity .85s ease, transform .85s ease; }
+.ouverture canvas { position: absolute; inset: 0; }
+.ouverture-logo { position: absolute; left: 50%; top: 46%; width: min(22vmin, 170px); transform: translate(-50%, -50%) scale(.6);
+  opacity: 0; filter: drop-shadow(0 0 24px var(--accent, #9b7bff)); animation: ouv-logo 1.6s .15s cubic-bezier(.2,.8,.2,1) forwards; }
+.ouverture-texte { position: absolute; left: 0; right: 0; bottom: 14vh; text-align: center; color: #eef0ff; pointer-events: none; }
+.ouverture-titre { font: 700 clamp(30px, 6vmin, 58px)/1.1 system-ui, sans-serif; letter-spacing: .08em; }
+.ouverture-titre span { display: inline-block; opacity: 0; transform: translateY(12px); animation: ouv-lettre .5s ease forwards;
+  text-shadow: 0 0 18px var(--accent, #9b7bff); }
+.ouverture-nom { margin-top: 10px; font: 500 clamp(15px, 2.4vmin, 21px)/1.3 system-ui, sans-serif; opacity: 0; animation: ouv-apparait .8s 2.1s forwards; }
+.ouverture-stade { margin-top: 4px; font: 400 clamp(13px, 2vmin, 16px)/1.3 system-ui, sans-serif; color: #b8bce0; opacity: 0; animation: ouv-apparait .8s 2.4s forwards; }
+.ouverture-passer { position: absolute; right: 18px; bottom: 18px; background: rgba(255,255,255,.06); color: #dfe2ff; border: 1px solid rgba(255,255,255,.18);
+  border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; opacity: .75; }
+.ouverture-passer:hover { opacity: 1; }
+.ouverture.ouverture-fin { opacity: 0; transform: scale(1.12); pointer-events: none; }
+.ouverture.ouverture-fin .ouverture-logo { animation: ouv-sort .8s ease forwards; }
+@keyframes ouv-logo { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(-25deg); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } }
+@keyframes ouv-lettre { to { opacity: 1; transform: none; } }
+@keyframes ouv-apparait { to { opacity: 1; } }
+@keyframes ouv-sort { to { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } }
+@media (prefers-reduced-motion: reduce) { .ouverture-logo, .ouverture-titre span, .ouverture-nom, .ouverture-stade { animation-duration: .01s; animation-delay: 0s; } }
+
+/* ---------- figures (TASK-041) ---------- */
+.scene-choix.scene-figure { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.apercu-figure canvas { display: block; width: 150px !important; height: 84px !important; max-width: none; border-radius: 8px; background: radial-gradient(ellipse at center, #14143a 0%, #05050f 80%); }
+.reglages-figures { margin: 10px 0; }
+.reglages-figures input[type=color] { margin-left: 8px; width: 38px; height: 26px; border: 0; background: none; vertical-align: middle; }
+/* destinations de BrainCraft (TASK-045) */
+.bc-etiquette.bc-portail { border-color: rgba(95, 240, 255, .55); }
+.bc-voile { position: absolute; inset: 0; background: #fff; opacity: 0; animation: bc-voile .6s ease forwards; pointer-events: none; z-index: 5; }
+@keyframes bc-voile { to { opacity: 1; } }
+/* chasse au trésor (TASK-046) */
+.bc-etiquette.bc-coffre { border-color: rgba(255, 210, 74, .6); }
+.bc-tresor-texte { white-space: pre-wrap; font-size: 15px; line-height: 1.5; background: rgba(255, 210, 74, .08); border-left: 3px solid #ffd24a; padding: 10px 12px; border-radius: 8px; }
+.bc-tresor-media { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: 10px; margin: 10px 0; background: #000; }
+.bc-carte { padding-left: 18px; display: flex; flex-direction: column; gap: 10px; }
+.bc-carte li { display: flex; flex-direction: column; gap: 3px; }
+.bc-carte li.trouve b { color: #7bd88f; } .bc-carte li.bloque { opacity: .6; }
+.bc-indice { font-style: italic; color: #ffe39a; } .bc-ou { font-size: 12px; opacity: .75; }
+.bc-form { display: flex; flex-direction: column; gap: 8px; }
+.bc-champ { display: flex; flex-direction: column; gap: 4px; font-size: 13px; opacity: .95; margin: 0; }
+.bc-champ input, .bc-champ textarea, .bc-champ select { font: inherit; font-size: 14px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; }
+.bc-pour { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.bc-case { font-size: 14px; display: flex; align-items: center; gap: 4px; }
+.monde-bouton.bc-vert { background: #2f9e64; border-color: #2f9e64; color: #fff; }
+/* mode autodidacte (TASK-042) */
+.auto-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.auto-sujet { border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.auto-tete { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.auto-reglages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
+.auto-prop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--bord); }
+.auto-prop a { flex: 1; min-width: 160px; color: inherit; }

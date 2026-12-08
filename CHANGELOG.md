@@ -9,6 +9,53 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-08
+
+### Added
+
+- **Learn a topic on its own** (Settings › Learning): give a topic and your brain looks for short YouTube videos every
+  day (no account, no key). By default they wait for your ✓; or choose “direct”. Videos per day, max length, excluded
+  words; a channel you dismiss 3 times is no longer suggested.
+- **Treasure hunt in BrainCraft**: hide a note, photo, video or sound near a building, on the plaza or on the Moon, for
+  everyone or for chosen guests, with a clue and an optional order. Guests get their own treasure map; opening a
+  chest makes it jump and burst with gold. You see who found what. Media stay in your brain, never sent elsewhere.
+- **BrainCraft destinations**: notes about the Moon, Mars, space, the ocean, mountains or flying get their own place.
+  A rocket, a submarine, a balloon or a glowing arch takes you there; each place has its outpost and one glowing
+  beacon per note (low gravity on the Moon!).
+- **Invite someone straight into BrainCraft**: tick “Land straight in BrainCraft” when inviting; your guest arrives on
+  the block island and only sees the buildings of the categories you chose.
+- **51 new brain figures** (101 scenes in all): your notes placed inside a cosmic eye that blinks and reacts when
+  you click, a glowing tree of life with rising spores, the Fibonacci spiral, mandalas, the flower of life, Metatron’s
+  cube, nebulae, an atom with racing electrons, a sun, a lotus, a torus, a nautilus, yin-yang, a snowflake, a
+  beehive, a vortex… Animated previews in the gallery; colour, speed, density and animation settings.
+- **Animated opening**: the planet-brain logo, neurons born in your regions’ colours, your brain’s name and stage, then
+  a smooth zoom into the brain. Skippable with a click, once per tab, can be turned off or replayed (Appearance › Background).
+- **Invite someone into your brain, nothing to install** (Settings › Devices › “Who can see my brain”): a personal
+  one-time link and QR per person, with what they can see (whole brain or chosen categories), whether they can send
+  videos, and how long the link lasts. Change or remove anyone’s access in one click. Optional Internet access through
+  Tailscale Funnel (guided in 3 steps): guests open a plain https link from home; only invitations work that way.
+- **BrainCraft**: your brain turned into a block world, generated from your categories. A brain-shaped landmark in
+  the middle; one building per category, styled after its subject (log cabin and campfire for camping, a hut on
+  stilts for fishing, a brick house with a smoking chimney for cooking, a neon tower for cybersecurity, a glass lab
+  for AI…). Buildings grow with your notes and each lit window is a note. Walk around, click a building to see its
+  notes. Day and night cycle. Everything is drawn in code (no assets from existing games).
+- **Backgrounds**: Appearance › Background — solid, gradient, starry sky, nebula, an animated cosmic mandala, or your
+  own image. “Auto” gives each of the 50 ambiances a matching background.
+- **Devices icon** 📱 in the top bar; the Devices tab opens at startup until a device is paired.
+- **Full screen** button ⛶ on phones (brain and worlds); in worlds, the list of stations folds away on phones.
+- Pairing shows one QR code per network: Wi-Fi first, then Tailscale (reachable from anywhere).
+- **World charter**: when a new category appears, your AI proposes its world (room, stations and BrainCraft
+  building) following the app's rules — nothing indoor outdoors, gestures that fit each object, keywords that really
+  appear in your notes. The AI only writes a recipe that ReelCortex checks and corrects; you see the corrections and
+  decide whether to apply it. Can be turned off.
+- Forest world: everything is outdoors now (a stream instead of a sink, a stump for the map, a chopping block, a pot
+  over the fire) plus three new stations: knots, fishing, first aid. Garden: compost bins and a fruit tree.
+
+### Fixed
+
+- Breadcrumb: clicking an intermediate level (e.g. “Sport › Training”) now goes back to it.
+- Pairing QR code pointed to the Tailscale address before the Wi-Fi one on computers with Tailscale.
+
 ## [0.6.0] - 2026-12-07
 
 ### Added
@@ -166,7 +213,8 @@ Private preview (not published).
 - Search that ignores accents and simple plurals; the glowing 3D/2D brain with regions, synapses and growth stages.
 - Messenger/Facebook export import; Windows install script.
 
-[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.4.0

@@ -154,6 +154,29 @@ class Ouvrier:
         finally:
             self.statut.update(actif=False, source=None, etape=0, texte="", restant_s=None)
             self.publier("fin", ok=self.statut["ok"], echecs=self.statut["echecs"], en_pause=self.statut["en_pause"])
+        if self.statut["ok"]:
+            threading.Thread(target=self._mondes_nouveaux, args=(cfg,), name="s2b-mondes-ia", daemon=True).start()
+
+    def _mondes_nouveaux(self, cfg: Config) -> None:
+        """TASK-047 : une nouvelle catégorie sans monde à elle → l'IA de l'usager en propose un, selon la charte.
+        Jamais appliqué tout seul; désactivable (Réglages : mondes.ia_auto = false)."""
+        try:
+            nom = str(cfg["moteur"].get("nom") or "")
+            if nom == "factice" or not (cfg.data.get("mondes") or {}).get("ia_auto", True):
+                return
+            from . import mondes
+            from .graphe import fiches_du_cerveau
+            from .moteurs import leger
+            categories = sorted({f.relative_to(cfg.cerveau).parts[0] for f in fiches_du_cerveau(cfg.cerveau)})
+
+            def fabrique():
+                m = creer_moteur(nom, cfg)
+                m.verifier()
+                return leger(m)
+            for c in mondes.proposer_nouveaux(cfg, categories, fabrique):
+                self.publier("info", source=None, texte=t("✨ Nouveau monde proposé pour « {0} » : ouvre son monde pour le voir.", c))
+        except Exception:  # noqa: BLE001 — jamais bloquant
+            return
 
     # --- moteurs : le principal, puis les relèves quand une limite d'utilisation est atteinte
     @staticmethod

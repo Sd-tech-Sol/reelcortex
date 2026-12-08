@@ -102,7 +102,9 @@ def deux(tmp_path):
 
 
 def _jeton_navigateur(a: Appareil) -> str:
-    code = a.local("POST", "/api/appareils/code")[1]["code"]
+    rep = a.local("POST", "/api/appareils/code")[1]
+    code = rep["code"]
+    assert rep["qrs"] and rep["qrs"][0]["genre"] == "local" and rep["liens_genres"][0]["lien"] == rep["liens"][0]  # TASK-037
     st, d, h = a.lan("POST", "/api/jumeler", {"code": code, "nom": "Téléphone test"}, {"X-S2B": "1"})
     assert st == 200 and "jeton" not in d  # un navigateur ne voit jamais son jeton (témoin HttpOnly)
     temoin = h["set-cookie"]
@@ -399,3 +401,15 @@ def test_synchro_refuse_un_manifeste_piege(tmp_path):
     assert not (d / "A" / "menteur.md").exists()  # contenu différent de l'empreinte annoncée
     assert not (tmp_path / "evil.md").exists() and len(r["refuses"]) == 8
     assert sorted(p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file()) == [".s2b-synchro.json", "A/ok.md"]
+
+
+def test_adresse_du_wifi_proposee_avant_tailscale_et_les_cartes_virtuelles():
+    """TASK-037 : ordinateur avec Tailscale (100.x), Wi-Fi (192.168.x) et cartes de Docker/WSL (172.x) : avant, l'ordre
+    alphabétique mettait Tailscale en premier (QR injoignable d'un téléphone sans Tailscale)."""
+    from reelcortex import certificats
+    adresses = ["100.85.80.22", "172.25.128.1", "192.168.0.196", "172.23.208.1"]
+    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, {"192.168.0.196"}))[0] == "192.168.0.196"
+    # même si la route par défaut passe par Tailscale (nœud de sortie), le Wi-Fi reste devant
+    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, {"100.85.80.22"}))[0] == "192.168.0.196"
+    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, set()))[-1] == "100.85.80.22"
+    assert certificats.genre_adresse("100.85.80.22") == "tailscale" and certificats.genre_adresse("192.168.0.196") == "local"

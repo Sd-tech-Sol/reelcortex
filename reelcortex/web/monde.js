@@ -251,6 +251,87 @@
       return g;
     },
     tente(a) { const g = new T.Group(); const t = new T.Mesh(new T.ConeGeometry(1.2, 1.7, 4), mat(a)); t.position.y = 0.85; t.rotation.y = Math.PI / 4; g.add(t); g.add(boite(0.5, 0.9, 0.02, '#2b2b2b', 0, 0.45, 0.62)); return g; },
+    // --- dehors (TASK-039) : rien d'intérieur dans la forêt — un ruisseau, pas un lavabo
+    ruisseau(a) {
+      const g = new T.Group();
+      const eau = new T.Mesh(new T.BoxGeometry(2.6, 0.06, 1.1), new T.MeshLambertMaterial({ color: '#3d86c6', transparent: true, opacity: 0.85 }));
+      eau.position.set(0, 0.04, 0.15); g.add(eau);
+      [[-1.35, 0.1, 0.7], [1.3, 0.05, -0.35], [-0.6, -0.45, 0.6], [0.7, 0.75, 0.5], [1.4, 0.7, 0.45], [-1.4, -0.4, 0.45]].forEach(([x, z, r]) => { const c = boule(r * 0.45, '#8d8d8d', x, 0.08, z); c.scale.y = 0.45; g.add(c); });
+      const reflets = [0, 1, 2, 3].map((i) => { const r = boite(0.28, 0.01, 0.05, '#e8f4ff', -0.9 + i * 0.6, 0.08, 0.1); g.add(r); return r; });
+      g.add(cyl(0.09, 0.09, 0.34, '#3f6b4a', 0.9, 0.25, 0.85, 10), cyl(0.05, 0.05, 0.06, '#222', 0.9, 0.45, 0.85, 8));  // gourde
+      g.add(cyl(0.12, 0.08, 0.22, '#d9d2c4', 1.25, 0.18, 0.8, 10));  // filtre
+      g.userData.anim = (t) => reflets.forEach((r, i) => { r.position.x = -1.2 + ((t * 0.35 + i * 0.25) % 1) * 2.4; });
+      return g;
+    },
+    souche_carte(a) {
+      const g = new T.Group(); g.add(cyl(0.45, 0.55, 0.7, '#6b4a2e', 0, 0.35, 0, 12), cyl(0.44, 0.44, 0.02, '#b48a5c', 0, 0.71, 0, 12));
+      const carte = boite(0.6, 0.01, 0.42, '#efe6c8', 0, 0.73, 0); carte.rotation.y = 0.3; g.add(carte);
+      [[-0.1, 0.05, '#4c8a3d'], [0.12, -0.08, '#3d86c6']].forEach(([x, z, c]) => g.add(boite(0.18, 0.012, 0.1, c, x, 0.74, z)));
+      g.add(cyl(0.08, 0.08, 0.03, '#c9a227', 0.28, 0.75, 0.15, 14), cyl(0.06, 0.06, 0.031, '#f5f5f5', 0.28, 0.76, 0.15, 14));  // boussole
+      return g;
+    },
+    billot(a) {
+      const g = new T.Group(); g.add(cyl(0.38, 0.42, 0.55, '#6b4a2e', 0, 0.28, 0, 12), cyl(0.37, 0.37, 0.02, '#c19a6b', 0, 0.56, 0, 12));
+      const manche = boite(0.06, 0.55, 0.06, '#8a6648', 0.05, 0.8, 0); manche.rotation.z = 0.5; g.add(manche, boite(0.2, 0.12, 0.04, '#aab2bb', -0.08, 1.02, 0));  // hache
+      for (let i = 0; i < 6; i++) { const b = cyl(0.11, 0.11, 0.6, i % 2 ? '#7a5534' : '#6b4a2e', 0.75 + (i % 3) * 0.24, 0.11 + Math.floor(i / 3) * 0.2, -0.1, 8); b.rotation.x = Math.PI / 2; g.add(b); }  // bûches cordées
+      return g;
+    },
+    marmite_feu(a) {
+      const g = OBJ.feu_camp(a);
+      [-0.6, 0.6].forEach((x) => { const p = boite(0.05, 1.2, 0.05, '#5b3b24', x, 0.6, 0); g.add(p); });
+      const traverse = cyl(0.025, 0.025, 1.3, '#5b3b24', 0, 1.18, 0, 6); traverse.rotation.z = Math.PI / 2; g.add(traverse);
+      g.add(cyl(0.26, 0.2, 0.3, '#2d2f35', 0, 0.68, 0, 14), boite(0.01, 0.35, 0.01, '#555', 0, 0.98, 0));  // chaudron
+      const vapeur = [0, 1, 2].map((i) => { const v = lueur('#ffffff', 0.35); v.material.opacity = 0.25; v.position.set(0, 0.9 + i * 0.2, 0); g.add(v); return v; });
+      const anim = g.userData.anim;
+      g.userData.anim = (t) => { if (anim) anim(t); vapeur.forEach((v, i) => { const k = (t * 0.5 + i / 3) % 1; v.position.y = 0.85 + k * 0.8; v.material.opacity = 0.3 * (1 - k); }); };
+      return g;
+    },
+    corde_noeuds(a) {
+      const g = new T.Group();
+      [-1.1, 1.1].forEach((x) => g.add(cyl(0.14, 0.17, 2.2, '#5b3b24', x, 1.1, -0.2, 8)));
+      const corde = cyl(0.025, 0.025, 2.2, a, 0, 1.45, -0.2, 6); corde.rotation.z = Math.PI / 2; g.add(corde);
+      [-0.55, 0, 0.55].forEach((x) => { const n = new T.Mesh(new T.TorusKnotGeometry(0.06, 0.02, 24, 5), mat(a)); n.position.set(x, 1.45, -0.2); g.add(n); });
+      const bache = boite(1.8, 0.02, 1.2, '#4f6b3a', 0, 1.3, 0.35); bache.rotation.x = 0.35; g.add(bache);
+      return g;
+    },
+    canne_peche(a) {
+      const g = OBJ.ruisseau(a);
+      g.add(boite(0.7, 0.35, 0.5, '#8d8d8d', -1.6, 0.17, -0.3));  // rocher pour s'asseoir
+      const canne = cyl(0.015, 0.025, 2.2, '#6b4a2e', -1.1, 1.0, 0.2, 6); canne.rotation.x = -0.9; g.add(canne);
+      const bouchon = boule(0.05, '#e8423a', -1.1, 0.12, 1.2); g.add(bouchon);
+      const anim = g.userData.anim;
+      g.userData.anim = (t) => { if (anim) anim(t); bouchon.position.y = 0.1 + Math.sin(t * 2.2) * 0.025; };
+      return g;
+    },
+    carre_potager(a) {
+      const g = new T.Group(); g.add(boite(2.2, 0.35, 1.2, '#8a6648', 0, 0.17, 0), boite(2.05, 0.05, 1.05, '#4a3423', 0, 0.36, 0));
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+        const x = -0.75 + i * 0.5, z = -0.25 + j * 0.5;
+        g.add(boule(0.16, i % 2 ? '#4c8a3d' : '#5fa83a', x, 0.5, z));
+        if (i % 2 === 0) g.add(boule(0.07, '#e2412f', x + 0.08, 0.62, z + 0.05));
+      }
+      g.add(cyl(0.14, 0.12, 0.3, '#3d86c6', 1.3, 0.15, 0.5, 10));  // arrosoir
+      return g;
+    },
+    bac_compost(a) {
+      const g = new T.Group();
+      [[-0.6, 0], [0.6, 0]].forEach(([x]) => { for (let i = 0; i < 4; i++) { g.add(boite(1.0, 0.16, 0.06, '#8a6648', x, 0.12 + i * 0.2, 0.5), boite(1.0, 0.16, 0.06, '#8a6648', x, 0.12 + i * 0.2, -0.5), boite(0.06, 0.16, 1.0, '#7a5a40', x - 0.5, 0.12 + i * 0.2, 0), boite(0.06, 0.16, 1.0, '#7a5a40', x + 0.5, 0.12 + i * 0.2, 0)); } });
+      g.add(boite(0.94, 0.55, 0.94, '#4a3423', -0.6, 0.3, 0), boite(0.94, 0.35, 0.94, '#5b4029', 0.6, 0.2, 0));
+      const fourche = boite(0.04, 1.2, 0.04, '#8a6648', 0.6, 0.9, 0.2); fourche.rotation.z = 0.3; g.add(fourche);
+      return g;
+    },
+    arbre_fruitier(a) {
+      const g = new T.Group(); g.add(cyl(0.14, 0.2, 1.6, '#6b4a2e', 0, 0.8, 0, 8));
+      const feuillage = boule(1.0, '#4c8a3d', 0, 2.1, 0); feuillage.scale.set(1.15, 0.85, 1.15); g.add(feuillage);
+      for (let i = 0; i < 10; i++) { const a2 = i * 2.4; g.add(boule(0.09, i % 3 ? '#e2412f' : '#f2c94c', Math.cos(a2) * 0.95, 1.8 + (i % 4) * 0.18, Math.sin(a2) * 0.95)); }
+      g.add(boite(0.5, 0.3, 0.35, '#8a6648', 0.9, 0.15, 0.6));  // panier
+      return g;
+    },
+    trousse(a) {
+      const g = new T.Group(); g.add(cyl(0.45, 0.55, 0.6, '#6b4a2e', 0, 0.3, 0, 12));
+      g.add(boite(0.55, 0.3, 0.35, '#d93b3b', 0, 0.76, 0), boite(0.06, 0.2, 0.01, '#ffffff', 0, 0.78, 0.18), boite(0.2, 0.06, 0.01, '#ffffff', 0, 0.78, 0.18));
+      return g;
+    },
     arbre(a) { const g = sapin(4.2); g.add(cyl(0.3, 0.3, 0.35, '#8a6648', 0.9, 0.17, 0.4, 10), boite(0.08, 0.5, 0.08, '#555b66', 0.95, 0.5, 0.6)); return g; },
     chevalet(a) {
       const g = new T.Group(); [-0.35, 0.35].forEach((x) => { const p = boite(0.06, 1.9, 0.06, '#8a6648', x, 0.95, 0); p.rotation.z = x > 0 ? 0.1 : -0.1; g.add(p); });
@@ -342,6 +423,9 @@
     marteler(u, s) { u.bd.rotation.x = -2.6 + Math.abs(Math.sin(s * 5)) * 1.6; u.bg.rotation.x = -0.8; u.tete.rotation.x = 0.35; },
     presenter(u, s) { u.bd.rotation.set(-1.4, 0, -0.6 + Math.sin(s * 1.5) * 0.3); u.bg.rotation.set(-0.3, 0, 0.3); u.tete.rotation.y = Math.sin(s * 0.8) * 0.3; },
     peindre(u, s) { u.bd.rotation.set(-1.5 + Math.sin(s * 4) * 0.2, 0, Math.cos(s * 3) * 0.3); u.tete.rotation.x = 0.05; },
+    puiser(u, s, c) { const k = (Math.sin(s * 1.8) + 1) / 2; c.position.y = -0.45; u.jg.rotation.x = u.jd.rotation.x = -1.1; u.corps.rotation.x = 0.35 + 0.15 * k; u.bd.rotation.set(-0.6 - 0.5 * k, 0, -0.1); u.bg.rotation.set(-0.4, 0, 0.2); u.tete.rotation.x = 0.45; },
+    pecher(u, s) { const k = Math.sin(s * 0.9); u.bd.rotation.set(-1.1 + k * 0.08, 0, -0.15); u.bg.rotation.set(-1.0 + k * 0.08, 0, 0.15); u.tete.rotation.x = 0.2; u.tete.rotation.y = Math.sin(s * 0.4) * 0.25; },
+    nouer(u, s) { u.bg.rotation.set(-1.3 + Math.sin(s * 7) * 0.12, 0, 0.35 + Math.cos(s * 7) * 0.1); u.bd.rotation.set(-1.3 + Math.cos(s * 7) * 0.12, 0, -0.35 + Math.sin(s * 7) * 0.1); u.tete.rotation.x = 0.35; },
     chanter(u, s, c) { u.bd.rotation.set(-1.9, 0, -0.3); u.bg.rotation.set(-0.5 - Math.max(0, Math.sin(s * 3)) * 0.8, 0, 0.4); c.position.y = Math.abs(Math.sin(s * 4)) * 0.05; u.tete.rotation.x = -0.15; },
     compter(u, s) { u.bg.rotation.x = -1.0; u.bd.rotation.set(-1.0 + Math.abs(Math.sin(s * 6)) * 0.25, 0, -0.1); u.tete.rotation.x = 0.4; },
   };
@@ -436,7 +520,19 @@
     const bVisite = elt('button', 'monde-bouton', _t('▶ Visite')); bVisite.title = _t('Le personnage fait le tour de ce que tu as appris');
     const bPerso = elt('button', 'monde-bouton', _t('🎨 Personnaliser')); bPerso.title = _t('Type de monde, couleurs, personnage, et monde imaginé par l’IA');
     const bX = elt('button', 'monde-fermer', '✕'); bX.title = _t('Fermer (Échap)');
-    tete.append(titre, bRejouer, bVisite, bPerso, bX);
+    const bListe = elt('button', 'monde-bouton monde-etroit', _t('📋 Postes')); bListe.title = _t('Afficher ou cacher la liste des postes');
+    bListe.addEventListener('click', () => bListe.classList.toggle('actif', z.classList.toggle('liste-ouverte')));
+    const bPlein = elt('button', 'monde-bouton', '⛶'); bPlein.title = _t('Plein écran : seulement le monde'); bPlein.setAttribute('aria-label', bPlein.title);
+    bPlein.addEventListener('click', () => { if (window.S2BPleinEcran) window.S2BPleinEcran(true); });
+    const bBloc = elt('button', 'monde-bouton', _t('🧱 BrainCraft')); bBloc.title = _t('Ce monde en blocs : tout ton cerveau, un bâtiment par catégorie');
+    bBloc.addEventListener('click', () => { fermer(); window.dispatchEvent(new CustomEvent('s2b-braincraft', { detail: { categorie } })); });
+    tete.append(titre, bRejouer, bVisite, bPerso, bBloc, bListe, bPlein, bX);
+    if (m.proposition) {  // TASK-047 : l'IA a préparé un monde pour cette catégorie; l'usager décide
+      const bNeuf = elt('button', 'monde-bouton vert', _t('✨ Nouveau monde proposé'));
+      bNeuf.title = _t('L’IA a imaginé un monde pour cette catégorie, selon la charte. Regarde-le et applique-le si tu veux.');
+      bNeuf.addEventListener('click', () => { if (ouvert && ouvert.personnaliser) ouvert.personnaliser(); });
+      tete.insertBefore(bNeuf, bRejouer);
+    }
     if (/camping|plein_air|bushcraft|survie/i.test(categorie)) {  // le camp de bushcraft (son propre écran, plus détaillé)
       const bCamp = elt('button', 'monde-bouton', _t('🏕️ Le camp')); bCamp.title = _t('Ton camp de bushcraft : la bâche, le feu, les nœuds… et toutes les façons apprises');
       bCamp.addEventListener('click', () => { fermer(); window.dispatchEvent(new CustomEvent('s2b-evolution', { detail: { categorie } })); });
@@ -583,6 +679,12 @@
       const zoneIA = elt('div', 'monde-ia');
       const montrerProp = (prop) => {
         zoneIA.replaceChildren(elt('p', 'monde-action', _t('{0} {1} — {2} postes : {3}.', prop.icone, prop.nom, prop.postes.length, prop.postes.map((p) => p.nom).join(', '))));
+        if (prop.corrections && prop.corrections.length) {  // ce que la charte a corrigé dans la réponse de l'IA
+          const det = elt('details', 'monde-corrections');
+          det.append(elt('summary', '', _t('La charte a corrigé {0} point(s)', prop.corrections.length)));
+          prop.corrections.forEach((c) => det.appendChild(elt('div', 'monde-vide', c)));
+          zoneIA.appendChild(det);
+        }
         const bA = elt('button', 'monde-bouton vert', _t('Appliquer ce monde'));
         bA.addEventListener('click', async () => { try { await envoyer('/api/mondes/appliquer', { categorie }); toast(_t('Monde de l’IA appliqué')); ouvrir(categorie); } catch (e) { toast(e.message); } });
         const bR = elt('button', 'monde-bouton', _t('Redemander')); bR.addEventListener('click', demander);
