@@ -73,8 +73,8 @@ Everything stays on your computer as plain Markdown files with small WebP images
   repositories and packages are first checked by an *immune system*. A visual mutation can be previewed and undone;
   a tool mutation goes to the **lab**: your AI agent (Claude Code, Codex) codes it in a copy of the program, the
   changes are checked, and the test suite runs in an isolated container (Docker Desktop or Podman, no network). You
-  read the diff before you integrate it (or undo it later); integration works in a git checkout or source folder
-  for now. Nothing is ever installed or run on your computer without you.
+  read the diff before you integrate it (or undo it later), in a git checkout, a source folder, or an installed
+  version (uv, pipx, pip). Nothing is ever installed or run on your computer without you.
 - **English and French**, following your system language.
 
 ## How it works

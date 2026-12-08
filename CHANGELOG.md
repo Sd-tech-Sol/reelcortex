@@ -9,6 +9,23 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-07
+
+### Added
+
+- **The lab can now integrate a mutation into an installed version** (uv, pipx, pip). The mutation's package and the
+  package of the version before it are built once in the container with no network and checked against the
+  sources; the tests run on the package itself. *Integrate* closes the brain, installs that exact package offline
+  (no dependency resolution, no build on your computer), reopens the brain, and the mutation becomes *Integrated*
+  only once the files in use are exactly the tested ones. *Undo* puts the previous version back the same way. A
+  mutation that adds a dependency or changes the program's entry points still integrates only into a git checkout
+  or a source folder. The packaged Windows app (`.exe`) keeps the report only.
+
+### Fixed
+
+- After an update started from the command line on Windows, the message no longer says the brain reopens by itself
+  (only the brain window is reopened, never a one-off command).
+
 ## [0.4.0] - 2026-12-07
 
 ### Added

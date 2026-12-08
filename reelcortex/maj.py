@@ -181,6 +181,19 @@ def mode_installation(prefixe: Path | None = None, paquet: Path | None = None, d
     return "systeme"
 
 
+def commande_roue(mode: str, roue: str) -> list[str] | None:
+    """Installe une roue du labo (TASK-034, DEC-031) dans l'environnement EN SERVICE : hors ligne, sans dépendances,
+    sans construction. Rien n'est téléchargé ni résolu sur l'ordinateur."""
+    if mode == "uv":
+        uv = _trouver("uv")
+        return [uv, "pip", "install", "--python", sys.executable, "--no-deps", "--reinstall", "--no-index",
+                "--only-binary", ":all:", roue] if uv else None
+    if mode in ("pipx", "pip"):
+        return [sys.executable, "-m", "pip", "install", "--no-deps", "--force-reinstall", "--no-index",
+                "--only-binary", ":all:", "--disable-pip-version-check", roue]
+    return None
+
+
 def commande_maj(mode: str, tag: str | None = None, source: str | None = None) -> list[str] | None:
     """La commande qui installe la version voulue, ou None si on ne doit pas (ou ne peut pas) la lancer."""
     source = source or source_de_version(tag)
@@ -312,12 +325,12 @@ def lancer_windows(cmd: list[str], relance: list[str] | None, lancer=None) -> Pa
 
 
 def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None, relancer: bool = True,
-                  fermer=None, source: str | None = None) -> dict:
+                  fermer=None, source: str | None = None, commande: list[str] | None = None) -> dict:
     """Lance la mise à jour. Sous Windows : dans une fenêtre à part, après la fermeture du programme, qui le
     rouvre ensuite. Ailleurs : dans un fil d'exécution; l'interface suit STATUT."""
     plateforme = plateforme or sys.platform
     mode = mode_installation()
-    cmd = commande_maj(mode, tag, source)
+    cmd = commande or commande_maj(mode, tag, source)
     if mode not in MODES_AUTO or cmd is None:
         return {"lance": False, "mode": mode, "instructions": instructions(mode, tag)}
     with _verrou:
@@ -325,9 +338,12 @@ def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None,
             return {"lance": False, "mode": mode, "message": t("Une mise à jour est déjà en cours.")}
         STATUT.update(etat="en_cours", message=t("Mise à jour en cours…"), sortie="")
     if plateforme == "win32":
-        lancer_windows(cmd, _commande_relance() if relancer else None, lancer=executer)
+        relance = _commande_relance() if relancer else None
+        lancer_windows(cmd, relance, lancer=executer)
         STATUT.update(etat="relance", message=t("La mise à jour se fait dans une fenêtre à part : le cerveau se ferme, "
-                                                "puis se rouvre tout seul."))
+                                                "puis se rouvre tout seul.") if relance else
+                      t("La mise à jour se fait dans une fenêtre à part, après la fin de cette commande. Rouvre "
+                        "ensuite le cerveau toi-même."))
         if fermer:
             fermer()
         return {"lance": True, "mode": mode, "relance": True, "message": STATUT["message"]}

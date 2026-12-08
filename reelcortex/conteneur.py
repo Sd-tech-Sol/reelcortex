@@ -1,5 +1,6 @@
-"""Conteneur du labo (TASK-033, DEC-029, DEC-030) : le code proposé par une mutation ne s'exécute JAMAIS sur la
-machine de l'usager. Ses tests tournent dans un conteneur Docker ou Podman :
+"""Conteneur du labo (TASK-033, TASK-034, DEC-029 à DEC-031) : le code proposé par une mutation ne s'exécute JAMAIS
+sur la machine de l'usager. Ses tests, et pour une version installée la construction de son paquet, tournent dans un
+conteneur Docker ou Podman :
 
 - sans réseau (`--network none`), sans privilèges (`--cap-drop ALL`, `no-new-privileges`, utilisateur sans droits),
   système de fichiers en lecture seule, mémoire, processeurs et nombre de processus bornés;
@@ -114,6 +115,7 @@ echo "S2B_BASE_DEBUT"
 $PY -m pytest $OPT $CFG --rootdir /tmp/base > /tmp/base.log 2>&1; B=$?; grep '^SKIPPED' /tmp/base.log; tail -n 1 /tmp/base.log
 echo "S2B_BASE_CODE: $B"
 cp -r /src/. /work/ && if [ -d /ref/tests ]; then cp -r /ref/tests/. /work/tests/; fi
+if [ -n "$S2B_PAQUET" ]; then rm -rf /work/reelcortex && $PY -c "import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); [z.extract(n, '/work') for n in z.namelist() if n.startswith('reelcortex/')]" "$S2B_PAQUET" || exit 3; echo "S2B_PAQUET_TESTE: $S2B_PAQUET"; fi
 if [ -f /ref/conftest.py ]; then cp /ref/conftest.py /work/conftest.py; else rm -f /work/conftest.py; fi
 cd /work
 REF=$(cd /ref && find tests -name 'test_*.py' 2>/dev/null | sort)
@@ -128,9 +130,27 @@ exit $(( R != 0 || N != 0 ))
 """
 
 
-def commande_tests(exe: str, image: str, fige: Path, base: Path, nom: str) -> list[str]:
+def commande_tests(exe: str, image: str, fige: Path, base: Path, nom: str, paquet: Path | None = None) -> list[str]:
+    """`paquet` (roue construite par commande_paquets) : les tests portent sur SON contenu, pas sur les sources."""
+    extra = [*_montage(paquet.parent, "/paquet", True), "-e", f"S2B_PAQUET=/paquet/{paquet.name}"] if paquet else []
     return [exe, "run", "--rm", "--name", nom, *LIMITES, *ENV_CONTENEUR, *_montage(fige, "/src", True),
-            *_montage(base, "/ref", True), "-w", "/work", image, "sh", "-c", SCRIPT_TESTS]
+            *_montage(base, "/ref", True), *extra, "-w", "/work", image, "sh", "-c", SCRIPT_TESTS]
+
+
+# Paquets (roues) de la mutation et de la version d'avant, construits sans réseau, sans dépendances, une seule fois.
+SCRIPT_PAQUETS = (
+    "mkdir -p /out/mutation /out/origine /tmp/m /tmp/o && cp -r /src/. /tmp/m/ && cp -r /ref/. /tmp/o/ && "
+    "/venv/bin/python -m pip wheel -q --no-deps --no-build-isolation --no-index --disable-pip-version-check "
+    "-w /out/mutation /tmp/m && "
+    "/venv/bin/python -m pip wheel -q --no-deps --no-build-isolation --no-index --disable-pip-version-check "
+    "-w /out/origine /tmp/o"
+)
+
+
+def commande_paquets(exe: str, image: str, fige: Path, base: Path, sortie: Path, nom: str) -> list[str]:
+    return [exe, "run", "--rm", "--name", nom, *LIMITES, *ENV_CONTENEUR, *_montage(fige, "/src", True),
+            *_montage(base, "/ref", True), *_montage(sortie, "/out", False), "-w", "/tmp", image,
+            "sh", "-c", SCRIPT_PAQUETS]
 
 
 def executer_borne(exe: str, cmd: list[str], nom: str, delai: float, executer) -> subprocess.CompletedProcess:

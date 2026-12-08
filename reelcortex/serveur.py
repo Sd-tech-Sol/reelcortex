@@ -265,6 +265,10 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
 
     if cfg is not None:
         evolution.assurer(cfg)
+        try:  # une mutation installée pendant que le cerveau était fermé : vérifiée au démarrage (TASK-034)
+            labo.confirmer_installations(cfg)
+        except Exception:  # noqa: BLE001 — jamais bloquant pour l'ouverture du cerveau
+            pass
     ouvrier = travaux.Ouvrier(lambda: S["cfg"])
     def _apres_paquet(r: dict) -> None:
         if r.get("gardes"):
@@ -687,11 +691,12 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                 empreinte = corps.get("empreinte")
                 if not isinstance(empreinte, str) or not empreinte:
                     raise HTTPException(400, t("Empreinte du rapport manquante : relis le rapport avant d'intégrer."))
-                return await asyncio.to_thread(labo.integrer, C(), ident, empreinte, bool(corps.get("confirmer")))
+                return await asyncio.to_thread(labo.integrer, C(), ident, empreinte, bool(corps.get("confirmer")),
+                                               None, None, labo.installeur(fermer_programme))
             if action == "annuler":
                 if ouvrier.actif():
                     raise HTTPException(409, t("Un traitement est en cours : attends qu'il finisse avant d'annuler."))
-                return await asyncio.to_thread(labo.annuler, C(), ident)
+                return await asyncio.to_thread(labo.annuler, C(), ident, None, labo.installeur(fermer_programme))
             if action == "refuser":
                 return labo.refuser(C(), ident)
         except labo.ErreurLabo as e:

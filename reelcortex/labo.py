@@ -15,7 +15,7 @@ décide ensuite d'intégrer exactement ce qui a été contrôlé et testé.
 Le conteneur est vérifié AVANT tout : sans Docker ni Podman qui répond, le labo ne démarre pas (DEC-029).
 Les tests existants et la configuration de pytest viennent de la version d'origine (`base/`), pas de la mutation.
 
-Intégrer (copie git ou dossier source seulement en 0.4.0, DEC-030) écrit la copie figée après avoir revérifié ses
+Intégrer (copie git, dossier source, ou version installée par roue testée : DEC-030, DEC-031) écrit la copie figée après avoir revérifié ses
 empreintes et celles de la base; refuse si le programme a changé depuis la copie (conflit); revient en arrière si une
 écriture échoue. Annuler refuse d'écraser une modification faite après coup ou de restaurer une sauvegarde altérée.
 
@@ -82,6 +82,7 @@ NOMS_COMPTE = {"passed": _t("réussis"), "failed": _t("en échec"), "error": _t(
                "xfailed": _t("échecs attendus"), "xpassed": _t("réussites inattendues")}
 GRAVITES = immunitaire.NOMS_GRAVITES
 
+_DEMARRAGE = datetime.now().isoformat(timespec="seconds")  # une installation datée d'avant n'a pas pu réussir ici
 _en_cours: dict[str, threading.Thread] = {}
 _verrou = threading.Lock()
 _verrou_integration = threading.Lock()
@@ -327,16 +328,113 @@ def _telecharger(url: str) -> bytes:
 
 
 # ---------------------------------------------------------------------------------------------- 1. la copie
+def paquet_installe() -> Path:
+    return Path(__file__).resolve().parent
+
+
+def empreintes_roue(roue: Path) -> dict[str, str]:
+    """Fichiers du paquet `reelcortex/` d'une roue et leurs empreintes : exactement ce qu'elle installe."""
+    out = {}
+    with zipfile.ZipFile(roue) as z:
+        for info in z.infolist():
+            if not info.is_dir() and info.filename.startswith("reelcortex/"):
+                out[info.filename[len("reelcortex/"):]] = hashlib.sha256(z.read(info)).hexdigest()
+    return out
+
+
+def verifier_roue(roue: Path, arbre: Path) -> str | None:
+    """None si la roue ne contient que `reelcortex/` (identique octet pour octet à l'arbre, tous les modules .py
+    présents) et ses métadonnées; sinon la raison du refus."""
+    try:
+        with zipfile.ZipFile(roue) as z:
+            noms = [i.filename for i in z.infolist() if not i.is_dir()]
+            for n in noms:
+                tete = n.split("/", 1)[0]
+                if tete == "reelcortex":
+                    continue
+                if not (tete.endswith(".dist-info") and tete.startswith("reelcortex-")) or n.endswith(".pth"):
+                    return t("Le paquet contient un fichier inattendu : {0}", n)
+            contenu = empreintes_roue(roue)
+    except (OSError, zipfile.BadZipFile) as e:
+        return t("Paquet illisible : {0}", str(e)[:200])
+    sources = arbre / "reelcortex"
+    for rel, h in contenu.items():
+        f = sources / rel
+        if not f.is_file() or est_lien(f) or _sha(f) != h:
+            return t("Le paquet ne correspond pas aux sources contrôlées : {0}", rel)
+    manquants = [r for r in parcourir(sources)[0] if r.endswith(".py") and r not in contenu]
+    if manquants:
+        return t("Le paquet n'inclut pas ces modules : {0}", ", ".join(manquants[:5]))
+    return None
+
+
+def _tous_fichiers(d: Path) -> set[str] | None:
+    """Tous les fichiers sous d (seuls les caches Python sont ignorés); None si un lien s'y trouve."""
+    out = set()
+    for racine, dossiers, noms in os.walk(d, followlinks=False):
+        r = Path(racine)
+        dossiers[:] = [n for n in dossiers if n != "__pycache__"]
+        if any(est_lien(r / n) for n in dossiers):
+            return None
+        for n in noms:
+            if n.endswith((".pyc", ".pyo")):
+                continue
+            if est_lien(r / n) or not (r / n).is_file():
+                return None
+            out.add((r / n).relative_to(d).as_posix())
+    return out
+
+
+def installe_exact(attendu: dict[str, str], paquet: Path | None = None) -> bool:
+    """Les fichiers en service sont EXACTEMENT ceux attendus : même ensemble (seuls les caches Python sont
+    ignorés), mêmes octets, aucun lien."""
+    paquet = paquet or paquet_installe()
+    if not attendu or not paquet.is_dir():
+        return False
+    presents = _tous_fichiers(paquet)
+    if presents != set(attendu):
+        return False
+    return all(_sha(paquet / r) == h for r, h in attendu.items())
+
+
+def _pile_fichier(cfg: Config) -> Path:
+    return cfg.interne / "labo" / "installees.json"
+
+
+def pile_installees(cfg: Config) -> list[dict]:
+    """Mutations installées dans la version en service, de la plus ancienne à la plus récente."""
+    try:
+        return json.loads(_pile_fichier(cfg).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+
+def _ecrire_pile(cfg: Config, pile: list[dict]) -> None:
+    f = _pile_fichier(cfg)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(pile, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _roue(cfg: Config, ident: str, cle: str = "paquet") -> Path | None:
+    """Une roue construite au labo pour cette mutation (`paquet` ou `paquet_origine`), si elle est intacte."""
+    rap = _rapport_complet(cfg, ident) or {}
+    info = (rap.get("tests") or {}).get(cle) or {}
+    f = dossier(cfg, ident) / "paquets" / info.get("chemin", "?")
+    if info and f.is_file() and not est_lien(f) and _sha(f) == info.get("sha256"):
+        return f
+    return None
+
+
 def racine_source() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
 def preparer_copie(cfg: Config, ident: str, mode: str | None = None, racine: Path | None = None,
-                   telecharger=_telecharger) -> dict:
+                   telecharger=_telecharger, paquet: Path | None = None) -> dict:
     """Fabrique base/ et code/. Copie git : fichiers suivis (commit de départ noté). Dossier source : arbre copié.
-    Programme installé : archive officielle de la version (rapport seulement en 0.4.0, DEC-030)."""
+    Programme installé : la mutation installée en service, sinon l'archive officielle de la version (DEC-031)."""
     d = dossier(cfg, ident)
-    for x in ("base", "code", "fige"):
+    for x in ("base", "code", "fige", "paquets"):
         if (d / x).exists():
             shutil.rmtree(d / x)  # seulement nos propres copies, sous .s2b/labo/<court>/
     base, code = d / "base", d / "code"
@@ -353,10 +451,21 @@ def preparer_copie(cfg: Config, ident: str, mode: str | None = None, racine: Pat
         n = _copier_arbre(racine, base)
         info["origine"] = t("dossier source ({0})", str(racine))
     else:
-        tag = f"v{__version__}"
-        url = maj.source_de_version(tag).split(" @ ", 1)[-1]
-        n = extraire_archive(telecharger(url), base)
-        info["origine"] = t("archive de la version {0} ({1})", tag, url)
+        pile = pile_installees(cfg)
+        dessus = pile[-1] if pile else None
+        roue_dessus = _roue(cfg, dessus["ident"]) if dessus else None
+        fige_dessus = cfg.interne / "labo" / dessus["dossier"] / "fige" if dessus else None
+        if dessus and roue_dessus and fige_dessus.is_dir() and installe_exact(empreintes_roue(roue_dessus), paquet):
+            n = _copier_arbre(fige_dessus, base)
+            info["base_mutation"] = dessus["ident"]
+            info["origine"] = t("version {0} avec la mutation installée « {1} »", __version__, dessus["ident"])
+        else:
+            if pile:
+                _ecrire_pile(cfg, [])  # programme mis à jour ou réinstallé depuis : la pile ne vaut plus
+            tag = f"v{__version__}"
+            url = maj.source_de_version(tag).split(" @ ", 1)[-1]
+            n = extraire_archive(telecharger(url), base)
+            info["origine"] = t("archive de la version {0} ({1})", tag, url)
     if not n or not (base / "reelcortex").is_dir():
         raise ErreurLabo(t("Copie du programme impossible : aucun fichier source trouvé."))
     shutil.copytree(base, code)
@@ -663,7 +772,7 @@ def controler(base: Path, code: Path, analyser=immunitaire.analyser, liens: list
                                         "ligne": l[1:].strip()[:160]})
     # dépendances : versions comprises, construction comprise
     ea, eb = exigences(base / "pyproject.toml"), exigences(code / "pyproject.toml")
-    rapports, nouvelles, image = [], [], []
+    rapports, nouvelles, image, points_entree = [], [], [], False
     if ea is None or eb is None:
         signaux.append({"gravite": "critique", "fichier": "pyproject.toml",
                         "texte": t("pyproject.toml illisible : dépendances impossibles à vérifier")})
@@ -696,6 +805,13 @@ def controler(base: Path, code: Path, analyser=immunitaire.analyser, liens: list
                 g, quoi = "moyen", t("Nouvelle dépendance « {0} » : analyse limitée aux informations publiées (vérifie-la)", ex)
             signaux.append({"gravite": g, "fichier": "pyproject.toml", "texte": quoi})
         image = exigences_image(eb)
+        projet_a = (_section(base, "project") or {})
+        projet_b = (_section(code, "project") or {})
+        points_entree = any(projet_a.get(k) != projet_b.get(k) for k in ("scripts", "gui-scripts", "entry-points"))
+        if points_entree:
+            signaux.append({"gravite": "moyen", "fichier": "pyproject.toml",
+                            "texte": t("Points d'entrée du programme changés : intégration impossible dans une "
+                                       "version installée")})
     vus, uniques = set(), []
     for s in signaux:
         cle = (s["gravite"], s["fichier"], s["texte"])
@@ -712,7 +828,7 @@ def controler(base: Path, code: Path, analyser=immunitaire.analyser, liens: list
     return {"fichiers": fichiers, "diff": "".join(morceaux), "diff_tronque": total > LIMITE_DIFF,
             "plus": sum(f["plus"] for f in fichiers), "moins": sum(f["moins"] for f in fichiers),
             "signaux": uniques, "dependances_nouvelles": nouvelles, "rapports": rapports, "verdict": verdict,
-            "exigences_image": image}
+            "exigences_image": image, "points_entree": points_entree}
 
 
 def _section(arbre: Path, nom: str):
@@ -738,8 +854,10 @@ def verifier_conteneur(cfg: Config) -> str:
         raise ErreurLabo(str(e)) from e
 
 
-def tester(cfg: Config, ident: str, ctl: dict, executer=None, exe_conteneur: str | None = None) -> dict:
-    """Tests de la copie figée dans un conteneur; tests existants et configuration de pytest d'origine."""
+def tester(cfg: Config, ident: str, ctl: dict, executer=None, exe_conteneur: str | None = None,
+           mode: str = "source") -> dict:
+    """Tests de la copie figée dans un conteneur; tests existants et configuration de pytest d'origine. Pour une
+    version installée : paquets construits d'abord (mutation et origine), puis tests sur le paquet de la mutation."""
     from .moteurs import executer as executer_defaut
     executer = executer or executer_defaut
     d = dossier(cfg, ident)
@@ -751,10 +869,17 @@ def tester(cfg: Config, ident: str, ctl: dict, executer=None, exe_conteneur: str
     ca = Path(r["certificat_ca"]).expanduser() if r.get("certificat_ca") else None
     nom = f"s2b-labo-{d.name}"
     delai = max(1, int(r["delai_tests_min"])) * 60
+    paquets = {}
     try:
         image = conteneur.preparer_image(exe, ctl["exigences_image"], executer, ca=ca if ca and ca.is_file() else None)
-        res = conteneur.executer_borne(exe, conteneur.commande_tests(exe, image, d / "fige", d / "base", nom), nom,
-                                       delai, executer)
+        if mode in maj.MODES_AUTO:
+            paquets = construire_paquets(d, exe, image, nom, delai, executer)
+            if "raison" in paquets:
+                return {"lances": False, "reussis": False, "raison": paquets["raison"]}
+        res = conteneur.executer_borne(
+            exe, conteneur.commande_tests(exe, image, d / "fige", d / "base", nom,
+                                          paquet=(d / "paquets" / paquets["paquet"]["chemin"]) if paquets else None),
+            nom, delai, executer)
     except conteneur.ErreurConteneur as e:
         return {"lances": False, "reussis": False, "raison": str(e)}
     except subprocess.TimeoutExpired:
@@ -780,11 +905,45 @@ def tester(cfg: Config, ident: str, ctl: dict, executer=None, exe_conteneur: str
                and ref.get("passed", 0) > 0 and not ref.get("failed") and not ref.get("error")
                and not nouv.get("failed") and not nouv.get("error"))
     compte = {k: ref.get(k, 0) + nouv.get(k, 0) for k in set(ref) | set(nouv)}
-    out = {"lances": True, "reussis": reussis, "code_retour": res.returncode, "compte": compte,
+    if paquets and "S2B_PAQUET_TESTE:" not in sortie:
+        reussis, raison = False, raison or t("Les tests n'ont pas porté sur le paquet : résultat refusé.")
+    out = {"lances": True, "reussis": reussis, "code_retour": res.returncode, "compte": compte, **paquets,
            "origine": base, "reference": {"attendus": attendus, **ref}, "nouveaux": nouv, "sortie": sortie[-6000:],
            "conteneur": Path(exe).name, "image": conteneur.detail_image(exe, image, executer) or image}
     if raison:
         out["raison"] = raison
+    return out
+
+
+def construire_paquets(d: Path, exe: str, image: str, nom: str, delai: float, executer) -> dict:
+    """Roues de la mutation et de la version d'avant, construites dans le conteneur sans réseau, puis vérifiées
+    contre la copie figée et la base. Les dossiers de sortie appartiennent à l'usager (effaçables ensuite)."""
+    sortie = d / "paquets"
+    if sortie.exists():
+        shutil.rmtree(sortie)
+    for x in (sortie, sortie / "mutation", sortie / "origine"):
+        x.mkdir(parents=True, exist_ok=True)
+        os.chmod(x, 0o777)  # l'utilisateur sans droits du conteneur y écrit
+    try:
+        r = conteneur.executer_borne(exe, conteneur.commande_paquets(exe, image, d / "fige", d / "base", sortie,
+                                                                      nom + "-paquets"), nom + "-paquets", delai, executer)
+    except subprocess.TimeoutExpired:
+        return {"raison": t("La construction des paquets n'a pas fini à temps.")}
+    out = {}
+    for cle, sous, arbre in (("paquet", "mutation", d / "fige"), ("paquet_origine", "origine", d / "base")):
+        roues = [f for f in (sortie / sous).glob("*.whl") if f.is_file() and not est_lien(f)]
+        if r.returncode != 0 or len(roues) != 1:
+            return {"raison": t("Construction du paquet impossible dans le conteneur ({0}).", sous)}
+        refus = verifier_roue(roues[0], arbre)
+        if refus:
+            return {"raison": refus}
+        out[cle] = {"chemin": f"{sous}/{roues[0].name}", "sha256": _sha(roues[0])}
+    # tout fichier de la version d'avant encore présent dans la copie figée doit être dans le paquet de la mutation
+    avant = empreintes_roue(sortie / out["paquet_origine"]["chemin"])
+    apres = empreintes_roue(sortie / out["paquet"]["chemin"])
+    manquants = [r for r in avant if r not in apres and (d / "fige" / "reelcortex" / r).is_file()]
+    if manquants:
+        return {"raison": t("Le paquet n'inclut pas ces fichiers : {0}", ", ".join(manquants[:5]))}
     return out
 
 
@@ -815,11 +974,13 @@ def peut_lancer(prop: dict) -> str | None:
         return t("Approuve d'abord la mutation : le labo travaille sur un mandat approuvé.")
     if prop.get("sante", {}).get("verdict") == "Rejeté":
         return t("Bloquée par le système immunitaire (composant jugé malveillant) : seul un refus est possible.")
+    if "en_cours" in ((prop.get("integration") or {}).get("etat"), (prop.get("annulation") or {}).get("etat")):
+        return t("Une installation de cette mutation est en cours.")
     return None
 
 
 def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=None, telecharger=_telecharger,
-                  analyser=immunitaire.analyser, mode=None, racine=None, exe_conteneur=None) -> dict:
+                  analyser=immunitaire.analyser, mode=None, racine=None, exe_conteneur=None, paquet=None) -> dict:
     """Le cycle complet, d'un seul tenant (appelé dans un fil par `lancer`)."""
     prop = mutations.lire(cfg, ident)
     if not prop:
@@ -841,7 +1002,7 @@ def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=N
         with _VerrouLabo(cfg, attendre=120):  # jamais pendant une intégration ou une annulation
             if (mutations.lire(cfg, ident) or {}).get("statut") == "integree":
                 raise ErreurLabo(t("Cette mutation vient d'être intégrée : le labo ne la relance pas."))
-            copie = preparer_copie(cfg, ident, mode=mode, racine=racine, telecharger=telecharger)
+            copie = preparer_copie(cfg, ident, mode=mode, racine=racine, telecharger=telecharger, paquet=paquet)
         _ecrire_etat(cfg, ident, etape="agent", copie=copie, note=t("L'agent code la mutation"))
         agent = lancer_agent(cfg, prop, d / "code", executer=executer_agent)
         _ecrire_etat(cfg, ident, etape="controle", agent={k: v for k, v in agent.items() if k != "sortie"},
@@ -858,7 +1019,7 @@ def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=N
                      "raison": t("Rejeté par le contrôle : rien n'a été exécuté, intégration impossible.")}
         else:
             _ecrire_etat(cfg, ident, etape="tests", note=t("Tests dans un conteneur isolé"))
-            tests = tester(cfg, ident, ctl, executer=executer_tests, exe_conteneur=exe_conteneur)
+            tests = tester(cfg, ident, ctl, executer=executer_tests, exe_conteneur=exe_conteneur, mode=copie["mode"])
             if tests.get("lances") and not verifier_fige(d, fg["manifeste"]):
                 tests.update(reussis=False, raison=t("La copie figée a changé pendant les tests : résultat refusé."))
         (d / "tests_sortie.txt").write_text(tests.get("sortie", ""), encoding="utf-8")
@@ -925,12 +1086,14 @@ def lancer(cfg: Config, ident: str, **kw) -> dict:
 
 def rapport(cfg: Config, ident: str) -> dict:
     d = dossier(cfg, ident)
+    confirmer_installations(cfg)
     r = {"etat": lire_etat(cfg, ident)}
     try:
         r["rapport"] = json.loads((d / "rapport.json").read_text(encoding="utf-8"))
         r["rapport"].pop("manifeste", None)
         r["rapport"].get("copie", {}).pop("manifeste_base", None)
-        r["rapport"]["integrable"] = r["rapport"].get("copie", {}).get("mode") in MODES_INTEGRATION
+        r["rapport"]["raison_non_integrable"] = raison_non_integrable(r["rapport"])
+        r["rapport"]["integrable"] = r["rapport"]["raison_non_integrable"] is None
     except (OSError, json.JSONDecodeError):
         r["rapport"] = None
     return r
@@ -977,7 +1140,7 @@ def en_markdown(prop: dict, r: dict) -> str:
 
 
 # ---------------------------------------------------------------------------------------------- intégrer / annuler
-MODES_INTEGRATION = ("git", "source")  # version installée : rapport seulement en 0.4.0 (DEC-030)
+MODES_INTEGRATION = ("git", "source")  # version installée : voir raison_non_integrable (DEC-031)
 
 
 def _changements(manifeste_base: dict[str, str], manifeste: dict[str, str]) -> tuple[list[str], list[str], dict]:
@@ -1166,15 +1329,116 @@ class _VerrouLabo:
 
 
 def integrer(cfg: Config, ident: str, empreinte: str | None = None, confirmer: bool = False,
-             mode: str | None = None, racine: Path | None = None) -> dict:
+             mode: str | None = None, racine: Path | None = None, installer=None, paquet: Path | None = None) -> dict:
     """Intègre la copie figée contrôlée et testée. `empreinte` (au moins 12 caractères) est celle du rapport lu.
-    Toutes les vérifications et les écritures se font sous le même verrou."""
+    Toutes les vérifications et les écritures se font sous le même verrou. Version installée : `installer(roue)`
+    installe la roue testée hors ligne (par défaut `installeur()`); le statut change après vérification."""
     with _VerrouLabo(cfg):
-        return _integrer(cfg, ident, empreinte, confirmer, mode, racine)
+        return _integrer(cfg, ident, empreinte, confirmer, mode, racine, installer, paquet)
+
+
+def raison_non_integrable(rap: dict) -> str | None:
+    """Pourquoi ce rapport ne peut pas être intégré ici (None : il le peut, si le reste est en ordre)."""
+    mode = (rap.get("copie") or {}).get("mode")
+    if mode in MODES_INTEGRATION:
+        return None
+    if mode not in maj.MODES_AUTO:
+        return t("Cette installation (application emballée ou Python du système) ne peut pas recevoir de mutation : "
+                 "le rapport et les changements restent consultables.")
+    ctl = rap.get("controle") or {}
+    if ctl.get("dependances_nouvelles"):
+        return t("Cette mutation ajoute une dépendance : une version installée ne peut pas encore la recevoir "
+                 "(installation hors ligne, sans dépendance). Utilise une copie git ou un dossier source.")
+    if ctl.get("points_entree"):
+        return t("Cette mutation change les points d'entrée du programme : une version installée ne peut pas la "
+                 "recevoir. Utilise une copie git ou un dossier source.")
+    if not (rap.get("tests") or {}).get("paquet"):
+        return t("Le paquet de la mutation n'a pas été construit et testé : relance le labo.")
+    return None
+
+
+def installeur(fermer=None):
+    """Installe une roue du labo hors ligne, sans dépendances, dans l'environnement en service (DEC-031)."""
+    def installer(roue: str) -> dict:
+        mode = maj.mode_installation()
+        cmd = maj.commande_roue(mode, roue)
+        if cmd is None:
+            return {"lance": False, "message": t("Outil d'installation introuvable (uv) : intégration impossible.")}
+        return maj.mettre_a_jour(None, commande=cmd, fermer=fermer)
+    return installer
+
+
+def _integrer_installe(cfg: Config, ident: str, prop: dict, rap: dict, info: dict, installer, paquet) -> dict:
+    """Version installée : la roue testée remplace la version en service, qui doit être EXACTEMENT celle d'avant."""
+    roue, roue_avant = _roue(cfg, ident), _roue(cfg, ident, "paquet_origine")
+    if not roue or not roue_avant:
+        raise ErreurLabo(t("Paquet de la mutation absent ou modifié : relance le labo."))
+    refus = verifier_roue(roue, dossier(cfg, ident) / "fige")
+    if refus:
+        raise ErreurLabo(refus)
+    avant = empreintes_roue(roue_avant)
+    if not installe_exact(avant, paquet):
+        raise ErreurLabo(t("La version en service a changé depuis le labo (mise à jour, autre mutation ou fichier "
+                           "retouché) : relance le labo."))
+    info.update(etat="en_cours", attendu=empreintes_roue(roue), avant=avant, roue=roue.name)
+    prop["integration"] = info
+    mutations._historique(prop, "testee", t("Installation de la mutation en cours"))
+    mutations._sauver(cfg, prop)
+    res = (installer or installeur())(str(roue))
+    if not res.get("lance"):
+        prop["integration"] = {**info, "etat": "echec"}
+        mutations._historique(prop, "testee", t("L'installation n'a pas pu démarrer : rien n'a changé."))
+        mutations._sauver(cfg, prop)
+        raise ErreurLabo(res.get("instructions") or res.get("message") or t("Installation impossible."))
+    info["message"] = res.get("message") or t("Installation de la version mutée en cours.")
+    return info
+
+
+def confirmer_installations(cfg: Config, paquet: Path | None = None, statut_maj: dict | None = None) -> list[str]:
+    """Pour chaque installation ou annulation en cours : statut changé seulement si les fichiers en service sont
+    exactement ceux attendus; échec constaté si la version d'avant est toujours là après un redémarrage (Windows)
+    ou si la mise à jour a signalé un échec. Sous le verrou du labo; rien si le verrou est pris."""
+    statut_maj = maj.STATUT if statut_maj is None else statut_maj
+    faits = []
+    try:
+        verrou = _VerrouLabo(cfg).__enter__()
+    except ErreurLabo:
+        return faits
+    try:
+        for prop in mutations.lister(cfg):
+            for cle, statut, msg in (("integration", "integree", _t("Mutation installée et vérifiée")),
+                                     ("annulation", "annulee", _t("Retour en arrière installé et vérifié"))):
+                info = prop.get(cle) or {}
+                if info.get("etat") != "en_cours":
+                    continue
+                ident = prop["id"]
+                if installe_exact(info.get("attendu") or {}, paquet):
+                    info["etat"] = "confirmee"
+                    pile = [x for x in pile_installees(cfg) if x.get("ident") != ident]
+                    if cle == "integration":
+                        pile.append({"ident": ident, "version": __version__, "dossier": dossier(cfg, ident).name})
+                    _ecrire_pile(cfg, pile)
+                    prop[cle] = info
+                    mutations._historique(prop, statut, t(msg))
+                    evolution.evenement(cfg, "mutation", identifiant=ident, statut=statut,
+                                        texte=t(msg) + f" : {prop.get('titre', '')}")
+                    faits.append(ident)
+                elif statut_maj.get("etat") == "echec" or (
+                        info.get("date", "") < _DEMARRAGE and installe_exact(info.get("avant") or {}, paquet)):
+                    info["etat"] = "echec"
+                    prop[cle] = info
+                    mutations._historique(prop, prop.get("statut"), t("L'installation a échoué : rien n'a changé."))
+                    faits.append(ident)
+                else:
+                    continue
+                mutations._sauver(cfg, prop)
+    finally:
+        verrou.__exit__(None, None, None)
+    return faits
 
 
 def _integrer(cfg: Config, ident: str, empreinte: str | None, confirmer: bool, mode: str | None,
-              racine: Path | None) -> dict:
+              racine: Path | None, installer=None, paquet: Path | None = None) -> dict:
     prop = mutations.lire(cfg, ident)
     if not prop or prop.get("statut") != "testee":
         raise ErreurLabo(t("Seule une mutation testée au labo peut être intégrée."))
@@ -1182,9 +1446,11 @@ def _integrer(cfg: Config, ident: str, empreinte: str | None, confirmer: bool, m
     rap = _rapport_complet(cfg, ident)
     if not rap or not lab:
         raise ErreurLabo(t("Rapport du labo introuvable : relance le labo."))
-    if rap["copie"]["mode"] not in MODES_INTEGRATION:
-        raise ErreurLabo(t("Intégrer une mutation dans une version installée n'est pas encore possible : lis le "
-                           "rapport et les changements; l'intégration se fait dans une copie git ou un dossier source."))
+    if (prop.get("integration") or {}).get("etat") == "en_cours":
+        raise ErreurLabo(t("Une installation de cette mutation est déjà en cours."))
+    refus = raison_non_integrable(rap)
+    if refus:
+        raise ErreurLabo(refus)
     if lab.get("verdict") == "Rejeté":
         raise ErreurLabo(t("Bloquée par le système immunitaire : intégration impossible."))
     if not (lab.get("tests_lances") and lab.get("tests_reussis")):
@@ -1204,6 +1470,8 @@ def _integrer(cfg: Config, ident: str, empreinte: str | None, confirmer: bool, m
     changes, supprimes, bases = _changements(rap["copie"]["manifeste_base"], rap["manifeste"])
     info = {"mode": mode, "date": _maintenant(), "fichiers": changes, "supprimes": supprimes,
             "ajoutes": [r for r in changes if bases[r] is None], "empreinte": rap["empreinte"]}
+    if mode in maj.MODES_AUTO:
+        return _integrer_installe(cfg, ident, prop, rap, info, installer, paquet)
     if True:  # (sous _VerrouLabo, pris par integrer)
         if mode == "git":
             if _git(racine, "rev-parse", "HEAD") != rap["copie"].get("base_commit"):
@@ -1262,7 +1530,32 @@ def _integrer(cfg: Config, ident: str, empreinte: str | None, confirmer: bool, m
     return info
 
 
-def annuler(cfg: Config, ident: str, racine: Path | None = None) -> dict:
+def _annuler_installe(cfg: Config, ident: str, prop: dict, info: dict, installer, paquet) -> dict:
+    """Remet la version d'avant (sa roue, construite au labo) : seulement la mutation installée la plus récente, et
+    seulement si la version en service est exactement la mutation."""
+    pile = pile_installees(cfg)
+    if not pile or pile[-1].get("ident") != ident:
+        raise ErreurLabo(t("Annule d'abord la mutation installée la plus récente."))
+    if (prop.get("annulation") or {}).get("etat") == "en_cours":
+        raise ErreurLabo(t("Une annulation de cette mutation est déjà en cours."))
+    roue_avant = _roue(cfg, ident, "paquet_origine")
+    if not roue_avant:
+        raise ErreurLabo(t("Paquet de la version d'avant introuvable ou modifié : réinstalle la version officielle."))
+    if not installe_exact(info.get("attendu") or {}, paquet):
+        raise ErreurLabo(t("La version en service n'est plus celle de la mutation : annulation refusée."))
+    annul = {"etat": "en_cours", "date": _maintenant(), "attendu": empreintes_roue(roue_avant),
+             "avant": info.get("attendu") or {}}
+    prop["annulation"] = annul
+    mutations._sauver(cfg, prop)
+    res = (installer or installeur())(str(roue_avant))
+    if not res.get("lance"):
+        prop["annulation"] = {**annul, "etat": "echec"}
+        mutations._sauver(cfg, prop)
+        raise ErreurLabo(res.get("instructions") or res.get("message") or t("Installation impossible."))
+    return {"message": res.get("message") or t("Retour à la version d'avant en cours d'installation.")}
+
+
+def annuler(cfg: Config, ident: str, racine: Path | None = None, installer=None, paquet: Path | None = None) -> dict:
     prop = mutations.lire(cfg, ident)
     if not prop or prop.get("statut") != "integree":
         raise ErreurLabo(t("Cette mutation n'est pas intégrée."))
@@ -1283,6 +1576,8 @@ def annuler(cfg: Config, ident: str, racine: Path | None = None) -> dict:
                 _git(racine, "revert", "--abort", verifier=False)
                 raise ErreurLabo(t("Annulation en conflit avec des changements plus récents : rien n'a changé."))
             msg = t("Intégration annulée (commit d'annulation créé). Relance le cerveau.")
+        elif mode in maj.MODES_AUTO:
+            return _annuler_installe(cfg, ident, prop, info, installer, paquet)
         elif mode == "source":
             apres = info.get("apres") or {}
             touches = info.get("fichiers", []) + info.get("supprimes", [])
@@ -1318,6 +1613,8 @@ def refuser(cfg: Config, ident: str) -> dict:
     prop = mutations.lire(cfg, ident)
     if not prop or prop.get("statut") not in ("testee", "labo_echec", "approuvee"):
         raise ErreurLabo(t("Cette mutation ne peut pas être refusée maintenant."))
+    if (prop.get("integration") or {}).get("etat") == "en_cours":
+        raise ErreurLabo(t("Une installation de cette mutation est en cours."))
     mutations._historique(prop, "refusee", t("Refusée par l'usager après le labo (rien n'a été intégré)"))
     mutations._sauver(cfg, prop)
     evolution.evenement(cfg, "mutation", identifiant=ident, statut="refusee",

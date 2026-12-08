@@ -70,12 +70,37 @@ def sortie_conteneur(origine="1 passed in 0.10s", reference="1 passed in 0.10s",
     return texte + f"S2B_NOUVEAUX_CODE: {code_n}\n", int(bool(code_ref or code_n))
 
 
+def _roue_de(arbre: Path, cible: Path, extra: dict | None = None) -> Path:
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(cible, "w") as z:
+        for f in sorted((arbre / "reelcortex").rglob("*")):
+            if f.is_file():
+                z.write(f, "reelcortex/" + f.relative_to(arbre / "reelcortex").as_posix())
+        z.writestr("reelcortex-0.0.1.dist-info/METADATA", "Name: reelcortex\n")
+        for nom, contenu in (extra or {}).items():
+            z.writestr(nom, contenu)
+    return cible
+
+
+def _installer_roue(roue: str | Path, site: Path) -> None:
+    """Ce que fait pip --no-deps --force-reinstall : le dossier du paquet devient exactement celui de la roue."""
+    if site.exists():
+        import shutil
+        shutil.rmtree(site)
+    site.mkdir(parents=True)
+    with zipfile.ZipFile(roue) as z:
+        for n in z.namelist():
+            if n.startswith("reelcortex/"):
+                (site / n[len("reelcortex/"):]).parent.mkdir(parents=True, exist_ok=True)
+                (site / n[len("reelcortex/"):]).write_bytes(z.read(n))
+
+
 class Conteneur:
     """Docker simulé : vérifie l'isolement demandé et rejoue une sortie pytest."""
 
-    def __init__(self, sortie=None, code=None, **kw):
+    def __init__(self, sortie=None, code=None, extra_roue=None, paquet_teste=True, **kw):
         self.sortie, self.code = sortie_conteneur(**kw) if sortie is None else (sortie, code or 0)
-        self.lances = []
+        self.lances, self.extra_roue, self.paquet_teste = [], extra_roue, paquet_teste
 
     def __call__(self, cmd, delai, **kw):
         assert cmd[0] == "docker-simule" and "env" not in kw  # aucune variable de l'usager transmise
@@ -90,10 +115,21 @@ class Conteneur:
         assert cmd[cmd.index("--user") + 1] == "65534:65534"
         mont = _montages(cmd)
         montages = [cmd[i + 1] for i, x in enumerate(cmd) if x == "--mount"]
-        assert all(m.endswith(",readonly") for m in montages)  # rien d'écrivable depuis l'hôte
+        ecrivables = [m for m in montages if not m.endswith(",readonly")]
+        assert ecrivables == [] or (len(ecrivables) == 1 and "dst=/out" in ecrivables[0])  # seul /out, pour les roues
         assert Path(mont["/src"]).name == "fige" and Path(mont["/ref"]).name == "base"
-        assert "cp -r /ref/tests/. /work/tests/" in cmd[-1] and "-c /ref/pyproject.toml" in cmd[-1]
-        assert "S2B_BASE_DEBUT" in cmd[-1] and "S2B_NOUVEAUX_DEBUT" in cmd[-1]
+        if "pip wheel" not in cmd[-1]:
+            assert "cp -r /ref/tests/. /work/tests/" in cmd[-1] and "-c /ref/pyproject.toml" in cmd[-1]
+            assert "S2B_BASE_DEBUT" in cmd[-1] and "S2B_NOUVEAUX_DEBUT" in cmd[-1]
+        else:
+            assert "--no-index" in cmd[-1] and "--no-deps" in cmd[-1]
+        if "pip wheel" in cmd[-1]:  # construction des paquets : vraie roue fabriquée depuis /src et /ref
+            out = Path(mont["/out"])
+            for sous, arbre in (("mutation", Path(mont["/src"])), ("origine", Path(mont["/ref"]))):
+                _roue_de(arbre, out / sous / "reelcortex-0.0.1-py3-none-any.whl", self.extra_roue)
+            return _fini("Successfully built")
+        if any("S2B_PAQUET=" in c for c in cmd) and self.paquet_teste:
+            return _fini("S2B_PAQUET_TESTE: /paquet/x.whl\n" + self.sortie, self.code)
         return _fini(self.sortie, self.code)
 
 
@@ -349,20 +385,134 @@ def test_git_qui_a_avance_depuis_la_copie_refuse(tmp_path):
     assert "bonsoir" not in (racine / "reelcortex" / "outil.py").read_text(encoding="utf-8")
 
 
-def test_version_installee_rapport_sans_integration(tmp_path):
+def _archive_officielle(tmp_path) -> bytes:
     tampon = io.BytesIO()
     prog = _programme(tmp_path / "officiel")
     with zipfile.ZipFile(tampon, "w") as z:
         for f in prog.rglob("*"):
             if f.is_file():
                 z.write(f, "reelcortex-0.0.1/" + f.relative_to(prog).as_posix())
-    cfg = _cerveau(tmp_path)
-    labo.executer_labo(cfg, "m1", executer_agent=_agent(_ajoute_bonsoir), executer_tests=Conteneur(), mode="uv",
-                       exe_conteneur="docker-simule", telecharger=lambda u: tampon.getvalue(), analyser=lambda l: None)
+    return tampon.getvalue()
+
+
+def _sain(lien):
+    return immunitaire.Rapport(cible=lien, genre="pypi", verdict="Sain", resume="ok")
+
+
+def _cycle_installe(tmp_path, modif=_ajoute_bonsoir, ident="m1", boite=None, cfg=None, site=None):
+    cfg = cfg or _cerveau(tmp_path)
+    if ident != "m1":
+        mutations._sauver(cfg, {**mutations.lire(cfg, "m1"), "id": ident, "statut": "approuvee", "labo": None,
+                                "integration": None, "historique": []})
+    archive = _archive_officielle(tmp_path / ident)
+    if site is None:
+        site = tmp_path / "site" / "reelcortex"  # la version officielle en service
+        _installer_roue(_roue_de(tmp_path / ident / "officiel", tmp_path / "officiel.whl"), site)
+    r = labo.executer_labo(cfg, ident, executer_agent=_agent(modif), executer_tests=boite or Conteneur(), mode="uv",
+                           exe_conteneur="docker-simule", telecharger=lambda u: archive, analyser=_sain,
+                           paquet=site)
+    return cfg, site, r
+
+
+def test_version_installee_integration_verifiee_puis_annulation(tmp_path):
+    cfg, site, r = _cycle_installe(tmp_path)
     rap = labo.rapport(cfg, "m1")["rapport"]
-    assert rap["tests"]["reussis"] and rap["integrable"] is False
-    with pytest.raises(labo.ErreurLabo, match="version installée"):
-        labo.integrer(cfg, "m1", empreinte=rap["empreinte"], mode="uv")
+    assert rap["tests"]["reussis"] and rap["integrable"] is True and rap["tests"]["paquet"]["chemin"].endswith(".whl")
+    poses = []
+    info = labo.integrer(cfg, "m1", empreinte=rap["empreinte"], mode="uv", paquet=site,
+                         installer=lambda roue: poses.append(roue) or {"lance": True})
+    assert info["etat"] == "en_cours" and poses[0].endswith(".whl")
+    assert mutations.lire(cfg, "m1")["statut"] == "testee"  # rien de changé tant que ce n'est pas vérifié
+    assert labo.confirmer_installations(cfg, paquet=site, statut_maj={}) == []  # pas encore installé
+    _installer_roue(poses[0], site)  # l'installation hors ligne a eu lieu
+    assert "bonsoir" in (site / "outil.py").read_text(encoding="utf-8")
+    assert labo.confirmer_installations(cfg, paquet=site, statut_maj={}) == ["m1"]
+    assert mutations.lire(cfg, "m1")["statut"] == "integree"
+    assert [x["ident"] for x in labo.pile_installees(cfg)] == ["m1"]
+
+    labo.annuler(cfg, "m1", paquet=site, installer=lambda roue: poses.append(roue) or {"lance": True})
+    assert "origine" in poses[-1]  # la roue de la version d'avant, construite au labo
+    _installer_roue(poses[-1], site)
+    assert labo.confirmer_installations(cfg, paquet=site, statut_maj={}) == ["m1"]
+    assert mutations.lire(cfg, "m1")["statut"] == "annulee" and labo.pile_installees(cfg) == []
+    assert "bonsoir" not in (site / "outil.py").read_text(encoding="utf-8")
+
+
+def test_version_installee_changee_depuis_le_labo_refusee(tmp_path):
+    cfg, site, r = _cycle_installe(tmp_path)
+    (site / "outil.py").write_text("# retouché\n", encoding="utf-8", newline="\n")
+    with pytest.raises(labo.ErreurLabo, match="a changé depuis le labo"):
+        labo.integrer(cfg, "m1", empreinte=_empreinte(cfg), mode="uv", paquet=site,
+                      installer=lambda roue: pytest.fail("rien ne doit être installé"))
+    (site / "outil.py").write_bytes((tmp_path / "m1" / "officiel" / "reelcortex" / "outil.py").read_bytes())
+    (site / "intrus.py").write_text("x = 1\n", encoding="utf-8", newline="\n")  # un fichier de trop
+    with pytest.raises(labo.ErreurLabo, match="a changé depuis le labo"):
+        labo.integrer(cfg, "m1", empreinte=_empreinte(cfg), mode="uv", paquet=site,
+                      installer=lambda roue: pytest.fail("rien ne doit être installé"))
+
+
+@pytest.mark.parametrize("modif, attendu", [
+    (lambda c: (_ajoute_bonsoir(c), (c / "pyproject.toml").write_text(
+        (c / "pyproject.toml").read_text(encoding="utf-8").replace('"pillow>=10"', '"pillow>=10", "nouveau>=1"'),
+        encoding="utf-8", newline="\n")), "ajoute une dépendance"),
+    (lambda c: (_ajoute_bonsoir(c), (c / "pyproject.toml").write_text(
+        (c / "pyproject.toml").read_text(encoding="utf-8") + '\n[project.scripts]\nautre = "reelcortex.outil:bonsoir"\n',
+        encoding="utf-8", newline="\n")), "points d'entrée"),
+])
+def test_version_installee_non_integrable(tmp_path, modif, attendu):
+    cfg, site, r = _cycle_installe(tmp_path, modif=modif)
+    rap = labo.rapport(cfg, "m1")["rapport"]
+    assert rap["integrable"] is False and attendu in rap["raison_non_integrable"]
+    with pytest.raises(labo.ErreurLabo, match=attendu):
+        labo.integrer(cfg, "m1", empreinte=rap["empreinte"], confirmer=True, mode="uv", paquet=site,
+                      installer=lambda roue: pytest.fail("rien ne doit être installé"))
+
+
+def test_paquet_avec_fichier_inattendu_refuse(tmp_path):
+    cfg, site, r = _cycle_installe(tmp_path, boite=Conteneur(extra_roue={"autre.pth": "import os"}))
+    assert r["tests"]["reussis"] is False and "inattendu" in r["tests"]["raison"]
+
+
+def test_tests_qui_ne_portent_pas_sur_le_paquet_refuses(tmp_path):
+    cfg, site, r = _cycle_installe(tmp_path, boite=Conteneur(paquet_teste=False))
+    assert r["tests"]["reussis"] is False and "paquet" in r["tests"]["raison"]
+
+
+def test_installation_windows_qui_n_a_pas_eu_lieu(tmp_path, monkeypatch):
+    cfg, site, r = _cycle_installe(tmp_path)
+    labo.integrer(cfg, "m1", empreinte=_empreinte(cfg), mode="uv", paquet=site, installer=lambda roue: {"lance": True})
+    monkeypatch.setattr(labo, "_DEMARRAGE", "9999-12-31T00:00:00")  # le cerveau a redémarré depuis
+    assert labo.confirmer_installations(cfg, paquet=site, statut_maj={}) == ["m1"]
+    prop = mutations.lire(cfg, "m1")
+    assert prop["integration"]["etat"] == "echec" and prop["statut"] == "testee"
+
+
+def test_deux_mutations_installees_annulation_dans_l_ordre(tmp_path):
+    cfg, site, _ = _cycle_installe(tmp_path)
+    poses = []
+    inst = lambda roue: poses.append(roue) or {"lance": True}
+    labo.integrer(cfg, "m1", empreinte=_empreinte(cfg), mode="uv", paquet=site, installer=inst)
+    _installer_roue(poses[-1], site)
+    labo.confirmer_installations(cfg, paquet=site, statut_maj={})
+    # la deuxième mutation part de la première, installée
+    cfg, site, r2 = _cycle_installe(tmp_path, ident="m2", cfg=cfg, site=site,
+                                    modif=lambda c: (c / "tests" / "test_m2.py").write_text(
+                                        "def test_m2():\n    assert True\n", encoding="utf-8", newline="\n"))
+    assert "m1" in r2["copie"]["origine"]
+    labo.integrer(cfg, "m2", empreinte=_empreinte(cfg, "m2"), mode="uv", paquet=site, installer=inst)
+    _installer_roue(poses[-1], site)
+    labo.confirmer_installations(cfg, paquet=site, statut_maj={})
+    assert [x["ident"] for x in labo.pile_installees(cfg)] == ["m1", "m2"]
+    with pytest.raises(labo.ErreurLabo, match="plus récente"):
+        labo.annuler(cfg, "m1", paquet=site, installer=inst)
+    assert "bonsoir" in (site / "outil.py").read_text(encoding="utf-8")
+
+
+def test_commande_d_installation_hors_ligne():
+    from reelcortex import maj
+    cmd = maj.commande_roue("pip", "x.whl")
+    assert {"--no-deps", "--no-index", "--force-reinstall"} <= set(cmd) and cmd[-1] == "x.whl"
+    assert maj.commande_roue("systeme", "x.whl") is None
 
 
 def test_archive_extraite_sans_sortir_du_dossier(tmp_path):
@@ -675,3 +825,17 @@ def test_crochet_de_commit_ne_reecrit_pas_le_teste(tmp_path):
     blob = subprocess.run(["git", "-C", str(racine), "show", "HEAD:reelcortex/outil.py"], capture_output=True).stdout
     fige = (labo.dossier(cfg, "m1") / "fige" / "reelcortex" / "outil.py").read_bytes()
     assert blob == fige  # le commit contient exactement les octets testés
+
+
+def test_installe_exact_voit_tous_les_fichiers(tmp_path):
+    site = tmp_path / "reelcortex"
+    (site / "build").mkdir(parents=True)  # un nom que le parcours du labo ignorerait ailleurs
+    (site / "a.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
+    attendu = {"a.py": labo._sha(site / "a.py")}
+    assert labo.installe_exact(attendu, site)
+    (site / "build" / "intrus.py").write_text("y = 2\n", encoding="utf-8", newline="\n")
+    assert not labo.installe_exact(attendu, site)
+    (site / "build" / "intrus.py").unlink()
+    (site / "__pycache__").mkdir()
+    (site / "__pycache__" / "a.cpython-313.pyc").write_bytes(b"cache")
+    assert labo.installe_exact(attendu, site)  # seuls les caches Python sont ignorés

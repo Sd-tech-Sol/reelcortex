@@ -75,8 +75,8 @@ dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de 
   *mutation*. Dépôts et paquets cités passent d'abord par un *système immunitaire*. Une mutation d'apparence
   s'essaie et s'annule; une mutation d'outil passe au **labo** : ton agent d'IA (Claude Code, Codex) la code dans une
   copie du programme, les changements sont contrôlés et les tests roulent dans un conteneur isolé (Docker Desktop ou
-  Podman, sans réseau). Tu lis le diff avant de l'intégrer (ou de l'annuler plus tard); l'intégration se fait pour
-  l'instant dans une copie git ou un dossier source. Rien n'est jamais installé ni lancé sur ton ordi sans toi.
+  Podman, sans réseau). Tu lis le diff avant de l'intégrer (ou de l'annuler plus tard), dans une copie git, un dossier
+  source ou une version installée (uv, pipx, pip). Rien n'est jamais installé ni lancé sur ton ordi sans toi.
 - **Anglais et français**, selon la langue de ton système.
 
 ## Comment ça marche

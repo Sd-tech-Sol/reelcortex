@@ -2202,17 +2202,25 @@
         }
         if (ts.lances && ts.conteneur) corps.appendChild(elt('p', 'labo-aide', _t("Tests lancés dans un conteneur {0} sans réseau, copie figée en lecture seule.", ts.conteneur)));
         if (!ts.reussis && ts.raison) corps.appendChild(elt('p', 'labo-aide', ts.raison));
+        if (ts.paquet && ts.reussis) corps.appendChild(elt('p', 'labo-aide', _t("Tests faits sur le paquet qui sera installé (construit dans le conteneur, sans réseau).")));
       }
+      const installEnCours = (m.integration && m.integration.etat === 'en_cours') || (m.annulation && m.annulation.etat === 'en_cours');
+      if (installEnCours) {
+        corps.appendChild(elt('p', 'labo-aide', _t("Installation en cours… le statut changera une fois les fichiers en service vérifiés.")));
+        setTimeout(() => { if ($('#panneau-mutations').classList.contains('ouvert')) chargerMutations(); }, 5000);
+      }
+      if ((m.integration && m.integration.etat === 'echec') || (m.annulation && m.annulation.etat === 'echec'))
+        corps.appendChild(elt('p', 'labo-erreur', _t("La dernière installation a échoué : rien n'a changé.")));
       const acts = elt('div', 'actions-carte');
       if (r && ['testee', 'integree'].includes(m.statut)) {
         const voir = elt('button', 'bouton petit', _t('Voir les changements'));
         voir.addEventListener('click', () => afficherDiff(m));
         acts.appendChild(voir);
       }
-      if (m.statut === 'testee') {
+      if (m.statut === 'testee' && !installEnCours) {
         const bloque = r && r.controle.verdict === 'Rejeté';
         if (bloque) corps.appendChild(elt('p', 'labo-erreur', _t('Bloquée par le système immunitaire : intégration impossible.')));
-        else if (r && r.tests.reussis && !r.integrable) corps.appendChild(elt('p', 'labo-aide', _t("Version installée : l'intégration d'une mutation arrive dans une prochaine version. Le rapport et les changements restent à toi; une copie git ou un dossier source permet d'intégrer.")));
+        else if (r && r.tests.reussis && !r.integrable) corps.appendChild(elt('p', 'labo-aide', r.raison_non_integrable || ''));
         else if (r && r.tests.reussis) {
           const ok = elt('button', 'bouton petit vert', _t('Intégrer'));
           ok.addEventListener('click', async () => {
@@ -2226,14 +2234,14 @@
           acts.appendChild(ok);
         } else if (r) corps.appendChild(elt('p', 'labo-erreur', _t("Intégration impossible tant que les tests n'ont pas réussi dans le conteneur.")));
       }
-      if (['testee', 'labo_echec'].includes(m.statut)) {
+      if (['testee', 'labo_echec'].includes(m.statut) && !installEnCours) {
         const re = elt('button', 'bouton petit', _t('Relancer le labo'));
         re.addEventListener('click', async () => { try { await posterJSON(`${url}/lancer`); chargerMutations(); } catch (err) { toast(_t("Impossible : {0}", err.message)); } });
         const non = elt('button', 'bouton petit rouge', _t('Refuser'));
         non.addEventListener('click', async () => { try { await posterJSON(`${url}/refuser`); chargerMutations(); } catch (err) { toast(_t("Impossible : {0}", err.message)); } });
         acts.append(re, non);
       }
-      if (m.statut === 'integree') {
+      if (m.statut === 'integree' && !installEnCours) {
         corps.appendChild(elt('p', 'labo-aide', (m.integration && m.integration.message) || _t('Mutation intégrée')));
         const an = elt('button', 'bouton petit', _t("Annuler l'intégration"));
         an.addEventListener('click', async () => {

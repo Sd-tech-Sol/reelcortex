@@ -227,6 +227,7 @@ def cmd_labo(args) -> None:
     cfg = _cerveau(args)
     try:
         if args.action in ("rapport", "report") or args.rapport:
+            labo.confirmer_installations(cfg)
             d = labo.dossier(cfg, args.id) / "RAPPORT_LABO.md"
             print(d.read_text(encoding="utf-8") if d.is_file() else t("Pas encore de rapport pour cette mutation."))
         elif args.action in ("integrer", "integrate"):
