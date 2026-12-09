@@ -90,3 +90,68 @@ def test_validation(tmp_path):
     with pytest.raises(ValueError):
         tresors.poser_media(c, t["id"], "virus.exe", b"x")
     assert tresors.carte(c, "quelquun")[0]["titre"] == "Un coffre"  # « tous »
+
+
+def test_fiche_cachee_et_media_controle(tmp_path):
+    """Revue 048 : un coffre permis ne révèle pas une fiche d'une catégorie cachée; le média doit être CELUI du coffre."""
+    c = tmp_path / "cerveau"
+    t = tresors.creer(c, {"titre": "Coffre", "pour": "tous", "fiche": "02_SECRET/note.md", "texte": "ok"}, set())
+    permise = lambda cat: cat == "01_VISIBLE"  # noqa: E731
+    r = tresors.ouvrir(c, t["id"], "quelquun", "Q", permise)
+    assert r["contenu"]["fiche"] == "" and r["contenu"]["texte"] == "ok"
+    assert tresors.carte(c, "quelquun", permise)[0]["contenu"]["fiche"] == ""
+    assert tresors.ouvrir(c, t["id"], None, "hôte")["contenu"]["fiche"] == "02_SECRET/note.md"  # l'hôte voit tout
+    tresors.poser_media(c, t["id"], "photo.png", b"png")
+    t2 = next(x for x in tresors.lire(c) if x["id"] == t["id"])
+    assert tresors.fichier_media(c, t2) is not None
+    for faux in ({**t2, "media": "aaaaaaaaaaaa.png"}, {**t2, "media": f"{t['id']}.exe"}, {**t2, "id": "bbbbbbbbbbbb"}):
+        assert tresors.fichier_media(c, faux) is None
+
+
+def test_liens_et_jonctions_refuses(tmp_path):
+    """Revue 048-2 : un dossier de médias redirigé ou une fiche liée ne passent pas."""
+    import os
+    c = tmp_path / "cerveau"
+    (c / "01_VISIBLE").mkdir(parents=True)
+    (c / "01_VISIBLE" / "vraie.md").write_text("---\ntitre: v\n---\n", encoding="utf-8")
+    ailleurs = tmp_path / "ailleurs"
+    ailleurs.mkdir()
+    (ailleurs / "secret.md").write_text("---\ntitre: s\n---\n", encoding="utf-8")
+    try:
+        os.symlink(ailleurs / "secret.md", c / "01_VISIBLE" / "lien.md")
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    from reelcortex.recherche import fiches_du_cerveau
+    assert [f.name for f in fiches_du_cerveau(c)] == ["vraie.md"]
+    t = tresors.creer(c, {"titre": "Coffre", "pour": "tous", "fiche": "01_VISIBLE/lien.md"}, set())
+    assert tresors.ouvrir(c, t["id"], "q", "Q")["contenu"]["fiche"] == ""        # fiche liée : jamais montrée
+    t2 = tresors.creer(c, {"titre": "Coffre 2", "pour": "tous", "fiche": "01_VISIBLE/vraie.md"}, set())
+    assert tresors.ouvrir(c, t2["id"], "q", "Q")["contenu"]["fiche"] == "01_VISIBLE/vraie.md"
+    with pytest.raises(ValueError):
+        tresors.creer(c, {"titre": "x", "fiche": "01_VISIBLE\\..\\..\\x.md"}, set())
+    tresors.poser_media(c, t["id"], "a.png", b"png")
+    t = next(x for x in tresors.lire(c) if x["id"] == t["id"])
+    assert tresors.fichier_media(c, t) is not None
+    # le dossier des médias remplacé par un lien vers ailleurs (même nom de fichier) : refusé
+    media = c / ".s2b" / "tresors" / "media"
+    (ailleurs / "media").mkdir()
+    (ailleurs / "media" / f"{t['id']}.png").write_bytes(b"autre")
+    media.rename(c / ".s2b" / "tresors" / "media_vrai")
+    os.symlink(ailleurs / "media", media)
+    assert tresors.fichier_media(c, t) is None
+
+
+def test_alias_dans_le_cerveau_jamais_montre(tmp_path):
+    """Revue 048-3 : un coffre dont la référence est un alias (lien) vers une fiche réelle ne montre rien."""
+    import os
+    c = tmp_path / "cerveau"
+    for cat in ("01_VISIBLE", "02_CACHEE"):
+        (c / cat).mkdir(parents=True)
+    (c / "02_CACHEE" / "vraie.md").write_text("---\ntitre: v\n---\n", encoding="utf-8")
+    try:
+        os.symlink(c / "02_CACHEE" / "vraie.md", c / "01_VISIBLE" / "alias.md")
+    except OSError:
+        pytest.skip("liens symboliques indisponibles")
+    t = tresors.creer(c, {"titre": "Coffre", "pour": "tous", "fiche": "01_VISIBLE/alias.md"}, set())
+    tout = lambda cat: True  # noqa: E731
+    assert tresors.ouvrir(c, t["id"], "q", "Q", tout)["contenu"]["fiche"] == ""

@@ -9,6 +9,28 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-09
+
+### Security
+
+- Remote access: the Internet tunnel now has its own loopback-only entry point (`http://127.0.0.1:<port+2>`); the
+  local network listener refuses relayed requests and the public name. **If you set up Tailscale Funnel with 0.7.0,
+  run the new command shown in Settings › Devices.** Paired devices no longer enter over the Internet unless you
+  allow it; an invitation without Internet gets no public link.
+- Guests limited to some categories: copying, the event stream and counters now respect their categories; access
+  removed while an event stream is open is cut within seconds.
+- Treasure hunt: a chest no longer reveals a note from a hidden category; stricter media file checks (no links).
+- Funnel is only enabled towards ReelCortex’s own running entry point, and removed when you close Internet access.
+  Internet rights saved by 0.7.0 for paired devices are reset (re-allow them in Settings › Devices if you want).
+- Linked notes (symbolic links) are no longer shown under the category of the link; the search index drops them.
+- The Funnel relay is removed when ReelCortex closes (reopen it from Settings › Devices at the next launch); a failed
+  removal is retried; a relay set by hand is managed; an old 0.7.0 relay to the local port is flagged.
+
+### Fixed
+
+- Learn on its own: a search always queues into the brain it started in; ✓/✗ must be explicit; inactive topics are
+  not searched at creation; a daily pass is reserved before searching.
+
 ## [0.7.0] - 2026-12-08
 
 ### Added
@@ -213,7 +235,8 @@ Private preview (not published).
 - Search that ignores accents and simple plurals; the glowing 3D/2D brain with regions, synapses and growth stages.
 - Messenger/Facebook export import; Windows install script.
 
-[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.7.1
 [0.7.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.5.0

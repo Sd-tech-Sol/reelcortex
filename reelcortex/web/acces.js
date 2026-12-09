@@ -220,16 +220,66 @@
         let ts;
         try { ts = await lire('/api/appareils/internet'); } catch (err) { etat.replaceChildren(elt('p', 'resultat-test ko', err.message)); return; }
         const ol = elt('ol', 'acces-liste');
+        let av = null;
+        if (ts.public_autres) {  // affiché que le relais de ReelCortex soit ouvert ou fermé (revue 048-7)
+          av = elt('div', 'resultat-test ko');
+          av.appendChild(elt('p', '', _t('Attention : d’autres services Tailscale sont publics sur le port 443 de ce PC (pas ceux de ReelCortex). Vérifie-les dans Tailscale.')));
+        }
+        if (ts.alerte) {  // alerte de sécurité gardée jusqu'à ce qu'elle soit lue ET que plus rien d'autre ne soit public
+          av = av || elt('div', 'resultat-test ko');
+          const vu = bouton(_t('J’ai vérifié dans Tailscale'));
+          vu.addEventListener('click', async () => {
+            try { const r = await envoyer('/api/appareils/internet', { alerte_vue: true }); toast(r.alerte === 'effacee' ? _t('Alerte effacée') : _t('Il reste quelque chose de public : l’alerte reste.'), r.alerte === 'effacee' ? VERT : ROUGE); } catch (err) { toast(err.message, ROUGE); }
+            redessiner();
+          });
+          av.prepend(elt('p', '', '⚠️ ' + ts.alerte), vu);
+        }
+        if (ts.relais_manuel || ts.relais_partage || ts.funnel === null && e.distance.funnel) {  // posé à la main, port partagé, ou retrait à refaire
+          av = av || elt('div', 'resultat-test ko');
+          const b = bouton(_t('Mettre le relais en ordre'), 'vert');
+          b.addEventListener('click', async () => {
+            try { const r = await envoyer('/api/appareils/internet', { reconcilier: true }); toast(_t('Relais : {0}', (r.relais && r.relais.etat) || '?'), VERT); } catch (err) { toast(err.message, ROUGE); }
+            redessiner();
+          });
+          av.append(elt('p', '', ts.relais_partage ? _t('Le relais de ReelCortex est sur un port 443 qui sert aussi autre chose : il doit être retiré.')
+            : ts.relais_manuel ? _t('Un relais Funnel vise ReelCortex sans être géré ici (posé à la main ?).') : _t('L’état du relais Funnel est inconnu : son retrait est à refaire.')), b);
+        }
+        if (ts.funnel_ancien) {  // 0.7.0 : Funnel posé vers le port du réseau local; on le referme
+          av = av || elt('div', 'resultat-test ko');
+          av.append(elt('p', '', _t('Un ancien relais Funnel vise encore le réseau local de ce PC (réglage de la version 0.7.0). Ferme-le avec cette commande, puis rouvre-le ici :')), ligneCopie('tailscale funnel --https=443 --set-path=/ off'));
+        }
         const etape = (fait, texte, ...extra) => { const li = elt('li', fait ? 'fait' : ''); li.append(elt('span', '', (fait ? '✅ ' : '⬜ ') + texte), ...extra); ol.appendChild(li); };
         // 1. Tailscale
         if (!ts.installe) {
           const a = elt('a', 'bouton petit', _t('Télécharger Tailscale')); a.href = 'https://tailscale.com/download'; a.target = '_blank'; a.rel = 'noopener noreferrer';
           etape(false, _t('Installe Tailscale sur CET ordi et connecte-toi (une seule fois).'), a);
         } else etape(ts.connecte, ts.connecte ? _t('Tailscale est installé et connecté ({0}).', ts.nom) : _t('Tailscale est installé mais pas connecté : ouvre-le et connecte-toi.'));
-        // 2. Funnel
+        // 2. interrupteur + adresse publique : la porte de ReelCortex (point d'entrée Internet sur ce PC)
+        const hote = document.createElement('input'); hote.type = 'text'; hote.className = 'champ-texte'; hote.placeholder = 'mon-pc.mon-reseau.ts.net';
+        hote.value = e.distance.hote || ts.nom || '';
+        const act = document.createElement('input'); act.type = 'checkbox'; act.checked = e.distance.actif;
+        const lAct = elt('label', 'etiquette-champ'); lAct.append(act, document.createTextNode(' ' + _t('Accepter mes invités par Internet')));
+        act.addEventListener('change', async () => {
+          try {
+            await envoyer('/api/appareils/internet', { hote: hote.value.trim(), actif: act.checked });
+            toast(act.checked ? _t('Accès par Internet ouvert : crée maintenant une invitation.') : _t('Accès par Internet fermé'), VERT);
+          } catch (err) { toast(err.message, ROUGE); act.checked = !act.checked; }
+          redessiner();
+        });
+        const lHote = elt('label', 'etiquette-champ', _t('Adresse publique : ')); lHote.appendChild(hote);
+        etape(e.distance.actif && ts.tunnel_en_ligne, _t('Ouvre la porte aux invités.'), lHote, lAct,
+          ...(e.distance.actif && !ts.tunnel_en_ligne ? [elt('p', 'resultat-test ko', e.erreur || _t('La porte n’a pas pu s’ouvrir sur ce PC.'))] : []));
+        // 3. Funnel : seulement vers la porte de ReelCortex, ouverte et en service
         const cmd = ts.commandes.activer;
         const extra2 = [];
-        if (ts.installe && ts.connecte && !ts.funnel) {
+        const porte = e.distance.actif && ts.tunnel_en_ligne;
+        // mêmes conditions que le serveur : porte ouverte, état connu, port 443 libre (Funnel le rend public en entier)
+        if (ts.funnel === true) { /* fermeture plus bas */ }
+        else if (!porte) extra2.push(elt('p', 'petit-texte', _t('Ouvre d’abord la porte aux invités (étape 2).')));
+        else if (ts.installe && ts.funnel === null) extra2.push(elt('p', 'resultat-test ko', _t('État de Funnel inconnu : réessaie (Tailscale est-il ouvert ?).')));
+        else if (ts.port_occupe) extra2.push(elt('p', 'resultat-test ko', _t('Tailscale sert déjà autre chose sur le port 443 de ce PC : Funnel le rendrait public. Retire-le d’abord (ou garde ReelCortex sans Internet).')));
+        if (ts.funnel === true || !porte || ts.funnel === null || ts.port_occupe) { /* pas d'ouverture proposée */ }
+        else if (ts.installe && ts.connecte && ts.funnel === false) {
           const b = bouton(_t('Ouvrir le relais pour moi'), 'vert');
           const sortie = elt('div');
           b.addEventListener('click', async () => {
@@ -243,38 +293,29 @@
                 const a = elt('a', 'bouton petit vert', _t('Autoriser Funnel sur mon compte Tailscale')); a.href = f.lien; a.target = '_blank'; a.rel = 'noopener noreferrer';
                 z2.push(elt('p', 'petit-texte', _t('La première fois, Tailscale veut ton accord (une page de ton compte). Ensuite, reclique ici.')), a);
               } else {
-                z2.push(elt('p', 'petit-texte', _t('Sous Windows, il faut souvent une fenêtre PowerShell « Exécuter en tant qu’administrateur ». Colle cette commande :')), ligneCopie(cmd));
+                if (f.refus !== 'autre') z2.push(elt('p', 'petit-texte', _t('Sous Windows, il faut parfois une fenêtre PowerShell « Exécuter en tant qu’administrateur ». Colle cette commande, puis clique « Mettre le relais en ordre » : ReelCortex vérifiera le port avant de le garder.')), ligneCopie(cmd));
               }
               if (f.sortie) { const d = elt('details'); d.append(elt('summary', '', _t('Détails')), elt('pre', 'acces-sortie', f.sortie)); z2.push(d); }
               sortie.replaceChildren(...z2);
             } catch (err) { sortie.replaceChildren(elt('p', 'resultat-test ko', err.message)); }
             b.disabled = false;
           });
-          extra2.push(b, elt('p', 'petit-texte', _t('…ou colle toi-même cette commande (PowerShell en administrateur sous Windows) :')), ligneCopie(cmd), sortie);
-        } else if (ts.funnel) {
+          extra2.push(b, sortie);
+        }
+        if (ts.funnel === true) {
           const b = bouton(_t('Fermer le relais'));
           b.addEventListener('click', async () => {
-            try { await envoyer('/api/appareils/internet', { funnel: 'desactiver', actif: false }); toast(_t('Relais fermé'), VERT); } catch (err) { toast(err.message, ROUGE); }
+            try {
+              const r = await envoyer('/api/appareils/internet', { funnel: 'desactiver' });
+              if (r.funnel && r.funnel.ok && r.funnel.verifie) toast(r.funnel.public_autres ? _t('Relais de ReelCortex fermé (vérifié) — mais d’autres services restent publics sur le port 443 : retire-les dans Tailscale.') : _t('Relais de ReelCortex fermé (vérifié)'), r.funnel.public_autres ? ROUGE : VERT);
+              else toast((r.funnel && r.funnel.sortie) || _t('Le relais n’a pas pu être fermé : réessaie, ou ferme-le dans Tailscale.'), ROUGE);
+            } catch (err) { toast(err.message, ROUGE); }
             redessiner();
           });
           extra2.push(b);
-        } else extra2.push(ligneCopie(cmd));
-        etape(ts.funnel, ts.funnel ? _t('Le relais Funnel est ouvert vers ce cerveau.') : _t('Ouvre le relais Tailscale Funnel vers ce cerveau.'), ...extra2);
-        // 3. interrupteur + adresse publique
-        const hote = document.createElement('input'); hote.type = 'text'; hote.className = 'champ-texte'; hote.placeholder = 'mon-pc.mon-reseau.ts.net';
-        hote.value = e.distance.hote || ts.nom || '';
-        const act = document.createElement('input'); act.type = 'checkbox'; act.checked = e.distance.actif;
-        const lAct = elt('label', 'etiquette-champ'); lAct.append(act, document.createTextNode(' ' + _t('Accepter mes invités par Internet')));
-        act.addEventListener('change', async () => {
-          try {
-            await envoyer('/api/appareils/internet', { hote: hote.value.trim(), actif: act.checked });
-            toast(act.checked ? _t('Accès par Internet ouvert : crée maintenant une invitation.') : _t('Accès par Internet fermé'), VERT);
-          } catch (err) { toast(err.message, ROUGE); act.checked = !act.checked; }
-          redessiner();
-        });
-        const lHote = elt('label', 'etiquette-champ', _t('Adresse publique : ')); lHote.appendChild(hote);
-        etape(e.distance.actif, _t('Ouvre la porte aux invités.'), lHote, lAct);
-        etat.replaceChildren(ol);
+        }
+        etape(ts.funnel && porte, ts.funnel ? _t('Le relais Funnel est ouvert vers ce cerveau.') : _t('Ouvre le relais Tailscale Funnel vers ce cerveau.'), ...extra2);
+        etat.replaceChildren(...(av ? [av] : []), ol);
         if (e.distance.actif) {
           etat.appendChild(elt('p', 'petit-texte', _t('Pour tout fermer d’un coup : décoche ci-dessus. Les invités gardent leur accès sur ton Wi-Fi, s’ils l’avaient.')));
         }

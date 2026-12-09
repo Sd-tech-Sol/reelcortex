@@ -56,33 +56,65 @@ def _lancer(args: list[str], delai: float = 6.0) -> tuple[int, str]:
 
 
 def commandes(port: int) -> dict:
-    cible = f"https+insecure://localhost:{int(port)}"
-    return {"activer": f"tailscale funnel --bg {cible}", "desactiver": "tailscale funnel --https=443 off",
+    cible = f"http://127.0.0.1:{int(port)}"  # le point d'entrée Internet de ReelCortex (127.0.0.1 seulement)
+    return {"activer": f"tailscale funnel --bg {cible}", "desactiver": "tailscale funnel --https=443 --set-path=/ off",
             "etat": "tailscale funnel status"}
 
 
-def lire_funnel(texte: str, nom: str, port: int) -> bool:
-    """Le Funnel de ce nom pointe-t-il vers le port du réseau local ? (sortie JSON de `funnel status --json`)"""
+def lire_funnel(texte: str, nom: str, port: int) -> bool | None:
+    """La racine publique https://<nom>:443/ vise-t-elle 127.0.0.1:<port> par Funnel ?
+    True / False si la sortie de `funnel status --json` est lisible; None si l'état est inconnu."""
+    p = port_443(texte, nom)
+    if p is None:
+        return None
+    return p["public"] and re.fullmatch(rf"https?(\+insecure)?://(localhost|127\.0\.0\.1):{int(port)}/?", p["racine"]) is not None
+
+
+def port_443(texte: str, nom: str) -> dict | None:
+    """Tout ce que Tailscale fait du port 443 de ce nom (revue 048-6 : Funnel rend public le port ENTIER) :
+    {racine : cible de « / » ('' si rien; 'texte:' / 'fichier:' / 'autre:' si pas un relais), autres : autres chemins
+    montés, tcp_etranger : redirection TCP sur 443, public : Funnel activé pour ce port}. None si inexploitable."""
+    if not nom or not (texte or "").strip():
+        return None
     try:
-        d = json.loads(texte or "{}")
+        d = json.loads(texte)
     except json.JSONDecodeError:
-        return False
+        return None
     if not isinstance(d, dict):
-        return False
-    permis = {k for k, v in (d.get("AllowFunnel") or {}).items() if v}
-    for hote_port, web in (d.get("Web") or {}).items():
-        if hote_port not in permis or not hote_port.split(":")[0].lower() == nom:
-            continue
-        for h in ((web or {}).get("Handlers") or {}).values():
-            proxy = str((h or {}).get("Proxy") or "")
-            if re.search(rf"://(localhost|127\.0\.0\.1):{int(port)}/?$", proxy):
-                return True
-    return False
+        return None
+    permis, web, tcp = d.get("AllowFunnel", {}), d.get("Web", {}), d.get("TCP", {})
+    if not all(isinstance(x, dict) for x in (permis, web, tcp)):  # types vérifiés AVANT d'interpréter l'absence
+        return None
+    cle = f"{nom}:443"
+    site = web.get(cle, {})
+    t443 = tcp.get("443", {})
+    if not isinstance(site, dict) or not isinstance(t443, dict) or not isinstance(permis.get(cle, False), bool):
+        return None
+    handlers = site.get("Handlers", {})
+    if not isinstance(handlers, dict) or not all(isinstance(h, dict) for h in handlers.values()):
+        return None
+
+    def cible(h: dict) -> str:
+        if h.get("Proxy"):
+            return str(h["Proxy"])
+        if h.get("Text"):
+            return "texte:"
+        if h.get("Path"):
+            return "fichier:"
+        return "autre:" if h else ""
+
+    racine = cible(handlers["/"]) if "/" in handlers else ""
+    autres = sorted(k for k in handlers if k != "/")
+    tcp_etranger = any(t443.get(k) for k in ("TCPForward", "TerminateTLS"))
+    return {"racine": racine, "autres": autres, "tcp_etranger": tcp_etranger, "public": bool(permis.get(cle))}
 
 
 def etat(port: int) -> dict:
-    """Tailscale installé ? connecté ? nom public ? Funnel déjà en place vers ce port ?"""
-    sortie = {"installe": False, "connecte": False, "nom": "", "funnel": False, "commandes": commandes(port)}
+    """Tailscale installé ? connecté ? nom public ? Relais public vers CE port : True, False ou None (inconnu).
+    `autre` : la racine sert autre chose; `port_occupe` : le port 443 sert d'autres choses (chemins, TCP), qui
+    deviendraient publiques avec Funnel — on n'active jamais alors; `public_autres` : d'autres choses y sont publiques."""
+    sortie = {"installe": False, "connecte": False, "nom": "", "funnel": None, "autre": False, "port_occupe": None,
+              "public_autres": False, "commandes": commandes(port)}
     if not executable():
         return sortie
     sortie["installe"] = True
@@ -93,22 +125,29 @@ def etat(port: int) -> dict:
         d = json.loads(texte)
     except json.JSONDecodeError:
         return sortie
-    soi = d.get("Self") or {}
-    sortie["connecte"] = d.get("BackendState") == "Running"
-    sortie["nom"] = str(soi.get("DNSName") or "").rstrip(".").lower()
+    soi = d.get("Self") or {} if isinstance(d, dict) else {}
+    sortie["connecte"] = isinstance(d, dict) and d.get("BackendState") == "Running"
+    sortie["nom"] = str(soi.get("DNSName") or "").rstrip(".").lower() if isinstance(soi, dict) else ""
     if sortie["nom"]:
         code, texte = _lancer(["funnel", "status", "--json"])
-        sortie["funnel"] = code == 0 and lire_funnel(texte, sortie["nom"], port)
+        p = port_443(texte, sortie["nom"]) if code == 0 else None
+        if p is not None:
+            sortie["funnel"] = lire_funnel(texte, sortie["nom"], port)
+            notre = re.fullmatch(rf"https?(\+insecure)?://(localhost|127\.0\.0\.1):{int(port)}/?", p["racine"]) is not None
+            sortie["autre"] = bool(p["racine"]) and not notre
+            sortie["port_occupe"] = sortie["autre"] or bool(p["autres"]) or p["tcp_etranger"]
+            sortie["public_autres"] = p["public"] and (bool(p["autres"]) or p["tcp_etranger"])
     return sortie
 
 
 def activer(port: int) -> dict:
     """Lance `tailscale funnel --bg …`. Rend {ok, sortie, lien} (lien : page Tailscale à approuver la 1re fois)."""
-    code, texte = _lancer(["funnel", "--bg", f"https+insecure://localhost:{int(port)}"], delai=20)
+    code, texte = _lancer(["funnel", "--bg", f"http://127.0.0.1:{int(port)}"], delai=20)
     lien = _RE_LIEN.search(texte or "")
     return {"ok": code == 0, "code": code, "sortie": (texte or "")[-1500:], "lien": lien.group(0) if lien else ""}
 
 
 def desactiver() -> dict:
-    code, texte = _lancer(["funnel", "--https=443", "off"], delai=10)
+    """Retire SEULEMENT la racine « / » de https://…:443 (jamais les autres montages du port) (revue 048-5)."""
+    code, texte = _lancer(["funnel", "--https=443", "--set-path=/", "off"], delai=10)
     return {"ok": code == 0, "code": code, "sortie": (texte or "")[-1500:]}

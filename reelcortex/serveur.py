@@ -199,14 +199,15 @@ def ouvrir_document(f: Path) -> None:
     systeme.ouvrir_document(f)
 
 
-def preparer_cerveau(chemin: Path) -> Config:
-    """Crée (ou rouvre) un cerveau : dossiers, réglages, registre d'évolution, et s'en souvient."""
+def preparer_cerveau(chemin: Path, memoriser: bool = True) -> Config:
+    """Crée (ou rouvre) un cerveau : dossiers, réglages, registre d'évolution, et s'en souvient (`memoriser`)."""
     cfg = Config.charger(chemin)
     if not cfg.fichier.exists():
         cfg.sauver()
     structure.initialiser(chemin, cfg.categories)
     evolution.assurer(cfg)
-    memoriser_cerveau(chemin)
+    if memoriser:
+        memoriser_cerveau(chemin)
     return cfg
 
 
@@ -798,7 +799,12 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         try:
             chemin = choisir_emplacement(corps.get("chemin", ""))
             chemin.mkdir(parents=True, exist_ok=True)
-            S["cfg"] = preparer_cerveau(chemin)
+            nouveau = preparer_cerveau(chemin, memoriser=False)
+            with verrou_cerveau:  # une seule décision : l'ouvrier ne tourne pas ET on change (rien ne démarre entre les deux)
+                if ouvrier.actif():
+                    raise HTTPException(409, t("Un traitement est en cours : attends qu'il finisse pour changer de cerveau."))
+                memoriser_cerveau(chemin)  # écrit d'abord : s'il échoue, rien ne change (revue 048-5)
+                S["cfg"] = nouveau
         except ValueError as e:
             raise HTTPException(400, str(e))
         except OSError as e:
@@ -806,8 +812,10 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return {"chemin": str(chemin), "cerveau": chemin.name}
 
     # ---------- apprendre : liens, vidéos, exports
-    def _ajouter(sources: list[str], origine: str, lancer: bool, trier: str = "auto") -> dict:
-        c = C()
+    verrou_cerveau = threading.RLock()  # changement de cerveau ⟂ mise en file de l'autodidacte (revue 048-2)
+
+    def _ajouter(sources: list[str], origine: str, lancer: bool, trier: str = "auto", c: Config | None = None) -> dict:
+        c = c or C()
         seuil = int((c.data.get("tri") or {}).get("seuil", 20) or 0)
         if trier == "oui" or (trier == "auto" and seuil and len(sources) >= seuil):
             r = tri_mod.Tri(c).ajouter(sources, origine)  # grosse liste : tri rapide d'abord
@@ -823,12 +831,17 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     # ---------- mode autodidacte (TASK-042) : le cerveau cherche seul des vidéos sur un sujet, chaque jour
     from . import autodidacte as auto_mod
 
-    def _connu(url: str) -> bool:
-        etat_ = Etat(C().interne / "etat.sqlite")
+    def _connu(url: str, c=None) -> bool:
+        etat_ = Etat((c or C()).interne / "etat.sqlite")
         return etat_.db.execute("SELECT 1 FROM elements WHERE source = ?", (normaliser(url),)).fetchone() is not None
 
-    def _auto_ajouter(urls: list[str], sujet: str) -> dict:
-        return _ajouter([normaliser(u) for u in urls], f"autodidacte : {sujet}"[:80], True, "non")
+    def _auto_ajouter(urls: list[str], sujet: str, c=None) -> dict:
+        """Dans la file du cerveau `c` seulement : s'il n'est plus le cerveau ouvert, rien n'est ajouté (revue 048)."""
+        sources = [normaliser(u) for u in urls]
+        with verrou_cerveau:  # vérifier, écrire dans la file ET lancer, sans changement de cerveau entre les trois
+            if c is not None and (S["cfg"] is None or S["cfg"].cerveau.resolve() != c.cerveau.resolve()):
+                raise RuntimeError("cerveau changé")
+            return _ajouter(sources, f"autodidacte : {sujet}"[:80], True, "non", c)
 
     @app.get("/api/autodidacte")
     def api_auto():
@@ -840,7 +853,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             sj = auto_mod.creer(C().cerveau, await request.json())
         except ValueError as e:
             raise HTTPException(400, t(str(e)))
-        threading.Thread(target=lambda: _auto_passer(sj["id"], True), daemon=True, name="s2b-autodidacte").start()  # premier passage
+        if sj.get("actif"):  # premier passage tout de suite (seulement si le sujet est actif)
+            threading.Thread(target=lambda: _auto_passer(sj["id"]), daemon=True, name="s2b-autodidacte").start()
         return sj
 
     @app.post("/api/autodidacte/{ident}", dependencies=[Depends(protection_csrf)])
@@ -859,8 +873,11 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return {"retire": True}
 
     def _auto_passer(ident: str, forcer: bool = False) -> dict:
+        c = S["cfg"]  # le même cerveau pour toute l'opération : recherche, filtre et file
+        if c is None:
+            return {"trouves": 0}
         try:
-            return auto_mod.passer(C().cerveau, ident, _connu, _auto_ajouter, forcer)
+            return auto_mod.passer(c.cerveau, ident, lambda u: _connu(u, c), lambda urls, suj: _auto_ajouter(urls, suj, c), forcer)
         except KeyError:
             return {"trouves": 0}
 
@@ -873,8 +890,10 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     @app.post("/api/autodidacte/{ident}/decider", dependencies=[Depends(protection_csrf)])
     async def api_auto_decider(ident: str, request: Request):
         corps = await request.json()
+        if not isinstance(corps.get("garder"), bool):  # accord ou refus EXPLICITE (revue 048)
+            raise HTTPException(400, t("garder : oui ou non attendu"))
         try:
-            p = auto_mod.decider(C().cerveau, ident[:8], str(corps.get("video", ""))[:20], bool(corps.get("garder")))
+            p = auto_mod.decider(C().cerveau, ident[:8], str(corps.get("video", ""))[:20], corps["garder"])
         except KeyError:
             raise HTTPException(404, "Proposition introuvable")
         sj = next((x for x in auto_mod.lire(C().cerveau) if x["id"] == ident), {"sujet": ""})

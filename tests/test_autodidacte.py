@@ -78,3 +78,95 @@ def test_routes(tmp_path, faux, monkeypatch):
     d = cl.post(f"/api/autodidacte/{s['id']}/decider", json={"video": props[0]["id"], "garder": True}, headers=h).json()
     assert d["ajout"]["ajoutes"] == 1
     assert cl.post(f"/api/autodidacte/{s['id']}/retirer", headers=h).status_code == 200
+
+
+def test_decision_explicite_et_sujet_inactif(tmp_path, faux, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    from reelcortex.serveur import creer_app, preparer_cerveau
+    from tests.aide_cerveau import cerveau_factice
+
+    cerveau_factice(tmp_path / "cerveau", n=3, graine=1)
+    app = creer_app(preparer_cerveau(tmp_path / "cerveau"))
+    app.state.ouvrier.lancer = lambda *a, **k: None
+    cl = TestClient(app, base_url="http://127.0.0.1")
+    h = {"X-S2B": "1"}
+    s = cl.post("/api/autodidacte", json={"sujet": "sujet inactif", "actif": False}, headers=h).json()
+    import time
+    time.sleep(0.3)
+    assert faux == [] and cl.get("/api/autodidacte").json()["sujets"][0]["dernier"] == ""  # aucune recherche
+    cl.post(f"/api/autodidacte/{s['id']}/chercher", headers=h)
+    p = cl.get("/api/autodidacte").json()["sujets"][0]["propositions"][0]
+    for mauvais in ("oui", 1, None):
+        assert cl.post(f"/api/autodidacte/{s['id']}/decider", json={"video": p["id"], "garder": mauvais}, headers=h).status_code == 400
+    assert cl.get("/api/autodidacte").json()["sujets"][0]["propositions"][0]["id"] == p["id"]  # toujours là
+
+
+def test_cerveau_change_pendant_la_recherche(tmp_path, faux):
+    c = tmp_path / "cerveau"
+    s = A.creer(c, {"sujet": "fusées", "par_jour": 2})
+    A.modifier(c, s["id"], {"mode": "direct"})
+
+    def ajouter(urls, suj):
+        raise RuntimeError("cerveau changé")
+    assert A.passer(c, s["id"], ajouter=ajouter, forcer=True)["trouves"] == 2
+    assert len(A.lire(c)[0]["propositions"]) == 2  # gardées à valider, rien dans une autre file
+
+
+def test_changement_de_cerveau_reel_pendant_la_recherche(tmp_path, monkeypatch):
+    """Revue 048-2 : avec la vraie application et deux cerveaux, rien n'entre dans la file du nouveau cerveau."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    from reelcortex.etat import Etat
+    from reelcortex.serveur import creer_app, preparer_cerveau
+    from tests.aide_cerveau import cerveau_factice
+
+    cerveau_factice(tmp_path / "A", n=2, graine=1)
+    cfg_a = preparer_cerveau(tmp_path / "A")
+    app = creer_app(cfg_a)
+    app.state.ouvrier.lancer = lambda *a, **k: None
+    cl = TestClient(app, base_url="http://127.0.0.1")
+    h = {"X-S2B": "1"}
+    s = cl.post("/api/autodidacte", json={"sujet": "sujet test", "actif": False}, headers=h).json()
+    cl.post(f"/api/autodidacte/{s['id']}", json={"mode": "direct"}, headers=h)
+
+    def chercher(q, n):
+        assert cl.post("/api/cerveau", json={"chemin": str(tmp_path / "B")}, headers=h).status_code == 200
+        return list(RESULTATS)
+    monkeypatch.setattr(A, "CHERCHER", chercher)
+    r = cl.post(f"/api/autodidacte/{s['id']}/chercher", headers=h).json()
+    assert r["trouves"] >= 1
+    b = Etat(tmp_path / "B" / ".s2b" / "etat.sqlite")
+    assert b.db.execute("SELECT COUNT(*) FROM elements").fetchone()[0] == 0            # rien dans B
+    assert len(A.lire(tmp_path / "A")[0]["propositions"]) >= 1                             # gardées à valider dans A
+
+
+def test_pas_de_changement_de_cerveau_pendant_un_traitement(tmp_path, monkeypatch):
+    """Revue 048-3 : la vérification de l'ouvrier et le changement de cerveau sont une seule décision."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    from reelcortex.serveur import creer_app, preparer_cerveau
+    from tests.aide_cerveau import cerveau_factice
+
+    cerveau_factice(tmp_path / "A", n=2, graine=1)
+    app = creer_app(preparer_cerveau(tmp_path / "A"))
+    cl = TestClient(app, base_url="http://127.0.0.1")
+    monkeypatch.setattr(app.state.ouvrier, "actif", lambda: True)
+    from reelcortex.config import cerveau_par_defaut
+    assert cl.post("/api/cerveau", json={"chemin": str(tmp_path / "B")}, headers={"X-S2B": "1"}).status_code == 409
+    assert cerveau_par_defaut() == (tmp_path / "A").resolve()  # refusé : pas retenu pour le prochain démarrage
+
+
+def test_choix_du_cerveau_ecrit_avant_le_changement(tmp_path, monkeypatch):
+    """Revue 048-5 : si le choix ne peut pas être écrit, le cerveau courant ne change pas non plus."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    from reelcortex import serveur
+    from reelcortex.config import cerveau_par_defaut
+    from tests.aide_cerveau import cerveau_factice
+
+    cerveau_factice(tmp_path / "A", n=2, graine=1)
+    app = serveur.creer_app(serveur.preparer_cerveau(tmp_path / "A"))
+    cl = TestClient(app, base_url="http://127.0.0.1")
+    def panne(chemin):
+        raise OSError("disque plein")
+    monkeypatch.setattr(serveur, "memoriser_cerveau", panne)
+    r = cl.post("/api/cerveau", json={"chemin": str(tmp_path / "B")}, headers={"X-S2B": "1"})
+    assert r.status_code == 400
+    assert cl.get("/api/info").json()["cerveau"] == "A" and cerveau_par_defaut() == (tmp_path / "A").resolve()

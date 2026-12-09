@@ -316,7 +316,9 @@ def dossier_cache_utilisateur(plateforme: str | None = None) -> Path:
 def memoriser_cerveau(chemin: Path) -> None:
     d = dossier_config_utilisateur()
     d.mkdir(parents=True, exist_ok=True)
-    (d / "cerveau.txt").write_text(str(chemin.resolve()), encoding="utf-8")
+    tmp = d / f"cerveau.txt.{os.getpid()}.tmp"  # écriture atomique : jamais un choix à moitié écrit
+    tmp.write_text(str(chemin.resolve()), encoding="utf-8")
+    os.replace(tmp, d / "cerveau.txt")
 
 
 def cerveau_par_defaut() -> Path | None:

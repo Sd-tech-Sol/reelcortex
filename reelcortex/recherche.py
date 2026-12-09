@@ -27,6 +27,7 @@ def normaliser(texte: str) -> str:
 class Index:
     def __init__(self, fichier: Path):
         fichier.parent.mkdir(parents=True, exist_ok=True)
+        self.fichier = Path(fichier)
         self.db = sqlite3.connect(fichier)
         self.db.execute(
             "CREATE VIRTUAL TABLE IF NOT EXISTS fiches USING fts5("
@@ -35,12 +36,24 @@ class Index:
         )
         self._migrer()
 
-    VERSION = 2  # 2 : corps indexé en texte clair (images et liens Markdown retirés)
+    VERSION = 4  # 2 : corps en texte clair; 4 : reconstruit depuis les fiches réelles (une transaction, revue 048-5)
 
     def _migrer(self) -> None:
         """Un index d'une version précédente est mis au format actuel à l'ouverture, sans rien perdre."""
         version = self.db.execute("PRAGMA user_version").fetchone()[0]
         if version >= self.VERSION:
+            return
+        deja = self.db.execute("SELECT COUNT(*) FROM fiches").fetchone()[0]
+        if deja and self.fichier.parent.name == ".s2b":  # <cerveau>/.s2b/index.sqlite
+            # entrées d'avant : refaites depuis les fiches RÉELLES, et le numéro de version écrit dans la MÊME
+            # transaction : une reconstruction interrompue ne laisse ni vieux contenu ni index « déjà migré »
+            try:
+                self.reconstruire(self.fichier.parent.parent, valider=False)
+                self.db.execute(f"PRAGMA user_version = {self.VERSION}")
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
             return
         lignes = self.db.execute("SELECT rowid, corps FROM fiches").fetchall()
         for rowid, corps in lignes:
@@ -50,7 +63,7 @@ class Index:
         self.db.execute(f"PRAGMA user_version = {self.VERSION}")
         self.db.commit()
 
-    def ajouter(self, cerveau: Path, fiche: Path) -> None:
+    def ajouter(self, cerveau: Path, fiche: Path, valider: bool = True) -> None:
         rel = fiche.relative_to(cerveau).as_posix()
         e, corps = lire_entete(fiche)
         mots = " ".join(map(str, (e.get("mots_cles") or []) + (e.get("aliases") or []) + (e.get("tags") or [])))
@@ -61,18 +74,21 @@ class Index:
             (rel, normaliser(str(e.get("titre", fiche.stem))), normaliser(mots), normaliser(questions),
              normaliser(nettoyer_extrait(corps)), str(e.get("categorie", fiche.parent.name)), str(e.get("resume", ""))),
         )
-        self.db.commit()
+        if valider:
+            self.db.commit()
 
     def retirer(self, chemin: str) -> None:
         self.db.execute("DELETE FROM fiches WHERE chemin=?", (chemin,))
         self.db.commit()
 
-    def reconstruire(self, cerveau: Path) -> int:
+    def reconstruire(self, cerveau: Path, valider: bool = True) -> int:
         self.db.execute("DELETE FROM fiches")
         n = 0
         for f in fiches_du_cerveau(cerveau):
-            self.ajouter(cerveau, f)
+            self.ajouter(cerveau, f, valider=False)
             n += 1
+        if valider:
+            self.db.commit()
         return n
 
     def chercher(self, requete: str, n: int = 10) -> list[dict]:
@@ -95,9 +111,18 @@ class Index:
 
 
 def fiches_du_cerveau(cerveau: Path):
+    racine = None
     for f in sorted(cerveau.rglob("*.md")):
         rel = f.relative_to(cerveau)
         if rel.parts[0].startswith((".", "00_")) or f.name in FICHIERS_SPECIAUX or "img" in rel.parts:
+            continue
+        # une fiche « liée » (lien symbolique, jonction) n'est prise que si elle est vraiment dans le cerveau, au même
+        # endroit : jamais une fiche d'ailleurs attribuée à la catégorie de son lien (revue 048-2)
+        racine = racine or cerveau.resolve()
+        try:
+            if f.is_symlink() or f.resolve().relative_to(racine) != rel:
+                continue
+        except (ValueError, OSError):
             continue
         yield f
 

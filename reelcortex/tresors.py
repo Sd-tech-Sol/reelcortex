@@ -102,7 +102,7 @@ def valider(corps: dict, acces_connus: set[str], ancien: dict | None = None) -> 
             raise ValueError("ordre : un nombre de 1 à 99 (ou rien)")
     if "fiche" in corps or not ancien:
         fi = _texte(corps.get("fiche"), 500)
-        if fi and (".." in fi.split("/") or fi.startswith((".", "/"))):
+        if fi and (".." in fi.split("/") or fi.startswith((".", "/")) or "\\" in fi or ":" in fi):
             raise ValueError("fiche invalide")
         t["fiche"] = fi
     t.setdefault("media", "")
@@ -178,11 +178,26 @@ def poser_media(cerveau: Path, ident: str, nom: str, octets_ou_chemin) -> dict:
 
 
 def fichier_media(cerveau: Path, t: dict) -> Path | None:
+    """Le média de CE trésor : nom = <id du trésor>.<extension permise>, fichier ordinaire (pas un lien), dont le
+    chemin résolu reste dans `.s2b/tresors/media/` (revue 048)."""
     nom = str(t.get("media") or "")
-    if not re.fullmatch(r"[0-9a-f]{12}\.[a-z0-9]{2,4}", nom):
+    ext = Path(nom).suffix.lower()
+    if ext not in EXT_MEDIA or nom != f"{t.get('id', '')}{ext}" or not re.fullmatch(r"[0-9a-f]{12}", str(t.get("id", ""))):
         return None
-    f = dossier(cerveau) / "media" / nom
-    return f if f.is_file() else None
+    # ancré au cerveau : aucun composant du stockage (.s2b, tresors, media, fichier) ne peut être un lien ou une jonction
+    base = Path(cerveau)
+    attendu = base.resolve() / ".s2b" / "tresors" / "media" / nom
+    try:
+        chemin = base
+        for partie in (".s2b", "tresors", "media", nom):
+            chemin = chemin / partie
+            if chemin.is_symlink() or (hasattr(chemin, "is_junction") and chemin.is_junction()):
+                return None
+        if not chemin.is_file() or chemin.resolve() != attendu:
+            return None
+    except OSError:
+        return None
+    return chemin
 
 
 # ------------------------------------------------------------------ côté visiteur (et hôte qui joue)
@@ -193,6 +208,21 @@ def pour_qui(t: dict, acces: str | None) -> bool:
 
 def _trouve_par(t: dict, acces: str | None) -> bool:
     return any(x.get("acces") == (acces or "hote") for x in t.get("trouves", []))
+
+
+def _fiche_permise(cerveau: Path, fiche: str, categorie_permise) -> bool:
+    """La référence vise une vraie fiche du cerveau, dont la catégorie RÉSOLUE est permise (revue 048-2)."""
+    from .graphe import fiche_valide
+
+    f = fiche_valide(cerveau, fiche) if fiche else None
+    if not f:
+        return False
+    try:
+        rel = f.relative_to(Path(cerveau).resolve())
+    except ValueError:
+        return False
+    # le chemin écrit dans le coffre doit être EXACTEMENT celui de la fiche (pas un alias qui montrerait un autre endroit)
+    return rel.as_posix() == fiche and bool(rel.parts) and categorie_permise(rel.parts[0])
 
 
 def carte(cerveau: Path, acces: str | None, categorie_permise=lambda c: True) -> list[dict]:
@@ -207,15 +237,18 @@ def carte(cerveau: Path, acces: str | None, categorie_permise=lambda c: True) ->
         e = {"id": t["id"], "titre": t["titre"], "indice": t.get("indice", ""), "lieu": t["lieu"], "ordre": t.get("ordre", 0),
              "trouve": trouve, "bloque": bloque and not trouve}
         if trouve:
-            e["contenu"] = contenu(t)
+            e["contenu"] = contenu(t, lambda fi: acces is None or _fiche_permise(cerveau, fi, categorie_permise))
         sortie.append(e)
     return sortie
 
 
-def contenu(t: dict) -> dict:
+def contenu(t: dict, fiche_permise=lambda fi: True) -> dict:
     m = str(t.get("media") or "")
+    fiche = str(t.get("fiche") or "")
+    if fiche and not fiche_permise(fiche):
+        fiche = ""  # une fiche d'une catégorie cachée à cette personne : ni son chemin ni sa catégorie
     return {"texte": t.get("texte", ""), "genre": EXT_MEDIA.get(Path(m).suffix.lower(), "") if m else "",
-            "media": bool(m), "fiche": t.get("fiche", "")}
+            "media": bool(m), "fiche": fiche}
 
 
 def ouvrir(cerveau: Path, ident: str, acces: str | None, nom: str, categorie_permise=lambda c: True) -> dict:
@@ -234,7 +267,8 @@ def ouvrir(cerveau: Path, ident: str, acces: str | None, nom: str, categorie_per
             t.setdefault("trouves", []).append({"acces": acces or "hote", "nom": _texte(nom, 40),
                                                 "quand": datetime.now().isoformat(timespec="seconds")})
             _ecrire(cerveau, tous)
-        return {"id": ident, "titre": t["titre"], "premier": premier, "contenu": contenu(t)}
+        return {"id": ident, "titre": t["titre"], "premier": premier,
+                "contenu": contenu(t, lambda fi: acces is None or _fiche_permise(cerveau, fi, categorie_permise))}
 
 
 # ------------------------------------------------------------------ routes du serveur local (l'hôte, sur son ordi)

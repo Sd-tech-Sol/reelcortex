@@ -50,7 +50,7 @@ def _fichier() -> Path:
 def _defaut() -> dict:
     ident = secrets.token_hex(8)
     return {"id": ident, "nom": f"reelcortex-{ident[:4].upper()}", "actif": False, "port": PORT_DEFAUT,
-            "decouverte": False, "jumeles": [], "distants": [], "invitations": [],
+            "decouverte": False, "jumeles": [], "distants": [], "invitations": [], "version_droits": 2,
             "distance": {"actif": False, "hote": ""}}
 
 
@@ -66,9 +66,16 @@ def lire() -> dict:
         if not isinstance(d, dict) or not re.fullmatch(r"[0-9a-f]{16}", str(d.get("id", ""))):
             d = _defaut()
             ecrire(d)
+        migrer = d.get("version_droits", 1) < 2  # (avant de compléter par les valeurs par défaut)
         base = _defaut()
         for k, v in base.items():
             d.setdefault(k, v)
+        if migrer:  # 0.7.0 enregistrait « internet » ouvert pour tout accès : on le referme
+            for e in d.get("jumeles", []):  # (sauf invitations), le réseau local reste tel quel (revue 048-2)
+                if e.get("genre") != "invite" and isinstance(e.get("droits"), dict):
+                    e["droits"]["internet"] = False
+            d["version_droits"] = 2
+            ecrire(d)
         return d
 
 
@@ -110,6 +117,12 @@ def regler(**champs) -> dict:
             dist = dict(d.get("distance") or {"actif": False, "hote": ""})
             if "hote" in v:
                 dist["hote"] = hote_distance_valide(v["hote"])
+            if "alerte" in v:  # alerte de sécurité gardée jusqu'à ce que l'hôte l'efface (revue 048-8)
+                dist["alerte"] = str(v["alerte"] or "")[:400]
+            if "funnel" in v:  # port que CE produit a publié par Tailscale Funnel (0 = aucun)
+                if not isinstance(v["funnel"], int) or isinstance(v["funnel"], bool) or not 0 <= v["funnel"] <= 65535:
+                    raise ValueError("port invalide")
+                dist["funnel"] = v["funnel"]
             if "actif" in v:
                 if not isinstance(v["actif"], bool):
                     raise ValueError("oui/non attendu")
@@ -149,14 +162,25 @@ def hote_distance_valide(hote) -> str:
     return h
 
 
+def port_tunnel() -> int:
+    """Port du point d'entrée Internet (127.0.0.1) : celui du réseau local + 2 (S2B_PORT_TUNNEL pour les essais)."""
+    v = os.environ.get("S2B_PORT_TUNNEL", "")
+    if v.isdigit() and 1024 <= int(v) <= 65535:
+        return int(v)
+    p = int(lire()["port"])
+    return p + 2 if p + 2 <= 65535 else p - 2  # toujours un port valide, jamais celui du réseau local
+
+
 def distance() -> dict:
     d = lire().get("distance") or {}
-    return {"actif": bool(d.get("actif")) and bool(d.get("hote")), "hote": str(d.get("hote") or "")}
+    return {"actif": bool(d.get("actif")) and bool(d.get("hote")), "hote": str(d.get("hote") or ""),
+            "funnel": int(d.get("funnel") or 0), "alerte": str(d.get("alerte") or "")}
 
 
 # ------------------------------------------------------------------ droits de chaque accès (TASK-048)
-# Les accès d'avant gardent tout ce qu'ils avaient (aucune surprise); une invitation commence fermée.
-DROITS_DEFAUT = {"categories": "toutes", "envoyer": True, "copie": True, "internet": True}
+# Les accès d'avant gardent ce qu'ils avaient sur le réseau local; une invitation commence fermée. Par Internet :
+# seulement une invitation qui l'autorise, ou un accès que l'hôte a ouvert lui-même (revue 048, DEC-033).
+DROITS_DEFAUT = {"categories": "toutes", "envoyer": True, "copie": True, "internet": False}
 DROITS_INVITE = {"categories": "toutes", "envoyer": False, "copie": False, "internet": True}
 MAX_CATEGORIES = 300
 
@@ -305,6 +329,17 @@ def annuler_invitation(ident: str) -> bool:
         ecrire(d)
     journaliser("invitation_annulee", "", ident)
     return True
+
+
+def invitation_internet(secret) -> bool:
+    """L'invitation (valide) permet-elle d'entrer par Internet ? Ne la consomme pas."""
+    if not isinstance(secret, str) or not 20 <= len(secret) <= 200:
+        return False
+    h, m = _hacher(secret), time.time()
+    for i in lire().get("invitations", []):
+        if hmac.compare_digest(i.get("empreinte", ""), h) and i.get("expire_ts", 0) > m:
+            return bool(droits_valides(i.get("droits") or {}, DROITS_INVITE)["internet"])
+    return False
 
 
 def utiliser_invitation(secret) -> dict | None:

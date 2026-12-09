@@ -161,8 +161,14 @@ def passer(cerveau: Path, ident: str, deja_connu=lambda url: False, ajouter=None
     if not s:
         raise KeyError(ident)
     aujourdhui = date.today().isoformat()
-    if not forcer and (not s.get("actif") or s.get("dernier") == aujourdhui):
-        return {"trouves": 0, "saute": True}
+    if not forcer:  # passage automatique : réservé AVANT la recherche (deux veilles ne cherchent pas deux fois)
+        with _verrou:
+            tous = lire(cerveau)
+            s = next((x for x in tous if x["id"] == ident), None)
+            if not s or not s.get("actif") or s.get("dernier") == aujourdhui:
+                return {"trouves": 0, "saute": True}
+            s["dernier"] = aujourdhui
+            _ecrire(cerveau, tous)
     vus = set(s.get("vus", [])) | {p["id"] for p in s.get("propositions", [])}
     choisis, ecartes = [], 0
     for q in requetes(s):
@@ -191,9 +197,14 @@ def passer(cerveau: Path, ident: str, deja_connu=lambda url: False, ajouter=None
         if s2 is None:
             raise KeyError(ident)
         s2["vus"] = sorted(set(s2.get("vus", [])) | {c["id"] for c in choisis})[-3000:]
+        ajoute = False
         if s2["mode"] == "direct" and ajouter and choisis:
-            ajouter([c["url"] for c in choisis], s2["sujet"])
-        else:
+            try:
+                ajouter([c["url"] for c in choisis], s2["sujet"])
+                ajoute = True
+            except RuntimeError:  # le cerveau a changé pendant la recherche : on garde les vidéos à valider
+                pass
+        if not ajoute:
             s2["propositions"] = (s2.get("propositions", []) + choisis)[-MAX_PROPOSITIONS:]
         s2["dernier"] = aujourdhui
         s2.setdefault("journal", []).insert(0, {"quand": datetime.now().isoformat(timespec="seconds"), "trouves": len(choisis),

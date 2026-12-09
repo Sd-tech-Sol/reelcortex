@@ -155,6 +155,10 @@ class Reseau:
         self._v = threading.RLock()
         self._sha: dict[str, tuple[float, int, str]] = {}
         self.decouverte = None  # decouverte.Balise, si activée
+        self.tunnel_serveur = None  # point d'entrée Internet (127.0.0.1 seulement), si l'accès par Internet est ouvert
+        self.v_relais = threading.RLock()  # activation, changement de cible et fermeture du relais : l'un après l'autre
+        self.tunnel_port = 0  # port RÉELLEMENT réservé par l'écouteur Internet en service (0 = aucun)
+        self.tunnel_fil: threading.Thread | None = None
 
     def certificats(self) -> Certificats:
         return Certificats(appareils.dossier(), appareils.lire()["id"])
@@ -196,6 +200,7 @@ class Reseau:
                 time.sleep(0.05)
             appareils.journaliser("ecoute", "", f"réseau local ouvert sur le port {port}")
         self._suivre_decouverte()
+        self.suivre_tunnel()
 
     def _tourner(self) -> None:
         try:
@@ -211,6 +216,7 @@ class Reseau:
                 self.fil.join(5)
             self.serveur, self.fil = None, None
             self.jumelage.annuler()
+        self.suivre_tunnel()
         if self.decouverte:
             self.decouverte.arreter()
             self.decouverte = None
@@ -236,6 +242,177 @@ class Reseau:
         else:
             self.arreter()
         self._suivre_decouverte()
+        self.suivre_tunnel()
+
+    # -------------------------------------------------------------- point d'entrée du tunnel (Internet)
+    @property
+    def tunnel_en_ligne(self) -> bool:
+        return bool(self.tunnel_serveur and self.tunnel_fil and self.tunnel_fil.is_alive() and getattr(self.tunnel_serveur, "started", False))
+
+    def suivre_tunnel(self) -> None:
+        """Ouvert seulement si le réseau local est ouvert ET l'accès par Internet choisi; écoute 127.0.0.1 en HTTP
+        (le tunnel chiffre jusqu'au visiteur), sur un port à part : tout ce qui y arrive suit la politique Internet.
+        Toute action sur le relais Funnel passe par `v_relais` (une à la fois) et par `reconcilier`."""
+        import uvicorn
+
+        with self.v_relais, self._v:
+            voulu = self.en_ligne and appareils.distance()["actif"]  # décidé SOUS le verrou (revue 048-5)
+            if voulu and not self.tunnel_en_ligne:
+                port = appareils.port_tunnel()
+                try:
+                    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as so:
+                        so.bind(("127.0.0.1", port))
+                except (OSError, OverflowError) as e:
+                    self.erreur = t("Port {0} du tunnel déjà pris : {1}", port, getattr(e, "strerror", None) or e)
+                    self.tunnel_port = 0
+                    self.reconcilier()  # jamais un relais vers un port qui n'est pas le nôtre
+                    return
+                conf = uvicorn.Config(creer_app_lan(self, tunnel=True), host="127.0.0.1", port=port, log_level="warning",
+                                      proxy_headers=False, server_header=False, lifespan="off", timeout_graceful_shutdown=2)
+                self.tunnel_serveur = uvicorn.Server(conf)
+                self.tunnel_fil = threading.Thread(target=self.tunnel_serveur.run, name="s2b-tunnel", daemon=True)
+                self.tunnel_fil.start()
+                for _ in range(100):
+                    if self.tunnel_serveur.started or not self.tunnel_fil.is_alive():
+                        break
+                    time.sleep(0.05)
+                self.tunnel_port = port if self.tunnel_en_ligne else 0
+                appareils.journaliser("tunnel", "", f"point d'entrée Internet ouvert (127.0.0.1:{port})")
+            elif not voulu and self.tunnel_serveur:
+                self.tunnel_serveur.should_exit = True
+                if self.tunnel_fil:
+                    self.tunnel_fil.join(5)
+                self.tunnel_serveur, self.tunnel_fil, self.tunnel_port = None, None, 0
+                appareils.journaliser("tunnel", "", "point d'entrée Internet fermé")
+            self.reconcilier()
+
+    def _porte_ouverte(self, port: int) -> bool:
+        """Notre écouteur Internet est en service SUR ce port (pas seulement « un » écouteur)."""
+        return appareils.distance()["actif"] and self.tunnel_en_ligne and getattr(self, "tunnel_port", 0) == port
+
+    def reconcilier(self, forcer_retrait: bool = False) -> dict:
+        """Met le relais Funnel d'accord avec la porte (revue 048-4). États possibles du relais : présent vers NOTRE
+        port, absent (confirmé), autre cible (jamais touchée), inconnu (on ne touche à rien, la trace reste).
+        - porte ouverte + relais présent : on le note (même posé à la main);
+        - porte fermée (ou autre port) + relais présent vers un port qui fut le nôtre : retiré, trace gardée tant
+          que l'absence n'est pas CONFIRMÉE par `funnel status`;
+        - relais absent confirmé : trace effacée."""
+        from . import acces_distant
+
+        with self.v_relais:
+            dist = appareils.distance()
+            ports = {p for p in (dist["funnel"], appareils.port_tunnel()) if p}
+            if not ports or not acces_distant.executable() and not dist["funnel"]:
+                return {"etat": "rien"}
+            resultat = {"etat": "inconnu"}
+            for port in sorted(ports):
+                e = acces_distant.etat(port)
+                if e["funnel"] is None:  # état inconnu : on garde la trace et on ne touche à rien
+                    if port == dist["funnel"]:
+                        appareils.journaliser("tunnel", "", "relais Funnel : état inconnu, retrait à refaire")
+                    continue
+                if e["funnel"] is False:
+                    if port == dist["funnel"]:
+                        appareils.regler(distance={"funnel": 0})  # absence confirmée
+                    resultat = {"etat": "absent"} if resultat["etat"] != "present" else resultat
+                    continue
+                # présent vers ce port; jamais gardé si le port sert AUSSI autre chose (tout le port est public)
+                if self._porte_ouverte(port) and not forcer_retrait and not e["port_occupe"]:
+                    if dist["funnel"] != port:
+                        appareils.regler(distance={"funnel": port})
+                    resultat = {"etat": "present"}
+                    continue
+                appareils.regler(distance={"funnel": port})  # trace AVANT la commande : jamais perdue
+                r = acces_distant.desactiver()
+                ap = acces_distant.etat(port)
+                apres = ap["funnel"]
+                if r.get("ok") and apres is False:
+                    appareils.regler(distance={"funnel": 0})
+                    appareils.journaliser("tunnel", "", "relais Funnel retiré" + (" — d'AUTRES services restent publics sur le port 443"
+                                                                                   if ap["public_autres"] else ""))
+                    resultat = {"etat": "absent"} if resultat["etat"] != "present" else resultat
+                else:
+                    appareils.journaliser("tunnel", "", "relais Funnel : retrait à refaire")
+                    resultat = {"etat": "retrait_a_refaire"}
+            return resultat
+
+    def alerter(self, texte: str) -> None:
+        appareils.regler(distance={"alerte": texte[:400]})
+        appareils.journaliser("tunnel", "", texte[:200])
+
+    def activer_funnel(self) -> dict:
+        """Publie le point d'entrée de ReelCortex par Funnel : seulement vers l'écouteur EN SERVICE (son port réel), si
+        la racine publique n'est pas déjà prise par autre chose; cible vérifiée ensuite."""
+        from . import acces_distant
+
+        with self.v_relais, self._v:  # la porte ne peut pas se fermer pendant l'activation
+            port = getattr(self, "tunnel_port", 0)
+            if not port or port != appareils.port_tunnel() or not self._porte_ouverte(port):
+                return {"ok": False, "refus": "porte"}
+            avant = acces_distant.etat(port)
+            if avant["funnel"] is None:  # cible inconnue : on ne modifie rien
+                return {"ok": False, "refus": "inconnu", "sortie": t("État de Funnel inconnu : réessaie (Tailscale est-il ouvert ?).")}
+            if avant["port_occupe"]:  # Funnel rendrait public tout le port 443 : jamais avec d'autres services dessus
+                return {"ok": False, "refus": "autre", "sortie": t("Tailscale sert déjà autre chose sur le port 443 de ce PC : Funnel le rendrait public. Retire-le d'abord (ou garde ReelCortex sans Internet).")}
+            appareils.regler(distance={"funnel": port})  # trace AVANT la commande : retirée même si la suite échoue
+            r = acces_distant.activer(port)
+            apres = acces_distant.etat(port)
+            verifie = apres["funnel"]
+            if r.get("ok") and verifie is True and apres["port_occupe"]:
+                # un autre service est apparu sur le port entre la vérification et l'écriture (revue 048-7) :
+                # on retire aussitôt notre racine et on prévient (ce qu'il reste de public n'est pas à nous)
+                rec = self.reconcilier(forcer_retrait=True)
+                fin = acces_distant.etat(port)
+                retire = fin["funnel"] is False  # retrait VÉRIFIÉ seulement (revue 048-8)
+                reste = bool(fin["public_autres"])
+                if reste or not retire:
+                    self.alerter(t("Course sur le port 443 de Tailscale : ") + (
+                        t("le relais de ReelCortex est retiré, mais un autre service y reste PUBLIC jusqu’à ce que tu le rendes privé dans Tailscale.") if retire and reste
+                        else t("le retrait du relais de ReelCortex n’est pas confirmé : il peut encore être public.")))
+                appareils.journaliser("tunnel", "", "activation annulée : autre service apparu sur le port 443"
+                                      + ("" if retire else " — retrait NON confirmé") + (" — un autre service reste PUBLIC" if reste else ""))
+                msg = (t("Un autre service est apparu sur le port 443 pendant l’ouverture : ReelCortex a retiré son relais (vérifié).") if retire
+                       else t("Un autre service est apparu sur le port 443 pendant l’ouverture, et le retrait du relais de ReelCortex n’est PAS confirmé : clique « Mettre le relais en ordre » ou ferme-le dans Tailscale."))
+                if reste:
+                    msg += " " + t("Un autre service reste public sur ce port : rends-le privé dans Tailscale.")
+                return {**r, "ok": False, "refus": "autre", "retire": retire, "public_autres": reste, "relais": rec, "sortie": msg}
+            if not (r.get("ok") and verifie is True):
+                r = {**r, "ok": False, "sortie": (r.get("sortie") or "") + "\nFunnel ne vise pas (ou pas encore) le point d'entrée attendu."}
+                self.reconcilier()
+            return r
+
+    def desactiver_funnel(self) -> dict:
+        """Retrait demandé par l'hôte : seulement si le relais vise notre port (confirmé), puis vérifié."""
+        from . import acces_distant
+
+        with self.v_relais:
+            port = appareils.distance()["funnel"] or appareils.port_tunnel()
+            e = acces_distant.etat(port)
+            if e["funnel"] is None:
+                return {"ok": False, "verifie": False, "sortie": t("État de Funnel inconnu : réessaie (Tailscale est-il ouvert ?).")}
+            if e["funnel"] is False:
+                appareils.regler(distance={"funnel": 0})
+                return {"ok": True, "verifie": True}
+            appareils.regler(distance={"funnel": port})
+            r = acces_distant.desactiver()
+            apres = acces_distant.etat(port)
+            if r.get("ok") and apres["funnel"] is False:
+                appareils.regler(distance={"funnel": 0})
+                reste = bool(apres["public_autres"])
+                appareils.journaliser("tunnel", "", "relais Funnel retiré" + (" — d'AUTRES services restent publics sur le port 443" if reste else ""))
+                return {**r, "ok": True, "verifie": True, "public_autres": reste}
+            return {**r, "ok": False, "verifie": False}
+
+    def fermer_tout(self) -> None:
+        """Fin du programme : porte Internet fermée et relais retiré (Funnel --bg survit sinon aux redémarrages)."""
+        try:
+            with self.v_relais:
+                if self.tunnel_serveur:
+                    self.tunnel_serveur.should_exit = True
+                self.tunnel_serveur, self.tunnel_fil, self.tunnel_port = None, None, 0
+                self.reconcilier()
+        except Exception:  # noqa: BLE001 - à la fermeture, ne jamais bloquer
+            pass
 
     # -------------------------------------------------------------- manifeste des fiches (synchronisation, lobe réseau)
     def _empreinte(self, f: Path) -> str:
@@ -266,13 +443,21 @@ class Reseau:
             imgs = f.parent / "img" / f.stem
             if imgs.is_dir():
                 for i in sorted(imgs.iterdir()):
-                    if i.suffix.lower() in EXT_IMAGES and i.is_file() and not i.is_symlink():
-                        sortie[i.resolve().relative_to(racine).as_posix()] = i.resolve()
+                    if i.suffix.lower() not in EXT_IMAGES or not i.is_file() or i.is_symlink():
+                        continue
+                    try:  # le chemin RÉSOLU doit rester dans le cerveau, hors de tout dossier caché (.s2b…)
+                        ri = i.resolve().relative_to(racine)
+                    except ValueError:
+                        continue
+                    if not any(q.startswith(".") for q in ri.parts):
+                        sortie[ri.as_posix()] = i.resolve()
         return sortie
 
-    def manifeste(self, cfg: Config) -> list[dict]:
+    def manifeste(self, cfg: Config, permise=lambda rel: True) -> list[dict]:
         sortie = []
         for rel, f in sorted(self.fichiers_partages(cfg).items()):
+            if not permise(rel):
+                continue
             try:
                 st = f.stat()
                 sortie.append({"chemin": rel, "sha256": self._empreinte(f), "mtime": st.st_mtime, "taille": st.st_size})
@@ -282,7 +467,8 @@ class Reseau:
 
 
 # ------------------------------------------------------------------ l'application du réseau local
-def creer_app_lan(reseau: Reseau) -> FastAPI:
+def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
+    """`tunnel` : point d'entrée réservé au tunnel local (Tailscale Funnel…) : tout y est traité comme Internet."""
     from .serveur import application_fastapi
     lan = application_fastapi(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -305,17 +491,19 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
         pair = request.client.host if request.client else "?"
         dist = appareils.distance()
         par_nom = bool(dist["hote"]) and _nom_hote(hote) == dist["hote"]
-        # relayée par un tunnel local (Tailscale Funnel ou autre) : venue d'Internet, quel que soit l'hôte annoncé
-        relayee = pair in ("127.0.0.1", "::1") and any(request.headers.get(k) for k in ENTETES_TUNNEL)
-        internet = par_nom or relayee
+        relayee = any(request.headers.get(k) for k in ENTETES_TUNNEL)
+        # Point d'entrée du tunnel (écoute 127.0.0.1 seulement, port à part) : TOUT y est traité comme Internet.
+        # L'écouteur du réseau local, lui, refuse le nom public et toute requête relayée (DEC-033, revue 048).
+        internet = tunnel
+        if not tunnel and (par_nom or relayee):
+            return JSONResponse({"detail": t("Par Internet, passe par l’adresse publique (tunnel), pas par le réseau local.")}, status_code=403)
         if not internet and not _hote_permis(hote):
             return JSONResponse({"detail": "Hôte refusé"}, status_code=400)
         if internet:
             if not dist["actif"]:
                 return JSONResponse({"detail": t("Accès par Internet fermé (Réglages › Appareils).")}, status_code=403)
-            # le nom public n'arrive QUE par le tunnel local (tailscaled ou autre, sur cet ordi)
-            if pair not in ("127.0.0.1", "::1") or not (par_nom or _hote_permis(hote)):
-                return JSONResponse({"detail": "Adresse refusée"}, status_code=403)
+            if pair not in ("127.0.0.1", "::1") or not par_nom:  # seulement le nom public choisi, par le tunnel local
+                return JSONResponse({"detail": "Hôte refusé"}, status_code=403)
             ip = _ip_relayee(request.headers.get("x-forwarded-for", ""))
         else:
             ip = pair
@@ -424,9 +612,11 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
     @lan.post("/api/jumeler")
     async def api_jumeler(request: Request):
         ip = request.client.host if request.client else "?"
-        brut = await request.body()
-        if len(brut) > 4096:
-            raise HTTPException(413, "Trop gros")
+        brut = b""
+        async for morceau in request.stream():  # plafond appliqué pendant la lecture
+            brut += morceau
+            if len(brut) > 4096:
+                raise HTTPException(413, "Trop gros")
         try:
             corps = json.loads(brut or b"{}")
         except json.JSONDecodeError:
@@ -465,6 +655,9 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
             appareils.journaliser("jumelage_limite", ip, "trop d'essais d'invitation")
             raise HTTPException(429, t("Trop d'essais : attends 5 minutes."))
         reseau.jumelage.par_adresse.noter(ip)
+        if getattr(request.state, "internet", False) and not appareils.invitation_internet(corps.get("invitation")):
+            appareils.journaliser("invitation_refusee", ip, "invitation sans accès par Internet, essayée par Internet")
+            raise HTTPException(403, t("Cette invitation ne vaut que sur le réseau de l’hôte."))
         inv = appareils.utiliser_invitation(corps.get("invitation"))
         if not inv:
             appareils.journaliser("invitation_refusee", ip, "invitation inconnue, déjà utilisée ou expirée")
@@ -568,6 +761,12 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
             g["regions"] = [r for r in g["regions"] if appareils.categorie_permise(d, r["nom"])]
             ids = {n["id"] for n in g["neurones"]}
             g["synapses"] = [x for x in g["synapses"] if x["source"] in ids and x["target"] in ids]
+            degre: dict[str, int] = {}
+            for x in g["synapses"]:
+                degre[x["source"]] = degre.get(x["source"], 0) + 1
+                degre[x["target"]] = degre.get(x["target"], 0) + 1
+            for n in g["neurones"]:
+                n["degre"] = degre.get(n["id"], 0)
             seuils = list(cfg.data.get("visuel", {}).get("seuils_stades", [1, 10, 50, 200]))
             g["stade"] = graphe.stade(len(g["neurones"]), seuils)
         return g
@@ -599,18 +798,23 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
     def api_chercher(request: Request, q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100)):
         from .recherche import Index
 
-        d = droits(request)
-        if d["categories"] == "toutes":
-            return {"resultats": Index(C().interne / "index.sqlite").chercher(q, n=n), "lobes": []}
-        tous = Index(C().interne / "index.sqlite").chercher(q, n=100)
-        return {"resultats": [r for r in tous if permise(request, str(r.get("chemin", "")))][:n], "lobes": []}
+        from .recherche import fiches_du_cerveau
+
+        c = C()
+        # chemins EXACTS des fiches réelles (sans alias ni lien) : une vieille entrée d'index ne passe jamais (revue 048-3)
+        valides = {f.relative_to(c.cerveau).as_posix() for f in fiches_du_cerveau(c.cerveau)}
+        tous = Index(c.interne / "index.sqlite").chercher(q, n=100)
+        return {"resultats": [r for r in tous if str(r.get("chemin", "")) in valides
+                              and permise(request, str(r.get("chemin", "")))][:n], "lobes": []}
 
     @lan.get("/api/file")
-    def api_file():
+    def api_file(request: Request):
         """Seulement les nombres (pastille du téléphone) : jamais la liste des liens ni des fichiers de l'hôte."""
         from .etat import Etat
 
         c = C()
+        if droits(request)["categories"] != "toutes":  # invité limité : rien sur l'activité de tout le cerveau
+            return {"compte": {}, "ouvrier": {"actif": False}, "elements": [], "par_moteur": {}}
         actif = bool(getattr(reseau.app_principale.state, "ouvrier", None) and reseau.app_principale.state.ouvrier.actif())
         return {"compte": Etat(c.interne / "etat.sqlite").compte(), "ouvrier": {"actif": actif}, "elements": [], "par_moteur": {}}
 
@@ -625,7 +829,17 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
             dernier = depuis if (depuis >= 0 or cerveau is None) else len(evolution.lire(cerveau))
             attente = 0
             d = droits(request)
+            jeton, _ = jeton_de(request)
+            internet = getattr(request.state, "internet", False)
+            verifie = 0
             while not await request.is_disconnected():
+                verifie += 1
+                if verifie >= 3:  # toutes les 3 s : accès retiré, droits changés ou Internet fermé → on coupe ou on suit
+                    verifie = 0
+                    app_ = appareils.verifier_jeton(jeton)
+                    if not app_ or (internet and (not appareils.distance()["actif"] or not appareils.droits_de(app_)["internet"])):
+                        break
+                    d = appareils.droits_de(app_)
                 c = reseau.cfg()
                 if c is not None:
                     for e in evolution.lire(c, depuis=dernier):
@@ -696,14 +910,14 @@ def creer_app_lan(reseau: Reseau) -> FastAPI:
             raise HTTPException(403, t("L’hôte ne t’a pas permis de copier ce cerveau."))
 
     @lan.get("/api/lan/manifeste", dependencies=[Depends(exiger_copie)])
-    def api_manifeste():
+    def api_manifeste(request: Request):
         c = C()
-        return {"appareil": appareils.public(), "fichiers": reseau.manifeste(c)}
+        return {"appareil": appareils.public(), "fichiers": reseau.manifeste(c, lambda rel: permise(request, rel))}
 
     @lan.get("/api/lan/fichier", dependencies=[Depends(exiger_copie)])
-    def api_fichier(chemin: str = Query(..., max_length=500)):
+    def api_fichier(request: Request, chemin: str = Query(..., max_length=500)):
         f = reseau.fichiers_partages(C()).get(chemin)
-        if not f or not f.is_file():
+        if not f or not f.is_file() or not permise(request, chemin):  # catégorie cachée : 404, comme une fiche absente
             raise HTTPException(404, "Fichier introuvable")
         return Response(f.read_bytes(), media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
 
@@ -841,6 +1055,25 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
 
     reseau = Reseau(app, cfg)
     app.state.reseau = reseau
+    import atexit
+
+    atexit.register(reseau.fermer_tout)  # fin normale (console, fenêtre) : relais Funnel retiré
+    try:  # arrêt du serveur (signal compris) : relais retiré avant la sortie (cycle de vie ASGI, toutes versions)
+        import contextlib
+
+        ancien = app.router.lifespan_context
+
+        @contextlib.asynccontextmanager
+        async def cycle(app_):
+            async with ancien(app_) as etat_:
+                try:
+                    yield etat_
+                finally:
+                    await asyncio.to_thread(reseau.fermer_tout)
+
+        app.router.lifespan_context = cycle
+    except AttributeError:  # pragma: no cover - très vieux Starlette : atexit seulement
+        pass
     lobes_mod.RAFRAICHIR_RESEAU = rafraichir_lobe
     r = APIRouter(prefix="/api/appareils")
     action = [Depends(csrf)]
@@ -869,6 +1102,7 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
                 "actif": d["actif"], "en_ligne": reseau.en_ligne, "erreur": reseau.erreur, "decouverte": d["decouverte"],
                 "adresses": adresses_locales(), "port": d["port"], "jumeles": appareils.jumeles(),
                 "invitations": appareils.invitations(), "distance": appareils.distance(), "categories": cats,
+                "tunnel_en_ligne": reseau.tunnel_en_ligne,
                 "durees": list(appareils.DUREES_INVITATION),
                 "distants": appareils.distants(), "voisins": [v | {"jumele": v["id"] in connus} for v in voisins],
                 "journal": list(appareils.RECENTS)[:30], "code": reseau.jumelage.etat()}
@@ -930,12 +1164,12 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
             raise HTTPException(400, str(e))
         return etat()
 
-    def _liens_invitation(secret: str) -> list[dict]:
+    def _liens_invitation(secret: str, internet_permis: bool = True) -> list[dict]:
         """Internet d'abord (si ouvert), puis Tailscale et le Wi-Fi."""
         port = appareils.lire()["port"]
         sortie = []
         dist = appareils.distance()
-        if dist["actif"]:
+        if dist["actif"] and internet_permis:
             sortie.append({"genre": "internet", "adresse": dist["hote"],
                            "lien": f"https://{dist['hote']}/jumeler?invitation={quote(secret)}"})
         for a in adresses_locales() or ["127.0.0.1"]:
@@ -955,7 +1189,7 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
                                                         str(corps.get("accueil") or "cerveau"))
         except (ValueError, TypeError) as e:
             raise HTTPException(400, str(e))
-        liens = _liens_invitation(secret)
+        liens = _liens_invitation(secret, entree["droits"]["internet"])
         qrs, vus = [], set()
         for x in liens:
             if x["genre"] not in vus:
@@ -971,29 +1205,53 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
 
     @r.get("/internet")
     async def api_internet():
+        """Lecture SEULEMENT (aucune écriture) : état de Tailscale et du relais (revue 048-4)."""
         from . import acces_distant
 
-        return await asyncio.to_thread(acces_distant.etat, appareils.lire()["port"])
+        port = appareils.port_tunnel()
+        e = await asyncio.to_thread(acces_distant.etat, port)
+        ancien = await asyncio.to_thread(acces_distant.etat, appareils.lire()["port"])  # 0.7.0 : Funnel vers le réseau local
+        partage = e.get("funnel") is True and bool(e.get("port_occupe"))
+        return e | {"tunnel_en_ligne": reseau.tunnel_en_ligne, "port_tunnel": port, "funnel_ancien": ancien.get("funnel") is True,
+                    "relais_manuel": e.get("funnel") is True and not appareils.distance()["funnel"],
+                    "relais_partage": partage, "alerte": appareils.distance()["alerte"]}
 
     @r.post("/internet", dependencies=action)
     async def api_internet_regler(request: Request):
-        """Ouvre ou ferme l'accès par Internet. `funnel` : lance aussi `tailscale funnel` (si l'usager le demande)."""
-        from . import acces_distant
-
+        """Ouvre ou ferme l'accès par Internet; `funnel` : activer / desactiver le relais; `reconcilier` : mettre le
+        relais d'accord avec la porte (relais posé à la main, retrait à refaire). Tout passe par `Reseau.v_relais`."""
         corps = await request.json()
-        port = appareils.lire()["port"]
         sortie: dict = {}
-        if corps.get("funnel") == "activer":
-            sortie["funnel"] = await asyncio.to_thread(acces_distant.activer, port)
-        elif corps.get("funnel") == "desactiver":
-            sortie["funnel"] = await asyncio.to_thread(acces_distant.desactiver)
         champs = {k: corps[k] for k in ("hote", "actif") if k in corps}
         if champs:
+            def regler_et_suivre():  # réglage ET transition sous le même verrou que le relais
+                with reseau.v_relais:
+                    appareils.regler(distance=champs)
+                    reseau.suivre_tunnel()
             try:
-                appareils.regler(distance=champs)
+                await asyncio.to_thread(regler_et_suivre)
             except ValueError as e:
                 raise HTTPException(400, str(e))
             appareils.journaliser("internet", "", "accès par Internet " + ("ouvert" if appareils.distance()["actif"] else "fermé"))
+        if corps.get("funnel") == "activer":
+            r = await asyncio.to_thread(reseau.activer_funnel)
+            if r.get("refus") == "porte":
+                raise HTTPException(409, t("Ouvre d’abord la porte aux invités (étape 2) : le relais ne vise que le point d’entrée de ReelCortex."))
+            if r.get("refus") in ("autre", "inconnu"):
+                raise HTTPException(409, r["sortie"])
+            sortie["funnel"] = r
+        elif corps.get("funnel") == "desactiver":
+            sortie["funnel"] = await asyncio.to_thread(reseau.desactiver_funnel)
+        if corps.get("reconcilier"):
+            sortie["relais"] = await asyncio.to_thread(reseau.reconcilier)
+        if corps.get("alerte_vue"):  # l'hôte a lu l'alerte : effacée seulement si plus rien d'autre n'est public
+            from . import acces_distant
+            e = await asyncio.to_thread(acces_distant.etat, appareils.port_tunnel())
+            if e["public_autres"] is False and e["funnel"] is not None and not (e["funnel"] and not appareils.distance()["actif"]):
+                appareils.regler(distance={"alerte": ""})
+                sortie["alerte"] = "effacee"
+            else:
+                sortie["alerte"] = "gardee"
         return sortie | {"etat": etat()}
 
     @r.post("/raccourci", dependencies=action)
