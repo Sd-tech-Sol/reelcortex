@@ -154,3 +154,11 @@ def test_cinquante_styles_de_ciel():
     assert "function montrerStyles()" in atlas and "atlas-style-bouton" in atlas and "e.cielRT.dispose()" in atlas
     assert "atlas-styles-grille" in atelier
     assert "rr = 52 + Math.sqrt(i) * 60" in atlas  # les noms des étoiles ne chevauchent plus celui du centre
+
+
+def test_noms_de_l_atlas_sans_chevauchement():
+    """Revue 057 : les noms sont posés à l'écran par priorité; sans place, ils glissent ou s'estompent."""
+    atlas = lire("atlas.js")
+    assert "function desencombrer()" in atlas and "if (etat.niveau !== 'sol') desencombrer();" in atlas
+    assert "const PLACES = [[0.5, 1]" in atlas and "etat.nomsPoses = poses" in atlas
+    assert "o.material.opacity += (op - o.material.opacity) * 0.25" in atlas  # s'estompe en douceur, sans clignoter

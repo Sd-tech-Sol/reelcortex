@@ -902,6 +902,37 @@
 
     // ------------------------------------------------ boucle
     const t0 = performance.now(); let tPrec = t0;
+    // Revue 057 : les noms ne se chevauchent jamais. À chaque image, ils sont posés à l'écran par ordre de priorité
+    // (ordre de création : le centre, puis les plus grosses catégories); un nom qui en touche un autre glisse
+    // à droite, à gauche ou plus bas; sans place libre, il s'estompe. La place gagnée est gardée tant qu'elle reste libre.
+    const PLACES = [[0.5, 1], [-0.04, 1], [1.04, 1], [0.5, 2.05], [-0.04, 2.05], [1.04, 2.05]];
+    const vPos = new T.Vector3();
+    function desencombrer() {
+      if (!nomsVisibles()) return;
+      const r = renderer.domElement, W = r.clientWidth, H = r.clientHeight; if (!W || !H) return;
+      const f = camera.projectionMatrix.elements[5] * H / 2, poses = [];
+      let n = 0;
+      monde.traverse((o) => {
+        if (!o.userData || !o.userData.estNom || n > 120) return;
+        n++;
+        let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) { vis = false; break; }
+        if (!vis) return;
+        const u = o.userData; if (!u.c0) u.c0 = [o.center.x, o.center.y];
+        o.getWorldPosition(vPos).project(camera);
+        if (vPos.z > 1 || Math.abs(vPos.x) > 1.3 || Math.abs(vPos.y) > 1.3) return;
+        const ax = (vPos.x + 1) / 2 * W, ay = (1 - vPos.y) / 2 * H, w = o.scale.x * f, h = o.scale.y * f;
+        const boite = ([cx, cy]) => ({ g: ax - cx * w, d: ax + (1 - cx) * w, h: ay - (1 - cy) * h, b: ay + cy * h });
+        const libre = (b) => !poses.some((a) => b.g < a.d - 2 && b.d > a.g + 2 && b.h < a.b - 2 && b.b > a.h + 2);
+        const essais = u.place != null ? [u.place, ...PLACES.keys()] : [...PLACES.keys()];
+        let choix = -1;
+        for (const i of essais) { if (u.c0[0] !== 0.5 && i) break; if (libre(boite(PLACES[i]))) { choix = i; break; } }
+        const i = choix < 0 ? 0 : choix, [cx, cy] = u.c0[0] !== 0.5 ? u.c0 : PLACES[i];
+        o.center.set(cx, cy); u.place = i;
+        const op = choix < 0 ? 0.28 : 1; o.material.opacity += (op - o.material.opacity) * 0.25;
+        poses.push({ ...boite([cx, cy]), estompe: choix < 0 });
+      });
+      etat.nomsPoses = poses;  // pour les essais : où chaque nom a été posé
+    }
     function boucle(t) {
       if (ouvert !== etat) return;
       if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }  // au sol : l'Atlas ne se dessine plus
@@ -942,6 +973,7 @@
       });
       const fondu = etat.transition ? Math.max(0, 1 - (t - etat.transition) / 900) : 0;
       z.style.setProperty('--fondu', fondu.toFixed(3));
+      if (etat.niveau !== 'sol') desencombrer();
       if (etat.niveau === 'sol') dessinerSol(t); else renderer.render(scene, camera);
       requestAnimationFrame(boucle);
     }

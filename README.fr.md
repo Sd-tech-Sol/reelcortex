@@ -101,7 +101,8 @@ flowchart LR
 ```
 
 Une vidéo téléchargée est effacée une fois la fiche écrite (les vidéos déposées vont dans un dossier « traitées »).
-Chaque fiche garde le lien vers la vidéo d'origine et son créateur.
+Une fiche faite à partir d'un lien garde ce lien et, quand la plateforme le donne, le nom du créateur; une fiche faite
+à partir d'un fichier vidéo garde le nom du fichier comme source.
 
 ## Installation
 
@@ -183,9 +184,12 @@ Préviens-moi AVANT que ces messages apparaissent : l'application n'est pas enco
 Si je veux être très prudent, montre-moi comment comparer le fichier téléchargé avec SHA256SUMS.txt sur la
 page de la version.
 
-À la fin : aide-moi à ouvrir ReelCortex (le raccourci « ReelCortex », ou « s2b ouvrir » dans un nouveau
-terminal). Mon navigateur s'ouvre sur http://127.0.0.1:8765 et un petit assistant demande où ranger mon
-cerveau et quel moteur d'IA utiliser. Explique-moi les choix simplement (Claude Code ou Codex si j'ai ce
+À la fin, aide-moi à ouvrir ReelCortex. Il y a deux cas :
+- Si j'ai pris l'installateur Windows (.exe) : le raccourci « ReelCortex » l'ouvre dans sa propre fenêtre
+  (ou dans mon navigateur si cette fenêtre ne peut pas s'ouvrir).
+- Si j'ai pris la commande en une ligne (tout système) : le raccourci « ReelCortex », ou « s2b ouvrir » dans
+  un nouveau terminal, ouvre mon navigateur sur http://127.0.0.1:8765.
+Dans les deux cas, un petit assistant demande où ranger mon cerveau et quel moteur d'IA utiliser. Explique-moi les choix simplement (Claude Code ou Codex si j'ai ce
 forfait, une clé d'API Anthropic, ou Ollama : gratuit et 100 % sur mon ordinateur).
 ```
 </details>
@@ -259,10 +263,11 @@ ne sont jamais touchés**. La vérification se désactive dans les Réglages.
 
 ## Premiers pas
 
-1. Ouvre **ReelCortex** (raccourci du Bureau ou menu Démarrer, ou `s2b ouvrir` dans un terminal). Ton navigateur
-   s'ouvre sur `http://127.0.0.1:8765`.
+1. Ouvre **ReelCortex** (raccourci du Bureau ou menu Démarrer, ou `s2b ouvrir` dans un terminal). Installé avec
+   l'installateur Windows, il s'ouvre dans sa propre fenêtre (ou dans ton navigateur si cette fenêtre ne peut pas
+   s'ouvrir); installé avec la commande en une ligne, ton navigateur s'ouvre sur `http://127.0.0.1:8765`.
 2. La première fois, un petit assistant te demande où ranger ton cerveau et quel moteur IA utiliser (avec un bouton
-   **Tester**).
+   **Tester le moteur choisi**).
 3. Clique sur **+ Apprendre**, colle des liens (ou glisse des vidéos) et regarde la file avancer : chaque vidéo
    devient une fiche et un nouveau neurone.
 4. Cherche depuis la barre du haut, clique sur un neurone pour lire sa fiche, explore l'atlas et les mondes.
@@ -464,7 +469,8 @@ changements avant de les intégrer, et tu peux les annuler.
   effacés sauf si tu mets `supprimer_videos_deposees = true`.
 - **Fichiers ajoutés depuis n'importe quel autre endroit :** laissés exactement où ils sont.
 
-Chaque fiche garde le lien vers la vidéo d'origine et le nom de son créateur.
+Une fiche faite à partir d'un lien garde ce lien et, quand la plateforme le donne, le nom du créateur. Une fiche faite
+à partir d'un fichier vidéo garde le nom du fichier comme source.
 </details>
 
 <details>
@@ -578,7 +584,9 @@ modèle Whisper `base` (Réglages) est plus rapide que le `small` par défaut.
 <details>
 <summary><b>Ça marche sur Mac et Linux ?</b></summary>
 
-Oui, avec les mêmes fonctions (voir [Plateformes](#plateformes)). Les tests automatiques tournent sous Windows, macOS
+Oui, avec les mêmes fonctions sauf une : sous macOS, l'écran de veille ne peut pas suivre le son de l'ordi sans un
+périphérique audio virtuel comme BlackHole; il utilise alors le micro ou le son d'un onglet (voir
+[Plateformes](#plateformes)). Les tests automatiques tournent sous Windows, macOS
 et Linux, mais les mainteneurs ne l'ont pas encore essayé sur un vrai Mac. Tes retours sont les bienvenus.
 </details>
 
@@ -606,7 +614,7 @@ ReelCortex est un outil personnel pour **te souvenir de ce que tu as appris**. T
 en fais :
 
 - **Respecte les conditions d'utilisation** des plateformes. Certaines interdisent le téléchargement de leurs vidéos.
-- **Respecte les droits des créateurs.** Chaque fiche garde le lien et le nom du créateur d'origine. Ne republie pas
+- **Respecte les droits des créateurs.** Les fiches faites à partir d'un lien gardent ce lien et, quand la plateforme le donne, le nom du créateur. Ne republie pas
   les fiches, transcriptions ou images comme ton propre contenu.
 - **Usage personnel.** L'application sert à prendre des notes pour soi.
 - ReelCortex est un projet indépendant, **sans lien, approbation ni commandite** de Meta (Facebook, Instagram,

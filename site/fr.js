@@ -170,7 +170,7 @@ window.S2B_FR = {
     'footer.changelog': 'Journal des changements',
     'footer.contrib': 'Contribuer',
     'footer.security': 'Sécurité',
-    'footer.legal': 'ReelCortex est un outil personnel de prise de notes. Respecte les conditions d\'utilisation des plateformes et les droits des créateurs : chaque fiche garde le lien vers la vidéo d\'origine et son créateur, et les fiches ne sont pas faites pour être republiées. ReelCortex est un projet indépendant, sans lien ni approbation de Meta, TikTok, YouTube ou Google, Anthropic, OpenAI ou Ollama. Les noms de produits appartiennent à leurs propriétaires. Rien ici ne constitue un avis juridique.',
+    'footer.legal': 'ReelCortex est un outil personnel de prise de notes. Respecte les conditions d\'utilisation des plateformes et les droits des créateurs : les fiches faites à partir d\'un lien gardent le lien vers la vidéo d\'origine, et les fiches ne sont pas faites pour être republiées. ReelCortex est un projet indépendant, sans lien ni approbation de Meta, TikTok, YouTube ou Google, Anthropic, OpenAI ou Ollama. Les noms de produits appartiennent à leurs propriétaires. Rien ici ne constitue un avis juridique.',
     'footer.license': 'Publié sous <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/LICENSE">licence MIT</a>. © 2026 Sd-tech-Sol.'
   }
 };

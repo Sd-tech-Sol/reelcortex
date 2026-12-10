@@ -96,8 +96,9 @@ flowchart LR
     G --> I["3D brain · atlas · worlds"]
 ```
 
-A downloaded video is deleted once the note is written (videos you drop in are moved to a "processed" folder). Each
-note keeps the link to the original video and its creator.
+A downloaded video is deleted once the note is written (videos you drop in are moved to a "processed" folder). A note
+made from a link keeps that link and, when the platform provides it, the creator's name; a note made from a video file
+keeps the file's name as its source.
 
 ## Install
 
@@ -174,8 +175,12 @@ Warn me BEFORE these messages appear: the app is not code-signed yet.
 If I want to be extra careful, show me how to compare the downloaded file with SHA256SUMS.txt on the
 release page.
 
-At the end: help me open ReelCortex (the "ReelCortex" shortcut, or "s2b open" in a new terminal). My browser
-opens on http://127.0.0.1:8765 and a short assistant asks where to keep my brain and which AI engine to use.
+At the end, help me open ReelCortex. There are two cases:
+- If I used the Windows installer (.exe): the "ReelCortex" shortcut opens it in its own window (or in my
+  browser if that window cannot open).
+- If I used the one-line command (any system): the "ReelCortex" shortcut, or "s2b open" in a new terminal,
+  opens my browser on http://127.0.0.1:8765.
+Either way, a short assistant asks where to keep my brain and which AI engine to use.
 Explain the choices simply (Claude Code or Codex if I have that plan, an Anthropic API key, or Ollama: free
 and 100% on my computer).
 ```
@@ -249,10 +254,11 @@ in Settings.
 
 ## Getting started
 
-1. Open **ReelCortex** (desktop shortcut or Start menu, or `s2b open` in a terminal). Your browser opens on
-   `http://127.0.0.1:8765`.
-2. The first time, a short assistant asks where to keep your brain and which AI engine to use (with a **Test**
-   button).
+1. Open **ReelCortex** (desktop shortcut or Start menu, or `s2b open` in a terminal). Installed with the Windows
+   installer, it opens in its own window (or in your browser if that window cannot open); installed with the
+   one-line command, your browser opens on `http://127.0.0.1:8765`.
+2. The first time, a short assistant asks where to keep your brain and which AI engine to use (with a **Test the
+   chosen engine** button).
 3. Click **+ Learn**, paste links (or drop video files), and watch the queue: each video becomes a note and a new
    neuron.
 4. Search from the top bar, click a neuron to read its note, explore the atlas and the worlds.
@@ -448,7 +454,8 @@ you integrate them, and you can undo them.
   set `supprimer_videos_deposees = true`.
 - **Files added from anywhere else:** left exactly where they are.
 
-Every note keeps the link to the original video and the creator's name.
+A note made from a link keeps that link and, when the platform provides it, the creator's name. A note made from a
+video file keeps the file's name as its source.
 </details>
 
 <details>
@@ -559,7 +566,9 @@ Whisper model (Settings) is faster than the default `small`.
 <details>
 <summary><b>Does it work on Mac and Linux?</b></summary>
 
-Yes, with the same features (see [Platform support](#platform-support)). The automatic tests run on Windows, macOS
+Yes, with the same features except one: on macOS the screensaver cannot follow the computer's sound without a
+virtual audio device such as BlackHole, so it uses the microphone or a browser tab's sound instead (see
+[Platform support](#platform-support)). The automatic tests run on Windows, macOS
 and Linux, but the maintainers have not yet tried it on a real Mac. Feedback is very welcome.
 </details>
 
@@ -585,7 +594,7 @@ Your brain folder stays where it is: delete it yourself only if you no longer wa
 ReelCortex is a personal tool to **remember what you learned**. You are responsible for how you use it:
 
 - **Respect the terms of service** of the platforms you use. Some platforms do not allow downloading their videos.
-- **Respect creators' rights.** Every note keeps the link and the name of the original creator. Do not republish
+- **Respect creators' rights.** Notes made from links keep the link and, when the platform provides it, the creator's name. Do not republish
   notes, transcripts or images as your own content.
 - **Personal use.** The app is meant for private, personal note-taking.
 - ReelCortex is an independent project. It is **not affiliated with, endorsed by or sponsored by** Meta (Facebook,

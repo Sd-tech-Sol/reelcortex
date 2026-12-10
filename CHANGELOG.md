@@ -9,6 +9,14 @@ are always kept.
 
 ## [Unreleased]
 
+### Fixed
+
+- Atlas: star and planet names never overlap anymore, whatever the sky style or the camera angle. A name
+  that would cover another one moves to the side or lower, or fades when there is no room.
+- README and FAQ: macOS exception for following the computer's sound, what a note keeps from a video file (its file
+  name), and how ReelCortex opens after the Windows installer (its own window) versus the one-line command (your
+  browser).
+
 ### Changed
 
 - README: every screenshot and the animation at the top were redone to show what the app can look like (50
