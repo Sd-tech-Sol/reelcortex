@@ -134,7 +134,7 @@
         (e.durees || [72]).forEach((h) => { const o = elt('option', '', noms[h] || `${h} h`); o.value = String(h); if (h === 72) o.selected = true; duree.appendChild(o); });
         const lDur = elt('label', 'etiquette-champ', _t('Le lien reste valable : ')); lDur.appendChild(duree);
         const bc = document.createElement('input'); bc.type = 'checkbox';
-        const lBc = elt('label', 'etiquette-champ'); lBc.append(bc, document.createTextNode(' ' + _t('🧱 Arriver directement dans BrainCraft (une île à blocs : chaque catégorie est un bâtiment à visiter)')));
+        const lBc = elt('label', 'etiquette-champ'); lBc.append(bc, document.createTextNode(' ' + _t('🪐 Arriver directement dans l’Atlas (étoiles, planètes, et leurs mondes à blocs à visiter)')));
         const ok = bouton(_t('Créer l’invitation'), 'vert'); const non = bouton(_t('Annuler'));
         const sortie = elt('div');
         non.addEventListener('click', () => { edition = Math.max(0, edition - 1); dessiner(); });

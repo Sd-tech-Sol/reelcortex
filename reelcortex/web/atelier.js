@@ -1509,7 +1509,7 @@
       .forEach(([v, lib]) => selLangue.appendChild(new Option(lib, v)));
     selLangue.value = LG.choix || 'auto';
     selLangue.addEventListener('change', async () => {
-      try { await envoyer('/api/langue', { choix: selLangue.value }); location.reload(); }
+      try { await envoyer('/api/langue', { choix: selLangue.value }); if (window.S2BOuverture) window.S2BOuverture.sauterProchaine(); location.reload(); }
       catch (e) { toast(_t("Impossible : {0}", e.message), ROUGE); }
     });
     sLangue.appendChild(selLangue);
@@ -1522,7 +1522,7 @@
     autre.type = 'text'; autre.className = 'champ-texte'; autre.value = r.chemin; autre.spellcheck = false; autre.hidden = true;
     const utiliser = elt('button', 'bouton petit vert', _t('Utiliser ce dossier')); utiliser.hidden = true;
     const basculer = async (chemin) => {
-      try { await envoyer('/api/cerveau', { chemin }); toast(_t('Cerveau changé : rechargement…'), VERT); setTimeout(() => location.reload(), 900); }
+      try { await envoyer('/api/cerveau', { chemin }); toast(_t('Cerveau changé : rechargement…'), VERT); if (window.S2BOuverture) window.S2BOuverture.sauterProchaine(); setTimeout(() => location.reload(), 900); }
       catch (e) { toast(e.message, ROUGE); }
     };
     changer.addEventListener('click', async () => {
@@ -1966,7 +1966,7 @@
     const det = sectionPerso();
     det.open = true; det.classList.add('dans-apparence');
     const nav = elt('div', 'nav-apparence');
-    [[_t('Lumière'), null], [_t('Fond'), _t('Fond d’écran')], [_t('Ambiances'), _t('Ambiances')], [_t('Scène'), _t('Scène du cerveau')], [_t('Palettes'), _t('Palettes de couleurs')]].forEach(([nom, titre]) => {
+    [[_t('Lumière'), null], [_t('Fond'), _t('Fond d’écran')], [_t('Ambiances'), _t('Ambiances')], [_t('Scène'), _t('Scène du cerveau')], [_t('Ciel'), _t('Ciel de l’Atlas')], [_t('Palettes'), _t('Palettes de couleurs')]].forEach(([nom, titre]) => {
       const b = elt('button', 'filtre-ambiance', nom);
       b.addEventListener('click', () => {
         const cible = titre ? [...det.querySelectorAll('h3.groupe')].find((h) => h.textContent.startsWith(titre)) : det;
@@ -2224,6 +2224,23 @@
     dessinerScenes();
     det.append(filtresSc, grilleSc);
     if (window.S2BFigures) det.appendChild(reglagesFigures());
+    // TASK-057 : le style du ciel de l'Atlas (50 au choix) : un aperçu par style, comme dans l'Atlas (🎨)
+    if (window.S2BAtlasStyles) {
+      const ST = window.S2BAtlasStyles;
+      det.appendChild(elt('h3', 'groupe', _t('Ciel de l’Atlas ({0}) — la carte des étoiles', ST.STYLES.length)));
+      const grilleCiel = elt('div', 'atlas-styles-grille ciel-apparence');
+      const dessinerCiel = () => {
+        const actuel = ST.actuel().id;
+        grilleCiel.replaceChildren(...ST.STYLES.map((s) => {
+          const b = elt('button', 'atlas-style' + (s.id === actuel ? ' choisi' : '')); const [c0, c1, c2] = s.palette.c;
+          b.style.background = `radial-gradient(circle at 30% 35%, ${c0}${s.nebuleuse > 0.5 ? 'cc' : '66'}, transparent 55%), radial-gradient(circle at 70% 65%, ${c1}${s.nebuleuse > 0.5 ? 'aa' : '55'}, transparent 60%), radial-gradient(circle at 55% 45%, ${c2}55, transparent 35%), ${s.palette.fond}`;
+          b.append(elt('span', '', ST.nom(s))); b.title = ST.nom(s);
+          b.addEventListener('click', () => { ST.choisir(s.id); dessinerCiel(); toast(_t('Style du ciel : {0}', ST.nom(s))); });
+          return b;
+        }));
+      };
+      dessinerCiel(); det.appendChild(grilleCiel);
+    }
     // palettes toutes faites
     det.appendChild(elt('h3', 'groupe', _t('Palettes de couleurs')));
     const grillePal = elt('div', 'grille-palettes');
@@ -2291,7 +2308,7 @@
       c.checked = inverse ? v !== '0' : v === '1';
       c.addEventListener('change', () => {
         try { localStorage.setItem(cle, (inverse ? c.checked : c.checked) ? '1' : '0'); } catch { /* indisponible */ }
-        if (rechargement) { toast(_t('Rechargement…')); setTimeout(() => location.reload(), 600); } else S().appliquerAccent();
+        if (rechargement) { toast(_t('Rechargement…')); if (window.S2BOuverture) window.S2BOuverture.sauterProchaine(); setTimeout(() => location.reload(), 600); } else S().appliquerAccent();
       });
       const lbl = elt('label', 'case'); lbl.append(c, document.createTextNode(` ${texte}`));
       return lbl;
@@ -2304,7 +2321,7 @@
     modeGrand.value = (() => { try { return localStorage.getItem('s2b-grand') || ''; } catch { return ''; } })();
     modeGrand.addEventListener('change', () => {
       try { if (modeGrand.value) localStorage.setItem('s2b-grand', modeGrand.value); else localStorage.removeItem('s2b-grand'); } catch { /* */ }
-      toast(_t('Rechargement…')); setTimeout(() => location.reload(), 600);
+      toast(_t('Rechargement…')); if (window.S2BOuverture) window.S2BOuverture.sauterProchaine(); setTimeout(() => location.reload(), 600);
     });
     const lg = elt('label', 'etiquette-champ', _t('Mode « grand cerveau », dessin rapide pour les gros cerveaux : ')); lg.appendChild(modeGrand);
     det.appendChild(lg);

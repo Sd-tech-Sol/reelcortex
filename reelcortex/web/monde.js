@@ -452,7 +452,7 @@
       [-9.3, 9.3].forEach((x) => { const b = boite(0.04, 0.06, 12, acc, x, 0.4, 0, brille(acc)); scene.add(b); bandes.push(b); });
       const grand = ecran(5, 1.6, 'graphe', acc); grand.position.set(0, 3.3, -6.32); scene.add(boite(5.2, 1.8, 0.05, '#0b0e15', 0, 3.3, -6.35), grand); anims.push((t) => grand.userData.anim(t));
       anims.push((t) => bandes.forEach((b, i) => { b.material.color.set(acc).multiplyScalar(0.6 + 0.4 * Math.sin(t * 2 + i)); }));
-    } else if (!['foret', 'jardin'].includes(type)) {
+    } else if (!['foret', 'jardin', 'peche'].includes(type)) {
       // cadres, plantes et une fenêtre
       [-6, 6].forEach((x, i) => { scene.add(boite(1.6, 1.1, 0.04, fonce, x, 2.6, -6.33)); scene.add(boite(1.4, 0.9, 0.02, i ? acc : clair, x, 2.6, -6.3)); });
       scene.add(boite(3.4, 1.8, 0.03, '#bfe0f5', 0, 2.8, -6.33, new T.MeshBasicMaterial({ color: '#cfe8ff' })), boite(3.5, 0.08, 0.06, fonce, 0, 1.9, -6.3), boite(0.06, 1.8, 0.06, fonce, 0, 2.8, -6.3));
@@ -506,10 +506,22 @@
   }
 
   // ------------------------------------------------------------ fenêtre
-  async function ouvrir(categorie, apercu) {
+  // o (TASK-050, mondes emboîtés) : { retour, fiches } — on y entre par la porte d'un bâtiment de BrainCraft; « retour »
+  // y ramène à la fermeture; « fiches » (identifiants) garde seulement celles de la planète d'où l'on vient.
+  async function ouvrir(categorie, apercu, o) {
     let m;
     try { m = apercu || await lire(`/api/monde?categorie=${encodeURIComponent(categorie)}`); }
-    catch (e) { toast(_t("Monde indisponible : {0}", e.message)); return; }
+    catch (e) { toast(_t("Monde indisponible : {0}", e.message)); if (o && o.retour) o.retour(); return; }
+    if (o && o.fiches) {
+      const gardees = new Set(o.fiches);
+      m = { ...m, postes: m.postes.map((p) => {
+        const fiches = p.fiches.filter((f) => gardees.has(f.chemin));
+        const facons = (p.facons || []).map((fa) => { const l = (fa.fiches || []).filter((c) => gardees.has(c)); return { ...fa, fiches: l, nb: l.length }; }).filter((fa) => fa.nb);  // les chiffres de la planète
+        return { ...p, fiches, facons, nb: fiches.length, debloque: fiches.length > 0 };
+      }),
+        autres: (m.autres || []).filter((f) => gardees.has(f.chemin)) };
+      m.faites = m.postes.filter((p) => p.debloque).length; m.fiches = gardees.size;
+    }
     fermer(true);
     const z = elt('div', 'monde-ecran');
     const canvas = elt('canvas', 'monde-canvas');
@@ -519,24 +531,29 @@
     const bRejouer = elt('button', 'monde-bouton', _t('⏮ Rejouer')); bRejouer.title = _t('Revoir ton monde se construire, dans l’ordre des dates de tes fiches, depuis le premier jour');
     const bVisite = elt('button', 'monde-bouton', _t('▶ Visite')); bVisite.title = _t('Le personnage fait le tour de ce que tu as appris');
     const bPerso = elt('button', 'monde-bouton', _t('🎨 Personnaliser')); bPerso.title = _t('Type de monde, couleurs, personnage, et monde imaginé par l’IA');
-    const bX = elt('button', 'monde-fermer', '✕'); bX.title = _t('Fermer (Échap)');
+    const bX = elt('button', 'monde-fermer', o && o.retour ? _t('🚪 Sortir') : '✕'); bX.title = o && o.retour ? _t('Ressortir dehors (Échap)') : _t('Fermer (Échap)');
     const bListe = elt('button', 'monde-bouton monde-etroit', _t('📋 Postes')); bListe.title = _t('Afficher ou cacher la liste des postes');
     bListe.addEventListener('click', () => bListe.classList.toggle('actif', z.classList.toggle('liste-ouverte')));
     const bPlein = elt('button', 'monde-bouton', '⛶'); bPlein.title = _t('Plein écran : seulement le monde'); bPlein.setAttribute('aria-label', bPlein.title);
     bPlein.addEventListener('click', () => { if (window.S2BPleinEcran) window.S2BPleinEcran(true); });
-    const bBloc = elt('button', 'monde-bouton', _t('🧱 BrainCraft')); bBloc.title = _t('Ce monde en blocs : tout ton cerveau, un bâtiment par catégorie');
-    bBloc.addEventListener('click', () => { fermer(); window.dispatchEvent(new CustomEvent('s2b-braincraft', { detail: { categorie } })); });
-    tete.append(titre, bRejouer, bVisite, bPerso, bBloc, bListe, bPlein, bX);
+    tete.append(titre, bRejouer, bVisite, bPerso, bListe, bPlein, bX);
     if (m.proposition) {  // TASK-047 : l'IA a préparé un monde pour cette catégorie; l'usager décide
       const bNeuf = elt('button', 'monde-bouton vert', _t('✨ Nouveau monde proposé'));
       bNeuf.title = _t('L’IA a imaginé un monde pour cette catégorie, selon la charte. Regarde-le et applique-le si tu veux.');
       bNeuf.addEventListener('click', () => { if (ouvert && ouvert.personnaliser) ouvert.personnaliser(); });
       tete.insertBefore(bNeuf, bRejouer);
     }
-    if (/camping|plein_air|bushcraft|survie/i.test(categorie)) {  // le camp de bushcraft (son propre écran, plus détaillé)
-      const bCamp = elt('button', 'monde-bouton', _t('🏕️ Le camp')); bCamp.title = _t('Ton camp de bushcraft : la bâche, le feu, les nœuds… et toutes les façons apprises');
-      bCamp.addEventListener('click', () => { fermer(); window.dispatchEvent(new CustomEvent('s2b-evolution', { detail: { categorie } })); });
-      tete.insertBefore(bCamp, bPerso);
+    // TASK-051 : l'ancien écran « camp de bushcraft » est fondu ici : ses « coins de la forêt » (abri sous terre,
+    // tipi, hamac, pièges, fumoir…) s'ajoutent à la liste des postes du camping
+    m.coins = [];
+    if (/camping|plein_air|bushcraft|survie|outdoor/i.test(categorie)) {
+      try {
+        const r = await fetch(`/api/evolution_categorie?categorie=${encodeURIComponent(categorie)}`);
+        const ev = r.ok ? await r.json() : null;
+        const garde = o && o.fiches ? new Set(o.fiches) : null;
+        m.coins = ((ev && ev.variantes) || []).map((v) => ({ ...v, fiches: (v.fiches || []).filter((f) => !garde || garde.has(f.chemin)) }))
+          .filter((v) => v.fiches.length).map((v) => ({ ...v, nb: v.fiches.length, coin: true, action: _t('Un nouveau coin dans la forêt : {0}.', v.nom.toLowerCase()) }));
+      } catch { /* sans coins */ }
     }
     const cote = elt('div', 'monde-cote');
     const bandeau = elt('div', 'monde-bandeau'); bandeau.hidden = true;
@@ -544,7 +561,7 @@
     document.body.appendChild(z); document.body.classList.add('monde-ouvert');
 
     const sc = construire(canvas, m);
-    const etat = { z, sc, m, categorie, choisi: null, visite: false, prochain: 0, angle: 0.12, haut: 0.5, dist: 13.5, cible: null, temps: performance.now() };
+    const etat = { z, sc, m, categorie, o, choisi: null, visite: false, prochain: 0, angle: 0.12, haut: 0.5, dist: 13.5, cible: null, temps: performance.now() };
     ouvert = etat;
 
     // --- liste des postes et fiches
@@ -558,6 +575,16 @@
         if (etat.choisi === p) li.classList.add('choisi');
         liste.appendChild(li);
       });
+      if ((m.coins || []).length) {
+        liste.appendChild(elt('li', 'monde-groupe-liste', _t('🌲 Coins de la forêt')));
+        m.coins.forEach((c) => {
+          const li = elt('li', 'fait coin');
+          li.append(elt('span', 'monde-coche', '✓'), elt('b', '', c.nom), elt('span', 'monde-nb', pluriel(c.nb, 'fiche')));
+          li.addEventListener('click', () => choisir(c));
+          if (etat.choisi === c) li.classList.add('choisi');
+          liste.appendChild(li);
+        });
+      }
     }
     function montrerFiches(titreTxt, texte, fiches, facons) {
       detail.replaceChildren(elt('h4', '', titreTxt));
@@ -584,7 +611,7 @@
       fiches.forEach((f) => detail.appendChild(boutonFiche(f)));
     }
     function boutonFiche(f) {
-      const b = elt('button', 'monde-fiche'); b.append(elt('span', '', f.titre), elt('small', '', DATE(f.date)));
+      const b = elt('button', 'monde-fiche'); b.append(elt('span', '', f.titre), elt('small', '', DATE(f.date))); b.dataset.chemin = f.chemin;
       b.addEventListener('click', () => { if (S().ouvrirFiche) S().ouvrirFiche(f.chemin); });
       return b;
     }
@@ -596,22 +623,24 @@
       else detail.replaceChildren(elt('p', 'monde-vide', _t('Clique un poste (ici ou dans la pièce) : le personnage y va et le fait.')));
     }
     function choisir(p) {
+      if (etat.rejeu) finRejeu();  // l'usager choisit : le « Rejouer » s'arrête (sinon il reprend la main au poste suivant)
       etat.choisi = p; etat.visite = false; bVisite.classList.remove('actif');
       const po = sc.postes.find((x) => x.p === p); etat.cible = po || null;
       dessinerListe(); montrerFiches(p.nom, p.action, p.fiches, p.facons);
-      if (!p.debloque) toast(_t("{0} : pas encore appris", p.nom));
+      if (!p.debloque && !p.coin) toast(_t("{0} : pas encore appris", p.nom));
+      requestAnimationFrame(() => detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));  // ses fiches, à l'écran
     }
     function rejouer() {
       const appris = etat.sc.postes.filter((x) => x.p.debloque && x.p.date).sort((a, b) => a.p.date.localeCompare(b.p.date));
       if (!appris.length) { toast(_t('Rien encore à rejouer : apprends une vidéo de cette catégorie.')); return; }
-      etat.visite = false; bVisite.classList.remove('actif'); bRejouer.classList.add('actif');
+      etat.visite = false; bVisite.classList.remove('actif'); bRejouer.classList.add('actif'); bRejouer.textContent = _t('⏹ Arrêter');  // un bouton qui dit ce qu'il fera
       etat.sc.postes.forEach((x) => { x.g.visible = false; x.repere.visible = false; });
       etat.cible = null; etat.sc.perso.position.set(0, 0, 1.5);
       etat.rejeu = { liste: appris, i: 0, prochain: performance.now() + 900 };
       bandeau.hidden = false; bandeau.replaceChildren(elt('b', '', _t("Le {0}", DATE(m.debut) || 'premier jour')), elt('span', '', _t("{0} arrive dans un lieu vide.", m.nom_perso)));
     }
     function finRejeu() {
-      etat.rejeu = null; bRejouer.classList.remove('actif');
+      etat.rejeu = null; bRejouer.classList.remove('actif'); bRejouer.textContent = _t('⏮ Rejouer');
       etat.sc.postes.forEach((x) => { x.g.visible = true; x.repere.visible = true; x.g.scale.setScalar(1); x.pop = null; });
       bandeau.replaceChildren(elt('b', '', _t('Aujourd’hui')), elt('span', '', _t("{0} poste{1} appris sur {2} · {3}", m.faites, m.faites > 1 ? 's' : '', m.postes.length, m.niveau)));
       setTimeout(() => { if (!etat.rejeu) bandeau.hidden = true; }, 5000);
@@ -658,7 +687,7 @@
         try {
           await envoyer('/api/mondes/personnaliser', { categorie, choix: { type: selType.value, decor: {}, perso: {}, tenue: '', nom_perso: '' } });
           const neuf = await lire(`/api/monde?categorie=${encodeURIComponent(categorie)}`);
-          ouvrir(categorie, neuf).then(() => ouvert && ouvert.personnaliser && ouvert.personnaliser());
+          ouvrir(categorie, neuf, o).then(() => ouvert && ouvert.personnaliser && ouvert.personnaliser());
         } catch (e) { toast(e.message); }
       });
       const actions = elt('div', 'monde-actions');
@@ -666,12 +695,12 @@
       bOk.addEventListener('click', async () => {
         try {
           await envoyer('/api/mondes/personnaliser', { categorie, choix: { decor: brouillon.decor, perso: brouillon.perso, tenue: brouillon.tenue, nom_perso: brouillon.nom_perso } });
-          toast(_t('Monde enregistré')); ouvrir(categorie);
+          toast(_t('Monde enregistré')); ouvrir(categorie, null, o);
         } catch (e) { toast(e.message); }
       });
       const bAuto = elt('button', 'monde-bouton', _t('Tout remettre par défaut'));
-      bAuto.addEventListener('click', async () => { try { await envoyer('/api/mondes/oublier', { categorie }); toast(_t('Monde remis par défaut')); ouvrir(categorie); } catch (e) { toast(e.message); } });
-      const bRetour = elt('button', 'monde-bouton', _t('← Retour')); bRetour.addEventListener('click', () => ouvrir(categorie));
+      bAuto.addEventListener('click', async () => { try { await envoyer('/api/mondes/oublier', { categorie }); toast(_t('Monde remis par défaut')); ouvrir(categorie, null, o); } catch (e) { toast(e.message); } });
+      const bRetour = elt('button', 'monde-bouton', _t('← Retour')); bRetour.addEventListener('click', () => ouvrir(categorie, null, o));
       actions.append(bOk, bAuto, bRetour);
       f.appendChild(actions);
       // l'IA
@@ -686,17 +715,20 @@
           zoneIA.appendChild(det);
         }
         const bA = elt('button', 'monde-bouton vert', _t('Appliquer ce monde'));
-        bA.addEventListener('click', async () => { try { await envoyer('/api/mondes/appliquer', { categorie }); toast(_t('Monde de l’IA appliqué')); ouvrir(categorie); } catch (e) { toast(e.message); } });
+        bA.addEventListener('click', async () => { try { await envoyer('/api/mondes/appliquer', { categorie }); toast(_t('Monde de l’IA appliqué')); ouvrir(categorie, null, o); } catch (e) { toast(e.message); } });
         const bR = elt('button', 'monde-bouton', _t('Redemander')); bR.addEventListener('click', demander);
-        zoneIA.append(bA, bR);
+        zoneIA.append(souhait, bA, bR);
       };
+      // ton souhait (facultatif) : l'IA en tient compte, toujours dans les règles de la charte (TASK-050)
+      const souhait = Object.assign(elt('textarea', 'monde-souhait'), { rows: 2, maxLength: 300, placeholder: _t('Ton souhait (facultatif) : ex. « un chalet en montagne avec un poêle à bois »') });
       async function demander() {
+        const voeu = souhait.value.trim();
         zoneIA.replaceChildren(elt('p', 'monde-action', _t('L’IA lit tes fiches et imagine le monde… (jusqu’à deux minutes)')));
-        try { montrerProp(await envoyer('/api/mondes/proposer', { categorie })); }
+        try { montrerProp(await envoyer('/api/mondes/proposer', { categorie, souhait: voeu })); }
         catch (e) { zoneIA.replaceChildren(elt('p', 'monde-vide', _t("Impossible : {0}", e.message))); const b = elt('button', 'monde-bouton', _t('Réessayer')); b.addEventListener('click', demander); zoneIA.appendChild(b); }
       }
       if (m.proposition) montrerProp(m.proposition);
-      else { zoneIA.appendChild(elt('p', 'monde-vide', _t('L’IA lit les titres de tes fiches et propose un lieu, ses postes, les gestes et les couleurs. Rien ne change tant que tu n’appliques pas.'))); const b = elt('button', 'monde-bouton', _t('✨ Proposer un monde')); b.addEventListener('click', demander); zoneIA.appendChild(b); }
+      else { zoneIA.appendChild(elt('p', 'monde-vide', _t('L’IA lit les titres de tes fiches et propose un lieu, ses postes, les gestes et les couleurs. Rien ne change tant que tu n’appliques pas.'))); const b = elt('button', 'monde-bouton', _t('✨ Proposer un monde')); b.addEventListener('click', demander); zoneIA.append(souhait, b); }
       f.appendChild(zoneIA);
       cote.replaceChildren(f);
       function apercu() {  // reconstruit la pièce avec le brouillon, sans enregistrer
@@ -733,7 +765,13 @@
       if (o) choisir(o.userData.poste);
     });
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); etat.dist = Math.max(7, Math.min(30, etat.dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
-    etat.clavier = (e) => { if (e.key === 'Escape' && !document.querySelector('#panneau-fiche.ouvert')) { e.stopImmediatePropagation(); fermer(); } };
+    etat.clavier = (e) => {
+      if (e.key !== 'Escape' || document.querySelector('#panneau-fiche.ouvert')) return;
+      if (document.body.classList.contains('plein-ecran') && window.S2BPleinEcran) { window.S2BPleinEcran(false); e.stopImmediatePropagation(); e.preventDefault(); return; }  // Échap : d'abord quitter le plein écran
+      e.stopImmediatePropagation();
+      if (cote.querySelector('.monde-perso')) { vueNormale(); return; }  // Personnaliser ouvert : on le ferme, on reste dans le monde
+      fermer();
+    };
     addEventListener('keydown', etat.clavier, true);
 
     function redim() {
@@ -745,12 +783,21 @@
     }
     etat.redim = redim; addEventListener('resize', redim); redim();
     vueNormale();
-    if (!apercu && m.postes.some((p) => p.debloque)) {  // la 1re fois, le monde se rejoue tout seul; ensuite, la visite
+    if (o && o.choisir) {  // TASK-053 : venu par la recherche de BrainCraft : le personnage va au poste de cette fiche
+      const tient = (p) => (p.fiches || []).some((f) => f.chemin === o.choisir);
+      const p = m.postes.find(tient) || (m.coins || []).find(tient);
+      if (p) choisir(p); else montrerFiches(_t('Autres fiches'), '', m.autres || []);
+      requestAnimationFrame(() => {
+        const b = detail.querySelector(`.monde-fiche[data-chemin="${CSS.escape(o.choisir)}"]`);
+        if (b) { b.classList.add('cherchee'); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      });
+    }
+    if (!apercu && m.postes.some((p) => p.debloque)) {  // la 1re fois, le monde se rejoue tout seul (un clic sur un poste l'arrête); ensuite, rien ne bouge tout seul
       let deja = false; const cle = `s2b-monde-vu:${categorie}:${m.type}`;
       try { deja = localStorage.getItem(cle) === '1'; localStorage.setItem(cle, '1'); } catch { /* */ }
       setTimeout(() => {
         if (ouvert !== etat || etat.choisi) return;
-        if (!deja) rejouer(); else { etat.visite = true; bVisite.classList.add('actif'); etat.prochain = 0; }
+        if (!deja) rejouer();
       }, 1200);
     }
 
@@ -761,7 +808,7 @@
       etat.boucle = requestAnimationFrame(boucle);
       const s = t / 1000, dt = Math.min(0.05, (t - etat.temps) / 1000); etat.temps = t;
       const { sc: c } = etat, perso = c.perso;
-      if (etat.rejeu && t > etat.rejeu.prochain) {  // rejouer : chaque poste apparaît à sa date, le personnage le fait
+      if (etat.rejeu && t > etat.rejeu.prochain && !document.querySelector('#panneau-fiche.ouvert')) {  // rejouer : chaque poste apparaît à sa date, le personnage le fait
         const r = etat.rejeu;
         if (r.i >= r.liste.length) finRejeu();
         else {
@@ -778,7 +825,7 @@
         const k = Math.min(1, (t - x.pop) / 650), e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
         x.g.scale.setScalar(k < 1 ? Math.max(0.01, e) : 1); if (k >= 1) x.pop = null;
       });
-      if (etat.visite && t > etat.prochain) {  // la visite : de poste appris en poste appris
+      if (etat.visite && t > etat.prochain && !document.querySelector('#panneau-fiche.ouvert')) {  // la visite : de poste appris en poste appris (en pause pendant la lecture d'une fiche)
         const appris = c.postes.filter((x) => x.p.debloque);
         if (appris.length) { const i = (appris.indexOf(etat.cible) + 1) % appris.length; etat.cible = appris[i]; etat.choisi = appris[i].p; dessinerListe(); montrerFiches(etat.choisi.nom, etat.choisi.action, etat.choisi.fiches, etat.choisi.facons); }
         etat.prochain = t + 6500;
@@ -813,12 +860,13 @@
     ouvert = null;
     cancelAnimationFrame(e.boucle);
     removeEventListener('keydown', e.clavier, true); removeEventListener('resize', e.redim);
-    try { e.sc.renderer.dispose(); } catch { /* */ }
+    try { e.sc.renderer.dispose(); e.sc.renderer.forceContextLoss(); } catch { /* */ }
     e.z.remove();
     if (!silence) document.body.classList.remove('monde-ouvert');
+    if (!silence && e.o && e.o.retour) e.o.retour();  // on ressort par la porte : retour dans BrainCraft
   }
 
-  addEventListener('s2b-monde', (e) => ouvrir(e.detail && e.detail.categorie));
+  addEventListener('s2b-monde', (e) => ouvrir(e.detail && e.detail.categorie, null, e.detail && e.detail.retour ? { retour: e.detail.retour } : null));
   window.S2BMonde = { ouvrir, fermer, ouvert: () => !!ouvert,
     // l'atlas pose les mêmes objets sur les planètes (four, banc, baie de serveurs…)
     objet: (nom, accent) => (OBJ[nom] && !nom.startsWith('_') ? OBJ[nom] : OBJ.table)(accent || '#e8b23a'), _etat: () => ouvert && { categorie: ouvert.categorie, type: ouvert.m.type, postes: ouvert.m.postes.length, choisi: ouvert.choisi && ouvert.choisi.id, perso: ouvert.sc.perso.position.toArray().map((x) => +x.toFixed(2)) } };

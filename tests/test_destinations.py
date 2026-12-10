@@ -46,5 +46,13 @@ def test_aucun_lieu_sans_fiche(tmp_path):
 def test_voyage_branche():
     js = (WEB / "braincraft.js").read_text(encoding="utf-8")
     for attendu in ("function genererLieu", "function vehicule", "function voyager", "voyager: voyagerVers", "bc-voile", "monde.legere",
-                    "Retour sur l’île"):
+                    "⬅ Retour : {0}"):  # le véhicule ramène au monde de la planète (TASK-049)
         assert attendu in js
+
+
+def test_mots_entiers_pour_les_fonds_marins(tmp_path):
+    """Essai usager : « hammer » (marteau) et « marinade » menaient aux fonds marins."""
+    r = lieux(tmp_path, [{"titre": "Drill into tile, no hammer mode", "categorie": "05_DIY"},
+                         {"titre": "Lemon marinade for chicken", "categorie": "01_CUISINE"},
+                         {"titre": "Snorkeling in the sea", "categorie": "02_PLEIN_AIR"}])
+    assert r == {"ocean": ["Snorkeling in the sea"]}

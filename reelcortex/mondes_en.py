@@ -8,7 +8,7 @@ from __future__ import annotations
 AUTO_EN = {
     "cuisine": ["cook", "recipe", "kitchen", "baking"], "gym": ["workout", "training"],
     "serveurs": ["security", "network", "ai tool"], "labo": ["technolog", "artificial", "health"],
-    "foret": ["outdoor", "hiking", "survival", "fishing", "hunting"], "atelier": ["repair", "home", "woodwork"],
+    "foret": ["outdoor", "hiking", "survival", "hunting"], "peche": ["fishing", "angling"], "atelier": ["repair", "home", "woodwork"],
     "jardin": ["garden"], "bureau": ["career", "money", "job"], "studio": ["music"],
 }
 POSTES_EN = {
@@ -19,6 +19,10 @@ POSTES_EN = {
                 "epices": ["spice", "seasoning", "herb", "flavor", "dressing"],
                 "conservation": ["fridge", "freez", "leftover", "canning", "mason jar", "pickl"],
                 "dressage": ["plating", "garnish", "serving"]},
+    "peche": {"lancer": ["cast", "rod", "reel", "fly fishing", "line"], "noeuds": ["knot", "hook", "leader", "swivel"],
+              "appats": ["lure", "bait", "worm", "spoon", "jig"], "especes": ["fish", "trout", "walleye", "pike", "bass", "salmon"],
+              "prise": ["fillet", "clean", "scale"], "cuisson": ["grill", "cook", "pan"], "spots": ["spot", "map", "depth", "current", "weather", "lake", "river"],
+              "regles": ["license", "regulation", "limit", "safety", "life jacket"]},
     "foret": {"feu": ["fire", "ember", "tinder", "kindling", "ferro"], "abri": ["shelter", "tent", "tarp", "hammock"],
               "bois": ["axe", "saw", "knife", "wood", "baton"], "eau": ["water", "filter", "bottle"],
               "orientation": ["map", "compass", "navigat"], "cuisine": ["cook", "meal", "bannock"]},

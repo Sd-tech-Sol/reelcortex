@@ -89,6 +89,26 @@ def test_ia_propose_puis_on_applique(tmp_path):
         mondes.valider_recette({"postes": [{"nom": "x", "mots": ["y"]}]})
 
 
+def test_souhait_de_l_usager_et_peche_a_part(tmp_path):
+    """TASK-050 : le souhait écrit passe dans la consigne (borné, toujours validé par la charte); la pêche a son monde."""
+    cfg = cerveau_factice(tmp_path, n=12)
+    rep = {"nom": "Chalet", "base": "cuisine", "postes": [
+        {"nom": "Le wok", "objet": "cuisiniere", "geste": "remuer", "mots": ["wok", "sauce soja"]},
+        {"nom": "Ail et gingembre", "objet": "plan_travail", "geste": "couper", "mots": ["ail", "gingembre"]},
+        {"nom": "Le four", "objet": "four", "geste": "enfourner", "mots": ["four", "pain"]}]}
+    ia = _FausseIA(rep)
+    mondes.proposer(cfg, "01_CUISINE_RECETTES", ia, souhait="un chalet en montagne {avec} un poêle à bois " + "x" * 400)
+    c = ia.consignes[0]
+    assert "Souhait de l'usager" in c and "un chalet en montagne (avec) un poêle à bois" in c and "x" * 300 not in c
+    ia2 = _FausseIA(rep)
+    mondes.proposer(cfg, "01_CUISINE_RECETTES", ia2)
+    assert "Souhait de l'usager" not in ia2.consignes[0]
+    assert mondes.type_auto("07_PECHE") == "peche" and mondes.type_auto("02_CAMPING_PLEIN_AIR") == "foret"
+    assert mondes.type_auto("Fishing") == "peche"
+    assert "canne_peche" not in {p["objet"] for p in mondes.TYPES["foret"]["postes"]}  # on ne mélange pas
+    assert mondes.TYPES["peche"]["ext"] and "corde_noeuds" in {p["objet"] for p in mondes.TYPES["peche"]["postes"]}
+
+
 def test_api_mondes(tmp_path, monkeypatch):
     cfg = cerveau_factice(tmp_path, n=8)
     cl = TestClient(creer_app(cfg))

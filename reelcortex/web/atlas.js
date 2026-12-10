@@ -242,36 +242,66 @@
     const canvas = elt('canvas', 'atlas-canvas');
     const ariane = elt('div', 'atlas-ariane');
     const consoleP = elt('div', 'atlas-console');
-    const aide = elt('div', 'atlas-aide', _t('Roulette : zoomer et changer de niveau · Clic : entrer · Échap : remonter'));
+    const tactile = matchMedia('(pointer: coarse)').matches;
+    const aide = elt('div', 'atlas-aide', tactile ? _t('Touche une étoile ou une planète pour y entrer · deux doigts pour zoomer · le chemin en haut pour remonter')
+      : _t('Roulette : zoomer et changer de niveau · Clic : entrer · Échap : remonter'));
     const bulle = elt('div', 'atlas-bulle'); bulle.hidden = true;
-    const x = elt('button', 'atlas-x', '×'); x.title = _t('Fermer l’atlas (Échap)'); x.addEventListener('click', () => fermer());
+    const x = elt('button', 'atlas-x', '×'); x.title = _t('Retour à la présentation'); x.addEventListener('click', () => versPresentation());
     z.append(canvas, ariane, consoleP, aide, bulle, x);
     document.body.appendChild(z); document.body.classList.add('atlas-ouvert');
+    if (window.S2B && window.S2B.pauserRendu) window.S2B.pauserRendu(true, 'atlas');  // le cerveau caché ne se dessine plus
 
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     const scene = new T.Scene(); scene.background = new T.Color('#03040a');
-    const camera = new T.PerspectiveCamera(50, 1, 0.1, 4000);
+    const camera = new T.PerspectiveCamera(50, 1, 0.1, 6000);
     scene.add(new T.AmbientLight(0xffffff, 0.35));
-    // fond d'étoiles commun aux niveaux
-    {
-      const n = 2600, p = new Float32Array(n * 3), c = new Float32Array(n * 3), col = new T.Color();
-      for (let i = 0; i < n; i++) {
-        const u = Math.random() * 2 - 1, t = Math.random() * Math.PI * 2, r = 900 + Math.random() * 900, q = Math.sqrt(1 - u * u);
-        p.set([Math.cos(t) * q * r, u * r, Math.sin(t) * q * r], i * 3);
-        col.set(['#ffffff', '#cfe0ff', '#ffe9c4', '#d9c8ff'][i % 4]); c.set([col.r, col.g, col.b], i * 3);
+    // TASK-057 : le fond (ciel peint, étoiles, nuages lointains) suit le style choisi parmi 50 (🎨 dans l'Atlas, Apparence)
+    const ST = window.S2BAtlasStyles;
+    let style = ST ? ST.actuel() : null, fondStyle = null, arretCiel = null;
+    function poserFond() {
+      if (fondStyle) { scene.remove(fondStyle); fondStyle.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && o.material.map !== texLueur) o.material.map.dispose(); o.material.dispose(); } }); }
+      if (arretCiel) arretCiel();
+      fondStyle = new T.Group(); scene.add(fondStyle);
+      const st = style || { palette: { fond: '#03040a', c: ['#3b2a7a', '#123a5c', '#4a1f4f'] }, etoiles: 1, bande: 0, nebuleuse: 0.4, graine: 1, inclinaison: 0 };
+      scene.background = new T.Color(st.palette.fond);
+      if (ST) {
+        let cuit = false;
+        try {  // la carte graphique calcule le ciel une fois, dans une boîte à 6 faces (net, quelques millisecondes)
+          if (etat.cielRT) { etat.cielRT.dispose(); etat.cielRT = null; }
+          const rt = new T.WebGLCubeRenderTarget(1024, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
+          const sc = new T.Scene(), mat = new T.ShaderMaterial({ ...ST.shaderCiel(st), side: T.BackSide, depthWrite: false });
+          const boule = new T.Mesh(new T.SphereGeometry(5, 96, 48), mat); sc.add(boule);
+          new T.CubeCamera(0.1, 20, rt).update(renderer, sc);
+          boule.geometry.dispose(); mat.dispose();
+          if (T.SRGBColorSpace) rt.texture.colorSpace = T.SRGBColorSpace;
+          scene.background = rt.texture; etat.cielRT = rt; cuit = true;
+        } catch (e) { console.warn('ciel calculé impossible, peint à la main', e); }
+        if (!cuit) {
+          const ciel = new T.Mesh(new T.SphereGeometry(3000, 48, 24), new T.MeshBasicMaterial({ side: T.BackSide, depthWrite: false, transparent: true, opacity: 0 }));
+          ciel.renderOrder = -10; fondStyle.add(ciel);
+          arretCiel = ST.peindreCiel(st, (toile) => {  // repli : peint par tranches; il apparaît en fondu
+            const tex = new T.CanvasTexture(toile); tex.colorSpace = T.SRGBColorSpace || tex.colorSpace; tex.anisotropy = 4;
+            ciel.material.map = tex; ciel.material.needsUpdate = true; ciel.userData.fondu = performance.now();
+          });
+          etat.ciel = ciel;
+        }
+        const { petites, brillantes } = ST.etoilesDuFond(st);
+        [[petites, 1.6, 0.85], [brillantes, 3.6, 1]].forEach(([c, taille, op]) => {
+          const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(c.p, 3)); g.setAttribute('color', new T.BufferAttribute(c.c, 3));
+          fondStyle.add(new T.Points(g, new T.PointsMaterial({ size: taille, sizeAttenuation: false, map: lueur(T), vertexColors: true, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending })));
+        });
       }
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3));
-      scene.add(new T.Points(g, new T.PointsMaterial({ size: 2.4, sizeAttenuation: false, map: lueur(T), vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending })));
-      ['#3b2a7a', '#123a5c', '#4a1f4f', '#163d3a'].forEach((c, i) => {  // grands nuages colorés très loin : de la profondeur
-        const a = i * 1.7 + 0.5, nuage = halo(T, c, 1100, 0.35);
-        nuage.position.set(Math.cos(a) * 1500, (i % 2 ? 300 : -200), Math.sin(a) * 1500); scene.add(nuage);
+      st.palette.c.slice(0, 3).forEach((c, i) => {  // grands nuages colorés très loin : de la profondeur
+        const a = i * 2.1 + 0.5, nuage = halo(T, c, 1300, 0.12 + 0.18 * (st.nebuleuse || 0.4));
+        nuage.position.set(Math.cos(a) * 1600, (i % 2 ? 300 : -200), Math.sin(a) * 1600); fondStyle.add(nuage);
       });
     }
     const monde = new T.Group(); scene.add(monde);
     const etat = { renderer, scene, camera, z, niveau: null, cat: null, choisis: [], survol: null, az: 0.6, el: 0.75, dist: 300, distCible: 300,
       cible: new T.Vector3(), cibleVoulue: new T.Vector3(), glisse: null, animes: [], fin: false };
     ouvert = etat;
+    poserFond();
 
     const vider = () => {
       if (etat.niveau === 'sol') { canvas.hidden = false; sol2d.hidden = true; }
@@ -290,7 +320,9 @@
       });
       const appliquerNoms = (v) => { scene.traverse((o) => { if (o.userData && o.userData.estNom) o.visible = v; }); aa.textContent = etiq(v); aa.classList.toggle('actif', v); };
       etat.surNoms = (e) => appliquerNoms(e.detail.visibles);
-      ariane.append(aa, elt('span', 'sep', '|'), b0);
+      const bStyle = elt('button', 'atlas-style-bouton', '🎨'); bStyle.title = _t('Style du ciel ({0} au choix)', ST ? ST.STYLES.length : 0);
+      bStyle.addEventListener('click', () => montrerStyles());
+      ariane.append(aa, elt('span', 'sep', '|'), bStyle, elt('span', 'sep', '|'), b0);
       if (etat.niveau !== 'stellaire' && etat.region) {
         if (etat.niveau === 'systeme') ariane.append(elt('span', 'sep', '›'), elt('b', '', libelleCat(etat.region)));
         else {
@@ -304,6 +336,46 @@
         }
       }
     };
+    // --- les 50 styles du ciel : une grille d'aperçus par famille; un clic l'applique tout de suite (et le garde)
+    function montrerStyles() {
+      if (!ST) return;
+      let boite = z.querySelector('.atlas-styles');
+      if (boite) { boite.remove(); return; }
+      boite = elt('div', 'atlas-styles');
+      const tete = elt('div', 'atlas-styles-tete');
+      const fermerS = elt('button', 'atlas-x-styles', '×'); fermerS.title = _t('Fermer'); fermerS.addEventListener('click', () => boite.remove());
+      const hasard = elt('button', 'atlas-action', _t('🎲 Au hasard'));
+      hasard.addEventListener('click', () => { const l = ST.STYLES.filter((s) => s.id !== style.id); appliquer(l[Math.floor(Math.random() * l.length)].id); });
+      tete.append(elt('b', '', _t('Style du ciel')), hasard, fermerS);
+      boite.appendChild(tete);
+      ST.FAMILLES.forEach((f) => {
+        boite.appendChild(elt('div', 'atlas-styles-famille', ST.nomDe(f.id)));
+        const grille = elt('div', 'atlas-styles-grille');
+        ST.STYLES.filter((s) => s.famille === f.id).forEach((s) => {
+          const b = elt('button', 'atlas-style' + (style && style.id === s.id ? ' choisi' : ''));
+          const [c0, c1, c2] = s.palette.c;
+          b.style.background = `radial-gradient(circle at 30% 35%, ${c0}${s.nebuleuse > 0.5 ? 'cc' : '66'}, transparent 55%), radial-gradient(circle at 70% 65%, ${c1}${s.nebuleuse > 0.5 ? 'aa' : '55'}, transparent 60%), radial-gradient(circle at 55% 45%, ${c2}55, transparent 35%), ${s.palette.fond}`;
+          b.append(elt('span', '', ST.nomDe(s.palette.id)));
+          b.title = ST.nom(s);
+          b.addEventListener('click', () => appliquer(s.id));
+          grille.appendChild(b);
+        });
+        boite.appendChild(grille);
+      });
+      z.appendChild(boite);
+    }
+    function appliquer(id) {
+      ST.choisir(id);  // garde le choix et prévient (Apparence, autres onglets ouverts)
+    }
+    const surStyle = () => {
+      if (ouvert !== etat) return;
+      style = ST.actuel(); poserFond();
+      if (etat.niveau === 'stellaire') vueStellaire();
+      const boite = z.querySelector('.atlas-styles');
+      if (boite) boite.querySelectorAll('.atlas-style').forEach((b) => b.classList.toggle('choisi', b.title === ST.nom(style)));
+      if (window.S2B && window.S2B.toast) window.S2B.toast(_t('Style du ciel : {0}', ST.nom(style)));
+    };
+    addEventListener('s2b-atlas-style', surStyle); etat.surStyle = surStyle;
     const panneau = (titre, lignes, actions) => {  // console de bord à droite
       consoleP.replaceChildren();
       consoleP.appendChild(elt('div', 'atlas-console-titre', titre));
@@ -311,9 +383,9 @@
       (actions || []).forEach((a) => consoleP.appendChild(a));
     };
     const ouvrirN = (n) => { if (!window.S2B) return; if (n.lobe) window.S2B.ouvrirDocument(n.lobe, n.id); else window.S2B.ouvrirFiche(n.id); };
-    const boutonMonde = (region) => {  // le monde de la catégorie : sa pièce, ses postes, son personnage
-      const b = elt('button', 'atlas-action', _t('🌍 Entrer dans son monde'));
-      b.addEventListener('click', () => window.dispatchEvent(new CustomEvent('s2b-monde', { detail: { categorie: region.nom } })));
+    const boutonMonde = (region) => {  // TASK-050 : on descend dans le monde à blocs de toute la catégorie (mondes emboîtés)
+      const b = elt('button', 'atlas-action', _t('⬇ Descendre dans son monde'));
+      b.addEventListener('click', () => descendre3D({ region, nom: region.libelle || region.nom, liste: neurones.filter((n) => n.categorie === region.nom) }));
       return b;
     };
     const lienFiche = (n) => {
@@ -325,29 +397,57 @@
     // ------------------------------------------------ niveau 1 : carte stellaire
     function vueStellaire(depuis) {
       vider(); etat.niveau = 'stellaire'; etat.cat = null; majAriane();
-      const grille = new T.GridHelper(1400, 56, 0x2a3a66, 0x141c33); grille.material.transparent = true; grille.material.opacity = 0.35; grille.material.depthWrite = false;
-      grille.position.y = -14; monde.add(grille);
+      // TASK-056/057 : la carte du ciel continue la présentation, dans le style choisi (🎨) : centre, astres, liens et
+      // neurones selon la recette du style; le ciel peint et les étoiles du fond sont posés par poserFond()
+      const st = style || { liens: 'faibles', neurones: 'poussiere', astre: 'reel', centre: 'soleil', palette: { c: ['#9b7bff', '#3d6bff', '#ffc0dd'] } };
+      const accent = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim() || '#9b7bff';
+      {  // le centre : l'étoile du cerveau (un soleil, une galaxie ou une étoile vive)
+        const centre = new T.Group();
+        const nomC = etiquette(T, _t('Ton cerveau'), pluriel(neurones.length, 'fiche'), accent); nomC.position.y = -13;
+        let h1, ec;
+        if (st.centre === 'galaxie') {  // deux bras spiraux de points, un bulbe doré
+          const n = 2600, p = new Float32Array(n * 3), c = new Float32Array(n * 3), cA = new T.Color(st.palette.c[0]), cB = new T.Color(st.palette.c[2]), col = new T.Color();
+          for (let i = 0; i < n; i++) {
+            const bras = i % 2, r = Math.pow(Math.random(), 0.7) * 26, a = r * 0.22 + bras * Math.PI + (Math.random() - 0.5) * 0.7;
+            p.set([Math.cos(a) * r + (Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * (3 - r * 0.08), Math.sin(a) * r + (Math.random() - 0.5) * 2.5], i * 3);
+            col.copy(cB).lerp(cA, Math.min(1, r / 22)); c.set([col.r, col.g, col.b], i * 3);
+          }
+          const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3));
+          const spirale = new T.Points(g, new T.PointsMaterial({ size: 2.2, sizeAttenuation: false, map: lueur(T), vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: T.AdditiveBlending }));
+          h1 = halo(T, '#ffe7b0', 40, 0.75);
+          centre.add(spirale, h1, halo(T, st.palette.c[0], 90, 0.25)); centre.userData = { h1, base: 40, phase: 0, tourne: spirale };
+        } else {
+          const soleil = st.centre === 'soleil', teinte = soleil ? '#ffe9c2' : accent;
+          const c0 = new T.Mesh(new T.SphereGeometry(soleil ? 6.5 : 5.5, 28, 18), new T.MeshBasicMaterial({ color: '#ffffff' }));
+          h1 = halo(T, teinte, soleil ? 90 : 120, soleil ? 0.65 : 0.55); ec = eclat(T, teinte, soleil ? 55 : 70); if (soleil) ec.material.opacity = 0.35;
+          centre.add(halo(T, teinte, 420, soleil ? 0.12 : 0.18), h1, c0, halo(T, '#ffffff', 22, 0.9), ec);
+          centre.userData = { h1, ec, base: soleil ? 90 : 120, phase: 0 };
+        }
+        centre.add(nomC); monde.add(centre); etat.animes.push(centre);
+      }
       const tri = [...regions].sort((a, b) => b.fiches - a.fiches);
       const pos = {};
       tri.forEach((r, i) => {  // spirale dorée : les grosses catégories au centre
-        const a = i * 2.39996 + 0.4, rr = 34 + Math.sqrt(i) * 62;
+        const a = i * 2.39996 + 0.4, rr = 52 + Math.sqrt(i) * 60;  // assez loin du centre pour que les noms ne se chevauchent pas
         const p = new T.Vector3(Math.cos(a) * rr, (graine(r.nom) - 0.5) * 26, Math.sin(a) * rr); pos[r.nom] = p;
         const taille = 2.2 + Math.sqrt(r.fiches) * 0.55;
         const g = new T.Group(); g.position.copy(p);
-        const coeur = new T.Mesh(new T.SphereGeometry(taille, 24, 16), new T.MeshBasicMaterial({ color: new T.Color(r.couleur).offsetHSL(0, 0, 0.12) }));
-        const h1 = halo(T, r.couleur, taille * 9, 0.75), h2 = halo(T, '#ffffff', taille * 2.8, 0.6), ec = eclat(T, r.couleur, taille * 11);
-        const pied = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0, 0), new T.Vector3(0, -14 - p.y, 0)]),
-          new T.LineBasicMaterial({ color: r.couleur, transparent: true, opacity: 0.25 }));
+        const coeur = new T.Mesh(new T.SphereGeometry(taille, 24, 16), new T.MeshBasicMaterial({ color: new T.Color(r.couleur).offsetHSL(0, 0, st.astre === 'reel' ? 0.3 : 0.12) }));
+        // l'allure de l'astre : réaliste (cœur presque blanc, couronne de sa couleur, rayons fins), orbe, cristal
+        const h1 = halo(T, r.couleur, taille * (st.astre === 'cristal' ? 6 : 9), st.astre === 'reel' ? 0.6 : 0.75);
+        const h2 = halo(T, '#ffffff', taille * (st.astre === 'cristal' ? 2 : 2.8), st.astre === 'reel' ? 0.75 : 0.6);
+        const ec = eclat(T, st.astre === 'reel' ? '#ffffff' : r.couleur, taille * (st.astre === 'cristal' ? 18 : st.astre === 'reel' ? 8 : 11));
+        ec.material.opacity = st.astre === 'reel' ? 0.3 : st.astre === 'orbe' ? 0.55 : 0.8;
         const nb = neurones.filter((n) => n.categorie === r.nom).length;
         const sous = new Set(neurones.filter((n) => n.categorie === r.nom && n.sous_categorie).map((n) => n.sous_categorie)).size;
         const nom = etiquette(T, avecIcone(r), `${pluriel(nb, 'fiche')}${sous ? ` · ${pluriel(sous, 'planète')}` : ''}`, r.couleur);
         nom.position.y = -taille * 1.6;
-        g.add(coeur, h1, h2, ec, pied, nom);
-        g.userData = { pick: { type: 'etoile', region: r, nb, sous }, h1, ec, base: taille * 9, phase: graine(r.nom) * 6 };
+        g.add(coeur, h1, h2, ec, nom);
+        g.userData = { pick: { type: 'etoile', region: r, nb, sous }, h1, ec, base: taille * (st.astre === 'cristal' ? 6 : 9), phase: graine(r.nom) * 6 };
         coeur.userData.parent = g;
         monde.add(g); etat.choisis.push(coeur); etat.animes.push(g);
       });
-      // routes : les catégories qui partagent des liens
+      // routes : les catégories qui partagent des liens (selon le style : aucune, faibles, routes, toutes)
       const cat = Object.fromEntries(neurones.map((n) => [n.id, n.categorie]));
       const routes = {};
       (d.synapses || []).forEach((s) => {
@@ -356,12 +456,40 @@
         const k = a < b ? `${a}|${b}` : `${b}|${a}`; routes[k] = (routes[k] || 0) + 1;
       });
       const maxR = Math.max(1, ...Object.values(routes));
-      Object.entries(routes).forEach(([k, n]) => {
-        const [a, b] = k.split('|');
-        const l = new T.Line(new T.BufferGeometry().setFromPoints([pos[a], pos[b]]),
-          new T.LineDashedMaterial({ color: '#9fb4ff', transparent: true, opacity: 0.25 + 0.5 * (n / maxR), dashSize: 4, gapSize: 3, depthWrite: false }));
-        l.computeLineDistances(); monde.add(l);
-      });
+      const couleurDe = Object.fromEntries(regions.map((r) => [r.nom, new T.Color(r.couleur)]));
+      const fil = (a, b, ca, cb, op) => {  // une ligne fine, en dégradé d'une couleur à l'autre
+        const g = new T.BufferGeometry().setFromPoints([a, b]);
+        g.setAttribute('color', new T.BufferAttribute(new Float32Array([ca.r, ca.g, ca.b, cb.r, cb.g, cb.b]), 3));
+        monde.add(new T.Line(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: op, depthWrite: false, blending: T.AdditiveBlending })));
+      };
+      const forceLiens = { aucun: 0, faibles: 0.35, routes: 1, toutes: 1 }[st.liens] ?? 0.35;
+      if (forceLiens) Object.entries(routes).forEach(([k, n]) => { const [a, b] = k.split('|'); fil(pos[a], pos[b], couleurDe[a], couleurDe[b], (0.12 + 0.35 * (n / maxR)) * forceLiens); });
+      if (st.liens === 'toutes') { const cA = new T.Color(accent); Object.entries(pos).forEach(([nom, p]) => fil(new T.Vector3(0, 0, 0), p, cA, couleurDe[nom], 0.2)); }
+      if (st.neurones !== 'aucun') {  // les neurones : une nuée autour de chaque catégorie (un point par fiche, 90 au plus)
+        const nuee = st.neurones === 'nuee', pts = [], cols = [], liens = [], lcols = [];
+        tri.forEach((r) => {
+          const p = pos[r.nom], c = couleurDe[r.nom], n = Math.max(8, Math.min(90, neurones.filter((x) => x.categorie === r.nom).length)), R0 = 20 + Math.sqrt(n) * 4;
+          const ici = [];
+          let s0 = Math.floor(graine(r.nom) * 4294967295) >>> 0;  // tirage stable par catégorie (mulberry32 : sans motif visible)
+          const alea = () => { s0 = (s0 + 0x6D2B79F5) >>> 0; let t = s0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+          for (let k = 0; k < n; k++) {
+            const u = alea(), v = alea(), w = alea();
+            const a = u * Math.PI * 2, rr = R0 * (0.3 + 0.7 * Math.sqrt(v));
+            const q = [p.x + Math.cos(a) * rr, p.y + (w - 0.5) * R0 * 0.7, p.z + Math.sin(a) * rr]; ici.push(q);
+            pts.push(...q); cols.push(c.r, c.g, c.b);
+          }
+          if (nuee) ici.forEach((q, k) => [k + 2, k + 5].forEach((j) => {  // synapses courtes entre voisins (comme la page d'ouverture)
+            const o = ici[j]; if (!o || Math.hypot(q[0] - o[0], q[1] - o[1], q[2] - o[2]) > R0 * 0.8) return;
+            liens.push(...q, ...o); lcols.push(c.r, c.g, c.b, c.r, c.g, c.b);
+          }));
+        });
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(pts), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(cols), 3));
+        monde.add(new T.Points(g, new T.PointsMaterial({ size: nuee ? 10 : 4, sizeAttenuation: false, map: lueur(T), vertexColors: true, transparent: true, opacity: nuee ? 0.95 : 0.7, depthWrite: false, blending: T.AdditiveBlending })));
+        if (liens.length) {
+          const gl = new T.BufferGeometry(); gl.setAttribute('position', new T.BufferAttribute(new Float32Array(liens), 3)); gl.setAttribute('color', new T.BufferAttribute(new Float32Array(lcols), 3));
+          monde.add(new T.LineSegments(gl, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false, blending: T.AdditiveBlending })));
+        }
+      }
       // lobes : des nébuleuses au loin
       const loin = Math.max(120, ...Object.values(pos).map((v) => Math.hypot(v.x, v.z))) + 110;
       lobes.forEach((lb0, i) => {
@@ -384,8 +512,10 @@
       const total = neurones.length;
       panneau(_t('Carte stellaire'), [`${pluriel(regions.length, 'étoile')} · ${pluriel(total, 'fiche')}`,
         lobes.length ? `${pluriel(lobes.length, 'nébuleuse')} (lobes)` : '', _t('Survole une étoile, clique pour entrer dans son système.')].filter(Boolean));
-      etat.cibleVoulue.set(0, 0, 0); etat.distCible = Math.min(700, loin * 1.9); etat.el = 0.75;
+      etat.cibleVoulue.set(0, 0, 0); etat.distCible = Math.min(620, loin * 1.35); etat.el = 0.42;
       if (depuis && pos[depuis]) { etat.cible.copy(pos[depuis]); etat.dist = 40; }  // on recule depuis le système quitté
+      else if (!etat.dejaVuCiel) { etat.dist = 1500; etat.cible.set(0, 0, 0); }  // à l'arrivée : on plonge depuis l'étoile de la présentation
+      etat.dejaVuCiel = true;
     }
 
     // ------------------------------------------------ niveau 2 : système d'une catégorie
@@ -453,7 +583,7 @@
       const lignes = [`${pluriel(planetes.length, 'planète')} · ${pluriel(fiches.length, mot)}`];
       if (libres.length) lignes.push(_t("{0} : fiches sans sous-catégorie", pluriel(libres.length, 'astéroïde')));
       if (!planetes.length && !region.lobe) lignes.push(_t('Pas encore de planètes : range cette catégorie en sous-catégories (bouton 🗂 dans le cerveau).'));
-      lignes.push(region.lobe ? _t('Chaque planète est un dossier : clic pour y aller.') : _t('Survole une planète; clic sur un astéroïde pour ouvrir sa fiche.'));
+      lignes.push(region.lobe ? _t('Chaque planète est un dossier : clic pour y aller.') : (tactile ? _t('Touche une planète pour y aller; un astéroïde pour ouvrir sa fiche.') : _t('Survole une planète; clic sur un astéroïde pour ouvrir sa fiche.')));
       panneau(avecIcone(region), lignes, region.lobe ? [] : [boutonMonde(region)]);
       etat.cibleVoulue.set(0, 0, 0); etat.distCible = Math.max(60, rayon * 1.8); etat.el = 0.6;
       etat.cible.set(0, 0, 0); etat.dist = R * 3;  // on arrive depuis l'étoile
@@ -510,17 +640,30 @@
       etat.animes.push({ userData: { orbite: sol, vitesse: 0.03 } });
       const genres = {}; liste.forEach((f) => { const g = GENRE_BATI[f.type] || 'arbre'; genres[g] = (genres[g] || 0) + 1; });
       const NOMS = { maison: 'maisons (recettes)', tour: 'tours (techniques)', atelier: 'ateliers (outils)', phare: 'phares (tutoriels)', cristal: 'cristaux (infos)', dome: _t('dômes (IA)'), arbre: 'arbres (astuces)' };
-      const descendre = elt('button', 'atlas-action', _t('⬇ Descendre au sol (2D)')); descendre.addEventListener('click', () => vueSol());
+      const descendre = elt('button', 'atlas-action', _t('⬇ Descendre au sol')); descendre.addEventListener('click', () => descendre3D());
       const parPoste = {};
       if (md) liste.forEach((f) => { const q = postesMd[md.classement && md.classement[f.id]]; const k = q ? q.nom : _t('Autres'); parPoste[k] = (parPoste[k] || 0) + 1; });
       const resume = md ? `${md.icone} ${md.nom} : ${Object.entries(parPoste).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${x} ${k}`).join(' · ')}`
         : Object.entries(genres).map(([g, k]) => `${k} ${NOMS[g]}`).join(' · ');
       panneau(nom, [_t("{0} · rayon {1} (grossit avec chaque fiche)", pluriel(n, 'fiche'), R.toFixed(0)), resume,
-        _t('Survole une construction; clic pour ouvrir sa fiche.')], [...(etat.region && !etat.region.lobe ? [boutonMonde(etat.region)] : []), descendre, ...liste.slice(0, 60).map(lienFiche)]);
+        _t('Survole une construction; clic pour ouvrir sa fiche.')], [descendre, ...liste.slice(0, 60).map(lienFiche)]);
       etat.cibleVoulue.set(0, 0, 0); etat.cible.set(0, 0, 0); etat.distCible = R * 3.4; etat.dist = R * 7; etat.el = 0.35; etat.rayonPlanete = R;
     }
 
-    // ------------------------------------------------ niveau 4 : le terrain en 2D, de côté
+    // ------------------------------------------------ niveau 4 : au sol, en 3D (BrainCraft de la planète, TASK-049)
+    function descendre3D(lieu) {  // lieu : la planète (par défaut) ou toute une catégorie { region, nom, liste }
+      const p = lieu || etat.planete; if (!p) return;
+      if (etat.veille || !window.S2BBrainCraft || !window.S2BBrainCraft.ouvrirSol) { vueSol(); return; }  // la veille garde le sol 2D
+      etat.enBas = true; bulle.hidden = true;
+      Promise.resolve(window.S2BBrainCraft.ouvrirSol({
+        titre: p.nom, categorie: p.region && !p.region.lobe ? p.region.nom : null, couleur: p.region && p.region.couleur,
+        chemin: lieu || !p.region ? null : [libelleCat(p.region), p.nom],  // où l'on est : catégorie › planète
+        fiches: p.liste, ouvrirFiche: ouvrirN,
+        retour: () => { if (ouvert !== etat) return; etat.enBas = false; z.hidden = false; taille(); etat.transition = performance.now(); if (lieu) vueSysteme(p.region); else vuePlanete(p.region, p.nom, p.liste); },
+      })).then(() => { if (ouvert === etat && etat.enBas) z.hidden = true; });  // caché seulement quand le sol est affiché
+    }
+
+    // ------------------------------------------------ le terrain en 2D, de côté (veille seulement)
     const sol2d = elt('canvas', 'atlas-sol'); sol2d.hidden = true; z.insertBefore(sol2d, ariane);
     const ctx = sol2d.getContext('2d');
     const tampon = document.createElement('canvas'); tampon.width = BAS_L; tampon.height = BAS_H; const tc = tampon.getContext('2d');
@@ -654,7 +797,7 @@
       if (etat.veille) return;
       if (etat.glisse) {
         etat.az += (ev.clientX - etat.glisse.x) * 0.005; etat.el = Math.max(0.12, Math.min(1.45, etat.el + (ev.clientY - etat.glisse.y) * 0.004));
-        if (Math.abs(ev.clientX - etat.glisse.x) + Math.abs(ev.clientY - etat.glisse.y) > 3) etat.glisse.bouge = true;
+        if (Math.abs(ev.clientX - etat.glisse.x) + Math.abs(ev.clientY - etat.glisse.y) > (ev.pointerType === 'touch' ? 14 : 3)) etat.glisse.bouge = true;  // un doigt bouge toujours un peu
         etat.glisse.x = ev.clientX; etat.glisse.y = ev.clientY; return;
       }
       const p = viser(ev);
@@ -700,13 +843,22 @@
     }
     canvas.addEventListener('wheel', (ev) => {
       ev.preventDefault();
+      // molette vers l'avant sur une étoile ou une planète visée : on y entre (sans avoir à la poursuivre au centre)
+      if (ev.deltaY < 0 && !etat.transition0) {
+        const v = viser(ev);
+        if (v && (v.type === 'etoile' || v.type === 'lobe') && etat.niveau === 'stellaire') { etat.transition0 = true; setTimeout(() => { etat.transition0 = false; }, 900); entrerSysteme(v.region, v.objet); return; }
+        if (v && v.type === 'planete' && etat.niveau === 'systeme') { etat.transition0 = true; setTimeout(() => { etat.transition0 = false; }, 900); allerPlanete(etat.region, v.nom, v.liste, v.objet); return; }
+      }
+      // tout au loin, reculer encore ramène à la page de présentation (l'étoile centrale), sans rien recharger
+      if (etat.niveau === 'stellaire' && ev.deltaY > 0 && etat.distCible >= 899) { etat.recul = (etat.recul || 0) + 1; if (etat.recul >= 3) { versPresentation(); return; } }
+      else etat.recul = 0;
       etat.distCible = Math.max(12, Math.min(900, etat.distCible * (ev.deltaY > 0 ? 1.12 : 0.89)));
       if (etat.niveau === 'stellaire' && ev.deltaY < 0 && etat.distCible < 70) {  // on plonge vers l'étoile la plus proche du centre
         const proche = etoileAuCentre(); if (proche) entrerSysteme(proche.userData.pick.region, proche);
       } else if (etat.niveau === 'systeme' && ev.deltaY > 0 && etat.distCible > (etat.distMaxSysteme || 600)) vueStellaire(etat.cat);
       else if (etat.niveau === 'planete') {
         const R = etat.rayonPlanete || 10;
-        if (ev.deltaY < 0 && etat.distCible < R * 1.55) { etat.transition = performance.now(); setTimeout(() => { if (ouvert === etat && etat.niveau === 'planete') vueSol(); }, 300); }
+        if (ev.deltaY < 0 && etat.distCible < R * 1.55 && !etat.descente) { etat.transition = performance.now(); etat.descente = true; setTimeout(() => { etat.descente = false; if (ouvert === etat && etat.niveau === 'planete') descendre3D(); }, 300); }
         else if (ev.deltaY > 0 && etat.distCible > R * 7) vueSysteme(etat.region);
         etat.distCible = Math.max(R * 1.45, etat.distCible);
       }
@@ -722,18 +874,21 @@
       setTimeout(() => { if (ouvert === etat) { vueSysteme(region); etat.distMaxSysteme = etat.distCible * 1.7; } }, 420);
     }
     etat.clavier = (ev) => {
-      if (ev.key !== 'Escape' || ouvert !== etat) return;
+      if (ev.key !== 'Escape' || ouvert !== etat || etat.enBas) return;  // au sol : BrainCraft gère Échap
+      if (document.body.classList.contains('plein-ecran') && window.S2BPleinEcran) { window.S2BPleinEcran(false); ev.stopImmediatePropagation(); ev.preventDefault(); return; }
       if (document.querySelector('#panneau-fiche.ouvert')) return;  // Échap ferme d'abord la fiche
       ev.stopImmediatePropagation(); ev.preventDefault();
       if (etat.niveau === 'sol') vuePlanete(etat.planete.region, etat.planete.nom, etat.planete.liste);
       else if (etat.niveau === 'planete') vueSysteme(etat.region);
-      else if (etat.niveau === 'systeme') vueStellaire(etat.cat); else fermer();
+      else if (etat.niveau === 'systeme') vueStellaire(etat.cat); else versPresentation();
     };
     window.addEventListener('keydown', etat.clavier, true);
     etat.ecouteNoms = (e) => { if (etat.surNoms) etat.surNoms(e); };
     window.addEventListener('s2b-noms', etat.ecouteNoms);
     const taille = () => {
-      const w = z.clientWidth, h = z.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h;
+      const w = z.clientWidth, h = z.clientHeight;
+      if (!w || !h) return;  // caché (au sol) : on garde la dernière taille, sinon la vue reste noire au retour
+      renderer.setSize(w, h, false); camera.aspect = w / h;
       const o = etat.veille && etat.veille.vue;
       if (o) { camera.aspect = o.W / o.H; camera.setViewOffset(o.W, o.H, o.ox, o.oy, w, h); }  // veille : sa part de la grande toile
       else {
@@ -749,6 +904,7 @@
     const t0 = performance.now(); let tPrec = t0;
     function boucle(t) {
       if (ouvert !== etat) return;
+      if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }  // au sol : l'Atlas ne se dessine plus
       const s = (t - t0) / 1000, dt = Math.min(0.1, (t - tPrec) / 1000); tPrec = t;
       const k = 1 - Math.pow(0.92, dt * 60);
       if (etat.veille && etat.veille.tour) { voyager(t); if (etat.niveau === 'sol') marcherSol(t); }
@@ -760,8 +916,10 @@
       camera.position.set(etat.cible.x + Math.cos(etat.az) * Math.cos(etat.el) * etat.dist, etat.cible.y + Math.sin(etat.el) * etat.dist,
         etat.cible.z + Math.sin(etat.az) * Math.cos(etat.el) * etat.dist);
       camera.lookAt(etat.cible);
+      if (etat.ciel && etat.ciel.userData.fondu) { const k = Math.min(1, (performance.now() - etat.ciel.userData.fondu) / 900); etat.ciel.material.opacity = k; if (k >= 1) { etat.ciel.material.transparent = false; etat.ciel.userData.fondu = 0; } }
       etat.animes.forEach((g, i) => {
         const u = g.userData || {};
+        if (u.tourne) u.tourne.rotation.y = s * 0.03;  // la galaxie du centre tourne lentement
         if (u.anim && u.pick && u.pick.type === 'batiment') u.anim(s);
         if (u.orbite) {  // réglée sur l'heure : toutes les fenêtres (veille sur plusieurs écrans) voient la même chose
           const h = (Date.now() % 1e9) / 1000;
@@ -872,6 +1030,20 @@
       const v = g.getWorldPosition(new T.Vector3()).project(camera), r = canvas.getBoundingClientRect();
       return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
     };
+    function versPresentation() {  // la page de présentation par-dessus, puis l'Atlas se ferme dessous
+      if (window.S2BOuverture && window.S2BOuverture.loin && !etat.veille) { window.S2BOuverture.loin(); setTimeout(() => { if (ouvert === etat) fermer(); }, 700); }
+      else fermer();
+    }
+    // aller directement à une planète (essais, et plus tard la voix) : catégorie, sous-catégorie, descendre au sol ?
+    etat.aller = (cat, nom, sol) => {
+      const region = regions.find((r) => r.nom === cat); if (!region) return false;
+      vueSysteme(region);
+      if (!nom) return true;
+      const liste = neurones.filter((n) => n.categorie === cat && n.sous_categorie === nom); if (!liste.length) return false;
+      vuePlanete(region, nom, liste);
+      if (sol) descendre3D();
+      return true;
+    };
     vueStellaire();
     requestAnimationFrame(boucle);
   }
@@ -884,13 +1056,18 @@
     window.removeEventListener('resize', e.taille);
     if (e.fleches) { window.removeEventListener('keydown', e.fleches); window.removeEventListener('keyup', e.fleches); }
     e.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-    e.renderer.dispose(); e.z.remove(); document.body.classList.remove('atlas-ouvert');
+    if (e.surStyle) removeEventListener('s2b-atlas-style', e.surStyle);
+    if (e.cielRT) e.cielRT.dispose();
+    e.renderer.dispose(); try { e.renderer.forceContextLoss(); } catch { /* */ } e.z.remove(); document.body.classList.remove('atlas-ouvert');
+    if (window.S2B && window.S2B.pauserRendu) window.S2B.pauserRendu(false, 'atlas');
+    if (e.enBas && window.S2BBrainCraft) window.S2BBrainCraft.fermer();
   }
 
   window.S2BAtlas = { ouvrir, fermer, ouvert: () => !!ouvert, _etat: () => ouvert, ecran: (nom) => (ouvert ? ouvert.ecran(nom) : null), niveau: () => ouvert && ouvert.niveau,
     // veille : { tour, suiveur, vue: { W, H, ox, oy } } — null pour revenir à l'atlas normal
     veille: (v) => { if (ouvert) ouvert.regleVeille(v); },
     partage: () => (ouvert && ouvert.partage ? ouvert.partage() : null),
-    poser: (p) => { if (ouvert && ouvert.poser) ouvert.poser(p); } };
+    poser: (p) => { if (ouvert && ouvert.poser) ouvert.poser(p); },
+    aller: (cat, nom, sol) => (ouvert && ouvert.aller ? ouvert.aller(cat, nom, sol) : false) };
   window.addEventListener('s2b-atlas', () => ouvrir());
 })();

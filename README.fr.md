@@ -41,11 +41,13 @@ dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de 
 | ![Le cerveau en 3D : chaque point lumineux est une fiche](docs/images/brain_3d.png) | ![Le même cerveau en 2D](docs/images/brain_2d.png) |
 | **Le cerveau.** Chaque neurone est une fiche, les régions sont les catégories, les synapses relient les fiches proches. | **Vue 2D.** Plus légère et plus claire, idéale sur un petit ordi. |
 | ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) |
-| **Une fiche.** Ingrédients avec quantités, étapes, source; valeurs estimées marquées ≈. | **L'atlas spatial.** Tes catégories en étoiles, planètes et mondes. |
-| ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Une planète où se poser](docs/images/atlas_planet.png) |
-| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Pose-toi sur une planète.** Marche à sa surface ou entre dans son monde. |
-| ![Le monde cuisine](docs/images/world_kitchen.png) | ![Le camp en forêt](docs/images/world_forest.png) |
-| **Monde cuisine.** Les postes se débloquent au fil des recettes. | **Camp en forêt.** Feu, abri, eau : tes savoirs de plein air. |
+| **Une fiche.** Ingrédients avec quantités, étapes, source; valeurs estimées marquées ≈. | **L'atlas spatial.** Tes catégories en étoiles dans un ciel profond, autour de l'étoile de ton cerveau. |
+| ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Pose-toi sur une planète : un monde à blocs avec l'arbre de la connaissance](docs/images/atlas_planet.png) |
+| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Pose-toi sur une planète.** Un monde à blocs : entre dans une bâtisse pour aller dans son monde; l'arbre de la connaissance ouvre des portails vers tes autres catégories. |
+| ![L'ouverture : ton cerveau, une étoile au loin](docs/images/opening.png) | ![50 styles de ciel pour l'atlas](docs/images/atlas_styles.png) |
+| **L'ouverture.** Ton cerveau, une étoile au loin : clique ou zoome pour plonger dans l'atlas. | **50 styles de ciel.** Réaliste, nébuleuse, galaxie, constellation ou cerveau, en 10 palettes. |
+| ![Le monde cuisine](docs/images/world_kitchen.png) | ![Le monde Forêt](docs/images/world_forest.png) |
+| **Monde cuisine.** Les postes se débloquent au fil des recettes. | **Forêt.** Feu, abri, eau, nœuds : tes savoirs de plein air. |
 | ![La salle des serveurs](docs/images/world_server_room.png) | ![Le labo](docs/images/world_lab.png) |
 | **Salle des serveurs.** Tes fiches de cybersécurité prennent vie. | **Labo.** IA et techno, chaque fiche à son poste. |
 | ![Ambiances et scènes](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |

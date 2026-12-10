@@ -12,6 +12,7 @@
   const etat = {
     donnees: null, noeuds: new Map(), objets: new Map(), recherche: null, graphe: null,
     theme: lireTheme(), pret: false, ajuste: false, bloom: null, souris: { x: 0, y: 0 },
+    pauses: new Set(),
     mode3d: webglDispo() && !new URLSearchParams(location.search).has('2d') && pref('s2b-2d') !== '1',
   };
   // Apparence : réglages bornés côté serveur (.s2b/apparence.json), modifiables par les mutations.
@@ -422,7 +423,7 @@
     const vers2d = etat.mode3d;
     try { localStorage.setItem('s2b-2d', vers2d ? '1' : '0'); } catch { /* stockage indisponible */ }
     toast(vers2d ? _t('Passage en 2D…') : _t('Passage en 3D…'));
-    setTimeout(() => location.reload(), 250);  // le moteur de dessin change : on recharge la page (rien n'est perdu)
+    if (window.S2BOuverture) window.S2BOuverture.sauterProchaine(); setTimeout(() => location.reload(), 250);  // le moteur de dessin change : on recharge la page (rien n'est perdu)
   }
   function choisirNoms(v) {
     etat.noms = !!v; etat.dernierTri = 0;
@@ -477,7 +478,7 @@
   }
   function animer(t) {
     requestAnimationFrame(animer);
-    if (!etat.mode3d) return;
+    if (!etat.mode3d || etat.pauses.size) return;  // caché (présentation, atlas, monde…) : aucun travail par image
     desencombrerNoms(t);
     etat.douceur = douceur();
     if (etat.dans && etat.distRef && !etat.transition && performance.now() - (etat.dansDepuis || 0) > 2500) {
@@ -1334,9 +1335,9 @@
       z.appendChild(r);
     }
     if (etat.dans.type === 'region' || etat.dans.type === 'sousregion') {  // le monde de la catégorie (cuisine, gym, serveurs…)
-      const mo = elt('button', 'ariane-ranger', _t('🌍 Monde'));
-      mo.title = _t('Entrer dans le monde de cette catégorie : chaque poste est ce que tes fiches t’ont appris');
-      mo.addEventListener('click', () => window.dispatchEvent(new CustomEvent('s2b-monde', { detail: { categorie: etat.dans.categorie } })));
+      const mo = elt('button', 'ariane-ranger', _t('🪐 Atlas'));  // TASK-050 : un seul chemin (ciel › planète › blocs › bâtisse)
+      mo.title = _t('Voir cette catégorie dans l’Atlas, puis descendre dans son monde');
+      mo.addEventListener('click', () => { if (!window.S2BAtlas) return; const cat = etat.dans.categorie; window.S2BAtlas.ouvrir().then(() => window.S2BAtlas.aller(cat)); });
       z.appendChild(mo);
     }
     const x = elt('button', 'ariane-x', '✕'); x.title = _t('Ressortir (Échap)');
@@ -1453,6 +1454,10 @@
       if (etat.focus && !document.querySelector('.panneau.ouvert') && $('#fenetre').hidden) { focaliser(null); ajuster(900, 90, null, true); return; }
       if (etat.dans && !document.querySelector('.panneau.ouvert') && $('#fenetre').hidden) { sortir(); return; }
       if (!etat.dans && etat.vueRetour && !document.querySelector('.panneau.ouvert') && $('#fenetre').hidden) { revenirDuLobe(); return; }
+      const rienDOuvert = !document.querySelector('.panneau.ouvert, #panneau-fiche.ouvert') && $('#fenetre').hidden && !document.getElementById('ouverture')
+        && !['atlas-ouvert', 'monde-ouvert', 'braincraft-ouvert', 'veille', 'recherche-ouverte', 'plein-ecran'].some((c) => document.body.classList.contains(c)) && !document.querySelector('.evo-ecran')
+        && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) && !e.defaultPrevented;  // la recherche se ferme d'abord
+      if (rienDOuvert && window.S2BOuverture && window.S2BOuverture.loin) { window.S2BOuverture.loin(); return; }  // tout en haut : la présentation
       document.querySelectorAll('.panneau.ouvert').forEach((p) => basculerPanneau(p.id, false));
     }
   });
@@ -1910,7 +1915,7 @@
     if (o) setTimeout(() => $('#recherche').focus(), 30);
   }
   $('#btn-chercher').addEventListener('click', () => ouvrirRecherche());
-  $('#recherche').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#recherche').value) ouvrirRecherche(false); });
+  $('#recherche').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#recherche').value) { ouvrirRecherche(false); e.preventDefault(); e.target.blur(); } });
   $('#recherche').addEventListener('blur', () => setTimeout(() => {
     if (!$('#recherche').value && document.activeElement !== $('#recherche')) ouvrirRecherche(false);
   }, 200));
@@ -1968,7 +1973,9 @@
   addEventListener('scroll', cacherBulle, true);
   majBoutonNoms();
   $('#btn-atlas').addEventListener('click', () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); });
-  $('#btn-braincraft').addEventListener('click', () => window.dispatchEvent(new CustomEvent('s2b-braincraft', { detail: {} })));
+  // le logo ramène à la page de présentation (l'étoile centrale : Atlas ou graphe), sans recharger
+  const logoBarre = document.querySelector('.barre .identite .logo');
+  if (logoBarre) { logoBarre.style.cursor = 'pointer'; logoBarre.title = _t('Page de présentation'); logoBarre.addEventListener('click', () => { if (window.S2BOuverture && window.S2BOuverture.loin) window.S2BOuverture.loin(); }); }
   $('#btn-centrer').addEventListener('click', () => { if (etat.graphe) { focaliser(null); if (etat.dans) sortir(); else ajuster(900, 90, null, true); } });
   function appliquerVitesse(v) {
     etat.vitesse = v;
@@ -2464,7 +2471,12 @@
     couleurRegion: (c) => couleurRegion(c), couleurLobe: (l) => couleurLobe(l), vue: () => etat.vue, palettes: () => PALETTES,
     scenes: () => SCENES, scene: () => etat.scene, choisirScene,
     luminosite: () => etat.luminosite, appliquerLuminosite, effets: () => etat.effets, choisirEffets, noms: () => etat.noms, choisirNoms, mode3d: () => etat.mode3d, basculer2D3D,
-    pauserRendu: (v) => { const G = etat.graphe; if (!G) return; try { if (v) G.pauseAnimation(); else G.resumeAnimation(); } catch { /* */ } },
+    // le cerveau caché derrière un écran plein (veille, atlas, braincraft…) ne se dessine plus; chaque écran a sa raison
+    pauserRendu: (v, raison = 'veille') => {
+      if (v) etat.pauses.add(raison); else etat.pauses.delete(raison);
+      const G = etat.graphe; if (!G) return;
+      try { if (etat.pauses.size) G.pauseAnimation(); else G.resumeAnimation(); } catch { /* */ }
+    },
     reglerAudio: (a) => { etat.audio = a; }, audio: () => etat.audio, reglerDanse: (v) => { etat.danse = !!v; },
     // veille : place le centre du cerveau au point (px, py) de la fenêtre, à l'échelle voulue (null = normal)
     vueVeille, partageVeille, poserPartageVeille, vitesse: () => etat.vitesse, appliquerVitesse,
@@ -2561,6 +2573,8 @@
       el.replaceChildren();
       etat.graphe = creerGraphe2D();
     }
+    // la présentation joue par-dessus : le graphe ne se dessine pas dessous (l'animation reste fluide); il reprend à sa fin
+    if (document.getElementById('ouverture')) { etat.pauses.add('ouverture'); try { etat.graphe.pauseAnimation(); } catch { /* */ } }
     appliquerVitesse(etat.vitesse);
     requestAnimationFrame(animer);
     rafraichir().then(() => {

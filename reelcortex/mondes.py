@@ -153,8 +153,24 @@ TYPES: dict[str, dict] = {
             _p("orientation", _t("S'orienter"), "souche_carte", "lire", _t("Il lit la carte et la boussole sur une souche."), ["carte", "boussole", "orientation", "gps"]),
             _p("cuisine", _t("Cuisine au camp"), "marmite_feu", "remuer", _t("Il remue le chaudron sur le feu."), ["cuisine", "cuire", "repas", "bannique"]),
             _p("noeuds", _t("Les nœuds"), "corde_noeuds", "nouer", _t("Il fait un nœud sur la corde de la bâche."), ["noeud", "corde", "paracorde", "attache", "nouer", "brelage"]),
-            _p("peche", _t("La pêche"), "canne_peche", "pecher", _t("Il lance sa ligne au bord du ruisseau."), ["peche", "pecher", "poisson", "canne", "appat", "leurre"]),
+            # la pêche a son propre monde (« peche ») : on ne mélange pas les catégories (demande de OWNER)
             _p("secours", _t("Premiers soins"), "trousse", "ouvrir", _t("Il ouvre la trousse de premiers soins."), ["secours", "soin", "blessure", "trousse", "urgence"]),
+        ],
+    },
+    "peche": {  # TASK-050 : bord de l'eau, à part du camping
+        "nom": _t("Bord de l'eau"), "icone": "🎣", "tenue": "campeur", "nom_perso": _t("Le pêcheur"), "ext": True,
+        "decor": {"sol": "#6f8f4e", "murs": "#bfe3f2", "accent": "#2f80ed"},
+        "perso": {"haut": "#3f6f4f", "bas": "#3b4252", "chapeau": "#d9b44a"},
+        "niveaux": [_t("Ligne emmêlée"), _t("Pêcheur du quai"), _t("Lanceur"), _t("Guide de pêche"), _t("Maître pêcheur")],
+        "postes": [
+            _p("lancer", _t("Le lancer"), "canne_peche", "pecher", _t("Il lance sa ligne vers le large."), ["lancer", "canne", "moulinet", "lancer leger", "mouche", "ligne"]),
+            _p("noeuds", _t("Nœuds de pêche"), "corde_noeuds", "nouer", _t("Il attache l'hameçon avec un nœud de pêche."), ["noeud", "hamecon", "bas de ligne", "emerillon", "palomar", "clinch"]),
+            _p("appats", _t("Leurres et appâts"), "coffre", "ouvrir", _t("Il choisit un leurre dans son coffre."), ["leurre", "appat", "ver", "cuillere", "jig", "mouche"]),
+            _p("especes", _t("Les poissons"), "ruisseau", "puiser", _t("Il observe les poissons dans l'eau claire."), ["poisson", "truite", "dore", "brochet", "achigan", "saumon", "espece"]),
+            _p("prise", _t("Préparer la prise"), "billot", "couper", _t("Il nettoie et lève les filets."), ["filet", "nettoyer", "vider", "ecailler", "fileter"]),
+            _p("cuisson", _t("Cuisson au bord de l'eau"), "feu_camp", "remuer", _t("Il fait griller le poisson sur le feu."), ["griller", "cuire", "poele", "feu", "recette"]),
+            _p("spots", _t("Lire l'eau"), "souche_carte", "lire", _t("Il repère les bons coins sur la carte."), ["spot", "carte", "profondeur", "courant", "meteo", "saison", "lac", "riviere"]),
+            _p("regles", _t("Règles et sécurité"), "trousse", "ouvrir", _t("Il vérifie son permis et sa veste de flottaison."), ["permis", "reglement", "limite", "securite", "veste", "flottaison"]),
         ],
     },
     "atelier": {
@@ -305,8 +321,9 @@ AUTO = [
     ("serveurs", ["securite", "informatique", "cyber", "hack", "serveur", "reseau", "outils ia", "boite a outils", "dev",
                   "programm", "security", "computer", "network", "server", "ai toolbox"]),
     ("labo", ["ia", "science", "technolog", "recherche", "sante", "medec", "bio", "health", "medic"]),
-    ("foret", ["camping", "plein air", "plein_air", "bushcraft", "survie", "chasse", "peche", "randonn",
-               "outdoor", "hiking", "hunting", "fishing", "surviv"]),
+    ("peche", ["peche", "pecheur", "fishing", "angling"]),  # avant la forêt : la pêche n'est pas le camping
+    ("foret", ["camping", "plein air", "plein_air", "bushcraft", "survie", "chasse", "randonn",
+               "outdoor", "hiking", "hunting", "surviv"]),
     ("atelier", ["bricol", "renov", "maison", "diy", "menuis", "mecani", "auto", "electron",
                  "repair", "home improvement", "woodwork"]),
     ("jardin", ["jardin", "potager", "plante", "agricul", "garden", "plant", "farm"]),
@@ -532,7 +549,7 @@ Réponds UNIQUEMENT en JSON, sans texte autour, avec ce format exact :
  "postes": [{{"nom": "nom du poste", "objet": un de {objets}, "geste": un de {gestes},
    "action": "phrase courte : ce que fait le personnage", "mots": ["mots-clés minuscules qui reviennent dans les fiches"]}}]}}
 Entre 4 et 9 postes, chacun lié à un vrai thème qui revient dans ces fiches, avec 3 à 10 mots-clés. Pas de marque.
-Écris le nom du lieu, du personnage, des postes et les actions en {langue}; les mots-clés dans la langue des fiches."""
+Écris le nom du lieu, du personnage, des postes et les actions en {langue}; les mots-clés dans la langue des fiches.{souhait}"""
 
 
 def _ligne(x: dict) -> str:
@@ -576,8 +593,11 @@ def valider_recette(rep: dict, textes: list[str] | None = None) -> dict:
             "perso": _couleurs(rep.get("perso"), ("haut", "bas", "chapeau")), "postes": postes}
 
 
-def proposer(cfg: Config, categorie: str, moteur) -> dict:
-    """Demande un monde sur mesure à l'IA. Gardé comme proposition : rien ne change tant que tu ne l'appliques pas."""
+def proposer(cfg: Config, categorie: str, moteur, souhait: str = "") -> dict:
+    """Demande un monde sur mesure à l'IA. Gardé comme proposition : rien ne change tant que tu ne l'appliques pas.
+    `souhait` (TASK-050) : ce que l'usager veut (300 caractères au plus), suivi dans les limites de la charte; la
+    réponse passe toujours par `valider_recette` (objets, gestes, couleurs et lieu bornés)."""
+    voeu = " ".join(str(souhait or "").split())[:300]
     fiches = _fiches(cfg, categorie)
     if len(fiches) < 3:
         raise ValueError(tl("Il faut au moins 3 fiches dans la catégorie pour que l'IA imagine son monde."))
@@ -586,7 +606,9 @@ def proposer(cfg: Config, categorie: str, moteur) -> dict:
         rep = moteur.analyser(Path(d), CONSIGNE.format(
             categorie=re.sub(r"^\d+_", "", categorie).replace("_", " ").title(), fiches="\n".join(_ligne(x) for x in ech),
             types=", ".join(TYPES), tenues=", ".join(TENUES), objets=", ".join(OBJETS), gestes=", ".join(GESTES),
-            langue=langue_ia(), guide=charte.guide(OBJETS)), [])
+            langue=langue_ia(), guide=charte.guide(OBJETS),
+            souhait=("\nSouhait de l'usager, à suivre seulement dans les limites de la charte et des listes ci-dessus : « "
+                     + voeu.replace("{", "(").replace("}", ")") + " »") if voeu else ""), [])
     recette = valider_recette(rep, [x["brut"] for x in fiches])
     recette["quand"] = time.time()
     tout = lire_reglages(cfg)

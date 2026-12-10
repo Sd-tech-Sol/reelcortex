@@ -9,6 +9,62 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-09
+
+### Added
+
+- One path through your brain, each view inside the next: the sky (Atlas) › a planet › its block world (BrainCraft)
+  › walk into the category's building (or through the gate of its outdoor site: campsite, fishing dock, vegetable
+  garden) to arrive in that category's detailed world, with its character and stations; go out through the door to
+  come back. The side shortcuts to the world and to BrainCraft are gone.
+- BrainCraft is now the ground of the Atlas planets: pick a star, then a planet, and **Land on the surface** to walk
+  through a 3D block world made of that planet's notes only (it replaces the 2D ground; the separate BrainCraft
+  button is gone). Walk into the buildings through the door: inside, the walls are bookshelves and each book is a
+  note (press E or click it to read). Space to jump. Invited visitors now arrive in the Atlas.
+- A tree of knowledge stands in the middle of every block world: each fruit is one of your categories and opens a
+  portal (with a light-tunnel effect) to its world. Invisible walls now keep you from falling off the edge.
+- Search in the block world: type in "🔎 Search here…" and pick a note; your character walks to the category's
+  building, goes in, and the world opens on the station that holds the note (highlighted). In a destination it walks
+  to the note's beacon; in a house of books it turns to the right book.
+- Fishing has its own waterside world (casting, fishing knots, lures, fish, preparing the catch…), separate from
+  camping.
+- Atlas: 50 sky styles to choose from (🎨 in the Atlas, or Appearance › "Atlas sky"): 5 families (Realistic, Nebula,
+  Galaxy, Constellation, Brain) × 10 palettes inspired by real nebulae. The background is now a detailed deep-sky
+  photo look computed once by the graphics card (filaments, dark dust lanes, the Milky Way band, fine star dust), with
+  far fewer lines by default.
+- When asking the AI to imagine a world, you can now write a wish (e.g. "a mountain cabin with a wood stove"); the
+  world charter still bounds what it can propose.
+
+### Changed
+
+- The opening page ends on a far view of your brain's central star: click it or zoom in to dive into the Atlas;
+  discreet **Atlas · Graph** links below. Zooming all the way out of the Atlas (or Esc on the star map, or the logo
+  at the top left) brings you back to this page without reloading.
+- The Atlas star map now continues the opening page: no more grid floor; your brain's central star sits in the middle,
+  each category is a star wrapped in its own cloud of neurons and short synapses, linked to the centre by fine
+  coloured threads; you arrive from far away, as if diving into the opening's star.
+- The opening animation now plays every time the page opens, F5 included. Only the app's own reloads (2D/3D,
+  language, brain, appearance, update) skip it.
+- The separate "bushcraft camp" screen is gone: its forest corners (hammock, snow shelter, traps, smoker…) now show
+  in the list of the Forest world. Picking a station stops the automatic replay, and its notes scroll into view.
+- Much smoother 3D: BrainCraft and the Atlas ask for the powerful graphics card, the hidden brain stops drawing
+  behind them, only the visible block faces are drawn (about 7 times fewer triangles), at most 3 lights, and the
+  resolution adapts when frames drop. A small frames-per-second counter shows in BrainCraft.
+- Smoother opening: the brain graph no longer draws (or does any per-frame work) underneath the opening, the
+  Atlas, the block world or a world; it picks up again when you come back to it.
+- Windows (source install): `CERVEAU.cmd` no longer leaves a black console window open. The brain opens in your
+  browser, the console closes, and a small "Cerveau" window waits minimized in the taskbar: close it to stop the
+  brain. `CERVEAU.cmd console` keeps the old behaviour. Run `RACCOURCI.cmd` again to make the desktop shortcut start
+  minimized.
+
+### Fixed
+
+- Fixes from a full user test: Esc now goes back one step at a time (search, Customize, full screen, ocean floor);
+  the Atlas no longer stays black after resizing; labels in the block world never cover each other or hide under
+  the top bar; the wheel enters the star or planet under the pointer; taps work on phones; worlds no longer change
+  the chosen station on their own; the dive into the Atlas no longer flashes white; switching 2D/3D no longer
+  replays the opening; "hammer" and "marinade" no longer lead to the ocean floor.
+
 ## [0.7.1] - 2026-12-09
 
 ### Security
@@ -235,7 +291,8 @@ Private preview (not published).
 - Search that ignores accents and simple plurals; the glowing 3D/2D brain with regions, synapses and growth stages.
 - Messenger/Facebook export import; Windows install script.
 
-[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.8.0
 [0.7.1]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.7.1
 [0.7.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.6.0

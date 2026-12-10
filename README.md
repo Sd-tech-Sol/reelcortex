@@ -40,11 +40,13 @@ Everything stays on your computer as plain Markdown files with small WebP images
 | ![The brain in 3D: each glowing point is a note](docs/images/brain_3d.png) | ![The same brain in 2D](docs/images/brain_2d.png) |
 | **The brain.** Each neuron is a note, regions are categories, synapses link related notes. | **2D view.** Lighter, clearer, great on small computers. |
 | ![A note: ingredients with quantities and steps](docs/images/note.png) | ![The space atlas: one star per category](docs/images/atlas.png) |
-| **A note.** Ingredients with quantities, steps, source; estimated values marked ≈. | **The space atlas.** Your categories as stars, planets and worlds. |
-| ![A category as a solar system](docs/images/atlas_system.png) | ![A planet you can land on](docs/images/atlas_planet.png) |
-| **A category as a solar system.** Each planet is a subcategory. | **Land on a planet.** Walk its surface or enter its world. |
-| ![The kitchen world](docs/images/world_kitchen.png) | ![The forest camp world](docs/images/world_forest.png) |
-| **Kitchen world.** Stations unlock as you learn recipes. | **Forest camp.** Fire, shelter, water: your outdoor skills. |
+| **A note.** Ingredients with quantities, steps, source; estimated values marked ≈. | **The space atlas.** Your categories as stars in a deep sky, around your brain's central star. |
+| ![A category as a solar system](docs/images/atlas_system.png) | ![Land on a planet: a block world with the tree of knowledge](docs/images/atlas_planet.png) |
+| **A category as a solar system.** Each planet is a subcategory. | **Land on a planet.** A block world: walk into a building to enter its world; the tree of knowledge opens portals to your other categories. |
+| ![The opening: your brain as a far-away star](docs/images/opening.png) | ![50 sky styles for the atlas](docs/images/atlas_styles.png) |
+| **The opening.** Your brain as a far-away star: click or zoom in to dive into the atlas. | **50 sky styles.** Realistic, nebula, galaxy, constellation or brain, in 10 palettes. |
+| ![The kitchen world](docs/images/world_kitchen.png) | ![The forest world](docs/images/world_forest.png) |
+| **Kitchen world.** Stations unlock as you learn recipes. | **Forest.** Fire, shelter, water, knots: your outdoor skills. |
 | ![The server room world](docs/images/world_server_room.png) | ![The lab world](docs/images/world_lab.png) |
 | **Server room.** Your cybersecurity notes come alive. | **Lab.** AI and tech notes, each with its own station. |
 | ![Ambiences and scenes](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |

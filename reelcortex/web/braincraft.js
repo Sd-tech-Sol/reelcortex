@@ -1,11 +1,12 @@
-/* BrainCraft (TASK-039) : le cerveau converti en monde à blocs, généré tout seul à partir des catégories.
- * Une île de blocs; au centre, la place du cerveau; autour, un bâtiment par catégorie, dans le style de son sujet
- * (cabane en rondins et feu de camp pour le camping, cabane sur pilotis pour la pêche, maison de briques à
- * cheminée pour la cuisine, tour de pierre et néons pour la cybersécurité, labo de verre pour l'IA…). Plus une
- * catégorie a de fiches, plus son bâtiment est grand; chaque fenêtre allumée est une fiche.
- * Le personnage se promène (clic ou touche au sol, flèches ou ZQSD/WASD); clic sur un bâtiment : il y va et la
- * porte s'ouvre sur les fiches. Jour et nuit, eau qui bouge, feu, fumée. Textures pixel 16×16 dessinées en code :
- * aucun élément d'un jeu existant (ni texture, ni personnage, ni nom). three.js déjà chargé.
+/* BrainCraft (TASK-039, TASK-049) : le sol 3D des planètes de l'Atlas, en monde à blocs.
+ * Dans l'Atlas, une étoile (catégorie) › une planète (sous-catégorie) › « Descendre au sol » : une île de blocs pour
+ * ces fiches seulement. Au centre, une place; autour, un bâtiment par groupe de fiches (par sous-catégorie ou par
+ * genre), dans le style du sujet (rondins et feu de camp pour le camping, pilotis pour la pêche, briques et cheminée
+ * pour la cuisine, pierre et néons pour la cybersécurité, verre pour l'IA…). On entre par la porte : dedans, vue à
+ * la première personne, les murs sont des étagères et chaque livre est une fiche (E ou clic pour la lire).
+ * Marche (clic au sol, flèches ou ZQSD/WASD), saut (Espace), jour et nuit, eau, feu, fumée. Seules les faces
+ * visibles des blocs sont dessinées; 3 lumières au plus; la résolution s'adapte si ça rame.
+ * Textures pixel 16×16 dessinées en code : aucun élément d'un jeu existant (ni texture, ni personnage, ni nom).
  */
 (() => {
   'use strict';
@@ -33,12 +34,34 @@
     const c = document.createElement('canvas'); c.width = c.height = 16;
     const g = c.getContext('2d'), r = graine(hachage(nom));
     dessin(g, r);
-    const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; t.generateMipmaps = false;
+    const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.generateMipmaps = true;
     if (T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace;
     TEX[nom] = t; return t;
   }
+  let texLueur = null;
+  function lueur() {  // dégradé rond : la lueur des coffres (sans vraie lumière)
+    if (texLueur) return texLueur;
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(0.35, 'rgba(255,255,255,.35)'); d.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+    texLueur = new T.CanvasTexture(c); return texLueur;
+  }
   const tache = (g, r, couleurs, n = 256) => { for (let i = 0; i < n; i++) { g.fillStyle = couleurs[Math.floor(r() * couleurs.length)]; g.fillRect(i % 16, Math.floor(i / 16), 1, 1); } };
   const DESSINS = {
+    feuilles_savoir: (g, r) => {
+      for (let i = 0; i < 256; i++) { const v = r(); g.fillStyle = v < 0.12 ? 'rgba(0,0,0,0)' : v < 0.2 ? '#bdf5d8' : ['#2f8f6a', '#287d5c', '#36a077', '#1f6b4f'][Math.floor(r() * 4)]; g.fillRect(i % 16, Math.floor(i / 16), 1, 1); }
+    },
+    fruit: (g) => { const d = g.createRadialGradient(6, 6, 1, 8, 8, 9); d.addColorStop(0, '#ffffff'); d.addColorStop(0.45, '#e8e8e8'); d.addColorStop(1, '#9a9a9a'); g.fillStyle = d; g.fillRect(0, 0, 16, 16); },
+    livres: (g, r) => {  // étagère : cadre de bois, deux rangées de dos de livres
+      g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, 16, 16);
+      for (const y0 of [1, 9]) for (let x = 1; x < 15;) {
+        const w = 1 + Math.floor(r() * 2), h = 5 + Math.floor(r() * 2);
+        g.fillStyle = ['#a33b32', '#2f5d9c', '#3f8a4a', '#c9a43a', '#7a3f8f', '#d9d2c0', '#1f6f73'][Math.floor(r() * 7)];
+        g.fillRect(x, y0 + 6 - h, w, h); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x, y0 + 7 - h, w, 1); x += w;
+      }
+      g.fillStyle = '#4b3320'; g.fillRect(0, 7, 16, 1); g.fillRect(0, 15, 16, 1);
+    },
     herbe_haut: (g, r) => tache(g, r, ['#5fa83a', '#6bb944', '#58a034', '#74c24c', '#4f9530']),
     terre: (g, r) => tache(g, r, ['#8a5a3b', '#7c5034', '#946542', '#6f4730', '#9b6b48']),
     herbe_cote: (g, r) => { DESSINS.terre(g, r); for (let x = 0; x < 16; x++) { const h = 3 + Math.floor(r() * 3); for (let y = 0; y < h; y++) { g.fillStyle = ['#5fa83a', '#6bb944', '#58a034'][Math.floor(r() * 3)]; g.fillRect(x, y, 1, 1); } } },
@@ -90,15 +113,23 @@
     feuilles: 'feuilles', feuilles_rouges: 'feuilles_rouges', neon: 'neon', fenetre: 'fenetre', lanterne: 'lanterne',
     tuile: 'tuile', neige: 'neige', laine: 'laine', coeur: 'coeur',
     lune: 'lune', mars: 'mars', roche_mars: 'roche_mars', metal: 'metal', corail: 'corail', corail_or: 'corail_or', algue: 'algue',
-    nuage: 'nuage', balise: 'balise', blanc: 'blanc', rouge: 'rouge', jaune: 'jaune', flamme: 'flamme',
+    nuage: 'nuage', balise: 'balise', feuilles_savoir: 'feuilles_savoir', blanc: 'blanc', rouge: 'rouge', jaune: 'jaune', flamme: 'flamme',
     coffre: ['coffre', 'coffre', 'coffre_haut', 'coffre_haut', 'coffre', 'coffre'],
   };
-  const TRANSPARENTS = new Set(['eau', 'verre', 'feuilles', 'feuilles_rouges', 'algue']);
+  const TRANSPARENTS = new Set(['eau', 'verre', 'feuilles', 'feuilles_rouges', 'feuilles_savoir', 'algue']);
   const LUMINEUX = new Set(['fenetre', 'lanterne', 'neon', 'coeur', 'balise', 'flamme']);
   const matCache = {};
   function materiaux(type) {
     if (matCache[type]) return matCache[type];
-    const faces = Array.isArray(BLOCS[type]) ? BLOCS[type] : Array(6).fill(BLOCS[type]);
+    if (type.startsWith('fruit|')) {  // fruit de l'arbre : la couleur de sa catégorie, lumineux
+      const m = new T.MeshBasicMaterial({ map: tx('fruit'), color: type.slice(6) });
+      matCache[type] = Array(6).fill(m); return matCache[type];
+    }
+    let faces;
+    if (type.startsWith('livres|')) {  // « livres|face|mur » : les livres sur la face intérieure, le mur ailleurs
+      const [, f, mur] = type.split('|'), dehors = BLOCS[mur] && !TRANSPARENTS.has(mur) ? BLOCS[mur] : 'planches';
+      faces = Array.isArray(dehors) ? dehors.slice() : Array(6).fill(dehors); faces[Number(f)] = 'livres';
+    } else faces = Array.isArray(BLOCS[type]) ? BLOCS[type] : Array(6).fill(BLOCS[type]);
     const m = faces.map((f) => {
       const o = { map: tx(f) };
       if (type === 'eau') Object.assign(o, { transparent: true, opacity: 0.78, depthWrite: false });
@@ -142,7 +173,7 @@
     { id: 'mars', nom: _t('Mars'), icone: '🔴', vehicule: 'fusee', mots: { test: (t) => /martien|martian|perseverance|plan[èe]te rouge|red planet/.test(t)  // « mars » seul est aussi un mois
       || (/\bmars\b/.test(t) && /rover|plan[èe]te|planet|nasa|spacex|fus[ée]e|rocket|mission|colon|olympus|curiosity|espace|space/.test(t)) } },
     { id: 'station', nom: _t('Station orbitale'), icone: '🛰️', vehicule: 'fusee', mots: /fus[ée]e|rocket|spacex|\bnasa\b|satellite|orbit|astronaut|\biss\b|espace|space|galax|plan[èe]te|planet|cosmo/ },
-    { id: 'ocean', nom: _t('Fonds marins'), icone: '🌊', vehicule: 'sousmarin', mots: /oc[ée]an|plong[ée]e|scuba|requin|shark|corail|coral|sous-marin|submarine|baleine|whale|poisson|fish|mer\b|\bsea\b|marin/ },
+    { id: 'ocean', nom: _t('Fonds marins'), icone: '🌊', vehicule: 'sousmarin', mots: /oc[ée]an|plong[ée]e|scuba|requin|shark|corail|coral|sous-marin|submarine|baleine|whale|poisson|fish|\bmer\b|\bsea\b|\bmarine?s?\b|\bmarins?\b/ },  // mots entiers : « hammer » ou « marinade » ne mènent pas sous l'eau
     { id: 'montagne', nom: _t('Montagne'), icone: '🏔️', vehicule: 'portail', mots: /montagne|mountain|alpinis|escalade|climb|everest|\bski\b|sommet|glacier/ },
     { id: 'ciel', nom: _t('Îles du ciel'), icone: '🎈', vehicule: 'montgolfiere', mots: /avion|aviation|pilot|drone|parapente|paraglid|montgolfi|balloon|\bvol\b|flight|nuage|cloud|m[ée]t[ée]o|weather/ },
   ];
@@ -289,7 +320,7 @@
 
   function generer(donnees) {
     const regions = (donnees.regions || []).filter((r) => r.fiches > 0).slice(0, 16);
-    const W = 112, C = W / 2, M = new Monde();
+    const W = regions.length <= 3 ? 72 : regions.length <= 8 ? 92 : 112, C = W / 2, M = new Monde();  // l'île grandit avec ses bâtiments
     const seed = hachage(regions.map((r) => r.nom).join('|')) || 7;
     const alea = graine(seed), bruit = bruit2(seed), bruitB = bruit2(seed ^ 0x9e3779b9);
     const niveauEau = 3;
@@ -308,12 +339,12 @@
     // parcelles : un anneau (deux si beaucoup de catégories)
     const parcelles = regions.map((r, i) => {
       const n = regions.length, anneau = n > 9 && i % 2 ? 1 : 0;
-      const a = (i / n) * Math.PI * 2 + 0.3, rayon = anneau ? 40 : 27;
+      const a = (i / n) * Math.PI * 2 + 0.3, rayon = anneau ? 40 : Math.min(27, C - 16);
       const x = Math.round(C + Math.cos(a) * rayon), z = Math.round(C + Math.sin(a) * rayon);
       const bat = (donnees.batiments || {})[r.nom];  // recette de l'IA (charte, TASK-047)
-      return { r, genre: (bat && bat.genre) || genreDe(r.nom), x, z, a, bat };
+      return { r, genre: (bat && bat.genre) || r.genre || genreDe(r.nom), x, z, a, bat };
     });
-    parcelles.forEach((p) => { const hp = Math.max(niveauEau + 2, Math.min(9, Math.round(H(p.x, p.z)))); p.h = hp; plat(p.x - 6, p.z - 6, p.x + 6, p.z + 6, hp); });
+    parcelles.forEach((p) => { const hp = Math.max(niveauEau + 2, Math.min(9, Math.round(H(p.x, p.z)))); p.h = hp; plat(p.x - 8, p.z - 8, p.x + 8, p.z + 8, hp); });  // assez large pour le décor devant la porte (rien ne flotte)
     // sol
     for (let x = 0; x < W; x++) for (let z = 0; z < W; z++) {
       const h = H(x, z);
@@ -337,18 +368,13 @@
         }
       }
     });
-    // place : dalles, et le « cœur » du cerveau (un petit monument lumineux)
+    // place : dalles, et l'arbre de la connaissance (un fruit par catégorie du cerveau, TASK-050)
     for (let x = C - 6; x <= C + 6; x++) for (let z = C - 6; z <= C + 6; z++) M.pose(x, hc, z, (x + z) % 2 ? 'pierre_taillee' : 'gravier');
-    for (let y = hc + 1; y <= hc + 3; y++) for (let x = C - 1; x <= C + 1; x++) for (let z = C - 1; z <= C + 1; z++) M.pose(x, y, z, y === hc + 3 && (x !== C || z !== C) ? null : 'pierre_taillee', 'centre');
-    // le cerveau lui-même : deux hémisphères de blocs lumineux, séparés par un sillon
-    for (let x = C - 4; x <= C + 4; x++) for (let y = hc + 4; y <= hc + 9; y++) for (let z = C - 4; z <= C + 4; z++) {
-      const e = ((x - C) / 4.2) ** 2 + ((y - hc - 6.2) / 2.6) ** 2 + ((z - C) / 3.6) ** 2;
-      if (e <= 1 && !(x === C && y > hc + 5)) M.pose(x, y, z, 'coeur', 'centre');
-    }
+    const fruits = arbreSavoir(M, C, hc, donnees.arbre || [], donnees.ici);
     [[-5, -5], [5, -5], [-5, 5], [5, 5]].forEach(([dx, dz]) => { M.pose(C + dx, hc + 1, C + dz, 'rondin', 'centre'); M.pose(C + dx, hc + 2, C + dz, 'lanterne', 'centre'); });
 
     const anims = [], batiments = [];
-    parcelles.forEach((p) => batiments.push(construireBatiment(M, p, alea, anims, H, niveauEau)));
+    parcelles.forEach((p) => batiments.push(p.r.lieu && p.r.lieu.dehors ? construireDehors(M, p, alea, anims) : construireBatiment(M, p, alea, anims, H, niveauEau)));
     // destinations : une rampe, un quai ou une arche entre les parcelles (TASK-045)
     const portails = [];
     const nP = Math.max(1, regions.length);
@@ -389,7 +415,28 @@
       }
       const a = (k % 360) * Math.PI / 180; return [Math.round(C + Math.cos(a) * 9), Math.round(C + Math.sin(a) * 9)];  // sur la place
     });
-    return { M, W, C, H, niveauEau, parcelles, batiments, anims, hc, portails, coffres };
+    return { M, W, C, H, niveauEau, parcelles, batiments, anims, hc, portails, coffres, fruits };
+  }
+
+  // L'arbre de la connaissance : l'arbre lilas du centre (socle de pierre, ramure de blocs mauve et blanc, comme
+  // avant), et sur sa ramure un fruit par catégorie du cerveau (sa couleur). Un fruit ouvre un portail vers son monde.
+  function arbreSavoir(M, C, hc, categories, ici) {
+    for (let y = hc + 1; y <= hc + 3; y++) for (let x = C - 1; x <= C + 1; x++) for (let z = C - 1; z <= C + 1; z++) M.pose(x, y, z, y === hc + 3 && (x !== C || z !== C) ? null : 'pierre_taillee', 'arbre');
+    const cy = hc + 6.2;
+    for (let x = C - 4; x <= C + 4; x++) for (let y = hc + 4; y <= hc + 9; y++) for (let z = C - 4; z <= C + 4; z++) {
+      const e = ((x - C) / 4.2) ** 2 + ((y - cy) / 2.6) ** 2 + ((z - C) / 3.6) ** 2;
+      if (e <= 1) M.pose(x, y, z, 'coeur', 'arbre');
+    }
+    const liste = categories.filter((r) => r.fiches > 0).slice(0, 24), pris = new Set();
+    return liste.map((r, i) => {  // posés contre la ramure, répartis par la spirale dorée (dessus et côtés)
+      const y0 = 1 - ((i + 0.5) / liste.length) * 1.5, rr = Math.sqrt(Math.max(0, 1 - y0 * y0)), a = i * 2.39996;
+      let x = Math.round(C + Math.cos(a) * rr * 4.9), y = Math.round(cy + y0 * 3.1), z = Math.round(C + Math.sin(a) * rr * 4.4);
+      while (M.a(x, y, z) === 'coeur' || pris.has(`${x},${y},${z}`)) y++;  // juste au-dessus de la ramure, jamais dedans
+      pris.add(`${x},${y},${z}`);
+      const couleur = /^#[0-9a-f]{6}$/i.test(r.couleur || '') ? r.couleur.toLowerCase() : '#9b7bff';
+      M.pose(x, y, z, `fruit|${couleur}`, 'arbre');
+      return { x, y, z, categorie: r.nom, nom: r.libelle || r.nom, couleur, fiches: r.fiches, ici: r.nom === ici };
+    });
   }
 
   function arbre(M, x, y, z, alea, feuille = 'feuilles') {
@@ -404,11 +451,58 @@
     }
   }
 
+  // Un site dehors (camping, pêche, jardin) : clôture basse, arche d'entrée tournée vers l'arbre, et dedans ce qui fait
+  // le sujet (tente et feu de camp; étang, quai et chaloupe; rangs de potager et compost). Passer l'arche = entrer.
+  function construireDehors(M, p, alea, anims) {
+    const g = `bat:${p.r.nom}`, { x: cx, z: cz, h: base } = p, R0 = 6;
+    const x0 = cx - R0, x1 = cx + R0, z0 = cz - R0, z1 = cz + R0;
+    const vers = Math.abs(Math.cos(p.a)) > Math.abs(Math.sin(p.a)) ? (Math.cos(p.a) > 0 ? '-x' : '+x') : (Math.sin(p.a) > 0 ? '-z' : '+z');
+    const porte = { '-x': [x0, cz], '+x': [x1, cz], '-z': [cx, z0], '+z': [cx, z1] }[vers];
+    const dir = { '-x': [-1, 0], '+x': [1, 0], '-z': [0, -1], '+z': [0, 1] }[vers];
+    const loc = (k, c) => [cx - dir[0] * k + (dir[1] ? c : 0), cz - dir[1] * k + (dir[0] ? c : 0)];  // k : vers le fond, c : de côté
+    const sol = p.genre === 'potager' ? 'herbe' : 'herbe';
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+      M.pose(x, base, z, sol); for (let y = base + 1; y <= base + 6; y++) M.pose(x, y, z, null);  // le sol reste du sol (il ne monte pas)
+      const bord = x === x0 || x === x1 || z === z0 || z === z1, coin = (x === x0 || x === x1) && (z === z0 || z === z1);
+      const pres = Math.abs(x - porte[0]) + Math.abs(z - porte[1]) <= 1;
+      if (bord && !pres) M.pose(x, base + 1, z, coin || (x + z) % 3 === 0 ? 'rondin' : 'planches', g);  // clôture
+    }
+    // l'arche d'entrée, deux lanternes
+    const cote = (c) => [porte[0] + (dir[1] ? c : 0), porte[1] + (dir[0] ? c : 0)];
+    [-2, 2].forEach((c) => { const [x, z] = cote(c); for (let y = base + 1; y <= base + 4; y++) M.pose(x, y, z, 'rondin', g); M.pose(x, base + 5, z, 'lanterne', g); });
+    for (let c = -2; c <= 2; c++) { const [x, z] = cote(c); M.pose(x, base + 4, z, 'planches_sombres', g); }
+    const lumiere = [[cote(-2)[0], base + 5, cote(-2)[1]], [cote(2)[0], base + 5, cote(2)[1]]];
+    const pose = (k, c, y, type) => { const [x, z] = loc(k, c); M.pose(x, base + y, z, type, y <= 0 ? 'sol' : g); };
+    if (p.genre === 'camp') {
+      for (let k = 0; k < 3; k++) for (let j = -2 + k; j <= 2 - k; j++) pose(3, j, 1 + k, 'laine');  // tente
+      pose(4, 0, 1, 'laine'); pose(4, 0, 2, 'laine');
+      [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([a, b]) => pose(-1 + a, b, 1, 'pierre'));  // feu de camp
+      const [fx, fz] = loc(-1, 0); anims.push({ genre: 'feu', pos: [fx, base + 1, fz] }); lumiere.unshift([fx, base + 1, fz]);
+      [-3, 3].forEach((c) => { pose(-1, c, 1, 'rondin'); pose(0, c, 1, 'rondin'); });  // bancs
+      for (let c = -4; c <= -3; c++) for (let y = 1; y <= 2; y++) pose(4, c, y, 'rondin');  // corde de bois
+      arbre(M, ...loc(4, 4).slice(0, 1), base + 1, loc(4, 4)[1], alea);
+    } else if (p.genre === 'quai') {
+      for (let k = 1; k <= 5; k++) for (let c = -5; c <= 5; c++) { pose(k, c, 0, 'eau'); pose(k, c, -1, 'eau'); pose(k, c, -2, 'sable'); }  // l'étang
+      for (let k = 1; k <= 4; k++) pose(k, 0, 0, 'planches');  // le quai
+      pose(4, 1, 1, 'rondin'); pose(4, -1, 1, 'rondin');
+      [[2, 3], [3, 3], [2, 4], [3, 4]].forEach(([k, c]) => pose(k, c, 0, 'planches_sombres'));  // la chaloupe
+      pose(2, 3, 1, 'planches_sombres'); pose(3, 4, 1, 'planches_sombres');
+      [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([a, b]) => pose(-3 + a, -3 + b, 1, 'pierre'));
+      const [fx, fz] = loc(-3, -3); anims.push({ genre: 'feu', pos: [fx, base + 1, fz] }); lumiere.unshift([fx, base + 1, fz]);
+    } else {  // potager
+      for (let k = -2; k <= 4; k += 2) for (let c = -4; c <= 4; c++) { pose(k, c, 0, 'terre'); if (c % 2) pose(k, c, 1, alea() < 0.5 ? 'feuilles' : 'feuilles_rouges'); }
+      for (let y = 1; y <= 2; y++) for (let c = 3; c <= 4; c++) pose(-4, c, y, 'planches');  // compost
+    }
+    return { p, g, x0, z0, x1, z1, cx, cz, base, sommet: base + 5, porte: [porte[0] + dir[0] * 2, porte[1] + dir[1] * 2], lumiere,
+      nom: p.r.libelle || p.r.nom, genre: p.genre, livres: [], fiches: null, lieu: p.r.lieu, dehors: true };
+  }
+
   // un bâtiment par catégorie : sa taille suit le nombre de fiches; une fenêtre allumée par fiche
   function construireBatiment(M, p, alea, anims, H, niveauEau) {
-    const n = p.r.fiches, g = `bat:${p.r.nom}`;
+    const n = p.r.fiches, g = `bat:${p.r.nom}`, aLivres = Array.isArray(p.r.liste);
     const etages = Math.min(4, 1 + Math.floor(n / 14));
-    const larg = Math.min(9, 5 + Math.floor(n / 20) * 2);
+    // avec des livres : assez de place dans les murs (2 rangées, porte exclue) pour toutes ses fiches
+    const larg = p.r.lieu ? 11 : aLivres ? [7, 9, 11].find((l) => 2 * (4 * (l - 2) - 1) >= n) || 11 : Math.min(9, 5 + Math.floor(n / 20) * 2);  // une vraie pièce
     const { x: cx, z: cz, h } = p;
     const x0 = cx - Math.floor(larg / 2), z0 = cz - Math.floor(larg / 2), x1 = x0 + larg - 1, z1 = z0 + larg - 1;
     const hauteurMur = etages * 4;
@@ -428,6 +522,7 @@
     const vers = Math.abs(Math.cos(p.a)) > Math.abs(Math.sin(p.a)) ? (Math.cos(p.a) > 0 ? '-x' : '+x') : (Math.sin(p.a) > 0 ? '-z' : '+z');
     const porte = { '-x': [x0, cz], '+x': [x1, cz], '-z': [cx, z0], '+z': [cx, z1] }[vers];
     let fenetres = 0;
+    const livres = [];
     const base = p.genre === 'peche' ? h + 1 : h;
     if (p.genre === 'peche') {  // pilotis au-dessus d'un petit étang creusé devant
       for (let x = x0 - 1; x <= x1 + 1; x++) for (let z = z0 - 1; z <= z1 + 1; z++) { M.pose(x, h, z, 'eau'); M.pose(x, h - 1, z, 'sable'); }
@@ -442,11 +537,28 @@
         const etage = (y - base - 1) % 4;
         let type = coin ? style.coin : style.mur;
         if (etage === 3 && !coin && style.mur !== 'verre') type = style.coin === 'neon' ? 'pierre' : (style.coin === 'rondin' ? 'rondin' : style.mur);
-        // fenêtres : une par fiche, à hauteur d'yeux de chaque étage
-        if (!coin && etage === 1 && fenetres < n && ((x + z) % 2 === 0)) { type = 'fenetre'; fenetres++; }
+        // fenêtres : une par fiche, à hauteur d'yeux de chaque étage (au-dessus des étagères s'il y a des livres)
+        if (!coin && etage === (aLivres ? 2 : 1) && fenetres < n && ((x + z) % 2 === 0)) { type = 'fenetre'; fenetres++; }
         if (x === porte[0] && z === porte[1] && y <= base + 2) type = null;
         M.pose(x, y, z, type, g);
       }
+    }
+    if (aLivres) {  // un livre par fiche, tourné vers l'intérieur : d'abord le mur du fond, à hauteur d'yeux
+      const places = [], fond = { '-x': (x) => x === x1, '+x': (x) => x === x0, '-z': (x, z) => z === z1, '+z': (x, z) => z === z0 }[vers];
+      const murPorte = { '-x': (x) => x === x0, '+x': (x) => x === x1, '-z': (x, z) => z === z0, '+z': (x, z) => z === z1 }[vers];
+      for (const y of [base + 2, base + 1]) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+        const bord = x === x0 || x === x1 || z === z0 || z === z1, coin = (x === x0 || x === x1) && (z === z0 || z === z1);
+        if (!bord || coin || (x === porte[0] && z === porte[1])) continue;
+        // le mur du fond d'abord (en partant du milieu), puis les côtés, puis le mur de la porte
+        const rang = fond(x, z) ? 0 : murPorte(x, z) ? 2 : 1;
+        places.push({ x, y, z, rang, ecart: Math.abs(x - cx) + Math.abs(z - cz) });
+      }
+      places.sort((a, b) => (a.rang - b.rang) || (b.y - a.y) || (a.ecart - b.ecart));
+      places.slice(0, n).forEach(({ x, y, z }, i) => {
+        const face = x === x0 ? 0 : x === x1 ? 1 : z === z0 ? 4 : 5;
+        M.pose(x, y, z, `livres|${face}|${style.mur}`, g);
+        livres.push({ x, y, z, face, fiche: p.r.liste[i] });
+      });
     }
     // toit en pente (ou plat pour la tour et le labo)
     const sommet = base + hauteurMur;
@@ -491,27 +603,61 @@
     }
     posePres(1, -2, base + 1, 'rondin'); posePres(1, -2, base + 2, 'lanterne');  // lanterne à l'entrée
     const [lx2, lz2] = devant(1, -2); lumiere.push([lx2, base + 2, lz2]);
-    return { p, g, x0, z0, x1, z1, base, sommet, porte: devant(2), lumiere: lumiere.filter(Boolean), nom: p.r.libelle || p.r.nom, genre: p.genre };
+    if (aLivres) lumiere.unshift([cx, base + 3, cz]);  // une lampe dedans, pour lire le soir
+    return { p, g, x0, z0, x1, z1, cx, cz, base, sommet, porte: devant(2), lumiere: lumiere.filter(Boolean), nom: p.r.libelle || p.r.nom, genre: p.genre,
+      livres, fiches: aLivres ? p.r.liste : null, lieu: p.r.lieu || null };
   }
 
-  // ------------------------------------------------------------------ du monde aux maillages (instances)
+  // ------------------------------------------------------------------ du monde aux maillages (faces visibles seulement)
+  // Une face n'est dessinée que si rien ne la couvre : entre deux blocs collés, rien. Une face est cachée par un bloc
+  // du même maillage, ou du sol (immobile). Le sol, lui, ne se cache pas derrière un bâtiment (qui monte du sol).
+  // Faces dans l'ordre des textures : [+x, -x, +y, -y, +z, -z]; coins dans le sens trigonométrique vus de dehors.
+  const FACES = [
+    { d: [1, 0, 0], o: [1, 0, 1], u: [0, 0, -1], v: [0, 1, 0] }, { d: [-1, 0, 0], o: [0, 0, 0], u: [0, 0, 1], v: [0, 1, 0] },
+    { d: [0, 1, 0], o: [0, 1, 1], u: [1, 0, 0], v: [0, 0, -1] }, { d: [0, -1, 0], o: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1] },
+    { d: [0, 0, 1], o: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0] }, { d: [0, 0, -1], o: [1, 0, 0], u: [-1, 0, 0], v: [0, 1, 0] },
+  ];
+  const dansSol = (v) => !v.groupe.startsWith('bat:') && !v.groupe.startsWith('veh:') && !v.groupe.startsWith('tre:') && !v.groupe.startsWith('int:');
   function maillages(M, groupe, tous) {
-    const parType = new Map();
+    const dedans = (v) => (tous ? dansSol(v) : v.groupe === groupe);
+    const parType = new Map();  // type → 6 listes de faces
     for (const v of M.b.values()) {
-      if (v.groupe !== groupe && !(tous && !v.groupe.startsWith('bat:') && !v.groupe.startsWith('veh:') && !v.groupe.startsWith('tre:'))) continue;
+      if (!dedans(v)) continue;
       const { x, y, z, type } = v;
-      const cache = M.couvre(x + 1, y, z, type) && M.couvre(x - 1, y, z, type) && M.couvre(x, y + 1, z, type) && M.couvre(x, y - 1, z, type) && M.couvre(x, y, z + 1, type) && M.couvre(x, y, z - 1, type);
-      if (cache) continue;
-      if (!parType.has(type)) parType.set(type, []);
-      parType.get(type).push(v);
+      let faces = null;
+      for (let f = 0; f < 6; f++) {
+        const [dx, dy, dz] = FACES[f].d, w = M.b.get(M.cle(x + dx, y + dy, z + dz));
+        if (w && M.couvre(x + dx, y + dy, z + dz, type) && (dedans(w) || dansSol(w))) continue;
+        if (!faces) { faces = parType.get(type); if (!faces) { faces = [[], [], [], [], [], []]; parType.set(type, faces); } }
+        faces[f].push(x, y, z);
+      }
     }
-    const grp = new T.Group(), geo = new T.BoxGeometry(1, 1, 1), m4 = new T.Matrix4();
-    for (const [type, liste] of parType) {
-      const im = new T.InstancedMesh(geo, materiaux(type), liste.length);
-      liste.forEach((v, i) => { m4.makeTranslation(v.x + 0.5, v.y + 0.5, v.z + 0.5); im.setMatrixAt(i, m4); });
-      if (type === 'eau') { im.position.y = -0.12; im.renderOrder = 2; }
-      if (TRANSPARENTS.has(type)) im.renderOrder = 2;
-      grp.add(im);
+    const grp = new T.Group();
+    for (const [type, faces] of parType) {
+      const n = faces.reduce((s, l) => s + l.length / 3, 0);
+      const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8);
+      const idx = n * 4 > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6);
+      const geo = new T.BufferGeometry();
+      let q = 0;
+      faces.forEach((liste, f) => {
+        const F = FACES[f], debut = q;
+        for (let i = 0; i < liste.length; i += 3, q++) {
+          const x = liste[i] + F.o[0], y = liste[i + 1] + F.o[1], z = liste[i + 2] + F.o[2];
+          const coins = [[x, y, z], [x + F.u[0], y + F.u[1], z + F.u[2]], [x + F.u[0] + F.v[0], y + F.u[1] + F.v[1], z + F.u[2] + F.v[2]], [x + F.v[0], y + F.v[1], z + F.v[2]]];
+          coins.forEach((c, k) => { pos.set(c, (q * 4 + k) * 3); nor.set(F.d, (q * 4 + k) * 3); });
+          uv.set([0, 0, 1, 0, 1, 1, 0, 1], q * 8);
+          idx.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6);
+        }
+        if (q > debut) geo.addGroup(debut * 6, (q - debut) * 6, f);
+      });
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(new T.BufferAttribute(idx, 1));
+      geo.computeBoundingSphere();
+      const m = new T.Mesh(geo, materiaux(type));
+      m.userData.bloc = type;
+      if (type === 'eau') { m.position.y = -0.12; m.renderOrder = 2; }
+      if (TRANSPARENTS.has(type)) m.renderOrder = 2;
+      grp.add(m);
     }
     return grp;
   }
@@ -536,45 +682,117 @@
 
   // ------------------------------------------------------------------ l'écran
   let ouvert = null;
+  // ------------------------------------------------------------------ le sol d'une planète : un bâtiment par groupe de fiches
+  // Les fiches se rangent par sous-catégorie (s'il y en a plusieurs), sinon par genre (recettes, techniques…);
+  // 16 bâtiments au plus, 50 livres chacun au plus.
+  const NOMS_TYPES = { recette: _t('Recettes'), technique: _t('Techniques'), outil: _t('Outils'), tutoriel: _t('Tutoriels'),
+    info: _t('Infos'), information: _t('Infos'), element_ia: _t('IA'), astuce: _t('Astuces') };
+  // le lieu BrainCraft de chaque type de monde (mondes.py) : dedans, une bâtisse; dehors, un site clôturé
+  const GENRE_DU_TYPE = { cuisine: 'cuisine', gym: 'arene', serveurs: 'cyber', labo: 'labo', atelier: 'atelier', bureau: 'maison',
+    bibliotheque: 'maison', studio: 'maison', jardin: 'potager', foret: 'camp', peche: 'quai' };
+  function groupesDe(fiches) {
+    const sous = new Set(fiches.map((f) => f.sous_categorie).filter(Boolean));
+    const cle = sous.size > 1 ? (f) => f.sous_categorie || _t('Autres') : (f) => NOMS_TYPES[f.type] || _t('Fiches');
+    const par = new Map();
+    fiches.forEach((f) => { const k = cle(f); if (!par.has(k)) par.set(k, []); par.get(k).push(f); });
+    const taille = Math.max(12, Math.min(50, Math.ceil(fiches.length / 16)));
+    let groupes = [];
+    [...par.entries()].sort((a, b) => b[1].length - a[1].length).forEach(([nom, liste]) => {
+      const n = Math.ceil(liste.length / taille);
+      for (let i = 0; i < n; i++) groupes.push({ nom: n > 1 ? `${nom} (${i + 1})` : nom, liste: liste.slice(i * taille, (i + 1) * taille) });
+    });
+    if (groupes.length > 16) groupes = groupes.slice(0, 15).concat([{ nom: _t('Autres'), liste: groupes.slice(15).flatMap((g) => g.liste).slice(0, 50) }]);
+    return groupes.map((g, i) => ({ nom: `grp:${i}`, libelle: g.nom, fiches: g.liste.length, liste: g.liste }));
+  }
+
+  let dernierSol = null;
+  let arrivee = null;  // couleur du portail emprunté (effet d'arrivée)  // le sol d'où l'on est parti : on y revient d'une destination, puis vers l'Atlas
+  // o : { titre, categorie, fiches, couleur, ouvrirFiche, retour } — appelé par l'Atlas (descente au sol)
+  function ouvrirSol(o) { dernierSol = o; return ouvrir(null, null); }
+  function quitter() {  // ✕ ou Échap : on remonte là d'où l'on vient (l'Atlas en orbite)
+    const o = dernierSol; dernierSol = null; fermer();
+    if (o && o.retour) o.retour();
+  }
+
   async function ouvrir(categorie, lieuId) {
     let d = S().donnees ? S().donnees() : null;
     if (!d || !d.regions) { try { d = await (await fetch('/api/graphe')).json(); } catch { S().toast && S().toast(_t('BrainCraft indisponible')); return; } }
-    if (!(d.regions || []).some((r) => r.fiches > 0)) { S().toast && S().toast(_t('Apprends quelques vidéos d’abord : chaque catégorie deviendra un bâtiment.')); return; }
-    try {  // bâtiments imaginés par l'IA (recettes appliquées par l'usager)
+    if (categorie) {  // depuis le monde détaillé d'une catégorie : le sol de toute la catégorie
+      const r = (d.regions || []).find((x) => x.nom === categorie);
+      dernierSol = { titre: (r && (r.libelle || r.nom)) || categorie, categorie, couleur: r && r.couleur, fiches: (d.neurones || []).filter((n) => n.categorie === categorie) };
+    }
+    const sol = dernierSol;
+    if (!sol) { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); return; }  // plus d'île du cerveau entier : on passe par l'Atlas
+    if (!(sol.fiches || []).length) { S().toast && S().toast(_t('Pas encore de fiches ici.')); return; }
+    const ouvrirFiche = (f) => (sol.ouvrirFiche ? sol.ouvrirFiche(f) : S().ouvrirFiche && S().ouvrirFiche(f.id));
+    let recette = null;
+    try {  // bâtiment imaginé par l'IA pour cette catégorie (recette appliquée par l'usager)
       const cat = await (await fetch('/api/mondes')).json();
-      d = { ...d, batiments: Object.fromEntries((cat.categories || []).filter((c) => c.batiment).map((c) => [c.categorie, c.batiment])) };
+      const c = (cat.categories || []).find((x) => x.categorie === sol.categorie && x.batiment); recette = c ? c.batiment : null;
     } catch { /* sans catalogue : les styles par défaut */ }
     let tresors = [];
     try { const rt = await fetch('/api/tresors/carte', { cache: 'no-store' }); if (rt.ok) tresors = (await rt.json()).tresors || []; } catch { /* sans trésors */ }
+    // ici : coffres de la place, de cette catégorie, et des destinations de ces fiches
+    tresors = tresors.filter((x) => x.lieu.type === 'place' || x.lieu.type === 'destination' || (x.lieu.type === 'batiment' && x.lieu.cle === sol.categorie));
     fermer(true);
-    const lieux = lieuxDe(d.neurones);
+    const lieux = lieuxDe(sol.fiches);
     const ici = lieuId && lieuId !== 'ile' && lieux.get(lieuId) ? lieu(lieuId) : null;
     const z = elt('div', 'bc-ecran');
     const canvas = elt('canvas', 'bc-canvas');
     const tete = elt('div', 'bc-tete');
-    const titre = elt('div', 'bc-titre'); titre.append(elt('b', '', ici ? `${ici.icone} ${ici.nom}` : '🧱 BrainCraft'), elt('span', '', ici
-      ? _t('{0} ici : chaque balise lumineuse est une fiche; le poste les montre toutes. Le véhicule te ramène sur l’île.', _tp(lieux.get(lieuId).length, 'fiche'))
-      : document.documentElement.hasAttribute('data-distant')
-      ? _t('Un cerveau en monde à blocs : chaque bâtiment est une catégorie, chaque fenêtre allumée une fiche. Entre pour les lire.')
-      : _t('Ton cerveau en monde à blocs : chaque bâtiment est une catégorie, chaque fenêtre allumée une fiche.')));
+    const titre = elt('div', 'bc-titre'); titre.append(elt('b', '', ici ? `${ici.icone} ${ici.nom}` : `🪐 ${(sol.chemin || [sol.titre]).join(' › ')}`), elt('span', '', ici
+      ? _t('{0} ici : chaque balise lumineuse est une fiche; le poste les montre toutes. Le véhicule te ramène.', _tp(lieux.get(lieuId).length, 'fiche'))
+      : _t('{0} rangées dans les étagères des bâtiments : entre par la porte et approche-toi d’un livre.', _tp(sol.fiches.length, 'fiche'))));
     const bJour = elt('button', 'monde-bouton', '🌗'); bJour.title = _t('Jour ou nuit');
     const bPlein = elt('button', 'monde-bouton', '⛶'); bPlein.title = _t('Plein écran : seulement le monde');
-    const bX = elt('button', 'monde-fermer', '✕'); bX.title = _t('Fermer (Échap)');
+    const bX = elt('button', 'monde-fermer', '✕'); bX.title = sol.retour ? _t('Remonter en orbite (Échap)') : _t('Fermer (Échap)');
     const distant = document.documentElement.hasAttribute('data-distant');
     const bCarte = elt('button', 'monde-bouton', _t('🗺️ Carte au trésor ({0})', tresors.filter((x) => !x.trouve).length)); bCarte.hidden = !tresors.length;
-    const bCacher = elt('button', 'monde-bouton', _t('🗝️ Cacher un trésor')); bCacher.hidden = distant;
-    const bIle = elt('button', 'monde-bouton', _t('🏝️ Retour sur l’île')); bIle.hidden = !ici;
+    const bCacher = elt('button', 'monde-bouton', _t('🗝️ Cacher un trésor')); bCacher.hidden = distant || !sol.categorie;
+    const bIle = elt('button', 'monde-bouton', _t('⬅ Retour : {0}', sol.titre)); bIle.hidden = !ici;
     bIle.addEventListener('click', () => ouvrir());
-    tete.append(titre, bCarte, bCacher, bIle, bJour, bPlein, bX);
-    const aide = elt('div', 'bc-aide', _t('Clique au sol pour marcher · clique un bâtiment pour y entrer · flèches ou ZQSD · glisse pour tourner · molette pour zoomer'));
+    // TASK-053 : chercher dans ce monde; le personnage va là où est la fiche (le lieu, puis le bon poste; ou le bon livre)
+    const cherche = elt('div', 'bc-cherche');
+    const champ = Object.assign(elt('input'), { type: 'search', placeholder: _t('🔎 Chercher ici…'), autocomplete: 'off', spellcheck: false });
+    champ.setAttribute('aria-label', _t('Chercher dans ce monde'));
+    const resultats = elt('ul', 'bc-resultats'); resultats.hidden = true;
+    cherche.append(champ, resultats);
+    tete.append(titre, cherche, bCarte, bCacher, bIle, bJour, bPlein, bX);
+    const AIDE = _t('Clique un bâtiment pour y entrer · flèches ou ZQSD · Espace : sauter · glisse pour tourner · molette : zoom');
+    const AIDE_DEDANS = _t('Approche-toi d’un livre : E (ou clic) pour le lire · glisse pour regarder · Échap pour sortir');
+    const aide = elt('div', 'bc-aide', AIDE);
+    const invite = elt('div', 'bc-invite'); invite.hidden = true;
     const panneau = elt('div', 'bc-panneau'); panneau.hidden = true;
     const etiquettes = elt('div', 'bc-etiquettes');
-    z.append(canvas, etiquettes, tete, aide, panneau);
+    z.append(canvas, etiquettes, tete, aide, invite, panneau);
     document.body.appendChild(z); document.body.classList.add('monde-ouvert', 'braincraft-ouvert');
+    if (S().pauserRendu) S().pauserRendu(true, 'braincraft');
+    if (arrivee) {  // on sort du portail : le tunnel de lumière se dissipe
+      const v = elt('div', 'bc-tunnel bc-tunnel-sortie'); v.style.setProperty('--fruit', arrivee); z.appendChild(v);
+      setTimeout(() => v.remove(), 1600); arrivee = null;
+    }  // le cerveau caché derrière ne se dessine plus
 
-    const monde = ici ? genererLieu(lieuId, Object.assign(lieux.get(lieuId).slice(), { tresors })) : generer({ ...d, lieux, tresors });
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+    // TASK-050 : une catégorie = un lieu à son image (cuisine, gym, campement…); on y entre et on arrive dans son monde.
+    // Sans catégorie (documents d'un lobe) : les maisons à livres de TASK-049.
+    let md = null;
+    if (sol.categorie && !lieuId) { try { const r = await fetch(`/api/monde?categorie=${encodeURIComponent(sol.categorie)}`); if (r.ok) md = await r.json(); } catch { /* sans monde */ } }
+    let regions;
+    if (md) {
+      const sous = titre.querySelector('span');
+      if (sous) sous.textContent = _t('{0} : entre dans « {1} » pour rejoindre son monde. L’arbre au centre ouvre des portails vers tes autres catégories.', _tp(sol.fiches.length, 'fiche'), md.nom);
+      const type = md.decorType || md.type, dehors = !!md.ext;
+      const genreLieu = dehors ? (type === 'peche' ? 'quai' : type === 'jardin' ? 'potager' : 'camp') : GENRE_DU_TYPE[type] || 'maison';
+      regions = [{ nom: 'lieu', libelle: `${md.icone || ''} ${md.nom}`.trim(), fiches: sol.fiches.length, genre: genreLieu, lieu: { dehors, type } }];
+    } else {
+      regions = groupesDe(sol.fiches);
+      const genre = genreDe(sol.categorie || sol.titre);
+      regions.forEach((r) => { r.genre = genre; });
+    }
+    const monde = ici ? genererLieu(lieuId, Object.assign(lieux.get(lieuId).slice(), { tresors }))
+      : generer({ regions, lieux, tresors, batiments: recette ? Object.fromEntries(regions.map((r) => [r.nom, recette])) : {}, arbre: d.regions || [], ici: sol.categorie });
+    const renderer = new T.WebGLRenderer({ canvas, antialias: (devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
+    const ratioMax = Math.min(devicePixelRatio || 1, 1.5);
+    renderer.setPixelRatio(ratioMax);
     if (T.SRGBColorSpace) renderer.outputColorSpace = T.SRGBColorSpace;
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(55, 1, 0.1, 600);
@@ -605,16 +823,20 @@
     const portails = (monde.portails || []).map((pt) => { const grp = maillages(monde.M, pt.g, false); scene.add(grp); return { ...pt, grp }; });
     const coffres = (monde.coffres || []).map((c) => {
       const grp = maillages(monde.M, c.g, false); scene.add(grp);
-      const halo = new T.PointLight(c.trouve ? '#7bd88f' : '#ffd24a', 0.9, 6, 1.4); halo.position.set(c.x + 0.5, c.y + 1.5, c.z + 0.5); scene.add(halo);
+      const halo = new T.Sprite(new T.SpriteMaterial({ map: lueur(), color: c.trouve ? '#7bd88f' : '#ffd24a', transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+      halo.scale.setScalar(4); halo.position.set(c.x + 0.5, c.y + 1.2, c.z + 0.5); scene.add(halo);
       return { ...c, grp, halo };
     });
     const eclats = [];
     // lumières chaudes (feux, lanternes) : visibles la nuit
-    const lumieres = [];
-    monde.batiments.forEach((b) => b.lumiere.slice(0, 1).forEach(([x, y, zz]) => {  // une lumière par bâtiment (8 au plus : fluide)
-      if (lumieres.length >= 8) return;
-      const l = new T.PointLight('#ffb14a', 0, 16, 1.6); l.position.set(x + 0.5, y + 0.8, zz + 0.5); scene.add(l); lumieres.push(l);
-    }));
+    // Chaque vraie lumière se calcule sur chaque pixel : 3 au plus, déplacées vers les lanternes les plus proches
+    const spots = []; monde.batiments.forEach((b) => b.lumiere.forEach(([x, y, zz]) => spots.push([x + 0.5, y + 0.8, zz + 0.5])));
+    const lumieres = spots.length ? [0, 1, 2].map(() => { const l = new T.PointLight('#ffb14a', 0, 16, 1.6); scene.add(l); return l; }) : [];
+    let lumieresA = -1;
+    const placerLumieres = (x, zz) => {
+      const proches = spots.map((q) => [Math.hypot(q[0] - x, q[2] - zz), q]).sort((a, b) => a[0] - b[0]);
+      lumieres.forEach((l, i) => { const q = proches[i]; l.visible = !!q; if (q) l.position.set(q[1][0], q[1][1], q[1][2]); });
+    };
     // feu et fumée
     const particules = [];
     const matFeu = new T.MeshBasicMaterial({ color: '#ff9a2e' }), matFumee = new T.MeshLambertMaterial({ color: '#d9d9d9', transparent: true, opacity: 0.6 });
@@ -626,7 +848,7 @@
     const etiq = monde.batiments.map((b) => {
       const e = elt('button', 'bc-etiquette'); e.append(elt('b', '', b.nom), elt('span', '', _tp(b.p.r.fiches, 'fiche')));
       e.addEventListener('click', () => allerA(b)); etiquettes.appendChild(e);
-      return { e, b, v: new T.Vector3((b.x0 + b.x1) / 2 + 0.5, b.sommet + Math.ceil((b.x1 - b.x0) / 2) + 3, (b.z0 + b.z1) / 2 + 0.5) };
+      return { e, b, v: b.dehors ? new T.Vector3(b.porte[0] + 0.5, b.base + 7, b.porte[1] + 0.5) : new T.Vector3((b.x0 + b.x1) / 2 + 0.5, b.sommet + Math.ceil((b.x1 - b.x0) / 2) + 3, (b.z0 + b.z1) / 2 + 0.5) };  // dehors : au-dessus de l'arche
     });
     coffres.forEach((c) => {
       const e = elt('button', 'bc-etiquette bc-coffre');
@@ -637,28 +859,116 @@
     portails.forEach((pt) => {
       const L0 = pt.lieu === 'ile' ? null : lieu(pt.lieu);
       const e = elt('button', 'bc-etiquette bc-portail');
-      e.append(elt('b', '', L0 ? `${L0.icone} ${L0.nom}` : _t('🏝️ Retour sur l’île')), elt('span', '', L0 ? _tp(pt.n, 'fiche') : _t('monte à bord')));
+      e.append(elt('b', '', L0 ? `${L0.icone} ${L0.nom}` : _t('⬅ Retour : {0}', sol.titre)), elt('span', '', L0 ? _tp(pt.n, 'fiche') : _t('monte à bord')));
       e.addEventListener('click', () => allerPortail(pt)); etiquettes.appendChild(e);
       etiq.push({ e, b: null, pt, v: new T.Vector3(pt.x + 0.5, pt.haut + 2, pt.z + 0.5) });
     });
+    (monde.fruits || []).forEach((f) => {
+      const e = elt('button', 'bc-etiquette bc-fruit'); e.style.setProperty('--fruit', f.couleur);
+      e.append(elt('b', '', f.ici ? `📍 ${f.nom}` : f.nom), elt('span', '', f.ici ? _t('tu es ici') : _tp(f.fiches, 'fiche')));
+      e.addEventListener('click', () => portail(f)); etiquettes.appendChild(e);
+      etiq.push({ e, b: null, fruit: f, v: new T.Vector3(f.x + 0.5, f.y + 1.3, f.z + 0.5) });
+    });
     const perso = personnage(); scene.add(perso);
-    const hauteurSol = (x, zz) => {  // le plus haut bloc solide sous (x, z)
+    const solide = (t) => !!t && t !== 'eau' && t !== 'nuage' && t !== 'algue' && !t.startsWith('feuilles');
+    // le sol sous les pieds : le plus haut bloc solide jusqu'à une marche au-dessus des pieds (l'eau porte un peu)
+    const solSous = (x, zz, pied) => {
       const xi = Math.floor(x), zi = Math.floor(zz);
-      for (let y = 40; y >= 0; y--) { const t = monde.M.a(xi, y, zi); if (t && t !== 'eau' && t !== 'nuage' && t !== 'algue' && !t.startsWith('feuilles')) return y + 1; if (t === 'eau') return y + 0.7; }
+      for (let y = Math.floor(pied + 1.05); y >= 0; y--) { const t = monde.M.a(xi, y, zi); if (solide(t)) return y + 1; if (t === 'eau') return y + 0.7; }
       return 0;
     };
+    const place = (x, zz, pied) => {  // deux blocs libres pour le corps (on passe la porte, pas les murs)
+      const xi = Math.floor(x), zi = Math.floor(zz), y0 = Math.floor(pied + 0.02);
+      return !solide(monde.M.a(xi, y0, zi)) && !solide(monde.M.a(xi, y0 + 1, zi));
+    };
     perso.position.set(monde.C + 0.5, monde.hc + 1, monde.C + 8.5);
-    const etat = { z, renderer, scene, camera, monde, perso, cible: null, versBat: null, angle: 0.8, haut: 0.95, dist: 46, temps: performance.now(), heure: 0.32, auto: true, touches: new Set(), boucle: 0, debut: performance.now() };
+    perso.position.y = solSous(perso.position.x, perso.position.z, 40);
+    const etat = { z, renderer, scene, camera, monde, perso, cible: null, versBat: null, angle: 0.8, haut: 0.95, dist: 46, temps: performance.now(), heure: 0.32, auto: true, touches: new Set(), boucle: 0, debut: performance.now(),
+      vy: 0, auSol: true, dedans: null, tangage: -0.08, viseY: perso.position.y + 1.5, livre: null };
+    const lieu0 = monde.batiments.find((b) => b.lieu);
+    if (lieu0) etat.angle = Math.atan2(perso.position.x - (lieu0.cx + monde.C) / 2, perso.position.z - (lieu0.cz + monde.C) / 2);  // l'arbre et l'entrée du lieu sont à l'écran dès l'arrivée
     ouvert = etat;
-    const premier = categorie ? monde.batiments.find((b) => b.p.r.nom === categorie) : null;
-    if (premier) setTimeout(() => allerA(premier), 2600);
+    // le livre visé : un cadre lumineux autour
+    const cadre = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.04, 1.04, 1.04)), new T.LineBasicMaterial({ color: '#ffe27a' }));
+    cadre.visible = false; scene.add(cadre);
+    const tousLivres = monde.batiments.flatMap((b) => (b.livres || []).map((l) => ({ ...l, b })));
+    const livreEn = (x, y, zz) => tousLivres.find((l) => l.x === x && l.y === y && l.z === zz);
     if (ici && S().toast) S().toast(_t('{0} Arrivée : {1} — {2}', ici.icone, ici.nom, _tp(lieux.get(lieuId).length, 'fiche')), '#5dd39e');
 
     function redim() { const w = z.clientWidth, h = z.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
     redim(); etat.redim = redim; addEventListener('resize', redim);
 
     // --- aller quelque part, entrer dans un bâtiment
-    function allerA(b) { etat.versBat = b; etat.versPortail = null; etat.cible = new T.Vector3(b.porte[0] + 0.5, 0, b.porte[1] + 0.5); panneau.hidden = true; }
+    function allerA(b) {
+      etat.versBat = b; etat.versPortail = null; panneau.hidden = true;
+      etat.cible = etat.dedans === b ? new T.Vector3(b.cx + 0.5, 0, b.cz + 0.5) : new T.Vector3(b.porte[0] + 0.5, 0, b.porte[1] + 0.5);
+    }
+    const dansQuel = (x, zz, pied) => monde.batiments.find((b) => b.livres && b.livres.length && x >= b.x0 + 1 && x < b.x1 && zz >= b.z0 + 1 && zz < b.z1 && pied >= b.base + 0.5 && pied < b.base + 3);
+    // TASK-050 : passer la porte (ou l'arche) du lieu = entrer dans le monde de la catégorie; on en ressort ici
+    const lieuIci = (x, zz, pied) => monde.batiments.find((b) => b.lieu && x >= b.x0 + 1.5 && x < b.x1 - 0.5 && zz >= b.z0 + 1.5 && zz < b.z1 - 0.5 && Math.abs(pied - b.base - 1) < 1.6);
+    function entrerMonde(b) {
+      if (etat.dansMonde || !window.S2BMonde) return;
+      etat.dansMonde = true; etat.cible = null; etat.versBat = null; etat.touches.clear();
+      const total = (d.neurones || []).filter((n) => n.categorie === sol.categorie).length;
+      const partiel = sol.fiches.length < total;  // une planète : seulement ses fiches
+      const voile = elt('div', 'bc-tunnel'); voile.style.setProperty('--fruit', '#ffffff'); z.appendChild(voile);
+      setTimeout(() => {
+        const cible = etat.ficheCherchee; etat.ficheCherchee = null;
+        Promise.resolve(window.S2BMonde.ouvrir(sol.categorie, null, { fiches: partiel ? sol.fiches.map((f) => f.id) : null, choisir: cible, retour: () => {
+          if (ouvert !== etat) return;
+          z.hidden = false; etat.dansMonde = false; etat.temps = performance.now();
+          perso.position.set(b.porte[0] + 0.5, 0, b.porte[1] + 0.5); perso.position.y = solSous(perso.position.x, perso.position.z, b.base + 3); etat.vy = 0;
+          etat.angle = Math.atan2(b.porte[0] - b.cx, b.porte[1] - b.cz);
+          document.body.classList.add('monde-ouvert');
+        } })).then(() => { voile.remove(); if (etat.dansMonde && ouvert === etat) z.hidden = true; });  // caché seulement quand le monde est affiché
+      }, 450);
+    }
+    function sortir() {  // Échap dedans : on ressort par la porte
+      const b = etat.dedans; if (!b) return;
+      perso.position.set(b.porte[0] + 0.5, perso.position.y, b.porte[1] + 0.5); perso.position.y = solSous(perso.position.x, perso.position.z, b.base + 2);
+      etat.angle = Math.atan2(b.porte[0] - b.cx, b.porte[1] - b.cz);  // la caméra dehors, du côté de la porte
+    }
+    invite.addEventListener('click', () => { if (etat.livre) ouvrirFiche(etat.livre.fiche); });
+    // --- chercher dans ce monde
+    const plat = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const dansCeMonde = ici ? (lieux.get(lieuId) || []) : sol.fiches;
+    function chercher(q) {
+      const mots = plat(q).split(/\s+/).filter(Boolean);
+      resultats.replaceChildren();
+      if (!mots.length) { resultats.hidden = true; return; }
+      const trouvees = dansCeMonde.map((f) => { const t = plat(`${f.titre} ${f.resume || ''} ${f.sous_categorie || ''}`), ti = plat(f.titre);
+        return { f, n: mots.every((m) => t.includes(m)) ? mots.reduce((s, m) => s + (ti.includes(m) ? 2 : 1), 0) : 0 }; })
+        .filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 8);
+      if (!trouvees.length) resultats.appendChild(elt('li', 'bc-rien', _t('Rien dans ce monde pour « {0} »', q.trim())));
+      trouvees.forEach(({ f }) => {
+        const li = elt('li'); const bt = elt('button', '', f.titre); if (f.sous_categorie) bt.appendChild(elt('small', '', f.sous_categorie));
+        bt.addEventListener('click', () => { allerVersFiche(f); resultats.hidden = true; champ.blur(); });
+        li.appendChild(bt); resultats.appendChild(li);
+      });
+      resultats.hidden = false;
+    }
+    champ.addEventListener('input', () => chercher(champ.value));
+    champ.addEventListener('focus', () => { if (champ.value) chercher(champ.value); });
+    champ.addEventListener('keydown', (e) => {
+      e.stopPropagation();  // les touches tapées ne font pas marcher le personnage
+      if (e.key === 'Escape') { e.preventDefault(); if (champ.value) { champ.value = ''; chercher(''); } else champ.blur(); }
+      if (e.key === 'Enter') { const b0 = resultats.querySelector('button'); if (b0) b0.click(); }
+    });
+    champ.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== champ) resultats.hidden = true; }, 200));
+    function allerVersFiche(f) {  // le personnage y va
+      panneau.hidden = true;
+      if (ici) {  // une destination : la balise de cette fiche
+        const m0 = (monde.marqueurs || []).find((q) => q.fiche && q.fiche.id === f.id);
+        if (m0) { etat.cible = new T.Vector3(m0.x + 0.5, 0, m0.z + 1.5); etat.versBat = null; S().toast && S().toast(_t('En route vers « {0} »', f.titre)); }
+        else ouvrirFiche(f);
+        return;
+      }
+      const lieu = monde.batiments.find((b) => b.lieu);
+      if (lieu) { etat.ficheCherchee = f.id; allerA(lieu); S().toast && S().toast(_t('En route vers « {0} » : {1}', f.titre, lieu.nom)); return; }
+      const l = tousLivres.find((x) => x.fiche && x.fiche.id === f.id);  // maisons à livres : le bon livre
+      if (l) { etat.livreCherche = l; allerA(l.b); S().toast && S().toast(_t('En route vers « {0} »', f.titre)); return; }
+      ouvrirFiche(f);
+    }
     function allerPortail(pt) { etat.versBat = null; etat.versPortail = pt; etat.cible = new T.Vector3(pt.x + 0.5, 0, pt.z + 5.5); panneau.hidden = true; }
     // monter à bord : la fusée décolle, le sous-marin plonge, la montgolfière s'envole, l'arche s'illumine
     function voyager(pt) {
@@ -666,9 +976,40 @@
       etat.voyage = { pt, t0: (performance.now() - etat.debut) / 1000 }; perso.visible = false; aide.textContent = _t('En route…');
       if (pt.genre === 'fusee') for (let i = 0; i < 14; i++) { const m = new T.Mesh(new T.BoxGeometry(0.5, 0.5, 0.5), materiaux('flamme')); m.userData = { k: i / 14 }; scene.add(m); (etat.flammes = etat.flammes || []).push(m); }
     }
+    // --- l'arbre de la connaissance : un portail vers le monde de chaque catégorie
+    function portail(f) {
+      if (etat.voyage || etat.portail) return;
+      if (f.ici) { if (S().toast) S().toast(_t('Tu es déjà dans le monde : {0}', f.nom)); return; }
+      const fiches = (d.neurones || []).filter((n) => n.categorie === f.categorie);
+      if (!fiches.length) return;
+      panneau.hidden = true;
+      etat.portail = { f, t0: (performance.now() - etat.debut) / 1000, morceaux: [] };
+      const voile = elt('div', 'bc-tunnel'); voile.style.setProperty('--fruit', f.couleur); z.appendChild(voile);
+      const mat = new T.MeshBasicMaterial({ color: f.couleur });
+      for (let i = 0; i < 46; i++) {  // des blocs se détachent autour de toi et filent vers le fruit
+        const m = new T.Mesh(new T.BoxGeometry(0.3, 0.3, 0.3), mat);
+        const a = Math.random() * Math.PI * 2, r0 = 1.5 + Math.random() * 4;
+        m.userData = { a, r0, h: Math.random() * 2, v: 0.6 + Math.random() * 0.8 }; scene.add(m); etat.portail.morceaux.push(m);
+      }
+      const suite = { titre: f.nom, categorie: f.categorie, couleur: f.couleur, fiches, ouvrirFiche: sol.ouvrirFiche, retour: sol.retour };
+      setTimeout(() => { if (ouvert !== etat) return; dernierSol = suite; arrivee = f.couleur; ouvrir(null, null); }, 1250);
+    }
+    function montrerArbre() {  // la liste des portails (clic sur le tronc ou la ramure)
+      panneau.replaceChildren();
+      const fermerP = elt('button', 'monde-fermer', '✕'); fermerP.addEventListener('click', () => { panneau.hidden = true; });
+      panneau.append(fermerP, elt('div', 'bc-genre', _t('🌳 Arbre de la connaissance')), elt('h3', '', _t('Où veux-tu aller ?')),
+        elt('p', 'bc-sous', _t('Chaque fruit est une catégorie de ton cerveau : il ouvre un portail vers son monde.')));
+      const ul = elt('ul', 'bc-fiches');
+      (monde.fruits || []).forEach((f) => {
+        const li = elt('li'); const bt = elt('button', 'bc-portail-choix', f.ici ? `📍 ${f.nom}` : `🌀 ${f.nom}`); bt.style.setProperty('--fruit', f.couleur);
+        bt.disabled = f.ici; bt.addEventListener('click', () => portail(f));
+        li.append(bt, elt('span', 'bc-date', _tp(f.fiches, 'fiche'))); ul.appendChild(li);
+      });
+      panneau.appendChild(ul); panneau.hidden = false;
+    }
     function allerCoffre(c) { etat.versBat = null; etat.versPortail = null; etat.versCoffre = c; etat.cible = new T.Vector3(c.x + 0.5, 0, c.z + 1.6); panneau.hidden = true; }
-    const lieuTexte = (l) => (l.type === 'place' ? _t('sur la place du cerveau') : l.type === 'destination' ? (lieu(l.cle) ? `${lieu(l.cle).icone} ${lieu(l.cle).nom}` : l.cle)
-      : _t('près de : {0}', ((monde.batiments || []).find((b) => b.p.r.nom === l.cle) || { nom: l.cle }).nom));
+    const lieuTexte = (l) => (l.type === 'place' ? _t('sur la place de chaque monde') : l.type === 'destination' ? (lieu(l.cle) ? `${lieu(l.cle).icone} ${lieu(l.cle).nom}` : l.cle)
+      : _t('dans le monde : {0}', l.cle === sol.categorie ? sol.titre : l.cle));
     async function ouvrirCoffre(c) {
       let r;
       try {
@@ -677,7 +1018,7 @@
         if (!rep.ok) { S().toast && S().toast(r.detail || _t('Ce coffre ne s’ouvre pas encore.'), '#ef5b5b'); return; }
       } catch { return; }
       // le coffre s'ouvre : il saute, l'or jaillit
-      c.trouve = true; c.halo.color.set('#7bd88f'); c.saut = (performance.now() - etat.debut) / 1000;
+      c.trouve = true; c.halo.material.color.set('#7bd88f'); c.saut = (performance.now() - etat.debut) / 1000;
       for (let i = 0; i < 36; i++) { const m = new T.Mesh(new T.BoxGeometry(0.16, 0.16, 0.16), materiaux(i % 3 ? 'flamme' : 'balise')); const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 3;
         m.position.set(c.x + 0.5, c.y + 1, c.z + 0.5); m.userData = { vx: Math.cos(a) * v * 0.4, vy: 3 + Math.random() * 4, vz: Math.sin(a) * v * 0.4, vie: 1.6 }; scene.add(m); eclats.push(m); }
       montrerTresor(c, r);
@@ -732,12 +1073,12 @@
       const texte = champ(_t('Mot caché dans le coffre'), Object.assign(elt('textarea'), { maxLength: 4000, rows: 3 }));
       const fichier = champ(_t('Photo, vidéo ou son (reste sur ton ordi)'), Object.assign(elt('input'), { type: 'file', accept: 'image/*,video/*,audio/*' }));
       const ou = champ(_t('Où le cacher ?'), elt('select'));
-      ou.append(new Option(_t('Sur la place du cerveau'), 'place:'));
-      (monde.batiments || []).forEach((b) => { if (!ici) ou.append(new Option(_t('Près de : {0}', b.nom), `batiment:${b.p.r.nom}`)); });
+      ou.append(new Option(_t('Sur la place de chaque monde'), 'place:'));
+      if (!ici && sol.categorie) ou.append(new Option(_t('Dans ce monde : {0}', sol.titre), `batiment:${sol.categorie}`));
       [...lieux.keys()].forEach((id) => ou.append(new Option(`${lieu(id).icone} ${lieu(id).nom}`, `destination:${id}`)));
       if (ici) ou.value = `destination:${lieuId}`;
       const ficheS = champ(_t('Une fiche à faire lire (facultatif)'), elt('select'));
-      ficheS.append(new Option('—', '')); (d.neurones || []).slice(0, 400).forEach((n) => ficheS.append(new Option(n.titre, n.id)));
+      ficheS.append(new Option('—', '')); (sol.fiches || []).slice(0, 400).forEach((n) => ficheS.append(new Option(n.titre, n.id)));
       const pour = elt('div', 'bc-pour'); f.appendChild(elt('p', 'bc-champ', _t('Pour qui ?')));
       const tous = elt('label', 'bc-case'); const xTous = Object.assign(elt('input'), { type: 'checkbox', checked: true }); tous.append(xTous, document.createTextNode(' ' + _t('Tout le monde qui visite')));
       pour.appendChild(tous);
@@ -782,33 +1123,36 @@
     etat.voyagerVers = (id) => { const pt = portails.find((q) => q.lieu === id); if (pt) voyager(pt); };
     etat.resume = () => ({ lieu: monde.lieu || 'ile', portails: portails.map((q) => ({ lieu: q.lieu, x: q.x, z: q.z, n: q.n })), voyage: !!etat.voyage });
     function entrer(b) {
-      const fiches = (b.fiches || (d.neurones || []).filter((n) => n.categorie === b.p.r.nom)).slice().sort((a, c) => String(c.date || '').localeCompare(String(a.date || '')));
+      const fiches = (b.fiches || []).slice().sort((a, c) => String(c.date || '').localeCompare(String(a.date || '')));
       panneau.replaceChildren();
       const fermerP = elt('button', 'monde-fermer', '✕'); fermerP.addEventListener('click', () => { panneau.hidden = true; });
-      panneau.append(fermerP, elt('div', 'bc-genre', NOMS_GENRES[b.genre] || ''), elt('h3', '', b.nom), elt('p', 'bc-sous', _t('{0} — chaque fenêtre allumée est l’une d’elles.', _tp(fiches.length, 'fiche'))));
+      panneau.append(fermerP, elt('div', 'bc-genre', NOMS_GENRES[b.genre] || ''), elt('h3', '', b.nom), elt('p', 'bc-sous', _t('{0} — chaque livre des étagères est l’une d’elles.', _tp(fiches.length, 'fiche'))));
       const ul = elt('ul', 'bc-fiches');
       fiches.slice(0, 200).forEach((f) => {
         const li = elt('li'); const bt = elt('button', '', f.titre); bt.title = f.resume || '';
-        bt.addEventListener('click', () => { if (S().ouvrirFiche) S().ouvrirFiche(f.id); });
+        bt.addEventListener('click', () => ouvrirFiche(f));
         li.append(bt); if (f.date) li.append(elt('span', 'bc-date', f.date));
         ul.appendChild(li);
       });
       panneau.appendChild(ul);
-      const bMonde = elt('button', 'monde-bouton', _t('🌍 Monde détaillé de cette catégorie'));
-      bMonde.addEventListener('click', () => { fermer(); window.dispatchEvent(new CustomEvent('s2b-monde', { detail: { categorie: b.p.r.nom } })); });
-      panneau.appendChild(bMonde);
+      if (sol.categorie) {
+        const bMonde = elt('button', 'monde-bouton', _t('🌍 Monde détaillé de cette catégorie'));
+        bMonde.addEventListener('click', () => { quitter(); window.dispatchEvent(new CustomEvent('s2b-monde', { detail: { categorie: sol.categorie } })); });
+        panneau.appendChild(bMonde);
+      }
       panneau.hidden = false;
     }
 
     // --- souris, toucher, clavier
     const ray = new T.Raycaster(), souris = new T.Vector2();
     let glisse = null;
-    canvas.addEventListener('pointerdown', (e) => { glisse = { x: e.clientX, y: e.clientY, a: etat.angle, h: etat.haut, bouge: false }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointerdown', (e) => { glisse = { x: e.clientX, y: e.clientY, a: etat.angle, h: etat.haut, tg: etat.tangage, bouge: false }; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', (e) => {
       if (!glisse) return;
       const dx = e.clientX - glisse.x, dy = e.clientY - glisse.y;
       if (Math.abs(dx) + Math.abs(dy) > 6) glisse.bouge = true;
-      if (glisse.bouge) { etat.angle = glisse.a - dx * 0.006; etat.haut = Math.min(1.35, Math.max(0.18, glisse.h + dy * 0.004)); }
+      if (glisse.bouge && etat.dedans) { etat.angle = glisse.a + dx * 0.005; etat.tangage = Math.min(1.1, Math.max(-1.1, glisse.tg + dy * 0.004)); }
+      else if (glisse.bouge) { etat.angle = glisse.a - dx * 0.006; etat.haut = Math.min(1.35, Math.max(0.18, glisse.h + dy * 0.004)); }
     });
     canvas.addEventListener('pointerup', (e) => {
       const g = glisse; glisse = null; if (!g || g.bouge) return;
@@ -818,34 +1162,75 @@
       const touche = ray.intersectObjects(scene.children, true).find((h) => h.object.isInstancedMesh || h.object.isMesh);
       if (!touche) return;
       const p = touche.point;
+      if (touche.face) {  // un fruit, l'arbre, un livre ? (le bloc touché : un peu en arrière de la face)
+        const n0 = touche.face.normal, bx = Math.floor(p.x - n0.x * 0.5), by = Math.floor(p.y - touche.object.parent.position.y - n0.y * 0.5), bz = Math.floor(p.z - n0.z * 0.5);
+        const fr = (monde.fruits || []).find((f) => f.x === bx && f.y === by && f.z === bz);
+        if (fr) { portail(fr); return; }
+        const bloc = monde.M.b.get(monde.M.cle(bx, by, bz));
+        if (bloc && bloc.groupe === 'arbre' && !etat.dedans) { montrerArbre(); return; }
+        const n = touche.face.normal, l = livreEn(Math.floor(p.x - n.x * 0.5), Math.floor(p.y - touche.object.parent.position.y - n.y * 0.5), Math.floor(p.z - n.z * 0.5));
+        if (l) { if (etat.dedans === l.b) ouvrirFiche(l.fiche); else allerA(l.b); return; }
+      }
+      if (etat.dedans) return;
       const cf = coffres.find((q) => Math.abs(p.x - q.x - 0.5) < 1.4 && Math.abs(p.z - q.z - 0.5) < 1.4 && p.y > q.y - 1);
       if (cf) { allerCoffre(cf); return; }
       const m = (monde.marqueurs || []).find((q) => Math.abs(p.x - q.x - 0.5) < 1.3 && Math.abs(p.z - q.z - 0.5) < 1.3 && p.y > q.y - 1.5);
-      if (m) { if (S().ouvrirFiche) S().ouvrirFiche(m.fiche.id); return; }
+      if (m) { ouvrirFiche(m.fiche); return; }
       const pt = portails.find((q) => Math.abs(p.x - q.x - 0.5) < 4.5 && Math.abs(p.z - q.z - 0.5) < 4.5 && p.y > q.h - 1.5);
       if (pt) { allerPortail(pt); return; }
       const b = monde.batiments.find((x) => p.x >= x.x0 - 0.5 && p.x <= x.x1 + 1.5 && p.z >= x.z0 - 0.5 && p.z <= x.z1 + 1.5 && p.y > x.base + 0.5);
       if (b) allerA(b); else { etat.versBat = null; etat.cible = new T.Vector3(p.x, 0, p.z); panneau.hidden = true; }
     });
-    canvas.addEventListener('wheel', (e) => { etat.dist = Math.min(80, Math.max(8, etat.dist * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); }, { passive: false });
+    canvas.addEventListener('wheel', (e) => { etat.dist = Math.min(80, Math.max(6, etat.dist * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); }, { passive: false });
     etat.clavier = (e) => {
-      if (e.key === 'Escape') { if (!panneau.hidden) panneau.hidden = true; else fermer(); e.stopPropagation(); return; }
-      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (etat.dansMonde) return;  // le monde de la catégorie a la main
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;  // on écrit (recherche, trésor) : la touche est au champ
+      if (e.key === 'Escape') {
+        if (e.type !== 'keydown') return;
+        if (document.querySelector('#panneau-fiche.ouvert')) return;  // Échap ferme d'abord la fiche
+        if (document.body.classList.contains('plein-ecran') && window.S2BPleinEcran) { window.S2BPleinEcran(false); e.stopImmediatePropagation(); e.preventDefault(); return; }  // Échap : d'abord quitter le plein écran
+        // un cran à la fois : le panneau, l'intérieur, la destination (retour sur l'île), puis l'orbite
+        if (!panneau.hidden) panneau.hidden = true; else if (etat.dedans) sortir(); else if (ici) ouvrir(); else quitter();
+        e.stopPropagation(); return;
+      }
+      if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       const k = e.key.toLowerCase();
+      if (k === ' ' || k === 'spacebar') {  // sauter
+        if (e.type === 'keydown' && etat.auSol && !etat.voyage) { etat.vy = monde.legere ? 5.5 : 9.5; etat.auSol = false; }
+        e.preventDefault(); return;
+      }
+      if (k === 'e' && e.type === 'keydown' && etat.livre) { ouvrirFiche(etat.livre.fiche); e.preventDefault(); return; }
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'z', 'q'].includes(k)) { (e.type === 'keydown' ? etat.touches.add(k) : etat.touches.delete(k)); e.preventDefault(); }
     };
     addEventListener('keydown', etat.clavier, true); addEventListener('keyup', etat.clavier, true);
-    bX.addEventListener('click', () => fermer());
+    bX.addEventListener('click', () => quitter());
     bPlein.addEventListener('click', () => { if (window.S2BPleinEcran) window.S2BPleinEcran(true); });
     bJour.addEventListener('click', () => { etat.auto = false; etat.heure = etat.heure > 0.25 && etat.heure < 0.75 ? 0.9 : 0.35; });
 
+    // --- fluidité : images par seconde mesurées; la résolution baisse si ça rame, remonte si c'est fluide
+    const fps = elt('div', 'bc-fps'); fps.title = _t('Images par seconde'); z.appendChild(fps);
+    const mesure = { n: 0, temps: 0, depuis: 0 };
+    function mesurer(brut) {
+      if (brut <= 0 || brut > 1) return;
+      mesure.n++; mesure.temps += brut;
+      if (mesure.temps < 1) return;
+      const ips = mesure.n / mesure.temps; mesure.n = 0; mesure.temps = 0; mesure.depuis++;
+      etat.ips = Math.round(ips); fps.textContent = _t('{0} img/s', etat.ips);
+      if (mesure.depuis < 2) return;  // la construction du début n'est pas représentative
+      const r = renderer.getPixelRatio();
+      if (ips < 42 && r > 0.6) { renderer.setPixelRatio(Math.max(0.6, r * 0.85)); redim(); }
+      else if (ips > 57 && r < ratioMax) { renderer.setPixelRatio(Math.min(ratioMax, r * 1.1)); redim(); }
+    }
+
     // --- la boucle
     const vecteur = new T.Vector3(), haut = new T.Vector3(0, 1, 0);
+    const cielC = new T.Color(), NUIT = new T.Color('#0b1030'), JOUR = new T.Color('#8ec9ff'), AUBE = new T.Color('#ff9a5a');
     function boucle(t) {
       etat.boucle = requestAnimationFrame(boucle);
-      if (document.hidden) return;
-      const dt = Math.min(0.05, (t - etat.temps) / 1000); etat.temps = t;
+      if (document.hidden || etat.dansMonde) { etat.temps = t; return; }  // dans le monde de la catégorie : BrainCraft attend
+      const brut = (t - etat.temps) / 1000, dt = Math.min(0.05, brut); etat.temps = t;
       const s = (t - etat.debut) / 1000;
+      mesurer(brut);
       // construction : chaque bâtiment monte du sol, l'un après l'autre
       bats.forEach((g) => { const k = Math.min(1, Math.max(0, (s - g.userData.debut) / 1.4)); const e = 1 - Math.pow(1 - k, 3); g.position.y = -(g.userData.b.sommet - g.userData.b.base + 8) * (1 - e); });
       // jour et nuit (un cycle en 6 minutes)
@@ -853,12 +1238,14 @@
       const a = etat.heure * Math.PI * 2, jour = Math.max(0, Math.sin(a));
       soleil.position.set(Math.cos(a) * 80 + monde.C, Math.sin(a) * 90, 30 + monde.C); soleil.target.position.set(monde.C, 0, monde.C);
       soleil.intensity = 0.15 + jour * 1.05; hemi.intensity = 0.25 + jour * 0.75;
-      const c = new T.Color('#0b1030').lerp(new T.Color('#8ec9ff'), Math.min(1, jour * 1.6));
-      if (jour < 0.25 && jour > 0) c.lerp(new T.Color('#ff9a5a'), (0.25 - jour) * 1.6);
+      const c = cielC.copy(NUIT).lerp(JOUR, Math.min(1, jour * 1.6));
+      if (jour < 0.25 && jour > 0) c.lerp(AUBE, (0.25 - jour) * 1.6);
       if (!monde.ciel) { scene.background.copy(c); scene.fog.color.copy(c); etoiles.material.opacity = Math.max(0, 0.9 - jour * 3); }
       else { soleil.intensity = 1.0; hemi.intensity = monde.lieu === 'ocean' ? 0.55 : 0.85; }
       etoiles.position.set(monde.C, 0, monde.C);
-      lumieres.forEach((l, i) => { l.intensity = (1 - Math.min(1, jour * 2.5)) * (1.6 + Math.sin(s * 9 + i) * 0.25); });
+      if (s - lumieresA > 0.5) { lumieresA = s; placerLumieres(perso.position.x, perso.position.z); }
+      lumieres.forEach((l, i) => { l.intensity = (etat.dedans ? 1 : 1 - Math.min(1, jour * 2.5)) * (1.6 + Math.sin(s * 9 + i) * 0.25); });
+      if (etat.dedans) hemi.intensity = Math.max(hemi.intensity, 0.9);  // une pièce éclairée
       // eau qui ondule
       const eau = tx('eau'); eau.offset.set(Math.sin(s * 0.4) * 0.06, s * 0.03);
       // feu et fumée
@@ -874,7 +1261,7 @@
       if (T2.has('arrowleft') || T2.has('a') || T2.has('q')) dx -= 1;
       if (T2.has('arrowright') || T2.has('d')) dx += 1;
       let marche = false;
-      if (etat.voyage) { dx = 0; dz = 0; etat.cible = null; }
+      if (etat.voyage || etat.portail) { dx = 0; dz = 0; etat.cible = null; }
       if (dx || dz) {
         etat.cible = null; etat.versBat = null; etat.versPortail = null; etat.versCoffre = null;
         const ca = Math.cos(etat.angle), sa = Math.sin(etat.angle);
@@ -882,25 +1269,75 @@
         marche = true;
       } else if (etat.cible) {
         vecteur.set(etat.cible.x - perso.position.x, 0, etat.cible.z - perso.position.z);
-        if (vecteur.length() < 0.35) { const b = etat.versBat, pt = etat.versPortail, cf = etat.versCoffre; etat.cible = null; etat.versBat = null; etat.versPortail = null; etat.versCoffre = null; if (b) entrer(b); if (pt) voyager(pt); if (cf) ouvrirCoffre(cf); }
+        if (etat.detour && s < etat.detour.fin && vecteur.length() >= 0.35) vecteur.set(-vecteur.z * etat.detour.sens, 0, vecteur.x * etat.detour.sens);
+        else if (etat.detour && s >= etat.detour.fin) { etat.detour = null; etat.bloque = 0.3; }
+        if (vecteur.length() < 0.35) {
+          const b = etat.versBat, pt = etat.versPortail, cf = etat.versCoffre; etat.cible = null; etat.versBat = null; etat.versPortail = null; etat.versCoffre = null;
+          if (b && ((b.livres && b.livres.length) || b.lieu) && etat.dedans !== b) { etat.versBat = b; etat.cible = new T.Vector3(b.cx + 0.5, 0, b.cz + 0.5); }  // la porte, puis dedans
+          else if (b && !(b.livres && b.livres.length) && !b.lieu) entrer(b);
+          if (pt) voyager(pt); if (cf) ouvrirCoffre(cf);
+        }
         else { vecteur.normalize(); marche = true; }
       }
+      // pas, marches, murs; gravité et saut
+      const pied = perso.position.y;
       if (marche) {
-        const v = 5.2 * dt, nx = perso.position.x + vecteur.x * v, nz = perso.position.z + vecteur.z * v;
-        const hy = hauteurSol(nx, nz);
-        if (hy <= 0.01 && monde.lieu) etat.bloque = (etat.bloque || 0) + dt;  // pas de chute dans le vide
-        else if (hy - perso.position.y < 2.3) { perso.position.x = nx; perso.position.z = nz; etat.bloque = 0; }  // il saute les marches
-        else etat.bloque = (etat.bloque || 0) + dt;
-        if (etat.bloque > 1.2 && etat.versBat) { const b = etat.versBat; etat.cible = null; etat.versBat = null; etat.bloque = 0; entrer(b); }
+        const v = (etat.dedans ? 3.4 : 5.2) * dt, nx = perso.position.x + vecteur.x * v, nz = perso.position.z + vecteur.z * v;
+        const ny = solSous(nx, nz, pied), haut1 = ny - pied;
+        let bloque = false;
+        if (ny <= 0.01 || nx < 1.5 || nz < 1.5 || nx > monde.W - 1.5 || nz > monde.W - 1.5) bloque = true;  // murs invisibles au bord : pas de chute dans le vide
+        else if (haut1 <= 1.05 && place(nx, nz, Math.max(pied, ny))) {
+          perso.position.x = nx; perso.position.z = nz;
+          if (haut1 > 0 && etat.auSol) perso.position.y = ny;  // une marche : on la monte
+        } else bloque = true;
+        if (bloque) {
+          etat.bloque = (etat.bloque || 0) + dt;
+          if (etat.cible && etat.bloque > 0.5 && !etat.detour) etat.detour = { fin: s + 0.6, sens: (etat.sensDetour = -(etat.sensDetour || -1)) };  // on contourne
+          if (etat.auSol && haut1 <= 2.1 && place(nx, nz, ny)) { etat.vy = monde.legere ? 5.5 : 9.5; etat.auSol = false; }  // saute l'obstacle
+        } else etat.bloque = 0;
+        if (etat.bloque > 2.5 && etat.versBat && etat.versBat.lieu) { const b = etat.versBat; etat.cible = null; etat.versBat = null; etat.bloque = 0; entrerMonde(b); }
+        if (etat.bloque > 2.5 && etat.versBat) { const b = etat.versBat; etat.cible = null; etat.versBat = null; etat.bloque = 0; entrer(b); }
         if (etat.bloque > 1.2 && etat.versCoffre) { const cf = etat.versCoffre; etat.cible = null; etat.versCoffre = null; etat.bloque = 0; ouvrirCoffre(cf); }
         if (etat.bloque > 1.2 && etat.versPortail) { const pt = etat.versPortail; etat.cible = null; etat.versPortail = null; etat.bloque = 0; voyager(pt); }
-        perso.rotation.y = Math.atan2(vecteur.x, vecteur.z);
+        if (!etat.dedans) perso.rotation.y = Math.atan2(vecteur.x, vecteur.z);
       }
-      perso.position.y += (hauteurSol(perso.position.x, perso.position.z) + (monde.legere && marche ? Math.abs(Math.sin(s * 4.5)) * 1.1 : 0) - perso.position.y) * Math.min(1, dt * (monde.legere ? 6 : 12));  // faible gravité : il bondit
+      if (!etat.voyage) {
+        const sous = solSous(perso.position.x, perso.position.z, perso.position.y);
+        etat.vy -= (monde.legere ? 6 : 24) * dt;
+        let y = perso.position.y + etat.vy * dt;
+        if (etat.vy > 0 && solide(monde.M.a(Math.floor(perso.position.x), Math.floor(y + 1.9), Math.floor(perso.position.z)))) { etat.vy = 0; y = perso.position.y; }  // la tête touche
+        if (y <= sous) { y = sous; etat.vy = 0; etat.auSol = true; } else if (y > sous + 0.05) etat.auSol = false;
+        perso.position.y = y;
+      }
+      const lieu = lieuIci(perso.position.x, perso.position.z, perso.position.y);
+      if (lieu && !etat.dansMonde && !etat.portail) entrerMonde(lieu);
+      // dedans ? vue à la première personne, livres à lire
+      const dedans = dansQuel(perso.position.x, perso.position.z, perso.position.y) || null;
+      if (dedans !== etat.dedans) {
+        etat.dedans = dedans; perso.visible = !dedans; aide.textContent = dedans ? AIDE_DEDANS : AIDE;
+        camera.fov = dedans ? 72 : 55; camera.updateProjectionMatrix();
+        if (dedans) { etat.tangage = -0.08; etat.angle = Math.atan2(dedans.porte[0] - dedans.cx, dedans.porte[1] - dedans.cz); if (etat.versBat === dedans) { /* on finit d'entrer */ } }
+        if (dedans && etat.livreCherche && etat.livreCherche.b === dedans) {  // le livre cherché : on le regarde
+          const l = etat.livreCherche; etat.livreCherche = null;
+          etat.angle = Math.atan2(perso.position.x - (l.x + 0.5), perso.position.z - (l.z + 0.5));
+          etat.tangage = Math.atan2(l.y + 0.5 - (perso.position.y + 1.6), Math.hypot(l.x + 0.5 - perso.position.x, l.z + 0.5 - perso.position.z));
+        }
+        else { invite.hidden = true; cadre.visible = false; etat.livre = null; }
+      }
       coffres.forEach((c, i) => {
-        c.halo.intensity = (c.trouve ? 0.5 : 0.9) + Math.sin(s * 3 + i) * 0.35;
+        c.halo.material.opacity = (c.trouve ? 0.35 : 0.7) + Math.sin(s * 3 + i) * 0.25;
         if (c.saut != null) { const k = s - c.saut; c.grp.position.y = k < 0.8 ? Math.sin(k / 0.8 * Math.PI) * 1.2 : 0; }
       });
+      if (etat.portail) {  // aspiré : la vue s'élargit, les blocs tournoient vers le fruit
+        const P = etat.portail, k = s - P.t0;
+        camera.fov = 55 + Math.min(1, k / 1.2) ** 2 * 85; camera.updateProjectionMatrix();
+        P.morceaux.forEach((m, i) => {
+          const u = m.userData, q = Math.min(1, k * u.v), r = u.r0 * (1 - q);
+          m.position.set(perso.position.x + Math.cos(u.a + k * 6) * r + (P.f.x + 0.5 - perso.position.x) * q * q, perso.position.y + u.h + q * q * (P.f.y - perso.position.y),
+            perso.position.z + Math.sin(u.a + k * 6) * r + (P.f.z + 0.5 - perso.position.z) * q * q);
+          m.rotation.set(k * 5 + i, k * 4, 0);
+        });
+      }
       for (let i = eclats.length - 1; i >= 0; i--) {
         const m = eclats[i], u = m.userData; u.vie -= dt; u.vy -= 9 * dt;
         m.position.x += u.vx * dt; m.position.y += u.vy * dt; m.position.z += u.vz * dt; m.rotation.x += dt * 6;
@@ -922,19 +1359,53 @@
       const u = perso.userData, w = marche ? Math.sin(s * 11) * 0.7 : 0;
       u.jg.rotation.x = w; u.jd.rotation.x = -w; u.bg.rotation.x = -w; u.bd.rotation.x = w;
       u.tete.rotation.y = marche ? 0 : Math.sin(s * 0.7) * 0.4;
-      // caméra qui suit
-      const vise = new T.Vector3(perso.position.x, perso.position.y + 1.5, perso.position.z);
-      camera.position.set(vise.x + Math.sin(etat.angle) * etat.dist * Math.cos(etat.haut), vise.y + etat.dist * Math.sin(etat.haut), vise.z + Math.cos(etat.angle) * etat.dist * Math.cos(etat.haut));
-      camera.lookAt(vise); camera.up.copy(haut);
+      // caméra : derrière le personnage dehors, à ses yeux dedans
+      etat.viseY += (perso.position.y + 1.5 - etat.viseY) * Math.min(1, dt * 10);
+      if (etat.dedans) {
+        const ca = Math.cos(etat.tangage);
+        camera.position.set(perso.position.x, perso.position.y + 1.6, perso.position.z);
+        vecteur.set(perso.position.x - Math.sin(etat.angle) * ca, perso.position.y + 1.6 + Math.sin(etat.tangage), perso.position.z - Math.cos(etat.angle) * ca);
+        camera.up.copy(haut); camera.lookAt(vecteur);
+        // le livre en face, à portée de main
+        const oeil = camera.position, regard = vecteur.clone().sub(oeil);
+        let mieux = null, dm = 0.82;  // le livre le mieux dans l'axe du regard, à moins de 4,5 blocs
+        regard.normalize();
+        for (const l of etat.dedans.livres) {
+          const cx = l.x + 0.5 - oeil.x, cy = l.y + 0.5 - oeil.y, cz = l.z + 0.5 - oeil.z, dd = Math.hypot(cx, cy, cz);
+          if (dd > 4.5) continue;
+          const axe = (cx * regard.x + cy * regard.y + cz * regard.z) / dd;
+          if (axe > dm) { mieux = l; dm = axe; }
+        }
+        if (mieux !== etat.livre) {
+          etat.livre = mieux; cadre.visible = !!mieux; invite.hidden = !mieux;
+          if (mieux) { cadre.position.set(mieux.x + 0.5, mieux.y + 0.5, mieux.z + 0.5); invite.replaceChildren(elt('b', '', 'E'), elt('span', '', mieux.fiche.titre || _t('Sans titre'))); }
+        }
+      } else {
+        const vise = vecteur.set(perso.position.x, etat.viseY, perso.position.z);
+        camera.position.set(vise.x + Math.sin(etat.angle) * etat.dist * Math.cos(etat.haut), vise.y + etat.dist * Math.sin(etat.haut), vise.z + Math.cos(etat.angle) * etat.dist * Math.cos(etat.haut));
+        camera.up.copy(haut); camera.lookAt(vise);
+      }
       renderer.render(scene, camera);
       // étiquettes
       const W = z.clientWidth, H = z.clientHeight;
-      etiq.forEach(({ e, v, b }) => {
-        const p = v.clone().project(camera), loin = camera.position.distanceTo(v);
-        const vis = !etat.voyage && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && loin < 160 && (b ? s > bats[monde.batiments.indexOf(b)].userData.debut + 1 : s > 1.5);
-        e.style.display = vis ? '' : 'none';
-        if (vis) { e.style.transform = `translate(-50%, -100%) translate(${(p.x + 1) / 2 * W}px, ${(1 - p.y) / 2 * H}px)`; e.style.opacity = String(Math.max(0.45, 1 - loin / 160)); }
-      });
+      const presArbre = Math.hypot(perso.position.x - monde.C, perso.position.z - monde.C) < 15;
+      // étiquettes sans chevauchement : les plus proches d'abord (le lieu et les véhicules avant les fruits); une étiquette
+      // qui en couvrirait une autre, ou qui passerait sous le bandeau du haut, attend son tour
+      const hautBandeau = tete.getBoundingClientRect().bottom - z.getBoundingClientRect().top + 4, places = [];
+      etiq.map((x) => { const p = x.v.clone().project(camera); return { x, p, loin: camera.position.distanceTo(x.v) + (x.fruit ? 40 : 0) }; })
+        .sort((a, b) => a.loin - b.loin)
+        .forEach(({ x: { e, b, fruit }, p, loin }) => {
+          const reel = loin - (fruit ? 40 : 0);
+          let vis = !etat.voyage && !etat.portail && !etat.dedans && (!fruit || presArbre) && p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && reel < 160 && (b ? s > bats[monde.batiments.indexOf(b)].userData.debut + 1 : s > 1.5);
+          if (vis) {
+            const px = (p.x + 1) / 2 * W, py = (1 - p.y) / 2 * H;
+            if (!e._l || s - (e._t || 0) > 2) { e._l = e.offsetWidth || e._l || 90; e._h = e.offsetHeight || e._h || 34; e._t = s; }
+            const r = [px - e._l / 2 - 3, py - e._h - 3, px + e._l / 2 + 3, py + 3];
+            if (r[1] < hautBandeau || places.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) vis = e.matches(':hover');
+            if (vis) { places.push(r); e.style.transform = `translate(-50%, -100%) translate(${px}px, ${py}px)`; e.style.opacity = String(Math.max(0.45, 1 - reel / 160)); }
+          }
+          e.style.display = vis ? '' : 'none';
+        });
     }
     etat.boucle = requestAnimationFrame(boucle);
   }
@@ -944,21 +1415,23 @@
     ouvert = null;
     cancelAnimationFrame(e.boucle);
     removeEventListener('keydown', e.clavier, true); removeEventListener('keyup', e.clavier, true); removeEventListener('resize', e.redim);
-    try { e.renderer.dispose(); } catch { /* */ }
+    try { e.renderer.dispose(); e.renderer.forceContextLoss(); } catch { /* */ }  // rend le contexte WebGL (voyages répétés)
     e.z.remove();
     document.body.classList.remove('braincraft-ouvert');
+    if (S().pauserRendu) S().pauserRendu(false, 'braincraft');
     if (!silence) document.body.classList.remove('monde-ouvert');
   }
 
   addEventListener('s2b-braincraft', (e) => ouvrir(e.detail && e.detail.categorie));
-  // visiteur invité (TASK-043) : ?braincraft=1 → on arrive sur l'île dès que le cerveau est chargé, avec un mot d'accueil
+  // visiteur invité (TASK-043) : ?braincraft=1 → on arrive dans l'Atlas dès que le cerveau est chargé, avec un mot
+  // d'accueil (BrainCraft est le sol des planètes : étoile › planète › descendre au sol)
   if (new URLSearchParams(location.search).get('braincraft') === '1') {
     addEventListener('s2b-graphe', () => {
       setTimeout(() => {
-        ouvrir();
+        if (window.S2BAtlas) window.S2BAtlas.ouvrir();
         if (document.documentElement.hasAttribute('data-distant')) {
           fetch('/api/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
-            if (window.S2B && window.S2B.toast) window.S2B.toast(_t('🧱 Bienvenue dans le BrainCraft de {0} ! Clique sur un bâtiment pour y entrer et lire ses fiches.', i.appareil || ''), '#5dd39e');
+            if (window.S2B && window.S2B.toast) window.S2B.toast(_t('🪐 Bienvenue dans l’Atlas de {0} ! Choisis une étoile, puis une planète, et descends au sol pour entrer dans ses bâtiments.', i.appareil || ''), '#5dd39e');
           }).catch(() => { /* */ });
         }
         try { history.replaceState(null, '', '/'); } catch { /* */ }
@@ -967,5 +1440,8 @@
   }
   const voyagerVers = (id) => { if (ouvert && ouvert.voyagerVers) ouvert.voyagerVers(id); };
   const resume = () => (ouvert && ouvert.resume ? ouvert.resume() : null);
-  window.S2BBrainCraft = { ouvrir, fermer, genreDe, voyager: voyagerVers, resume, lieuxDe };
+  // _info : ce que la carte graphique dessine (essais de fluidité)
+  const info = () => (ouvert ? { ...ouvert.renderer.info.render, lumieres: ouvert.scene.children.filter((o) => o.isPointLight).length, ratio: ouvert.renderer.getPixelRatio() } : null);
+  const etatJeu = () => (ouvert ? { dedans: ouvert.dedans ? ouvert.dedans.nom : null, livre: ouvert.livre ? ouvert.livre.fiche.titre : null, x: ouvert.perso.position.x, z: ouvert.perso.position.z, y: ouvert.perso.position.y, auSol: ouvert.auSol, ips: ouvert.ips, cible: ouvert.cible ? [ouvert.cible.x, ouvert.cible.z] : null, bats: ouvert.monde.batiments.map((b) => ({ nom: b.nom, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, base: b.base, porte: b.porte, cx: b.cx, cz: b.cz, livres: (b.livres || []).length })) } : null);
+  window.S2BBrainCraft = { ouvrir, ouvrirSol, fermer, quitter, genreDe, voyager: voyagerVers, resume, lieuxDe, groupesDe, _info: info, _jeu: etatJeu, _bloc: (x, y, z) => (ouvert ? ouvert.monde.M.a(x, y, z) : null) };
 })();

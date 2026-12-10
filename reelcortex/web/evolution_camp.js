@@ -289,14 +289,16 @@
   }
 
   // ------------------------------------------------------------ fenêtre
-  async function ouvrir(categorie) {
+  let retourCamp = null;  // TASK-050 : ouvert depuis le monde du camping, on y revient en fermant
+  async function ouvrir(categorie, retour) {
     let d;
     try {
       const r = await fetch(`/api/evolution_categorie?categorie=${encodeURIComponent(categorie)}`);
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status);
       d = await r.json();
-    } catch (e) { if (window.S2B && window.S2B.toast) window.S2B.toast(_t("Évolution indisponible : {0}", e.message)); return; }
+    } catch (e) { if (window.S2B && window.S2B.toast) window.S2B.toast(_t("Évolution indisponible : {0}", e.message)); if (retour) retour(); return; }
     fermer();
+    retourCamp = retour || null;
     const variantes = Array.isArray(d.variantes) ? d.variantes : [];  // ancien serveur : pas de coins
     const coin = (v) => ({ id: `v:${v.id}`, nom: v.nom, nb: v.nb, fiches: v.fiches, date: v.date, debloque: true, coin: true, facons: [],
       action: _t("Il part dans la forêt et se fait un nouveau coin : {0}.", v.nom.toLowerCase()) });
@@ -544,11 +546,12 @@
     if (!ouvert) return;
     const e = ouvert; ouvert = null;
     window.removeEventListener('resize', e.surTaille);
-    e.renderer.dispose();
+    e.renderer.dispose(); try { e.renderer.forceContextLoss(); } catch { /* */ }
     e.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     e.z.remove();
+    const r = retourCamp; retourCamp = null; if (r) r();
   }
   addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ouvert) { ev.stopPropagation(); fermer(); } }, true);
-  window.addEventListener('s2b-evolution', (ev) => ouvrir(ev.detail.categorie));
+  window.addEventListener('s2b-evolution', (ev) => ouvrir(ev.detail.categorie, ev.detail.retour));
   window.S2BEvolution = { ouvrir, fermer, ouvert: () => !!ouvert };
 })();

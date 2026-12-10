@@ -452,7 +452,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                 from .moteurs import leger
                 m = creer_moteur(c["moteur"]["nom"], c)
                 m.verifier()
-                return mondes_mod.proposer(c, cat, leger(m))
+                return mondes_mod.proposer(c, cat, leger(m), souhait=str(corps.get("souhait") or "")[:300])
             try:
                 return await asyncio.to_thread(demander)
             except ValueError as e:

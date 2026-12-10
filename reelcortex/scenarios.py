@@ -43,7 +43,7 @@ VARIANTES_CAMPING = [
     ("tipi", "abri", _t("Tipi"), ["wigwam", "abri tipi", "tente tipi", "tipi en toile", "tipi de toile", "tipi en ecorce"]),
     ("neige", "abri", _t("Abri de neige"), ["neige", "quinzee", "quinzhee", "igloo", "hiver"]),
     ("hamac", "abri", _t("Hamac"), ["hamac", "hammock"]),
-    ("peche", "eau", _t("Coin de pêche"), ["peche", "pecher", "poisson", "canne", "hamecon", "fishing"]),
+    # la pêche a son propre monde (« peche », TASK-050) : plus de coin de pêche dans le camping
     ("piege", "cuisine", _t("Pièges"), ["piege", "collet", "trappe", "snare"]),
     ("fumoir", "cuisine", _t("Fumoir"), ["fumoir", "fumer", "fume", "sechage", "jerky", "pemmican"]),
 ]

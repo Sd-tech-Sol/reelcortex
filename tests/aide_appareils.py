@@ -1,6 +1,6 @@
 """Serveur reelcortex de test pour les appareils reliés (lancé en sous-processus : un dossier de réglages par
 appareil). Variables : RACINE (dossier de travail), PORT (serveur local), PORT_LAN (réseau local), N (fiches),
-ACTIF (1 = réseau local activé au démarrage), NOM (nom affiché). Données synthétiques seulement."""
+ACTIF (1 = réseau local activé au démarrage), NOM (nom affiché), DEMO (1 = cerveau de démonstration). Données synthétiques seulement."""
 from __future__ import annotations
 
 import os
@@ -21,7 +21,12 @@ from tests.aide_cerveau import cerveau_factice  # noqa: E402
 
 cerveau = racine / "cerveau"
 if not (cerveau / ".s2b").exists():
-    cerveau_factice(cerveau, n=int(os.environ.get("N", "8")), graine=int(os.environ.get("GRAINE", "1")))
+    if os.environ.get("DEMO") == "1":  # cerveau de démonstration (sous-catégories, genres variés) : essais visuels
+        from reelcortex import demo
+
+        demo.creer(cerveau, images=False)
+    else:
+        cerveau_factice(cerveau, n=int(os.environ.get("N", "8")), graine=int(os.environ.get("GRAINE", "1")))
 cfg = preparer_cerveau(cerveau)
 cfg.data["moteur"]["nom"] = "factice"
 cfg.sauver()

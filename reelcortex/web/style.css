@@ -706,7 +706,7 @@ body.plongee-flash .voile-plongee { animation: eclot .7s ease-out forwards;
 .atlas-ariane .sep { color: #5d6b93; }
 .atlas-console { position: absolute; right: 18px; top: 16px; width: 300px; max-height: calc(100% - 90px); overflow: auto; padding: 12px 14px; border-radius: 10px;
   background: rgba(6, 12, 26, .82); border: 1px solid rgba(120, 160, 255, .28); box-shadow: 0 0 24px rgba(60, 110, 255, .12) inset;
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 12.5px; }
+  font-family: Inter, system-ui, sans-serif; font-size: 13px; }  /* même police que les fiches (essai usager) */
 .atlas-console-titre { font-family: Inter, system-ui, sans-serif; font-weight: 700; font-size: 15px; color: #fff; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(120, 160, 255, .2); }
 .atlas-ligne { color: #b8c4e8; margin: 4px 0; line-height: 1.4; }
 .atlas-fiche { display: block; width: 100%; text-align: left; font: inherit; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #dfe6ff; cursor: pointer;
@@ -839,6 +839,7 @@ section.reglage[hidden] { display: none; }
 .monde-groupe { margin: 14px 0 4px; font: 700 11.5px Inter, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: rgba(232, 236, 255, .55); }
 .monde-actions, .monde-ia { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .monde-ia .monde-action, .monde-ia .monde-vide { flex-basis: 100%; }
+.monde-souhait { flex-basis: 100%; box-sizing: border-box; resize: vertical; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: inherit; font: 13px/1.4 Inter, system-ui, sans-serif; }
 @media (max-width: 760px) { .monde-cote { top: auto; height: 42vh; width: auto; left: 14px; } .monde-niveau { display: none; } }
 .monde-bandeau { position: absolute; left: 50%; bottom: 22px; transform: translateX(calc(-50% - 190px)); max-width: min(640px, 60vw); padding: 10px 18px; border-radius: 14px;
   background: rgba(10, 13, 24, .8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .14); display: flex; gap: 12px; align-items: baseline; font-size: 14px;
@@ -882,6 +883,30 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 .bc-titre b { font-size: 16px; white-space: nowrap; }
 .bc-titre span { font-size: 13px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bc-aide { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 12px; font-size: 12px; background: rgba(10, 13, 24, .6); white-space: nowrap; pointer-events: none; }
+/* le livre visé (dedans) : E pour le lire, ou toucher l'étiquette; le compteur d'images par seconde */
+.bc-invite { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; max-width: min(640px, 86vw);
+  padding: 9px 16px 9px 9px; border-radius: 14px; background: rgba(10, 13, 24, .82); border: 1px solid rgba(255, 226, 122, .55); cursor: pointer;
+  font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
+.bc-invite b { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 7px; background: #ffe27a; color: #1d1a0c; font-weight: 800; }
+.bc-invite span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-invite[hidden] { display: none; }
+/* arbre de la connaissance (TASK-050) : fruits, portails et tunnel de lumière (« bc-tunnel » : « bc-portail » est l'étiquette des véhicules) */
+.bc-etiquette.bc-fruit { border-color: var(--fruit, #9b7bff); box-shadow: 0 0 14px color-mix(in srgb, var(--fruit, #9b7bff) 55%, transparent); }
+.bc-etiquette.bc-fruit { padding: 2px 8px; border-radius: 8px; opacity: .85; }
+.bc-etiquette.bc-fruit b { font-size: 11px; color: color-mix(in srgb, var(--fruit, #9b7bff) 55%, #fff); }
+.bc-etiquette.bc-fruit span { display: none; }  /* le nom seulement : moins de bruit autour de l'arbre */
+.bc-etiquette.bc-fruit:hover { opacity: 1; z-index: 2; }
+.bc-portail-choix { border-left: 4px solid var(--fruit, #9b7bff) !important; }
+.bc-tunnel { position: absolute; inset: 0; pointer-events: none; z-index: 5; mix-blend-mode: screen;
+  background: radial-gradient(circle at 50% 45%, #fff 0, var(--fruit, #9b7bff) 12%, transparent 46%),
+    repeating-conic-gradient(from 0deg at 50% 45%, color-mix(in srgb, var(--fruit, #9b7bff) 70%, transparent) 0 6deg, transparent 6deg 18deg);
+  animation: bc-aspire 1.3s cubic-bezier(.55, 0, .9, .4) forwards; }
+@keyframes bc-aspire { 0% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: .85; } 100% { opacity: 1; transform: scale(3.2) rotate(220deg); filter: brightness(2.2); } }
+.bc-tunnel.bc-tunnel-sortie { animation: bc-sortie 1.5s ease-out forwards; }
+@keyframes bc-sortie { 0% { opacity: 1; transform: scale(3) rotate(-120deg); filter: brightness(2.4); } 100% { opacity: 0; transform: scale(.6) rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .bc-tunnel, .bc-tunnel.bc-tunnel-sortie { animation-duration: .4s; } }
+.bc-fps { position: absolute; left: 16px; bottom: 14px; padding: 3px 8px; border-radius: 8px; font: 600 11px/1.4 ui-monospace, monospace; background: rgba(10, 13, 24, .55); color: #cfd6ff; pointer-events: none; }
+.bc-fps:empty { display: none; }
 .bc-etiquettes { position: absolute; inset: 0; pointer-events: none; }
 .bc-etiquette { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: grid; justify-items: center; gap: 1px; padding: 5px 10px; border-radius: 10px;
   font: inherit; color: #fff; background: rgba(10, 13, 24, .72); border: 1px solid rgba(255, 255, 255, .18); white-space: nowrap; }
@@ -922,6 +947,27 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .ouverture-passer { position: absolute; right: 18px; bottom: 18px; background: rgba(255,255,255,.06); color: #dfe2ff; border: 1px solid rgba(255,255,255,.18);
   border-radius: 999px; padding: 8px 16px; font: inherit; cursor: pointer; opacity: .75; }
 .ouverture-passer:hover { opacity: 1; }
+.ouverture-choix { position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%); opacity: 0; pointer-events: none; display: flex; flex-wrap: wrap;
+  justify-content: center; align-items: baseline; gap: 6px 10px; width: min(92vw, 560px); color: #8f95c0; font: 400 13px/1.4 system-ui, sans-serif;
+  transition: opacity 1.2s ease 1.2s; }
+.ouverture.ouverture-prete .ouverture-choix { opacity: .75; pointer-events: auto; }
+.ouverture.ouverture-prete .ouverture-choix:hover { opacity: 1; }
+.ouverture-entrer, .ouverture-graphe { background: none; border: 0; padding: 2px 4px; cursor: pointer; color: #cfd3f5; font: 500 13px/1.4 system-ui, sans-serif;
+  text-decoration: underline; text-decoration-color: rgba(207, 211, 245, .3); text-underline-offset: 3px; }
+.ouverture-entrer:hover, .ouverture-graphe:hover, .ouverture-entrer:focus-visible, .ouverture-graphe:focus-visible { color: #fff; text-decoration-color: currentColor; outline: none; }
+.ouverture-astuce { flex-basis: 100%; text-align: center; letter-spacing: .02em; }
+.ouverture.ouverture-prete { cursor: zoom-in; }
+.ouverture.ouverture-prete .ouverture-passer { opacity: 0; pointer-events: none; }
+.ouverture.ouverture-prete .ouverture-logo { animation: ouv-loin 1.6s ease forwards; }  /* de loin : le logo devient l'étoile */
+.ouverture.ouverture-prete .ouverture-texte { bottom: 22vh; transition: bottom .8s ease; }
+.ouverture.ouverture-plonge .ouverture-choix, .ouverture.ouverture-plonge .ouverture-texte { opacity: 0; transition: opacity .3s; }
+/* revenir de l'Atlas en reculant : tout est déjà là, le voile apparaît en douceur */
+.ouverture.ouverture-loin { animation: ouv-recul .7s ease both; }
+.ouverture.ouverture-loin .ouverture-logo { display: none; }
+.ouverture.ouverture-loin .ouverture-nom, .ouverture.ouverture-loin .ouverture-stade { animation-delay: .1s; animation-duration: .4s; }
+.ouverture.ouverture-loin .ouverture-choix { transition-delay: .3s; }
+@keyframes ouv-recul { from { opacity: 0; transform: scale(1.25); } to { opacity: 1; transform: none; } }
+@keyframes ouv-loin { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -50%) scale(.12); } }
 .ouverture.ouverture-fin { opacity: 0; transform: scale(1.12); pointer-events: none; }
 .ouverture.ouverture-fin .ouverture-logo { animation: ouv-sort .8s ease forwards; }
 @keyframes ouv-logo { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(-25deg); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } }
@@ -929,6 +975,7 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 @keyframes ouv-apparait { to { opacity: 1; } }
 @keyframes ouv-sort { to { opacity: 0; transform: translate(-50%, -50%) scale(2.4); } }
 @media (prefers-reduced-motion: reduce) { .ouverture-logo, .ouverture-titre span, .ouverture-nom, .ouverture-stade { animation-duration: .01s; animation-delay: 0s; } }
+@media (prefers-reduced-motion: reduce) { .ouverture.ouverture-prete .ouverture-logo { animation-duration: .01s; } }
 
 /* ---------- figures (TASK-041) ---------- */
 .scene-choix.scene-figure { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -960,3 +1007,64 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .auto-reglages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
 .auto-prop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--bord); }
 .auto-prop a { flex: 1; min-width: 160px; color: inherit; }
+
+/* TASK-051 : les coins de la forêt (ancien camp de bushcraft), dans la liste du monde Forêt */
+.monde-postes li.monde-groupe-liste { cursor: default; pointer-events: none; margin-top: 10px; padding: 6px 4px 2px; font-size: 12px; font-weight: 700;
+  color: rgba(232, 236, 255, .7); background: none; border: 0; }
+
+/* Atlas au téléphone (essai usager) : le chemin en haut, la console repliée en bas, l'aide pour le doigt */
+@media (max-width: 700px) {
+  .atlas-ariane { left: 8px; right: 52px; top: 8px; flex-wrap: wrap; font-size: 13px; padding: 6px 10px; }
+  .atlas-x { right: 8px; top: 8px; }
+  .atlas-console { left: 8px; right: 8px; top: auto; bottom: 46px; width: auto; max-height: 34vh; font-size: 12.5px; }
+  .atlas-aide { bottom: 8px; max-width: calc(100% - 16px); white-space: normal; text-align: center; }
+}
+/* boutons qui ne débordent pas (essai usager : « Go out », « Ouvrir le dossier ») */
+.monde-fermer { white-space: nowrap; width: auto; min-width: 38px; padding-inline: 10px; }
+#panneau-fiche button { white-space: nowrap; }
+
+/* BrainCraft au téléphone (essai usager) : le nom du monde lisible, les boutons sur une deuxième ligne */
+@media (max-width: 700px) {
+  .bc-tete { flex-wrap: wrap; top: 8px; left: 8px; right: 8px; gap: 6px; }
+  .bc-titre { flex-basis: 100%; padding: 7px 12px; }
+  .bc-titre span { display: none; }
+  .bc-titre b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bc-fps { display: none; }
+}
+/* raccourcis d'Apparence (essai usager) : le titre visé arrive sous la barre des raccourcis, pas derrière */
+.dans-apparence h3.groupe { scroll-margin-top: 96px; }
+
+/* TASK-053 : chercher dans le monde à blocs; la fiche trouvée, mise en valeur dans le monde de la catégorie */
+.bc-cherche { position: relative; pointer-events: auto; flex: 0 1 240px; min-width: 150px; }
+.bc-cherche input { width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(10, 13, 24, .72); color: #e8ecff; font: 14px Inter, system-ui, sans-serif; backdrop-filter: blur(12px); outline: none; }
+.bc-cherche input:focus { border-color: var(--accent, #9b7bff); }
+.bc-resultats { position: absolute; top: 46px; left: 0; right: 0; min-width: 260px; margin: 0; padding: 6px; list-style: none; border-radius: 12px; z-index: 6;
+  background: rgba(10, 13, 24, .94); border: 1px solid rgba(255, 255, 255, .14); max-height: 50vh; overflow: auto; }
+.bc-resultats[hidden] { display: none; }
+.bc-resultats button { display: grid; width: 100%; text-align: left; gap: 2px; padding: 7px 9px; border: 0; border-radius: 8px; background: none; color: #e8ecff; font: 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.bc-resultats button:hover, .bc-resultats button:focus-visible { background: rgba(255, 255, 255, .08); outline: none; }
+.bc-resultats small { color: #9aa3c7; font-size: 11px; }
+.bc-resultats .bc-rien { padding: 8px 10px; color: #9aa3c7; font-size: 13px; }
+.monde-fiche.cherchee { border-color: var(--accent, #9b7bff) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #9b7bff) 45%, transparent); }
+@media (max-width: 700px) { .bc-cherche { flex: 1 1 100%; order: 2; } }
+
+/* TASK-057 : les 50 styles du ciel de l'Atlas */
+.atlas-style-bouton { background: none; border: 0; color: inherit; font-size: 15px; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+.atlas-style-bouton:hover { background: rgba(255, 255, 255, .1); }
+.atlas-styles { position: absolute; left: 16px; top: 64px; width: min(560px, calc(100% - 32px)); max-height: calc(100% - 140px); overflow: auto; z-index: 4;
+  padding: 12px 14px 16px; border-radius: 14px; background: rgba(8, 10, 22, .9); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(12px);
+  font: 13px Inter, system-ui, sans-serif; color: #e8ecff; }
+.atlas-styles-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.atlas-styles-tete b { flex: 1; font-size: 15px; }
+.atlas-styles-tete .atlas-action { width: auto; margin: 0; padding: 6px 12px; }
+.atlas-x-styles { background: none; border: 0; color: #cfd8ff; font-size: 20px; cursor: pointer; }
+.atlas-styles-famille { margin: 12px 0 6px; font-weight: 700; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: #9aa3c7; }
+.atlas-styles-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.atlas-style { position: relative; height: 64px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .12); cursor: pointer; overflow: hidden; padding: 0; }
+.atlas-style span { position: absolute; left: 6px; bottom: 5px; font: 600 11px Inter, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; }
+.atlas-style:hover { border-color: rgba(255, 255, 255, .5); }
+.atlas-style.choisi { outline: 2px solid var(--accent, #9b7bff); outline-offset: 1px; }
+@media (max-width: 700px) { .atlas-styles { left: 8px; top: 92px; width: calc(100% - 16px); max-height: calc(100% - 200px); } }
+.ciel-apparence { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); margin-bottom: 8px; }
+.ciel-apparence .atlas-style span { font-size: 10.5px; right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

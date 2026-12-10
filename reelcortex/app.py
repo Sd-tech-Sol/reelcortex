@@ -70,7 +70,9 @@ def ouvrir_fenetre(url: str) -> bool:
         return False
 
 
-def repli_navigateur(url: str) -> None:
+def repli_navigateur(url: str, reduite: bool = False) -> None:
+    """Ouvre le cerveau dans le navigateur et garde une petite fenêtre pour l'arrêter. `reduite` : cette fenêtre
+    part réduite dans la barre des tâches (lancement discret de CERVEAU.cmd)."""
     import webbrowser
 
     webbrowser.open(url)
@@ -80,6 +82,14 @@ def repli_navigateur(url: str) -> None:
         racine = tk.Tk()
         racine.title(TITRE)
         racine.geometry("420x150")
+        icone = Path(__file__).parent / "web" / "logo.ico"
+        if sys.platform == "win32" and icone.exists():
+            try:
+                racine.iconbitmap(str(icone))
+            except Exception:
+                pass
+        if reduite:
+            racine.iconify()
         tk.Label(racine, text=t("Le cerveau est ouvert dans ton navigateur.\nFerme cette fenêtre pour l'arrêter."),
                  font=("Segoe UI", 11), pady=18).pack()
         tk.Button(racine, text=t("Rouvrir le cerveau"), command=lambda: webbrowser.open(url)).pack()
@@ -181,10 +191,17 @@ def main(argv: list[str] | None = None) -> int:
     serveur = None
     if _repond(deja):  # déjà ouvert (autre fenêtre ou CERVEAU.cmd) : on s'y branche
         url = deja
+        if args.navigateur:  # rien à garder en vie ici : l'autre lancement tient déjà le serveur
+            import webbrowser
+
+            webbrowser.open(url)
+            return 0
     else:
         serveur, url = demarrer_serveur(cfg, port)
     try:
-        if args.navigateur or not ouvrir_fenetre(url):
+        if args.navigateur:
+            repli_navigateur(url, reduite=True)
+        elif not ouvrir_fenetre(url):
             repli_navigateur(url)
     finally:
         if serveur is not None:

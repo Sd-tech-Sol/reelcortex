@@ -112,7 +112,7 @@
     const t = setInterval(async () => {
       try {
         const d = await lire('/api/info');
-        if (parti && d) { clearInterval(t); location.reload(); }
+        if (parti && d) { clearInterval(t); if (window.S2BOuverture) window.S2BOuverture.sauterProchaine(); location.reload(); }
       } catch { parti = true; }
       if (Date.now() - depart > 10 * 60 * 1000) clearInterval(t);
     }, 3000);
