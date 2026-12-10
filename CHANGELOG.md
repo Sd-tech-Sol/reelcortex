@@ -9,15 +9,16 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-10
+
 ### Fixed
 
 - A world proposal saved by an older version with fewer than 4 stations is no longer offered or applied; you can ask
   for a new one.
-- A guest page that connects after its rights changed now notices it too and reloads with what it may see.
 - Invited visitors who chose "arrive directly in the Atlas" now land in it on their own after the opening animation,
   instead of stopping on the Atlas · Graph choice.
 - When you change what a guest can see, their open page updates within a few seconds (it reloads with the new
-  categories) instead of showing the old ones until they reload.
+  categories) instead of showing the old ones until they reload, even if their page reconnects later.
 - AI-imagined worlds now need at least 4 stations, as the world charter says (3 were accepted).
 - Project page: no longer says every video is deleted; video files you drop in are moved, files elsewhere stay put.
 - Atlas: star and planet names never overlap anymore, whatever the sky style or the camera angle. A name
@@ -318,7 +319,8 @@ Private preview (not published).
 - Search that ignores accents and simple plurals; the glowing 3D/2D brain with regions, synapses and growth stages.
 - Messenger/Facebook export import; Windows install script.
 
-[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/Sd-tech-Sol/reelcortex/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.8.1
 [0.8.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.8.0
 [0.7.1]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.7.1
 [0.7.0]: https://github.com/Sd-tech-Sol/reelcortex/releases/tag/v0.7.0
