@@ -2403,6 +2403,7 @@
       api('/api/lobes').then((r) => remplirChoixVue(r.lobes || [])).catch(() => {});
     }
     etat.donnees = d;
+    if (d.droits_v) etat.droitsV = d.droits_v;  // invité : l'empreinte des droits de ce graphe (revue 048-10)
     window.dispatchEvent(new CustomEvent('s2b-vue', { detail: { vue: etat.vue, lobe: d.vueLobe || null } }));
     window.dispatchEvent(new CustomEvent('s2b-graphe', { detail: { stade: d.stade, neurones: (d.neurones || []).length,
       regions: (d.regions || []).map((r) => ({ nom: r.libelle || r.nom, couleur: r.couleur })) } }));  // page d'ouverture (TASK-038)
@@ -2437,7 +2438,7 @@
   $('#choix-vue').addEventListener('change', (e) => choisirVue(e.target.value));
   const revenirDuLobe = () => { const r = etat.vueRetour || 'tout'; choisirVue(r); };
   function ecouter() {
-    const es = new EventSource('/api/evenements');
+    const es = new EventSource('/api/evenements' + (etat.droitsV ? `?droits_v=${encodeURIComponent(etat.droitsV)}` : ''));
     es.addEventListener('travail', (m) => {  // file d'attente : relayé à l'atelier (atelier.js)
       let e; try { e = JSON.parse(m.data); } catch { return; }
       window.dispatchEvent(new CustomEvent('s2b-travail', { detail: e }));

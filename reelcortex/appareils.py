@@ -221,6 +221,11 @@ def droits_de(entree: dict | None) -> dict:
         return {"categories": [], "envoyer": False, "copie": False, "internet": False}
 
 
+def empreinte_droits(droits: dict) -> str:
+    """Revue 048-10 : une courte empreinte des droits, portée par le graphe de l'invité et comparée par son flux."""
+    return hashlib.sha256(json.dumps(droits, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
+
+
 def categorie_permise(droits: dict, categorie: str) -> bool:
     c = droits.get("categories", "toutes")
     return c == "toutes" or categorie in c

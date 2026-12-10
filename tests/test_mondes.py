@@ -146,3 +146,19 @@ def test_facons_et_debut(tmp_path):
     assert dec["facons"][0]["nom"] == "Émincer" and m["debut"] == "2026-01-01"
     four = next(p for p in m["postes"] if p["id"] == "four")
     assert four["facons"] == []  # rien d'appris : pas de façons
+
+
+def test_ancienne_proposition_a_trois_postes_ni_offerte_ni_appliquee(tmp_path):
+    """Revue 047-2 : une proposition gardée par une version précédente, à 3 postes, n'est plus offerte ni applicable."""
+    cfg = cerveau_factice(tmp_path, n=6)
+    vieux = {"nom": "Rucher", "base": "jardin", "postes": [{"id": n, "nom": n, "objet": "plante", "geste": "arroser", "mots": [n]}
+                                                         for n in ("a", "b", "c")]}
+    tout = mondes.lire_reglages(cfg); tout["01_CUISINE_RECETTES"] = {"proposition": vieux}; mondes._ecrire(cfg, tout)
+    assert mondes.proposition(cfg, "01_CUISINE_RECETTES") is None
+    assert not next(c for c in mondes.catalogue(cfg, ["01_CUISINE_RECETTES"])["categories"])["proposition"]
+    with pytest.raises(FileNotFoundError):
+        mondes.appliquer_proposition(cfg, "01_CUISINE_RECETTES")
+    assert mondes.monde(cfg, "01_CUISINE_RECETTES")["type"] == "cuisine"  # rien n'a été appliqué
+    vieux["postes"].append({"id": "d", "nom": "d", "objet": "plante", "geste": "arroser", "mots": ["d"]})
+    tout = mondes.lire_reglages(cfg); tout["01_CUISINE_RECETTES"] = {"proposition": vieux}; mondes._ecrire(cfg, tout)
+    assert mondes.proposition(cfg, "01_CUISINE_RECETTES") and mondes.appliquer_proposition(cfg, "01_CUISINE_RECETTES")["type"] == "ia"

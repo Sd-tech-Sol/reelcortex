@@ -927,8 +927,9 @@
         let choix = -1;
         for (const i of essais) { if (u.c0[0] !== 0.5 && i) break; if (libre(boite(PLACES[i]))) { choix = i; break; } }
         const i = choix < 0 ? 0 : choix, [cx, cy] = u.c0[0] !== 0.5 ? u.c0 : PLACES[i];
-        o.center.set(cx, cy); u.place = i;
-        const op = choix < 0 ? 0.28 : 1; o.material.opacity += (op - o.material.opacity) * 0.25;
+        const premiere = u.place == null; o.center.set(cx, cy); u.place = i;
+        const op = choix < 0 ? 0.28 : 1;  // première image : tout de suite (jamais deux noms superposés à l'arrivée)
+        o.material.opacity = premiere ? op : o.material.opacity + (op - o.material.opacity) * 0.25;
         poses.push({ ...boite([cx, cy]), estompe: choix < 0 });
       });
       etat.nomsPoses = poses;  // pour les essais : où chaque nom a été posé

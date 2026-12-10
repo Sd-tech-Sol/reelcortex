@@ -220,6 +220,16 @@ def test_copie_et_flux_respectent_les_droits(a):
     while b"event: droits" not in recu:
         recu += r.read1(256) if hasattr(r, "read1") else r.read(16)
         assert time.monotonic() - debut < 10, recu[-200:]
+    # revue 048-10 : un flux qui se connecte APRÈS le changement, avec l'empreinte d'un graphe plus ancien, avertit aussi
+    g2 = a.lan("GET", "/api/graphe", entetes=temoin)[1]
+    assert g2["droits_v"] and g2["droits_v"] != g["droits_v"] and {n["categorie"] for n in g2["neurones"]} == {cats[1]}
+    vieux = urllib.request.urlopen(urllib.request.Request(f"https://127.0.0.1:{a.port_lan}/api/evenements?droits_v={g['droits_v']}",
+                                                          headers=temoin), timeout=30, context=ctx)
+    assert b"event: droits" in vieux.read1(256)
+    vieux.close()
+    a_jour = urllib.request.urlopen(urllib.request.Request(f"https://127.0.0.1:{a.port_lan}/api/evenements?droits_v={g2['droits_v']}",
+                                                           headers=temoin), timeout=30, context=ctx)
+    a_jour.close()  # à jour : rien d'envoyé d'emblée (la boucle ne parle qu'au changement ou au ping)
     assert a.local("POST", "/api/appareils/revoquer", {"id": ident})[0] == 200
     debut = time.monotonic()
     while r.read(64):

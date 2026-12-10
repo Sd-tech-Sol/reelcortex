@@ -11,6 +11,9 @@ are always kept.
 
 ### Fixed
 
+- A world proposal saved by an older version with fewer than 4 stations is no longer offered or applied; you can ask
+  for a new one.
+- A guest page that connects after its rights changed now notices it too and reloads with what it may see.
 - Invited visitors who chose "arrive directly in the Atlas" now land in it on their own after the opening animation,
   instead of stopping on the Atlas · Graph choice.
 - When you change what a guest can see, their open page updates within a few seconds (it reloads with the new

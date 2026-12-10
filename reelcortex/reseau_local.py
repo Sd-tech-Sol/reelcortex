@@ -769,6 +769,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                 n["degre"] = degre.get(n["id"], 0)
             seuils = list(cfg.data.get("visuel", {}).get("seuils_stades", [1, 10, 50, 200]))
             g["stade"] = graphe.stade(len(g["neurones"]), seuils)
+        g["droits_v"] = appareils.empreinte_droits(d)
         return g
 
     @lan.get("/api/fiche")
@@ -823,7 +824,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         return {"mutations": [], "en_attente": 0}  # les mutations se décident sur l'ordi, pas à distance
 
     @lan.get("/api/evenements")
-    async def api_evenements(request: Request, depuis: int = Query(-1)):
+    async def api_evenements(request: Request, depuis: int = Query(-1), droits_v: str = Query("", max_length=32)):
         async def flux():
             cerveau = reseau.cfg()
             dernier = depuis if (depuis >= 0 or cerveau is None) else len(evolution.lire(cerveau))
@@ -832,6 +833,8 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
             jeton, _ = jeton_de(request)
             internet = getattr(request.state, "internet", False)
             verifie = 0
+            if droits_v and droits_v != appareils.empreinte_droits(d):  # le graphe affiché date d'avant un changement de droits
+                yield "event: droits\ndata: {}\n\n"
             while not await request.is_disconnected():
                 verifie += 1
                 if verifie >= 3:  # toutes les 3 s : accès retiré, droits changés ou Internet fermé → on coupe ou on suit

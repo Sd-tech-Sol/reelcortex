@@ -161,7 +161,8 @@ def test_noms_de_l_atlas_sans_chevauchement():
     atlas = lire("atlas.js")
     assert "function desencombrer()" in atlas and "if (etat.niveau !== 'sol') desencombrer();" in atlas
     assert "const PLACES = [[0.5, 1]" in atlas and "etat.nomsPoses = poses" in atlas
-    assert "o.material.opacity += (op - o.material.opacity) * 0.25" in atlas  # s'estompe en douceur, sans clignoter
+    assert "o.material.opacity + (op - o.material.opacity) * 0.25" in atlas  # s'estompe en douceur, sans clignoter
+    assert "o.material.opacity = premiere ? op :" in atlas  # mais dès la première image s'il n'y a pas de place
 
 
 def test_invite_arrive_dans_l_atlas_sans_choisir():
@@ -170,3 +171,4 @@ def test_invite_arrive_dans_l_atlas_sans_choisir():
     assert "const directAtlas = params.get('braincraft') === '1'" in ouv and "if (directAtlas) setTimeout(plonger, 700)" in ouv
     assert "!(window.S2BOuverture && window.S2BOuverture.ouverte())) window.S2BAtlas.ouvrir()" in bc
     assert "es.addEventListener('droits'" in app and "location.reload()" in app  # revue 048-9
+    assert "if (d.droits_v) etat.droitsV = d.droits_v" in app and "?droits_v=${encodeURIComponent(etat.droitsV)}" in app  # 048-10

@@ -528,7 +528,7 @@ def catalogue(cfg: Config, categories: list[str]) -> dict:
             "tenues": TENUES, "noms_tenues": {k: tl(v) for k, v in NOMS_TENUES.items()}, "objets": OBJETS, "gestes": GESTES,
             "categories": [{"categorie": c, "type": (reg.get(c) or {}).get("type") or type_auto(c), "auto": "type" not in (reg.get(c) or {}),
                             "batiment": ((reg.get(c) or {}).get("recette") or {}).get("batiment") if (reg.get(c) or {}).get("type") == "ia" else None,
-                            "proposition": isinstance((reg.get(c) or {}).get("proposition"), dict)}
+                            "proposition": _proposition_valide((reg.get(c) or {}).get("proposition"))}
                            for c in categories]}
 
 
@@ -625,7 +625,7 @@ def appliquer_proposition(cfg: Config, categorie: str) -> dict:
     tout = lire_reglages(cfg)
     r = dict(tout.get(categorie) or {})
     prop = r.pop("proposition", None)
-    if not isinstance(prop, dict):
+    if not _proposition_valide(prop):  # absente, ou trop ancienne pour la charte (4 à 9 postes) : demander une nouvelle
         raise FileNotFoundError(tl("Aucune proposition à appliquer."))
     r["recette"] = prop
     r["type"] = "ia"
@@ -636,9 +636,14 @@ def appliquer_proposition(cfg: Config, categorie: str) -> dict:
     return r
 
 
+def _proposition_valide(p) -> bool:
+    """Revue 047-2 : une proposition gardée par une version précédente, hors des bornes de la charte, n'est plus offerte."""
+    return isinstance(p, dict) and MIN_POSTES <= len(p.get("postes") or []) <= MAX_POSTES
+
+
 def proposition(cfg: Config, categorie: str) -> dict | None:
     p = (lire_reglages(cfg).get(categorie) or {}).get("proposition")
-    return p if isinstance(p, dict) else None
+    return p if _proposition_valide(p) else None
 
 
 # ------------------------------------------------------------------ nouvelles catégories (TASK-047)
