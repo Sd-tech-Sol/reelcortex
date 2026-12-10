@@ -28,8 +28,8 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 
 Tu t'envoies une recette, un nœud de camping, un truc de sécurité informatique ou un nouvel outil d'IA « pour plus
 tard »… et tu ne le retrouves jamais. ReelCortex regarde ces vidéos pour toi, écrit une fiche claire pour chacune,
-la range au bon endroit et efface la vidéo. Une fiche pèse de 5 à 200 Ko au lieu de 5 à 30 Mo : mille vidéos
-tiennent dans environ 100 Mo.
+la range au bon endroit et efface la vidéo. Une fiche pèse en général moins de 200 Ko au lieu de 5 à 30 Mo : mille
+vidéos tiennent dans environ 100 Mo.
 
 Tout reste sur ton ordi, en fichiers Markdown avec de petites images WebP : lisibles dans n'importe quel éditeur,
 dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de programmation.
@@ -96,7 +96,8 @@ flowchart LR
     G --> I["Cerveau 3D · atlas · mondes"]
 ```
 
-La vidéo est effacée une fois la fiche écrite. Chaque fiche garde le lien vers la vidéo d'origine et son créateur.
+Une vidéo téléchargée est effacée une fois la fiche écrite (les vidéos déposées vont dans un dossier « traitées »).
+Chaque fiche garde le lien vers la vidéo d'origine et son créateur.
 
 ## Installation
 
@@ -238,8 +239,9 @@ se mettre en pause et reprendre plus tard d'elle-même.
 ## Confidentialité
 
 - **Local d'abord.** Tes fiches sont des fichiers sur ton ordi. Pas de compte, pas de nuage, aucun serveur à nous.
-- **Aucune télémétrie, aucune statistique.** La seule requête automatique est la vérification des mises à jour,
-  désactivable.
+- **Aucune télémétrie, aucune statistique.** À part ton moteur IA et les plateformes vidéo, l'application ne contacte
+  GitHub que pour les mises à jour (désactivable) et pour lire un outil qu'une vidéo suggère, sans l'exécuter. Voir la
+  [FAQ](#faq) pour la liste complète.
 - **Seul le moteur IA que tu choisis** reçoit ce qu'il faut pour écrire une fiche. Avec Ollama, rien ne sort de ta
   machine.
 - **Tes secrets restent à toi.** Clés API et cookies sont rangés dans tes réglages personnels, jamais dans le cerveau.
@@ -270,54 +272,223 @@ l'interface. Les fiches existantes ne sont jamais traduites ni modifiées sans t
 
 ## FAQ
 
+Chaque réponse ci-dessous décrit ce que fait réellement la version actuelle. Si tu vois un écart entre cette FAQ et
+l'application, [ouvre un ticket](https://github.com/Sd-tech-Sol/reelcortex/issues).
+
+### L'essentiel
+
+<details>
+<summary><b>Qu'arrive-t-il exactement à une vidéo ?</b></summary>
+
+1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) la télécharge dans un dossier temporaire (720p au plus).
+2. Whisper transforme la parole en texte **sur ton ordinateur**. Il reconnaît la langue tout seul.
+3. Environ une image par seconde est prise, les quasi-doublons sont retirés, et jusqu'à 16 images sont gardées pour
+   l'IA.
+4. Ton moteur d'IA reçoit la transcription, le titre, l'auteur, la description et le lien, ces images et la liste de
+   tes catégories. Il renvoie la fiche.
+5. La fiche est enregistrée en Markdown dans le bon dossier de catégorie, avec jusqu'à 8 images (WebP, 480 px de
+   large). Si aucune catégorie ne convient, l'IA en crée une (tu peux l'en empêcher).
+6. Le téléchargement temporaire est effacé.
+</details>
+
 <details>
 <summary><b>C'est vraiment gratuit ?</b></summary>
 
-Oui, l'application est gratuite et libre (MIT). La partie IA utilise ton propre abonnement ou ta clé, ou Ollama,
-gratuit, sur ton ordi.
+Oui, l'application est gratuite et libre ([licence MIT](LICENSE)). L'écriture des fiches passe par ton IA à toi : un
+forfait Claude ou ChatGPT que tu as déjà (Claude Code, Codex), une clé d'API Anthropic (payée à l'usage), ou
+[Ollama](https://ollama.com) sur ton ordinateur, qui ne coûte rien. Voir [Moteurs IA et coût](#moteurs-ia-et-coût).
 </details>
 
 <details>
-<summary><b>De quelles plateformes puis-je apprendre ?</b></summary>
+<summary><b>Faut-il un compte ?</b></summary>
+
+Pas chez nous : il n'y a ni compte ReelCortex ni serveur ReelCortex. Il te faut seulement ce que ton moteur d'IA
+demande (rien pour Ollama) et, pour les vidéos privées, être connecté à la plateforme dans ton navigateur.
+</details>
+
+<details>
+<summary><b>De quelles plateformes peut-on apprendre ?</b></summary>
 
 Tout ce que [yt-dlp](https://github.com/yt-dlp/yt-dlp) peut télécharger pour ton compte : reels Facebook et
-Instagram, shorts YouTube, TikTok… Tu peux aussi déposer des fichiers vidéo que tu as déjà. Les plateformes changent
-souvent : si les téléchargements échouent, mets à jour le téléchargeur avec `s2b maj` (ou l'application).
+Instagram, YouTube Shorts, TikTok… Tu peux aussi déposer des fichiers vidéo que tu as déjà. Les plateformes changent
+souvent : quand les téléchargements échouent, mets à jour le téléchargeur avec `s2b maj` (ou mets l'application à
+jour).
 </details>
 
 <details>
-<summary><b>Certaines vidéos disent « connectez-vous pour voir ».</b></summary>
+<summary><b>Combien de temps prend une vidéo ?</b></summary>
 
-Dans les Réglages, yt-dlp peut utiliser la session de ton navigateur (Firefox marche le mieux sous Windows) ou un
-fichier `cookies.txt`. Les cookies restent dans tes réglages personnels, jamais dans le cerveau.
+Ça dépend de ton ordinateur, de la longueur de la vidéo et de ton moteur d'IA. Sur le PC Windows du mainteneur, avec
+Claude Code et Codex en parallèle, les 218 dernières vraies vidéos ont donné une nouvelle fiche toutes les 58 secondes
+(médiane; la moitié entre 48 et 71 secondes). Ollama sur un ordinateur sans carte graphique est plus lent.
+</details>
+
+### Vie privée et sécurité
+
+<details>
+<summary><b>Qu'est-ce qui sort de mon ordinateur ?</b></summary>
+
+- **Vers le moteur d'IA que tu as choisi :** pour chaque vidéo, la transcription, le titre, l'auteur, la
+  description, le lien, jusqu'à 16 images et les noms de tes catégories. Avec Ollama, tout reste sur ton ordinateur.
+- **Vers les plateformes vidéo :** le téléchargement lui-même, et les informations et la miniature de la vidéo pour
+  le tri rapide.
+- **Vers GitHub :** la recherche de mise à jour, au plus une fois par jour. Elle demande seulement la dernière
+  version publiée. Tu peux l'éteindre dans les Réglages.
+- **Vers GitHub, PyPI ou npm :** quand une vidéo montre un outil et que l'IA le propose comme idée pour ton cerveau
+  (une *mutation*), le système immunitaire télécharge ce dépôt ou ce paquet pour le lire. Il n'est jamais exécuté ni
+  installé.
+
+Rien d'autre ne sort sans que tu l'actives : appareils reliés, sujets en mode autodidacte (une recherche YouTube
+quotidienne sur un sujet que tu choisis), ou récupération de la source complète d'un élément de la boîte à outils
+(désactivée par défaut, un clic par élément). Aucune télémétrie, aucune statistique d'usage. L'interface ne charge
+rien d'Internet.
+</details>
+
+<details>
+<summary><b>Peut-il fonctionner complètement hors ligne ?</b></summary>
+
+Oui, pour les fichiers vidéo que tu déposes, avec le moteur Ollama : une fois le modèle de voix (environ 480 Mo) et
+ton modèle Ollama téléchargés, une fiche peut s'écrire sans connexion Internet. Les liens, eux, ont évidemment besoin
+d'Internet pour télécharger la vidéo.
+</details>
+
+<details>
+<summary><b>Mes vidéos et mes fiches serviront-elles à entraîner des IA ?</b></summary>
+
+ReelCortex n'a pas de serveur et ne recueille rien. Ce que ton fournisseur d'IA fait de ce qu'il reçoit dépend de ses
+propres conditions et des réglages de ton compte (Anthropic pour Claude Code et l'API, OpenAI pour Codex). Si tu ne
+veux aucun fournisseur, prends Ollama : rien ne quitte ton ordinateur.
+</details>
+
+<details>
+<summary><b>L'IA peut-elle modifier des fichiers ou lancer des commandes sur mon ordinateur ?</b></summary>
+
+Pas pendant l'écriture des fiches. Claude Code est lancé avec le seul outil **Read** (lecture), Codex dans son bac à
+sable **en lecture seule**, et l'API et Ollama ne reçoivent que du texte et des images. Ils renvoient la fiche sous
+forme de texte, et c'est ReelCortex qui écrit le fichier.
+
+Les *mutations* (idées que le cerveau propose pour s'améliorer) ne s'appliquent jamais sans ton clic. Les mutations
+d'outil sont codées dans une copie du programme, et leurs tests tournent dans un conteneur sans réseau. Tu lis les
+changements avant de les intégrer, et tu peux les annuler.
+</details>
+
+<details>
+<summary><b>Que deviennent les vidéos ?</b></summary>
+
+- **Liens :** le téléchargement est temporaire et effacé une fois la fiche écrite. Pour garder une copie, mets
+  `garder_video = true` dans les réglages du cerveau (`s2b config --ouvrir`); les copies vont dans `.s2b/videos`.
+- **Fichiers déposés dans la boîte de dépôt du cerveau :** rangés dans `00_BOITE_DEPOT/03_VIDEOS_TRAITEES` une fois traités, jamais
+  effacés sauf si tu mets `supprimer_videos_deposees = true`.
+- **Fichiers ajoutés depuis n'importe quel autre endroit :** laissés exactement où ils sont.
+
+Chaque fiche garde le lien vers la vidéo d'origine et le nom de son créateur.
+</details>
+
+<details>
+<summary><b>Où sont gardés ma clé d'API et mes témoins (cookies) ?</b></summary>
+
+Dans ton dossier de réglages personnels (`%APPDATA%\reelcortex` sous Windows, `~/.config/reelcortex` sous Linux,
+`~/Library/Application Support/reelcortex` sous macOS), jamais dans le cerveau. L'application ne les renvoie jamais à
+la page du navigateur : elle indique seulement s'ils sont enregistrés.
+</details>
+
+### À l'usage
+
+<details>
+<summary><b>Certaines vidéos disent « connecte-toi pour voir ceci ».</b></summary>
+
+Dans les Réglages, tu peux laisser yt-dlp utiliser la session de ton navigateur (Firefox marche le mieux sous
+Windows) ou un fichier `cookies.txt`. Les témoins restent dans tes réglages personnels, jamais dans le cerveau.
 </details>
 
 <details>
 <summary><b>Puis-je récupérer les reels que je me suis envoyés sur Messenger ?</b></summary>
 
-Oui. Télécharge tes données Facebook (Messages, format JSON), puis glisse le ZIP dans l'application ou lance
-`s2b importer export.zip`. Tous les liens de vidéos sont ajoutés à la file, sans doublons.
+Oui. Télécharge tes données Facebook (Messages, format JSON ou HTML), puis dépose le ZIP dans l'application ou lance
+`s2b importer export.zip`. Chaque lien vidéo est ajouté à la file, sans doublons.
+</details>
+
+<details>
+<summary><b>Et si j'ajoute deux fois la même vidéo ?</b></summary>
+
+Un lien déjà traité n'est jamais retraité, même écrit autrement (lien de partage, lien mobile…). Si une *autre*
+vidéo enseigne la même chose, l'IA compare les deux fiches :
+
+- rien de nouveau : pas de nouvelle fiche, et la vidéo est ajoutée comme deuxième source de la fiche existante;
+- du nouveau : les deux fiches sont gardées et reliées;
+- plus complète : la nouvelle fiche remplace l'ancienne, qui est déplacée dans un dossier d'archive.
+</details>
+
+<details>
+<summary><b>L'IA s'est trompée. Puis-je corriger une fiche ?</b></summary>
+
+Oui, et vérifie à la source tout ce qui est important (santé, sécurité, droit, argent). Les affirmations douteuses
+vont dans un encadré **« À vérifier »**, et les quantités estimées sont marquées **≈**. Les fiches sont de simples
+fichiers Markdown : modifie-les ou déplace-les dans n'importe quel éditeur, puis lance `s2b reindexer` pour que la
+recherche voie le changement.
 </details>
 
 <details>
 <summary><b>Ça marche avec Obsidian ?</b></summary>
 
-Oui. Un cerveau est un dossier de fiches Markdown avec entête et liens d'images relatifs. Ouvre-le comme coffre
-Obsidian, synchronise-le avec Syncthing ou un nuage, ou pose tes questions à Claude Code / Codex dans le dossier (il
-contient un `AGENTS.md` qui leur explique comment chercher).
+Oui. Un cerveau est un dossier de fiches Markdown avec en-tête et liens d'images relatifs. Ouvre-le comme coffre
+Obsidian, synchronise-le avec Syncthing ou un nuage, ou pose des questions à Claude Code / Codex dans le dossier (il
+contient un `AGENTS.md` qui explique comment chercher).
 </details>
 
 <details>
-<summary><b>Ça prend combien de place ?</b></summary>
+<summary><b>Quelles langues comprend-il ?</b></summary>
 
-Une fiche pèse de 5 à 200 Ko. L'application, son environnement Python et le modèle de voix prennent environ 2 Go.
+L'interface est en français et en anglais. Les vidéos peuvent être dans toute langue que Whisper comprend; il la
+reconnaît tout seul. Les fiches sont écrites dans la langue des fiches du cerveau (la langue de l'interface au moment
+de sa création); tu peux la changer avec `langue_fiches` dans les réglages du cerveau (`s2b config --ouvrir`).
 </details>
 
 <details>
-<summary><b>Ça marche sur un vieil ordi ?</b></summary>
+<summary><b>Puis-je avoir plusieurs cerveaux ?</b></summary>
 
-Oui : la transcription est plus lente, et tu peux utiliser la vue 2D (`?2d`) ou couper la lueur (`?sanslueur`). Le
-modèle Whisper `base` est plus rapide que `small` (par défaut).
+Oui. Change dans **Réglages → Cerveau → Changer de dossier…**, ou ouvre-en un directement avec
+`s2b --cerveau <dossier> ouvrir`. Tu peux aussi afficher un autre cerveau ou dossier dans le tien comme *lobe*, en
+lecture seule.
+</details>
+
+<details>
+<summary><b>Puis-je l'utiliser sur mon téléphone ?</b></summary>
+
+Comme compagnon de ton ordinateur : parcourir, chercher et lire ton cerveau, et envoyer des vidéos à l'ordinateur,
+sur le Wi-Fi de la maison après un jumelage par code QR. Le téléchargement, la transcription et l'IA ont besoin de
+l'ordinateur. Voir [Téléphones](#téléphones).
+</details>
+
+### Installation et ordinateurs
+
+<details>
+<summary><b>Combien d'espace disque faut-il ?</b></summary>
+
+Mesuré sur une vraie installation : le programme et son environnement Python prennent environ 475 Mo, et le modèle de
+voix environ 480 Mo, téléchargé une fois. Dans un vrai cerveau de 210 fiches, une fiche avec ses images pèse 68 Ko en
+médiane, 95 % des fiches font moins de 190 Ko, et la plus grosse fait 530 Ko.
+</details>
+
+<details>
+<summary><b>Faut-il une carte graphique ?</b></summary>
+
+Non. Whisper tourne sur le processeur; si une carte NVIDIA avec CUDA est disponible, elle est utilisée
+automatiquement. Les vues 3D demandent WebGL dans ton navigateur; sans lui, le cerveau s'affiche en 2D.
+</details>
+
+<details>
+<summary><b>Ça marche sur un vieil ordinateur ?</b></summary>
+
+Oui : la transcription est plus lente, et tu peux prendre la vue 2D (`?2d`) ou couper la lueur (`?sanslueur`). Le
+modèle Whisper `base` (Réglages) est plus rapide que le `small` par défaut.
+</details>
+
+<details>
+<summary><b>Ça marche sur Mac et Linux ?</b></summary>
+
+Oui, avec les mêmes fonctions (voir [Plateformes](#plateformes)). Les tests automatiques tournent sous Windows, macOS
+et Linux, mais les mainteneurs ne l'ont pas encore essayé sur un vrai Mac. Tes retours sont les bienvenus.
 </details>
 
 <details>
@@ -325,6 +496,17 @@ modèle Whisper `base` est plus rapide que `small` (par défaut).
 
 Non. Le programme et le cerveau sont séparés : les mises à jour et la désinstallation ne touchent jamais au dossier
 de ton cerveau ni à tes réglages.
+</details>
+
+<details>
+<summary><b>Comment le désinstaller ?</b></summary>
+
+- **Installateur Windows :** Paramètres → Applications → ReelCortex → Désinstaller.
+- **Installation en une commande :** `uv tool uninstall reelcortex`, puis supprime le raccourci ReelCortex. Si uv
+  n'avait pas pu s'installer, le script a utilisé un simple environnement Python : supprime le dossier `reelcortex`
+  dans `%LOCALAPPDATA%` (Windows), `~/.local/share` (Linux) ou `~/Library/Application Support/reelcortex-app` (macOS).
+
+Le dossier de ton cerveau reste où il est : supprime-le toi-même seulement si tu ne veux plus de tes fiches.
 </details>
 
 ## Avis juridique

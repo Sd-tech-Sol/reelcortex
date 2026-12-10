@@ -190,7 +190,7 @@
       <h2 id="titre-vie-privee" data-i18n="privacy.title">Private by design</h2>
       <ul class="garanties">
         <li><strong data-i18n="p1.t">Your notes are files on your computer.</strong> <span data-i18n="p1.d">No account, no cloud, no server of ours.</span></li>
-        <li><strong data-i18n="p2.t">No telemetry, no analytics.</strong> <span data-i18n="p2.d">The only automatic request is the update check, and you can turn it off. This page has no trackers either.</span></li>
+        <li><strong data-i18n="p2.t">No telemetry, no analytics.</strong> <span data-i18n="p2.d">Besides your AI engine and the video sites, the app only contacts GitHub: to check for updates (you can turn it off) and to read a tool a video suggests, without running it. This page has no trackers either.</span></li>
         <li><strong data-i18n="p3.t">Only the AI engine you pick sees content.</strong> <span data-i18n="p3.d">With Ollama, nothing leaves your machine.</span></li>
         <li><strong data-i18n="p4.t">Closed by default.</strong> <span data-i18n="p4.d">The app only answers your own computer until you choose to link a device.</span></li>
         <li><strong data-i18n="p5.t">Video content is data, never orders.</strong> <span data-i18n="p5.d">Instructions hidden in a video are ignored, and no code from a video is ever run.</span></li>
@@ -203,12 +203,15 @@
       <div class="faq">
         <details><summary data-i18n="q1">Is it really free?</summary><p data-i18n="a1">Yes. The app is free and open source under the MIT license. The AI part uses your own subscription or key, or Ollama for free on your computer.</p></details>
         <details><summary data-i18n="q2">Which videos can it learn from?</summary><p data-i18n="a2">Facebook and Instagram reels, YouTube Shorts, TikTok and anything else yt-dlp can download for your account, plus video files you already have.</p></details>
-        <details><summary data-i18n="q3">Can I get back the reels I sent myself on Messenger?</summary><p data-i18n="a3">Yes. Download your Facebook data (messages, JSON format) and drop the ZIP file into the app. Every video link is queued, without duplicates.</p></details>
+        <details><summary data-i18n="q3">Can I get back the reels I sent myself on Messenger?</summary><p data-i18n="a3">Yes. Download your Facebook data (messages, JSON or HTML format) and drop the ZIP file into the app. Every video link is queued, without duplicates.</p></details>
         <details><summary data-i18n="q4">Does it work with Obsidian?</summary><p data-i18n="a4">Yes. A brain is a folder of Markdown notes with relative image links: open it as a vault, sync it however you like, or ask a coding agent questions inside it.</p></details>
         <details><summary data-i18n="q5">Which languages does it speak?</summary><p data-i18n="a5">English and French. It follows your system's language and you can switch in Settings. Notes are written in the language you choose.</p></details>
         <details><summary data-i18n="q6">Can an update erase my notes?</summary><p data-i18n="a6">No. The program and your brain are separate: updates and uninstalling never touch your notes or settings.</p></details>
         <details><summary data-i18n="q7">Does it run on an old computer?</summary><p data-i18n="a7">Yes. Transcription is slower, and the brain has a lighter 2D view and a no-glow mode.</p></details>
+        <details><summary data-i18n="q8">Can it run completely offline?</summary><p data-i18n="a8">Yes, for video files you drop in, with the Ollama engine: once the speech model and your Ollama model are downloaded, a note is written with no Internet connection.</p></details>
+        <details><summary data-i18n="q9">Can the AI change files on my computer?</summary><p data-i18n="a9">Not when writing notes: Claude Code only gets its Read tool, Codex runs in its read-only sandbox, and ReelCortex writes the note file itself.</p></details>
       </div>
+      <p class="faq-plus" data-i18n="faq.plus"><a href="https://github.com/Sd-tech-Sol/reelcortex#faq">All questions, including exactly what leaves your computer ›</a></p>
     </section>
   </main>
 

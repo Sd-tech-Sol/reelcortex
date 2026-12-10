@@ -170,6 +170,7 @@ td { color: #c9cfe1; }
 .garanties strong { color: var(--encre); font-weight: 620; }
 
 /* FAQ */
+.faq-plus { margin-top: 18px; }
 .faq { max-width: 48rem; margin-top: 30px; border-top: 1px solid rgba(155, 123, 255, .14); }
 .faq details { border-bottom: 1px solid rgba(155, 123, 255, .14); }
 .faq summary { cursor: pointer; list-style: none; padding: 18px 40px 18px 0; font: 600 1.06rem/1.4 var(--titre); position: relative; }

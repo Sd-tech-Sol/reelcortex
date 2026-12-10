@@ -9,6 +9,13 @@ are always kept.
 
 ## [Unreleased]
 
+### Changed
+
+- README: a much longer FAQ (what exactly happens to a video, what leaves your computer, offline use, AI safety,
+  duplicates, disk space, uninstalling…), every answer checked against the code and kept true by automatic tests.
+  The privacy notes no longer claim the update check is the only automatic request: the immune system also reads a
+  GitHub repository or PyPI/npm package that a video suggests (it never runs it).
+
 ## [0.8.0] - 2026-12-09
 
 ### Added

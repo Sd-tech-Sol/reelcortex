@@ -28,7 +28,7 @@ Codex).
 
 You send yourself a recipe, a camping knot, a security trick or a new AI tool “for later”… and never find it again.
 ReelCortex watches those videos for you, writes a clean note for each one, files it in the right place and
-deletes the video. A note weighs 5–200 KB instead of 5–30 MB, so a thousand videos fit in about 100 MB.
+deletes the video. A note usually weighs under 200 KB instead of 5–30 MB, so a thousand videos fit in about 100 MB.
 
 Everything stays on your computer as plain Markdown files with small WebP images: readable in any editor, in
 [Obsidian](https://obsidian.md), on your phone, or by an AI coding agent.
@@ -94,7 +94,8 @@ flowchart LR
     G --> I["3D brain · atlas · worlds"]
 ```
 
-The video is deleted once the note is written. Each note keeps the link to the original video and its creator.
+A downloaded video is deleted once the note is written (videos you drop in are moved to a "processed" folder). Each
+note keeps the link to the original video and its creator.
 
 ## Install
 
@@ -235,7 +236,9 @@ pause and resume later on its own.
 ## Privacy
 
 - **Local-first.** Your notes are files on your computer. No account, no cloud, no server of ours.
-- **No telemetry, no analytics.** The only automatic request is the optional update check, which you can turn off.
+- **No telemetry, no analytics.** Besides your AI engine and the video platforms, the app only contacts GitHub to
+  check for updates (you can turn it off) and to read a tool a video suggests, without running it. See the
+  [FAQ](#faq) for the full list.
 - **Only the AI engine you choose** receives the content needed to write a note. With Ollama, nothing leaves your
   machine.
 - **Your secrets stay yours.** API keys and cookies are stored in your user settings, never inside the brain.
@@ -266,11 +269,37 @@ from the interface. Existing notes are never translated or modified without your
 
 ## FAQ
 
+Every answer below describes what the current version actually does. If you find a gap between this FAQ and the
+app, please [open an issue](https://github.com/Sd-tech-Sol/reelcortex/issues).
+
+### The basics
+
+<details>
+<summary><b>What exactly happens to a video?</b></summary>
+
+1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads it to a temporary folder (720p at most).
+2. Whisper turns the speech into text **on your computer**. It detects the language by itself.
+3. About one picture per second is taken, near-duplicates are removed, and up to 16 are kept for the AI.
+4. Your AI engine receives the transcript, the title, author, description and link, those pictures and your list
+   of categories. It returns the note.
+5. The note is saved as a Markdown file in the right category folder, with up to 8 pictures (WebP, 480 px wide).
+   If no category fits, the AI creates one (you can turn that off).
+6. The temporary download is deleted.
+</details>
+
 <details>
 <summary><b>Is it really free?</b></summary>
 
-Yes, the app is free and open source (MIT). The AI part uses your own subscription or key, or Ollama for free on your
-own computer.
+Yes, the app is free and open source ([MIT license](LICENSE)). The note-writing step uses your own AI: a Claude or
+ChatGPT plan you already have (Claude Code, Codex), an Anthropic API key (pay as you go), or
+[Ollama](https://ollama.com) on your own computer, which costs nothing. See [AI engines and cost](#ai-engines-and-cost).
+</details>
+
+<details>
+<summary><b>Do I need an account?</b></summary>
+
+Not with us: there is no ReelCortex account and no ReelCortex server. You only need what your AI engine needs
+(none for Ollama), and for private videos, to be logged in to the platform in your browser.
 </details>
 
 <details>
@@ -278,8 +307,83 @@ own computer.
 
 Anything [yt-dlp](https://github.com/yt-dlp/yt-dlp) can download for your account: Facebook and Instagram reels,
 YouTube Shorts, TikTok… You can also drop video files you already have. Platforms change often: when downloads start
-failing, update the downloader with `s2b maj` (or update the app).
+failing, update the downloader with `s2b update` (or update the app).
 </details>
+
+<details>
+<summary><b>How long does one video take?</b></summary>
+
+It depends on your computer, the video's length and your AI engine. On the maintainer's Windows PC, with Claude Code
+and Codex working in parallel, the last 218 real videos produced a new note every 58 seconds (median; half of them
+between 48 and 71 seconds). Ollama on a computer without a graphics card is slower.
+</details>
+
+### Privacy and safety
+
+<details>
+<summary><b>What leaves my computer?</b></summary>
+
+- **To the AI engine you chose:** for each video, the transcript, title, author, description, link, up to 16
+  pictures and your category names. With Ollama, this stays on your computer.
+- **To the video platforms:** the download itself, and the video's details and thumbnail for the quick sort.
+- **To GitHub:** the update check, at most once a day. It only asks for the latest release. You can turn it off in
+  Settings.
+- **To GitHub, PyPI or npm:** when a video shows a tool and the AI suggests it as an idea for your brain (a
+  *mutation*), the immune system downloads that repository or package to read it. It is never run or installed.
+
+Nothing else goes out unless you turn it on: linked devices, self-learning topics (a daily YouTube search on a
+subject you choose), or fetching the full source of a toolbox item (off by default, one click per item). There is no
+telemetry and no analytics. The interface loads nothing from the Internet.
+</details>
+
+<details>
+<summary><b>Can it run completely offline?</b></summary>
+
+Yes, for video files you drop in, with the Ollama engine: after the speech model (about 480 MB) and your Ollama
+model are downloaded once, a note can be written with no Internet connection. Links obviously need the Internet to
+download the video.
+</details>
+
+<details>
+<summary><b>Will my videos and notes be used to train AI models?</b></summary>
+
+ReelCortex has no server and collects nothing. What your AI provider does with what it receives depends on its own
+terms and your account settings (Anthropic for Claude Code and the API, OpenAI for Codex). If you want no provider
+at all, use Ollama: nothing leaves your computer.
+</details>
+
+<details>
+<summary><b>Can the AI change files or run commands on my computer?</b></summary>
+
+Not when writing notes. Claude Code is started with the **Read** tool only, Codex in its **read-only** sandbox, and
+the API and Ollama only receive text and pictures. They return the note as text, and ReelCortex writes the file.
+
+The optional *mutations* (ideas the brain suggests to improve itself) never apply without your click. Tool mutations
+are coded in a copy of the program, and their tests run in a container with no network. You read the changes before
+you integrate them, and you can undo them.
+</details>
+
+<details>
+<summary><b>What happens to the videos?</b></summary>
+
+- **Links:** the download is temporary and deleted once the note is written. To keep a copy, set
+  `garder_video = true` in the brain's settings (`s2b config --open`); copies go to `.s2b/videos`.
+- **Files dropped in the brain's drop box:** moved to `00_BOITE_DEPOT/03_VIDEOS_TRAITEES` once processed, never deleted unless you
+  set `supprimer_videos_deposees = true`.
+- **Files added from anywhere else:** left exactly where they are.
+
+Every note keeps the link to the original video and the creator's name.
+</details>
+
+<details>
+<summary><b>Where are my API key and cookies kept?</b></summary>
+
+In your user settings folder (`%APPDATA%\reelcortex` on Windows, `~/.config/reelcortex` on Linux,
+`~/Library/Application Support/reelcortex` on macOS), never in the brain. The app never sends them back
+to the browser page: it only shows whether one is saved.
+</details>
+
+### Using it
 
 <details>
 <summary><b>Some videos say “log in to see this”.</b></summary>
@@ -291,8 +395,27 @@ Cookies stay in your user settings, never in the brain.
 <details>
 <summary><b>Can I get back the reels I sent myself on Messenger?</b></summary>
 
-Yes. Download your Facebook data (Messages, JSON format), then drop the ZIP into the app or run
+Yes. Download your Facebook data (Messages, JSON or HTML format), then drop the ZIP into the app or run
 `s2b import export.zip`. Every video link is added to the queue, without duplicates.
+</details>
+
+<details>
+<summary><b>What if I add the same video twice?</b></summary>
+
+A link that was already processed is never processed again, even written differently (share link, mobile link…).
+If a *different* video teaches the same thing, the AI compares the two notes:
+
+- nothing new: no new note, and the video is added as a second source of the existing note;
+- something new: both notes are kept and linked;
+- more complete: the new note replaces the old one, which is moved to an archive folder.
+</details>
+
+<details>
+<summary><b>The AI got something wrong. Can I fix a note?</b></summary>
+
+Yes, and you should check anything important (health, safety, law, money) at the source. Doubtful claims go into a
+**“To verify”** box, and estimated quantities are marked **≈**. Notes are plain Markdown files: edit or move them in
+any editor, then run `s2b reindex` so search sees the change.
 </details>
 
 <details>
@@ -304,22 +427,73 @@ sync it with Syncthing or a cloud drive, or ask Claude Code / Codex questions in
 </details>
 
 <details>
-<summary><b>How heavy is it?</b></summary>
+<summary><b>Which languages does it understand?</b></summary>
 
-A note weighs 5–200 KB. The app itself, its Python environment and the speech model take about 2 GB.
+The interface is in English and French. Videos can be in any language Whisper understands; it detects the language
+by itself. Notes are written in your brain's note language (the interface language when the brain was created);
+you can change it with `langue_fiches` in the brain's settings (`s2b config --open`).
+</details>
+
+<details>
+<summary><b>Can I have several brains?</b></summary>
+
+Yes. Switch in **Settings → Brain → Change folder…**, or open one directly with `s2b --cerveau <folder> open`. You
+can also show another brain or folder inside yours as a read-only *lobe*.
+</details>
+
+<details>
+<summary><b>Can I use it on my phone?</b></summary>
+
+As a companion of your computer: browse, search and read your brain, and send videos to the computer, on your home
+Wi-Fi after pairing with a QR code. The download, transcription and AI need the computer. See [Phones](#phones).
+</details>
+
+### Install and computers
+
+<details>
+<summary><b>How much disk space does it take?</b></summary>
+
+Measured on a real install: the program and its Python environment take about 475 MB, and the speech model about
+480 MB, downloaded once. In a real brain of 210 notes, a note with its pictures weighs 68 KB at the median, 95% of
+notes are under 190 KB, and the largest is 530 KB.
+</details>
+
+<details>
+<summary><b>Do I need a graphics card?</b></summary>
+
+No. Whisper runs on the processor; if an NVIDIA card with CUDA is available, it is used automatically. The 3D views need WebGL
+in your browser; without it, the brain is shown in 2D.
 </details>
 
 <details>
 <summary><b>Does it work on an old computer?</b></summary>
 
 Yes: transcription is slower, and you can use the 2D view (`?2d`) or turn off the glow (`?sanslueur`). The `base`
-Whisper model is faster than the default `small`.
+Whisper model (Settings) is faster than the default `small`.
+</details>
+
+<details>
+<summary><b>Does it work on Mac and Linux?</b></summary>
+
+Yes, with the same features (see [Platform support](#platform-support)). The automatic tests run on Windows, macOS
+and Linux, but the maintainers have not yet tried it on a real Mac. Feedback is very welcome.
 </details>
 
 <details>
 <summary><b>Will an update erase my notes?</b></summary>
 
 No. The program and the brain are separate: updates and uninstalling never touch your brain folder or your settings.
+</details>
+
+<details>
+<summary><b>How do I uninstall it?</b></summary>
+
+- **Windows installer:** Settings → Apps → ReelCortex → Uninstall.
+- **One-command install:** `uv tool uninstall reelcortex`, then delete the ReelCortex shortcut. If uv could not be
+  installed, the script used a plain Python environment instead: delete the `reelcortex` folder in `%LOCALAPPDATA%`
+  (Windows), `~/.local/share` (Linux) or `~/Library/Application Support/reelcortex-app` (macOS).
+
+Your brain folder stays where it is: delete it yourself only if you no longer want your notes.
 </details>
 
 ## Legal notice

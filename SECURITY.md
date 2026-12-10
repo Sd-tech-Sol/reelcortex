@@ -39,7 +39,7 @@ What ReelCortex is designed to protect:
 | **AI engines** | Claude Code runs in a restricted mode: read-only tool, no MCP servers, no saved session, no automatic customisations. Cloud engines only receive what a note needs (selected frames, transcript, metadata). Ollama keeps everything on your machine when its URL points to `localhost`. |
 | **Self-improvement (“mutations”)** | The app can *suggest* improvements it learned from videos, but **never installs or runs third-party code**. Linked repositories and packages are first checked by a static “immune system” (reputation, age, typosquatting, install hooks, obfuscated code, credential theft, webhooks). Code changes become a written brief for a human or a coding agent to review. |
 | **Secrets** | API keys and cookies are stored in your user settings folder, never inside the brain or the program folder. Logs mask secrets. |
-| **Network** | No telemetry, no analytics. The only automatic request is the optional update check against this repository's GitHub releases, which you can turn off. Everything else is a request you started (downloading a video you added, calling the AI engine you chose). |
+| **Network** | No telemetry, no analytics. Automatic requests: the optional update check against this repository's GitHub releases (you can turn it off), and, when a processed video suggests a tool as a brain *mutation*, the immune system's static read of that GitHub repository or PyPI/npm package (never run). Everything else is a request you started (downloading a video you added, calling the AI engine you chose). |
 | **Updates** | Updates replace the program only. They never touch your brain folder or your settings. |
 
 Known limits:
