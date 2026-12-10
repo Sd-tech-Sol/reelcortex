@@ -11,6 +11,12 @@ are always kept.
 
 ### Fixed
 
+- Invited visitors who chose "arrive directly in the Atlas" now land in it on their own after the opening animation,
+  instead of stopping on the Atlas · Graph choice.
+- When you change what a guest can see, their open page updates within a few seconds (it reloads with the new
+  categories) instead of showing the old ones until they reload.
+- AI-imagined worlds now need at least 4 stations, as the world charter says (3 were accepted).
+- Project page: no longer says every video is deleted; video files you drop in are moved, files elsewhere stay put.
 - Atlas: star and planet names never overlap anymore, whatever the sky style or the camera angle. A name
   that would cover another one moves to the side or lower, or fades when there is no room.
 - README and FAQ: macOS exception for following the computer's sound, what a note keeps from a video file (its file

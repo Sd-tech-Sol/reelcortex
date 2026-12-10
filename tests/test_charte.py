@@ -68,7 +68,7 @@ def test_nouvelle_categorie_proposee_une_seule_fois(tmp_path):
             Moteur.appels += 1
             assert "CHARTE DES MONDES" in consigne and "ruisseau" in consigne
             return {"nom": "Rucher", "icone": "🐝", "base": "jardin", "dehors": True,
-                    "postes": [{"nom": n, "objet": "plante", "geste": "arroser", "action": "x", "mots": ["ruche", "miel"]} for n in ("A", "B", "C")]}
+                    "postes": [{"nom": n, "objet": "plante", "geste": "arroser", "action": "x", "mots": ["ruche", "miel"]} for n in ("A", "B", "C", "D")]}
     faites = mondes.proposer_nouveaux(cfg, ["09_APICULTURE"], lambda: Moteur())
     assert faites == ["09_APICULTURE"] and mondes.proposition(cfg, "09_APICULTURE")["nom"] == "Rucher"
     assert mondes.proposer_nouveaux(cfg, ["09_APICULTURE"], lambda: Moteur()) == [] and Moteur.appels == 1

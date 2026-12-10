@@ -214,6 +214,12 @@ def test_copie_et_flux_respectent_les_droits(a):
     ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
     r = urllib.request.urlopen(urllib.request.Request(f"https://127.0.0.1:{a.port_lan}/api/evenements", headers=temoin), timeout=30, context=ctx)
     ident = next(j["id"] for j in a.etat()["jumeles"] if j["nom"].startswith("Copieur"))
+    # revue 048-9 : l'hôte change ce que l'invité voit → la page ouverte de l'invité en est avertie en quelques secondes
+    assert a.local("POST", "/api/appareils/droits", {"id": ident, "droits": {"categories": [cats[1]]}})[0] == 200
+    debut, recu = time.monotonic(), b""
+    while b"event: droits" not in recu:
+        recu += r.read1(256) if hasattr(r, "read1") else r.read(16)
+        assert time.monotonic() - debut < 10, recu[-200:]
     assert a.local("POST", "/api/appareils/revoquer", {"id": ident})[0] == 200
     debut = time.monotonic()
     while r.read(64):

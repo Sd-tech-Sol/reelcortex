@@ -162,3 +162,11 @@ def test_noms_de_l_atlas_sans_chevauchement():
     assert "function desencombrer()" in atlas and "if (etat.niveau !== 'sol') desencombrer();" in atlas
     assert "const PLACES = [[0.5, 1]" in atlas and "etat.nomsPoses = poses" in atlas
     assert "o.material.opacity += (op - o.material.opacity) * 0.25" in atlas  # s'estompe en douceur, sans clignoter
+
+
+def test_invite_arrive_dans_l_atlas_sans_choisir():
+    """Revue 043 : avec « arriver directement dans l'Atlas », l'ouverture plonge seule; sinon elle attend le choix."""
+    ouv, bc, app = lire("ouverture.js"), lire("braincraft.js"), lire("app.js")
+    assert "const directAtlas = params.get('braincraft') === '1'" in ouv and "if (directAtlas) setTimeout(plonger, 700)" in ouv
+    assert "!(window.S2BOuverture && window.S2BOuverture.ouverte())) window.S2BAtlas.ouvrir()" in bc
+    assert "es.addEventListener('droits'" in app and "location.reload()" in app  # revue 048-9

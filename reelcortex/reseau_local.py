@@ -839,7 +839,10 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                     app_ = appareils.verifier_jeton(jeton)
                     if not app_ or (internet and (not appareils.distance()["actif"] or not appareils.droits_de(app_)["internet"])):
                         break
-                    d = appareils.droits_de(app_)
+                    nouveaux = appareils.droits_de(app_)
+                    if nouveaux != d:  # revue 048-9 : la page de l'invité se met à jour tout de suite, sans attendre un rechargement
+                        d = nouveaux
+                        yield "event: droits\ndata: {}\n\n"
                 c = reseau.cfg()
                 if c is not None:
                     for e in evolution.lire(c, depuis=dernier):

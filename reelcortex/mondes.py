@@ -21,6 +21,8 @@ from .fiches import lire_entete
 from .langue import langue_ia, marquer as _t, t as tl
 from .recherche import fiches_du_cerveau
 
+MIN_POSTES, MAX_POSTES = 4, 9  # bornes de la charte des mondes (docs/CHARTE_MONDES.md)
+
 # Ce que le moteur 3D sait dessiner et animer (l'IA ne peut choisir que dans ces listes).
 OBJETS = [
     # cuisine
@@ -565,7 +567,7 @@ def valider_recette(rep: dict, textes: list[str] | None = None) -> dict:
     base = rep.get("base") if rep.get("base") in TYPES else "bibliotheque"
     dehors = rep["dehors"] if isinstance(rep.get("dehors"), bool) else bool(TYPES[base].get("ext"))
     postes, vus, corrections = [], set(), []
-    for p in (rep.get("postes") or [])[:9]:
+    for p in (rep.get("postes") or [])[:MAX_POSTES]:
         if not isinstance(p, dict):
             continue
         nom = _texte(p.get("nom"), 40)
@@ -582,7 +584,7 @@ def valider_recette(rep: dict, textes: list[str] | None = None) -> dict:
         ident = re.sub(r"[^a-z0-9]+", "_", _plat(nom)).strip("_")[:24] or f"p{len(postes)}"
         postes.append({"id": ident, "nom": nom, "objet": corrige["objet"], "geste": corrige["geste"],
                        "action": _texte(p.get("action"), 90) or tl("Le personnage s'occupe de : {0}.", nom.lower()), "mots": mots})
-    if len(postes) < 3:
+    if len(postes) < MIN_POSTES:  # la charte : 4 à 9 postes (revue 047)
         raise ValueError(tl("L'IA n'a pas proposé assez de postes. Réessaie plus tard."))
     icone = str(rep.get("icone") or "✨")[:2]
     return {"nom": _texte(rep.get("nom"), 40) or tl("Monde sur mesure"), "icone": icone,

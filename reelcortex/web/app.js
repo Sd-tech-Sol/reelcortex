@@ -2442,6 +2442,11 @@
       let e; try { e = JSON.parse(m.data); } catch { return; }
       window.dispatchEvent(new CustomEvent('s2b-travail', { detail: e }));
     });
+    es.addEventListener('droits', () => {  // invité : ce qu'il peut voir a changé → on recharge, sans rejouer l'ouverture
+      toast(_t('Ce que tu peux voir a changé : mise à jour…'), '#5dd39e', true);
+      if (window.S2BOuverture && window.S2BOuverture.sauterProchaine) window.S2BOuverture.sauterProchaine();
+      setTimeout(() => location.reload(), 1500);
+    });
     es.addEventListener('evolution', (m) => {
       let e; try { e = JSON.parse(m.data); } catch { return; }
       if (e.type === 'stade') toast(e.texte, '#5dd39e', true);

@@ -3,7 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from reelcortex import mondes
+from reelcortex import charte, mondes
 from reelcortex.serveur import creer_app
 
 from .aide_cerveau import cerveau_factice, fiche
@@ -71,22 +71,27 @@ def test_ia_propose_puis_on_applique(tmp_path):
            "postes": [{"nom": "Le wok", "objet": "cuisiniere", "geste": "remuer", "action": "Elle fait sauter.", "mots": ["wok", "sauce soja"]},
                       {"nom": "Ail et gingembre", "objet": "plan_travail", "geste": "couper", "mots": ["ail", "gingembre"]},
                       {"nom": "Le four", "objet": "fusee", "geste": "danser", "mots": ["four", "pain"]},
+                      {"nom": "Poulet et pâtes", "objet": "plan_travail", "geste": "couper", "mots": ["poulet", "pâtes"]},
                       {"nom": "Sans mots", "objet": "table", "geste": "lire", "mots": []}]}
     ia = _FausseIA(rep)
     prop = mondes.proposer(cfg, "01_CUISINE_RECETTES", ia)
     assert "Cuisine Recettes" in ia.consignes[0] and "plan_travail" in ia.consignes[0]
-    assert [p["nom"] for p in prop["postes"]] == ["Le wok", "Ail et gingembre", "Le four"]  # le poste sans mots est écarté
+    assert [p["nom"] for p in prop["postes"]] == ["Le wok", "Ail et gingembre", "Le four", "Poulet et pâtes"]  # sans mots : écarté
     assert prop["postes"][2]["objet"] == "table" and prop["postes"][2]["geste"] == "inspecter"  # hors liste : remplacés
     assert prop["decor"] == {"sol": "#202020", "murs": "#ff0000"}
     assert mondes.monde(cfg, "01_CUISINE_RECETTES")["type"] == "cuisine"  # rien ne change avant d'appliquer
     mondes.appliquer_proposition(cfg, "01_CUISINE_RECETTES")
     m = mondes.monde(cfg, "01_CUISINE_RECETTES")
     assert m["type"] == "ia" and m["nom"] == "Wok de quartier" and m["nom_perso"] == "Mei" and m["decor"]["murs"] == "#ff0000"
-    assert {p["nom"] for p in m["postes"]} == {"Le wok", "Ail et gingembre", "Le four"} and m["postes"][0]["debloque"]
+    assert {p["nom"] for p in m["postes"]} == {"Le wok", "Ail et gingembre", "Le four", "Poulet et pâtes"} and m["postes"][0]["debloque"]
     with pytest.raises(FileNotFoundError):
         mondes.appliquer_proposition(cfg, "01_CUISINE_RECETTES")
     with pytest.raises(ValueError):
         mondes.valider_recette({"postes": [{"nom": "x", "mots": ["y"]}]})
+    with pytest.raises(ValueError):  # revue 047 : la charte exige au moins 4 postes; 3 ne suffisent pas
+        mondes.valider_recette({"base": "cuisine", "postes": [{"nom": n, "objet": "plan_travail", "geste": "couper", "mots": [n]}
+                                                              for n in ("ruche", "enfumoir", "miel")]})
+    assert (mondes.MIN_POSTES, mondes.MAX_POSTES) == (4, 9) and "4 à 9 postes" in " ".join(charte.REGLES)
 
 
 def test_souhait_de_l_usager_et_peche_a_part(tmp_path):
@@ -95,7 +100,8 @@ def test_souhait_de_l_usager_et_peche_a_part(tmp_path):
     rep = {"nom": "Chalet", "base": "cuisine", "postes": [
         {"nom": "Le wok", "objet": "cuisiniere", "geste": "remuer", "mots": ["wok", "sauce soja"]},
         {"nom": "Ail et gingembre", "objet": "plan_travail", "geste": "couper", "mots": ["ail", "gingembre"]},
-        {"nom": "Le four", "objet": "four", "geste": "enfourner", "mots": ["four", "pain"]}]}
+        {"nom": "Le four", "objet": "four", "geste": "enfourner", "mots": ["four", "pain"]},
+        {"nom": "Poulet et pâtes", "objet": "plan_travail", "geste": "couper", "mots": ["poulet", "pâtes"]}]}
     ia = _FausseIA(rep)
     mondes.proposer(cfg, "01_CUISINE_RECETTES", ia, souhait="un chalet en montagne {avec} un poêle à bois " + "x" * 400)
     c = ia.consignes[0]

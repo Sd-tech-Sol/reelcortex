@@ -19,6 +19,7 @@
   try { dejaJoue = sessionStorage.getItem(SAUTER) === '1'; sessionStorage.removeItem(SAUTER); sessionStorage.removeItem(CLE); } catch { /* */ }
   const params = new URLSearchParams(location.search);
   const forcee = params.get('ouverture') === '1';
+  const directAtlas = params.get('braincraft') === '1';  // invité « arriver directement dans l'Atlas » (revue 043)
   if (forcee) {  // pour la revoir ou la filmer — une fois : un rechargement (2D/3D, langue) ne la rejoue pas
     dejaJoue = false;
     try { params.delete('ouverture'); history.replaceState(null, '', location.pathname + (params.toString() ? `?${params}` : '') + location.hash); } catch { /* */ }
@@ -123,7 +124,7 @@
     entrer.addEventListener('click', (e) => { e.stopPropagation(); plonger(); });
     graphe.addEventListener('click', (e) => { e.stopPropagation(); finir(); });
     // l'animation finie, la page reste là jusqu'au choix : Atlas ou graphe
-    const attendre = () => { if (pret || fini) return; pret = true; sPret = (performance.now() - debut) / 1000 - (loin ? 1.6 : 0); voile.classList.add('ouverture-prete'); entrer.focus({ preventScroll: true }); };
+    const attendre = () => { if (pret || fini) return; pret = true; sPret = (performance.now() - debut) / 1000 - (loin ? 1.6 : 0); voile.classList.add('ouverture-prete'); if (directAtlas) setTimeout(plonger, 700);  /* invité : on plonge tout seul */ entrer.focus({ preventScroll: true }); };
     voile.addEventListener('click', () => { if (pret) plonger(); else attendre(); });  // pendant l'animation : la passe; ensuite : on plonge
     voile.addEventListener('wheel', (e) => { e.preventDefault(); if (Date.now() < calmeRoue) return; if (e.deltaY < 0) plonger(); else if (!pret) attendre(); }, { passive: false });
     const calmeRoue = loin ? Date.now() + 700 : 0;  // on arrive en reculant : la même roulette ne replonge pas tout de suite

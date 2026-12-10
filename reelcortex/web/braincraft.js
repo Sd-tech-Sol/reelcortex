@@ -1428,7 +1428,8 @@
   if (new URLSearchParams(location.search).get('braincraft') === '1') {
     addEventListener('s2b-graphe', () => {
       setTimeout(() => {
-        if (window.S2BAtlas) window.S2BAtlas.ouvrir();
+        // l'ouverture encore à l'écran plongera elle-même dans l'Atlas à la fin de son animation (revue 043)
+        if (window.S2BAtlas && !(window.S2BOuverture && window.S2BOuverture.ouverte())) window.S2BAtlas.ouvrir();
         if (document.documentElement.hasAttribute('data-distant')) {
           fetch('/api/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
             if (window.S2B && window.S2B.toast) window.S2B.toast(_t('🪐 Bienvenue dans l’Atlas de {0} ! Choisis une étoile, puis une planète, et descends au sol pour entrer dans ses bâtiments.', i.appareil || ''), '#5dd39e');

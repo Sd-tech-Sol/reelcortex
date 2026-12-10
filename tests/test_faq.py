@@ -115,3 +115,13 @@ def test_corrections_de_la_revue_codex():
         f, p = faq(nom), prompts(nom)
         assert mac in f and local in f
         assert fenetre in p and "http://127.0.0.1:8765" in p
+
+
+def test_page_de_projet_d_accord_avec_la_faq():
+    """Revues 059-2 et 061 : la page de projet ne promet plus d'effacer les vidéos déposées."""
+    for f in ("site/index.html", "site/fr.js"):
+        t = lire(f)
+        assert "Then the video is deleted" not in t and "Puis la vidéo est effacée" not in t
+        assert "The video is deleted once" not in t and "La vidéo est effacée une fois" not in t
+    assert "a video file you dropped in is moved" in lire("site/index.html")
+    assert "un fichier vidéo déposé est rangé" in lire("site/fr.js")
