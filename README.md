@@ -35,12 +35,14 @@ Everything stays on your computer as plain Markdown files with small WebP images
 
 ## Screenshots
 
+![50 ambiences × 101 scenes: Nebula, Synthwave, Northern lights, Cyberpunk, Gold and black, Forest](docs/images/looks.png)
+
 | | |
 |---|---|
 | ![The brain in 3D: each glowing point is a note](docs/images/brain_3d.png) | ![The same brain in 2D](docs/images/brain_2d.png) |
-| **The brain.** Each neuron is a note, regions are categories, synapses link related notes. | **2D view.** Lighter, clearer, great on small computers. |
+| **The brain.** Each neuron is a note, regions are categories, synapses link related notes. *(Nebula ambience × Nebula scene)* | **2D view.** Lighter, clearer, great on small computers. *(Cyberpunk ambience)* |
 | ![A note: ingredients with quantities and steps](docs/images/note.png) | ![The space atlas: one star per category](docs/images/atlas.png) |
-| **A note.** Ingredients with quantities, steps, source; estimated values marked ≈. | **The space atlas.** Your categories as stars in a deep sky, around your brain's central star. |
+| **A note.** Ingredients with quantities, steps, source; estimated values marked ≈. *(Northern lights × Constellations)* | **The space atlas.** Your categories as stars in a deep sky, around your brain's central star. |
 | ![A category as a solar system](docs/images/atlas_system.png) | ![Land on a planet: a block world with the tree of knowledge](docs/images/atlas_planet.png) |
 | **A category as a solar system.** Each planet is a subcategory. | **Land on a planet.** A block world: walk into a building to enter its world; the tree of knowledge opens portals to your other categories. |
 | ![The opening: your brain as a far-away star](docs/images/opening.png) | ![50 sky styles for the atlas](docs/images/atlas_styles.png) |
@@ -49,10 +51,10 @@ Everything stays on your computer as plain Markdown files with small WebP images
 | **Kitchen world.** Stations unlock as you learn recipes. | **Forest.** Fire, shelter, water, knots: your outdoor skills. |
 | ![The server room world](docs/images/world_server_room.png) | ![The lab world](docs/images/world_lab.png) |
 | **Server room.** Your cybersecurity notes come alive. | **Lab.** AI and tech notes, each with its own station. |
-| ![Ambiences and scenes](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
-| **50+ ambiences and scenes.** Make the brain yours. | **Linked devices.** Pair a phone or another PC on your Wi-Fi. |
+| ![Appearance: ambiences, scenes, backgrounds, light](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
+| **50 ambiences × 101 scenes.** Make the brain yours. *(Synthwave × Neon city)* | **Linked devices.** Pair a phone or another PC on your Wi-Fi. *(Cyberpunk × Skyline)* |
 | ![Settings](docs/images/settings.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
-| **Settings.** AI engine, language, updates. | **Phone companion.** Browse your brain, send videos from your phone. |
+| **Settings.** AI engine, language, updates. *(Gold and black × Crystals)* | **Phone companion.** Browse your brain, send videos from your phone. |
 
 ## Features
 
@@ -104,6 +106,80 @@ ReelCortex is a full app on **Windows, macOS and Linux**. Phones are companions 
 
 You need: a 64-bit computer, about **2 GB** of free disk space (the speech-recognition model is downloaded once,
 about 500 MB) and, ideally, 8 GB of RAM. Python and ffmpeg are handled for you.
+
+### Not technical? Let an AI assistant install it with you
+
+Copy one of these prompts into your AI assistant. It works the same on Windows, macOS and Linux: the assistant
+first finds out which system you have.
+
+<details>
+<summary><b>Prompt 1: for an assistant that can use your computer</b> (Claude Code, Codex, Claude with computer access…)</summary>
+
+```text
+Please install ReelCortex on this computer for me. I am not technical: before each step, tell me in one
+simple sentence what you are about to do.
+
+Rules:
+- Use ONLY the official project: https://github.com/Sd-tech-Sol/reelcortex (see the "Install" section of its README).
+  Never download it from anywhere else.
+- Never ask for my passwords and never use sudo or administrator rights: the install goes into my user folder.
+- Never turn off a security setting of my computer.
+- If something fails, show me the exact message and explain it simply before trying anything else.
+
+Steps:
+1. Find out my operating system (Windows, macOS or Linux) and check it is 64-bit.
+2. Download the official install script for my system into a temporary folder:
+   - Windows: https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1
+   - macOS or Linux: https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh
+   Read it and tell me in plain words what it will do. Wait for my OK.
+3. Run it:
+   - Windows: powershell -ExecutionPolicy Bypass -File install.ps1   (the bypass applies to this one script only)
+   - macOS or Linux: sh install.sh
+   If it says a package must first be installed with sudo (on Linux), stop and tell me: I will decide.
+4. Check the install with "s2b check". If "s2b" is not found, open a new terminal and try again.
+   "brain — not created yet" is normal at this point: the next step creates it.
+5. Start ReelCortex with "s2b open". My browser opens on http://127.0.0.1:8765 and a short assistant asks where
+   to keep my brain and which AI engine to use. Explain the choices simply (Claude Code or Codex if I have
+   that plan, an Anthropic API key, or Ollama: free and 100% on my computer) and help me click "Test the chosen engine".
+6. To finish, tell me how to open ReelCortex next time (the "ReelCortex" shortcut) and how to update it
+   later ("s2b update").
+```
+</details>
+
+<details>
+<summary><b>Prompt 2: for a chat assistant that guides you step by step</b> (ChatGPT, Claude, Gemini, Copilot…)</summary>
+
+```text
+I want to install ReelCortex (https://github.com/Sd-tech-Sol/reelcortex) on my computer, and I am not
+technical. Please be my patient guide.
+
+How to guide me:
+- First ask which computer I have: Windows, Mac or Linux. If I don't know, tell me how to find out.
+- Give me ONE step at a time, then wait until I say it worked or paste what I see on screen.
+- Tell me exactly which program to open, where to click, and how to copy and paste.
+- Never ask for my passwords, and never tell me to turn off a security setting.
+
+Use only these official methods (from the project's README):
+- Windows, simplest: download "ReelCortex-<version>-setup.exe" from
+  https://github.com/Sd-tech-Sol/reelcortex/releases/latest and run it (no administrator rights needed).
+  Other way: open PowerShell and paste
+  irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex
+- macOS or Linux: open Terminal and paste
+  curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
+
+Warn me BEFORE these messages appear: the app is not code-signed yet.
+- Windows "Windows protected your PC": click "More info", then "Run anyway".
+- macOS, if it refuses to open the app: right-click it, then "Open" (or allow it in System Settings >
+  Privacy & Security).
+If I want to be extra careful, show me how to compare the downloaded file with SHA256SUMS.txt on the
+release page.
+
+At the end: help me open ReelCortex (the "ReelCortex" shortcut, or "s2b open" in a new terminal). My browser
+opens on http://127.0.0.1:8765 and a short assistant asks where to keep my brain and which AI engine to use.
+Explain the choices simply (Claude Code or Codex if I have that plan, an Anthropic API key, or Ollama: free
+and 100% on my computer).
+```
+</details>
 
 ### Windows
 
@@ -449,6 +525,14 @@ Wi-Fi after pairing with a QR code. The download, transcription and AI need the 
 </details>
 
 ### Install and computers
+
+<details>
+<summary><b>I'm not technical. How do I install it?</b></summary>
+
+Use the ready-made prompts at the top of the [Install](#install) section: copy one into your AI assistant
+(ChatGPT, Claude, Gemini, Copilot, Claude Code, Codex…). It finds out whether you have Windows, macOS or Linux and
+guides you, one step at a time, with the official commands only.
+</details>
 
 <details>
 <summary><b>How much disk space does it take?</b></summary>

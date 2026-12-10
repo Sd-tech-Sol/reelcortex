@@ -61,3 +61,42 @@ def test_dossiers_et_garde_fous_cites():
 def test_interface_ne_charge_rien_d_internet():
     for f in (RACINE / "reelcortex/web").glob("*.html"):
         assert not re.search(r'(src|href)="https?://', f.read_text(encoding="utf-8")), f.name
+
+
+def prompts(nom: str) -> str:
+    t = (RACINE / nom).read_text(encoding="utf-8")
+    debut = t.index("### Not technical?" if nom == "README.md" else "### Pas à l'aise")
+    return t[debut:t.index("\n### ", debut + 5)]
+
+
+def test_prompts_d_installation_disent_vrai():
+    """Les prompts pour installer avec une IA : adresses officielles, commandes et boutons qui existent, 3 systèmes."""
+    import json
+    cli_src = lire("reelcortex/cli.py")
+    en = json.loads(lire("reelcortex/langues/en.json"))
+    for nom, cmds, bouton in (("README.md", ("check", "open", "update"), "Test the chosen engine"),
+                              ("README.fr.md", ("verifier", "ouvrir", "maj"), "Tester le moteur choisi")):
+        p = prompts(nom)
+        for systeme in ("Windows", "macOS", "Linux"):
+            assert systeme in p
+        assert "https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1" in p
+        assert "https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh" in p
+        assert "https://github.com/Sd-tech-Sol/reelcortex/releases/latest" in p and "http://127.0.0.1:8765" in p
+        for c in cmds:
+            assert f"s2b {c}" in p and f'"{c}"' in cli_src, c
+        assert bouton in p
+        # les commandes collées sont exactement celles de la section Installation
+        t = (RACINE / nom).read_text(encoding="utf-8")
+        for ligne in ("irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex",
+                      "curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh"):
+            assert ligne in p and t.count(ligne) >= 2
+    assert en.get("Tester le moteur choisi") == "Test the chosen engine" and "_t('Tester le moteur choisi')" in lire("reelcortex/web/atelier.js")
+    assert "8765" in lire("reelcortex/config.py")  # port par défaut
+    assert lire("install.ps1") and lire("install.sh")
+
+
+def test_images_du_readme_existent():
+    import re
+    for nom in ("README.md", "README.fr.md"):
+        for img in set(re.findall(r"docs/images/([\w.]+)", (RACINE / nom).read_text(encoding="utf-8"))):
+            assert (RACINE / "docs/images" / img).is_file(), img

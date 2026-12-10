@@ -11,6 +11,9 @@ are always kept.
 
 ### Changed
 
+- README: every screenshot and the animation at the top were redone to show what the app can look like (50
+  ambiences × 101 scenes), plus ready-made prompts to install ReelCortex with an AI assistant (ChatGPT, Claude,
+  Gemini, Copilot, Claude Code, Codex…) on Windows, macOS or Linux, in English and French.
 - README: a much longer FAQ (what exactly happens to a video, what leaves your computer, offline use, AI safety,
   duplicates, disk space, uninstalling…), every answer checked against the code and kept true by automatic tests.
   The privacy notes no longer claim the update check is the only automatic request: the immune system also reads a

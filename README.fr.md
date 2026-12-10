@@ -36,12 +36,16 @@ dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de 
 
 ## Captures
 
+![50 ambiances × 101 scènes : Nébuleuse, Synthwave, Aurore boréale, Cyberpunk, Or et noir, Forêt](docs/images/looks.png)
+
+*Les captures montrent l'interface en anglais; elle suit la langue de ton système.*
+
 | | |
 |---|---|
 | ![Le cerveau en 3D : chaque point lumineux est une fiche](docs/images/brain_3d.png) | ![Le même cerveau en 2D](docs/images/brain_2d.png) |
-| **Le cerveau.** Chaque neurone est une fiche, les régions sont les catégories, les synapses relient les fiches proches. | **Vue 2D.** Plus légère et plus claire, idéale sur un petit ordi. |
+| **Le cerveau.** Chaque neurone est une fiche, les régions sont les catégories, les synapses relient les fiches proches. *(ambiance Nébuleuse × scène Nébuleuse)* | **Vue 2D.** Plus légère et plus claire, idéale sur un petit ordi. *(ambiance Cyberpunk)* |
 | ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) |
-| **Une fiche.** Ingrédients avec quantités, étapes, source; valeurs estimées marquées ≈. | **L'atlas spatial.** Tes catégories en étoiles dans un ciel profond, autour de l'étoile de ton cerveau. |
+| **Une fiche.** Ingrédients avec quantités, étapes, source; valeurs estimées marquées ≈. *(Aurore boréale × Constellations)* | **L'atlas spatial.** Tes catégories en étoiles dans un ciel profond, autour de l'étoile de ton cerveau. |
 | ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Pose-toi sur une planète : un monde à blocs avec l'arbre de la connaissance](docs/images/atlas_planet.png) |
 | **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Pose-toi sur une planète.** Un monde à blocs : entre dans une bâtisse pour aller dans son monde; l'arbre de la connaissance ouvre des portails vers tes autres catégories. |
 | ![L'ouverture : ton cerveau, une étoile au loin](docs/images/opening.png) | ![50 styles de ciel pour l'atlas](docs/images/atlas_styles.png) |
@@ -51,9 +55,9 @@ dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de 
 | ![La salle des serveurs](docs/images/world_server_room.png) | ![Le labo](docs/images/world_lab.png) |
 | **Salle des serveurs.** Tes fiches de cybersécurité prennent vie. | **Labo.** IA et techno, chaque fiche à son poste. |
 | ![Ambiances et scènes](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
-| **Plus de 50 ambiances et scènes.** Un cerveau à ton image. | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. |
+| **50 ambiances × 101 scènes.** Un cerveau à ton image. *(Synthwave × Ville néon)* | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. *(Cyberpunk × Ligne d’horizon)* |
 | ![Réglages](docs/images/settings.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
-| **Réglages.** Moteur d'IA, langue, mises à jour. | **Compagnon téléphone.** Parcours ton cerveau, envoie des vidéos depuis ton téléphone. |
+| **Réglages.** Moteur d'IA, langue, mises à jour. *(Or et noir × Cristaux)* | **Compagnon téléphone.** Parcours ton cerveau, envoie des vidéos depuis ton téléphone. |
 
 ## Fonctions
 
@@ -106,6 +110,85 @@ ordinateur (voir [Téléphones](#téléphones)).
 
 Il faut : un ordinateur 64 bits, environ **2 Go** d'espace libre (le modèle de reconnaissance vocale se télécharge une
 fois, environ 500 Mo) et idéalement 8 Go de mémoire vive. Python et ffmpeg sont gérés pour toi.
+
+### Pas à l'aise avec l'informatique ? Laisse une IA l'installer avec toi
+
+Copie un de ces prompts dans ton assistant IA. Il marche pareil sous Windows, macOS et Linux : l'assistant
+commence par trouver quel système tu as.
+
+<details>
+<summary><b>Prompt 1 : pour un assistant qui peut agir sur ton ordinateur</b> (Claude Code, Codex, Claude avec accès à l'ordinateur…)</summary>
+
+```text
+Installe ReelCortex sur cet ordinateur pour moi, s'il te plaît. Je ne suis pas à l'aise avec l'informatique :
+avant chaque étape, dis-moi en une phrase simple ce que tu vas faire.
+
+Règles :
+- Utilise SEULEMENT le projet officiel : https://github.com/Sd-tech-Sol/reelcortex (section « Installation »
+  de son README français, README.fr.md). Ne le télécharge jamais d'ailleurs.
+- Ne me demande jamais mes mots de passe et n'utilise jamais sudo ni les droits d'administrateur :
+  l'installation va dans mon dossier personnel.
+- Ne désactive jamais un réglage de sécurité de mon ordinateur.
+- Si quelque chose échoue, montre-moi le message exact et explique-le simplement avant d'essayer autre chose.
+
+Étapes :
+1. Trouve mon système (Windows, macOS ou Linux) et vérifie qu'il est en 64 bits.
+2. Télécharge le script d'installation officiel pour mon système dans un dossier temporaire :
+   - Windows : https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1
+   - macOS ou Linux : https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh
+   Lis-le et dis-moi en mots simples ce qu'il va faire. Attends mon accord.
+3. Lance-le :
+   - Windows : powershell -ExecutionPolicy Bypass -File install.ps1   (l'exception vaut pour ce seul script)
+   - macOS ou Linux : sh install.sh
+   S'il dit qu'un paquet doit d'abord être installé avec sudo (sous Linux), arrête-toi et dis-le-moi : je
+   déciderai.
+4. Vérifie l'installation avec « s2b verifier ». Si « s2b » est introuvable, ouvre un nouveau terminal et
+   réessaie. « cerveau — pas encore créé » est normal à ce moment : l'étape suivante le crée.
+5. Démarre ReelCortex avec « s2b ouvrir ». Mon navigateur s'ouvre sur http://127.0.0.1:8765 et un petit
+   assistant demande où ranger mon cerveau et quel moteur d'IA utiliser. Explique-moi les choix simplement
+   (Claude Code ou Codex si j'ai ce forfait, une clé d'API Anthropic, ou Ollama : gratuit et 100 % sur mon
+   ordinateur) et aide-moi à cliquer sur « Tester le moteur choisi ».
+6. Pour finir, dis-moi comment rouvrir ReelCortex la prochaine fois (le raccourci « ReelCortex ») et comment
+   le mettre à jour plus tard (« s2b maj »).
+```
+</details>
+
+<details>
+<summary><b>Prompt 2 : pour un assistant de clavardage qui te guide pas à pas</b> (ChatGPT, Claude, Gemini, Copilot…)</summary>
+
+```text
+Je veux installer ReelCortex (https://github.com/Sd-tech-Sol/reelcortex) sur mon ordinateur, et je ne suis pas
+à l'aise avec l'informatique. Sois mon guide patient, s'il te plaît.
+
+Comment me guider :
+- Demande-moi d'abord quel ordinateur j'ai : Windows, Mac ou Linux. Si je ne sais pas, explique-moi comment
+  le trouver.
+- Donne-moi UNE étape à la fois, puis attends que je dise que ça a marché ou que je colle ce que je vois.
+- Dis-moi exactement quel programme ouvrir, où cliquer, et comment copier et coller.
+- Ne me demande jamais mes mots de passe, et ne me dis jamais de désactiver un réglage de sécurité.
+
+Utilise seulement ces méthodes officielles (tirées du README du projet) :
+- Windows, le plus simple : télécharge « ReelCortex-<version>-setup.exe » depuis
+  https://github.com/Sd-tech-Sol/reelcortex/releases/latest et lance-le (pas besoin d'être administrateur).
+  Autre façon : ouvre PowerShell et colle
+  irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex
+- macOS ou Linux : ouvre le Terminal et colle
+  curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh
+
+Préviens-moi AVANT que ces messages apparaissent : l'application n'est pas encore signée.
+- Windows « Windows a protégé votre ordinateur » : clique sur « Informations complémentaires », puis
+  « Exécuter quand même ».
+- macOS, s'il refuse d'ouvrir l'application : clic droit dessus, puis « Ouvrir » (ou autorise-la dans
+  Réglages Système > Confidentialité et sécurité).
+Si je veux être très prudent, montre-moi comment comparer le fichier téléchargé avec SHA256SUMS.txt sur la
+page de la version.
+
+À la fin : aide-moi à ouvrir ReelCortex (le raccourci « ReelCortex », ou « s2b ouvrir » dans un nouveau
+terminal). Mon navigateur s'ouvre sur http://127.0.0.1:8765 et un petit assistant demande où ranger mon
+cerveau et quel moteur d'IA utiliser. Explique-moi les choix simplement (Claude Code ou Codex si j'ai ce
+forfait, une clé d'API Anthropic, ou Ollama : gratuit et 100 % sur mon ordinateur).
+```
+</details>
 
 ### Windows
 
@@ -461,6 +544,14 @@ l'ordinateur. Voir [Téléphones](#téléphones).
 </details>
 
 ### Installation et ordinateurs
+
+<details>
+<summary><b>Je ne suis pas à l'aise avec l'informatique. Comment l'installer ?</b></summary>
+
+Prends un des prompts tout prêts au début de la section [Installation](#installation) : copie-le dans ton assistant
+IA (ChatGPT, Claude, Gemini, Copilot, Claude Code, Codex…). Il trouve si tu as Windows, macOS ou Linux et te guide,
+une étape à la fois, avec les seules commandes officielles.
+</details>
 
 <details>
 <summary><b>Combien d'espace disque faut-il ?</b></summary>
