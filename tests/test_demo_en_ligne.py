@@ -1,0 +1,49 @@
+"""Démo en ligne (TASK-066) : le vrai interface sur le cerveau de démonstration, sans serveur, sans trace de la machine."""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parents[1]
+
+
+def test_construction_de_la_demo_en_ligne(tmp_path):
+    sortie = tmp_path / "_site"
+    r = subprocess.run([sys.executable, str(RACINE / "outils/demo_en_ligne/construire.py"), "--site", str(RACINE / "site"),
+                        "--sortie", str(sortie)], capture_output=True, text=True, timeout=600, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr[-2000:]
+    bilan = json.loads(r.stdout.strip().splitlines()[-1])
+    assert bilan["fiches"] == 60 and bilan["images"] >= 5
+    demo = sortie / "demo"
+    assert (sortie / "index.html").is_file() and (demo / "web" / "app.js").is_file() and (demo / "img").is_dir()
+    html = (demo / "index.html").read_text(encoding="utf-8")
+    ordre = [html.index(s) for s in ('src="donnees.js"', 'src="langue.js"', 'src="demo_statique.js"', 'src="web/app.js"')]
+    assert ordre == sorted(ordre) and 'src="/web/' not in html and 'href="/web/' not in html and "noindex" in html
+    donnees = (demo / "donnees.js").read_text(encoding="utf-8")
+    d = json.loads(donnees[len("window.S2B_DEMO = "):].rstrip().rstrip(";"))
+    assert "/api/graphe" in d["reponses"] and len(d["index"]) == 60
+    assert all(k.startswith("/api/") for k in d["reponses"])
+    # jamais de route qui parle de la machine qui construit
+    for interdit in ("/api/ordi", "/api/projets", "/api/journal", "/api/maj", "/api/version", "/api/agents", "/api/appareils",
+                     "/api/ollama", "/api/son", "/api/cerveau/parcourir"):
+        assert not any(k.startswith(interdit) for k in d["reponses"]), interdit
+    assert str(tmp_path) not in donnees and str(Path.home()) not in donnees
+    assert not re.search(r"/tmp/|/home/|/root\b|[A-Za-z]:\\\\", donnees)
+    for img in d["images"].values():
+        assert (demo / img).is_file()
+    langue = (demo / "langue.js").read_text(encoding="utf-8")
+    assert '"fr"' in langue and '"en"' in langue and "navigator.language" in langue
+    assert not any("'/web/" in f.read_text(encoding="utf-8") for f in (demo / "web").glob("*.js"))
+
+
+def test_shim_et_publication():
+    shim = (RACINE / "outils/demo_en_ligne/demo_statique.js").read_text(encoding="utf-8")
+    assert "if (methode !== 'GET') { annoncer(); return json({ detail: MSG }, 403); }" in shim  # rien ne s'écrit
+    assert "window.EventSource = class" in shim and "url.pathname === '/api/chercher'" in shim
+    flux = [RACINE / "outils/publier/github/workflows/pages.yml", RACINE / ".github/workflows/pages.yml"]  # atelier, public
+    pages = next(f for f in flux if f.is_file()).read_text(encoding="utf-8")
+    assert "python outils/demo_en_ligne/construire.py --site site --sortie _site" in pages and "path: _site" in pages
+    assert 'id="lien-demo"' in (RACINE / "site/index.html").read_text(encoding="utf-8")
+    for nom in ("README.md", "README.fr.md"):
+        assert "https://sd-tech-sol.github.io/reelcortex/demo/" in (RACINE / nom).read_text(encoding="utf-8")

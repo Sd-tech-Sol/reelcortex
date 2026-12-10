@@ -38,6 +38,7 @@ window.S2B_FR = {
     'nav.faq': 'FAQ',
     'hero.title': 'Chaque vidéo gardée pour plus tard, enfin retenue.',
     'hero.lead': 'ReelCortex regarde les reels, shorts et TikTok que tu t\'envoies, écrit une petite fiche pour chacun et la range dans un cerveau lumineux que tu peux fouiller. Les recettes gardent leurs quantités, les techniques leurs étapes, les astuces leurs commandes exactes.',
+    'hero.demo': 'Essayer la démo en direct',
     'hero.install': 'Installer gratuitement',
     'hero.source': 'Voir le code source',
     'hero.note': 'Libre (MIT) et local d\'abord. Windows, macOS et Linux, avec ton téléphone en compagnon.',

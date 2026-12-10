@@ -9,6 +9,14 @@ are always kept.
 
 ## [Unreleased]
 
+### Added
+
+- A live demo on the project page: the real interface on the synthetic demo brain, in your browser, nothing to
+  install (read-only). Links at the top of the README and on the project page.
+- Ollama without a terminal: when you pick the free local engine, ReelCortex tells you whether Ollama is installed and
+  running, opens its official download page if needed, and downloads the vision model (about 6 GB) for you with a
+  progress bar.
+
 ## [0.8.1] - 2026-12-10
 
 ### Fixed

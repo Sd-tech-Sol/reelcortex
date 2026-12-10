@@ -71,6 +71,7 @@
           await envoyer('/api/reglages', { 'moteur.nom': m.nom });
           r.valeurs['moteur.nom'] = m.nom;
           cle.hidden = m.nom !== 'anthropic';
+          ollama.montrer(m.nom === 'ollama');
           resultat.textContent = '';
           toast(_t("Moteur choisi : {0}", m.titre));
           if (apresChoix) apresChoix(m.nom);
@@ -98,6 +99,8 @@
     cle.lastChild.append(btnCle, btnEff);
     cle.appendChild(elt('p', 'petit-texte', _t('La clé reste sur cet ordi, dans tes réglages personnels, jamais dans le cerveau. Elle n’est jamais réaffichée.')));
     cle.hidden = r.valeurs['moteur.nom'] !== 'anthropic';
+    const ollama = blocOllama();
+    ollama.montrer(r.valeurs['moteur.nom'] === 'ollama');
 
     const tester = elt('button', 'bouton petit vert', _t('Tester le moteur choisi'));
     tester.addEventListener('click', async () => {
@@ -112,8 +115,43 @@
     const ligne = elt('div', 'ligne-boutons');
     ligne.append(tester, boutonOrdi());
     const tout = elt('div');
-    tout.append(boite, cle, ligne, resultat, zoneOrdi);
+    tout.append(boite, cle, ollama.el, ligne, resultat, zoneOrdi);
     return tout;
+  }
+
+  // --- Ollama sans terminal : installer (page officielle), le lancer, télécharger le modèle avec une barre de progression
+  function blocOllama() {
+    const el = elt('div', 'bloc-ollama');
+    const texte = elt('p', 'etat-ollama');  // un état qui change, pas une aide : il ne devient pas une bulle ⓘ
+    const barre = elt('div', 'barre-ollama'); const plein = elt('span'); barre.appendChild(plein); barre.hidden = true;
+    const installer = elt('a', 'bouton petit', _t('Installer Ollama (site officiel)'));
+    installer.href = 'https://ollama.com/download'; installer.target = '_blank'; installer.rel = 'noopener';
+    const telecharger = elt('button', 'bouton petit vert');
+    const reverifier = elt('button', 'bouton petit', _t('Vérifier à nouveau'));
+    const boutons = elt('div', 'ligne-boutons'); boutons.append(installer, telecharger, reverifier);
+    el.append(texte, barre, boutons);
+    let minuterie = null, visible = false;
+    const suivre = (oui) => { clearInterval(minuterie); minuterie = oui && visible ? setInterval(rafraichir, 1500) : null; };
+    async function rafraichir() {
+      let e; try { e = await lire('/api/ollama/etat'); } catch { return; }
+      const dl = e.telechargement || {};
+      installer.hidden = e.en_marche; telecharger.hidden = !e.en_marche || e.modele_pret || dl.actif;
+      telecharger.textContent = _t('Télécharger le modèle {0} (environ 6 Go)', e.modele);
+      barre.hidden = !dl.actif; plein.style.width = `${dl.pct || 0}%`;
+      if (dl.actif) texte.textContent = _t('Téléchargement du modèle : {0} %. Tu peux continuer à utiliser l’application.', dl.pct || 0);
+      else if (e.modele_pret) texte.textContent = _t('✓ Ollama est lancé et le modèle {0} est prêt : clique sur « Tester le moteur choisi ».', e.modele);
+      else if (e.en_marche) texte.textContent = dl.erreur ? _t('Le téléchargement s’est arrêté : {0}. Tu peux réessayer.', dl.erreur) : _t('Ollama est lancé. Il reste à télécharger le modèle qui écrit les fiches.');
+      else if (e.installe) texte.textContent = _t('Ollama est installé mais pas lancé : ouvre l’application Ollama, puis clique sur « Vérifier à nouveau ».');
+      else texte.textContent = _t('Ollama n’est pas encore installé. Installe-le depuis son site officiel (gratuit), puis clique sur « Vérifier à nouveau ».');
+      suivre(dl.actif || !e.en_marche);  // on suit pendant le téléchargement, ou en attendant qu'Ollama démarre
+    }
+    telecharger.addEventListener('click', async () => {
+      telecharger.disabled = true;
+      try { await envoyer('/api/ollama/telecharger', {}); } catch (err) { toast(_t('Impossible : {0}', err.message), ROUGE); }
+      telecharger.disabled = false; rafraichir();
+    });
+    reverifier.addEventListener('click', rafraichir);
+    return { el, montrer(oui) { visible = oui; el.hidden = !oui; if (oui) rafraichir(); else suivre(false); } };
   }
 
   // --- en parallèle : plusieurs moteurs apprennent en même temps, chacun sa vidéo

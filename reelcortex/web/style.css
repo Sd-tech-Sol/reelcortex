@@ -216,6 +216,10 @@ select option { background: var(--fond); color: var(--texte); }
 .choix-moteur .tete { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 14px; }
 .choix-moteur p { margin: 4px 0 0; font-size: 12.5px; color: var(--texte-doux); line-height: 1.5; }
 .cle-api { margin: 8px 0; }
+.bloc-ollama { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 10px; }
+.etat-ollama { font-size: 13px; color: var(--texte); line-height: 1.5; margin: 0 0 8px; }
+.barre-ollama { height: 8px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 0 0 8px; }
+.barre-ollama span { display: block; height: 100%; width: 0; background: #6aa0ff; transition: width .6s ease; }
 .specs { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin: 0 0 8px; }
 .specs dt { color: var(--texte-doux); } .specs dd { margin: 0; }
 .reglage label.case { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; margin: 10px 0; cursor: pointer; line-height: 1.45; }

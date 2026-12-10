@@ -14,6 +14,8 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![Licence : MIT](https://img.shields.io/badge/licence-MIT-9b7bff.svg)](LICENSE)
 
+**[▶ Essaie la démo en direct dans ton navigateur](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)** (lecture seule, rien à installer)
+
 [Site](https://sd-tech-sol.github.io/reelcortex/?lang=fr) ·
 [Installation](#installation) ·
 [Fonctions](#fonctions) ·
@@ -323,6 +325,11 @@ choisis dans les Réglages.
 
 La transcription (Whisper) se fait toujours sur ton ordi. Quand un abonnement atteint sa limite d'usage, la file peut
 se mettre en pause et reprendre plus tard d'elle-même.
+
+**Ollama sans terminal :** choisis Ollama dans les Réglages. S'il n'est pas installé, un bouton ouvre sa page de
+téléchargement officielle; une fois lancé, un autre bouton télécharge le modèle de vision (environ 6 Go) avec une barre
+de progression. Les fiches sont moins bonnes qu'avec Claude ou Codex, et une carte NVIDIA de 8 Go est idéale
+(**Tester mon ordi** te le dit).
 
 ## Confidentialité
 

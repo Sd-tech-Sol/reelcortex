@@ -3017,5 +3017,16 @@
  "Abysse": "Abyss",
  "Ciel de l’Atlas ({0}) — la carte des étoiles": "Atlas sky ({0}) — the star map",
  "Ciel de l’Atlas": "Atlas sky",
- "Ce que tu peux voir a changé : mise à jour…": "What you can see has changed: updating…"
+ "Ce que tu peux voir a changé : mise à jour…": "What you can see has changed: updating…",
+ "Installer Ollama (site officiel)": "Install Ollama (official site)",
+ "Vérifier à nouveau": "Check again",
+ "Télécharger le modèle {0} (environ 6 Go)": "Download the {0} model (about 6 GB)",
+ "Téléchargement du modèle : {0} %. Tu peux continuer à utiliser l’application.": "Downloading the model: {0}%. You can keep using the app.",
+ "✓ Ollama est lancé et le modèle {0} est prêt : clique sur « Tester le moteur choisi ».": "✓ Ollama is running and the {0} model is ready: click “Test the chosen engine”.",
+ "Le téléchargement s’est arrêté : {0}. Tu peux réessayer.": "The download stopped: {0}. You can try again.",
+ "Ollama est lancé. Il reste à télécharger le modèle qui écrit les fiches.": "Ollama is running. One step left: download the model that writes the notes.",
+ "Ollama est installé mais pas lancé : ouvre l’application Ollama, puis clique sur « Vérifier à nouveau ».": "Ollama is installed but not running: open the Ollama app, then click “Check again”.",
+ "Ollama n’est pas encore installé. Installe-le depuis son site officiel (gratuit), puis clique sur « Vérifier à nouveau ».": "Ollama is not installed yet. Install it from its official site (free), then click “Check again”.",
+ "Ollama ne répond pas : installe-le ou lance-le d'abord.": "Ollama is not responding: install or start it first.",
+ "Ollama répond, mais le modèle {0} n'est pas téléchargé. Clique sur « Télécharger le modèle » juste au-dessus (environ 6 Go).": "Ollama is responding, but the {0} model is not downloaded. Click “Download the model” just above (about 6 GB)."
 }

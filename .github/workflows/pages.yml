@@ -1,10 +1,12 @@
 # Publishes the project page (site/) to GitHub Pages: https://sd-tech-sol.github.io/reelcortex/
+# and the live demo (demo/): the real interface on the synthetic demo brain, read-only, built from this commit.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "reelcortex/web/**", "reelcortex/demo.py", "reelcortex/langues/**", "outils/demo_en_ligne/**",
+            ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,8 +27,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Build the live demo (synthetic demo brain, no network, no personal data)
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[dev]"  # httpx : le client de test qui interroge l'application en mémoire
+          python outils/demo_en_ligne/construire.py --site site --sortie _site
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v5

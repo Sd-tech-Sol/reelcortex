@@ -1272,6 +1272,20 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
 
         return await asyncio.to_thread(essayer)
 
+    # ---------- Ollama sans terminal : état, page officielle d'installation, téléchargement du modèle des réglages
+    @app.get("/api/ollama/etat")
+    async def api_ollama_etat():
+        from . import ollama_guide
+        return await asyncio.to_thread(ollama_guide.etat, Config.charger(C().cerveau))
+
+    @app.post("/api/ollama/telecharger", dependencies=[Depends(protection_csrf)])
+    async def api_ollama_telecharger():
+        from . import ollama_guide
+        try:
+            return await asyncio.to_thread(ollama_guide.telecharger, Config.charger(C().cerveau))
+        except RuntimeError:
+            raise HTTPException(409, t("Ollama ne répond pas : installe-le ou lance-le d'abord."))
+
     # ---------- lobes : autres cerveaux reliés sans être déplacés
     def _lobe(ident: str) -> dict:
         try:

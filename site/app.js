@@ -19,6 +19,8 @@
     langue = code === 'fr' ? 'fr' : 'en';
     var fr = langue === 'fr';
     document.documentElement.lang = langue;
+    var demo = document.getElementById('lien-demo');
+    if (demo) demo.href = 'demo/?lang=' + langue;  // la démo s'ouvre dans la langue de la page
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var orig = memoriser(el, 'html');
       var t = FR.textes[el.dataset.i18n];

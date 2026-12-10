@@ -14,6 +14,8 @@ Codex).
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-9b7bff.svg)](LICENSE)
 
+**[▶ Try the live demo in your browser](https://sd-tech-sol.github.io/reelcortex/demo/)** (read-only, nothing to install)
+
 [Website](https://sd-tech-sol.github.io/reelcortex/) ·
 [Install](#install) ·
 [Features](#features) ·
@@ -314,6 +316,10 @@ ReelCortex is free. It uses **your own** AI subscription or key, or a fully loca
 
 Transcription (Whisper) always runs on your computer. When a subscription hits its usage limit, the queue can
 pause and resume later on its own.
+
+**Ollama without a terminal:** choose Ollama in Settings. If it is not installed, a button opens its official download
+page; once it runs, another button downloads the vision model (about 6 GB) with a progress bar. Notes are less good
+than with Claude or Codex, and an NVIDIA card with 8 GB is ideal (**Test my computer** tells you).
 
 ## Privacy
 

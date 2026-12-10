@@ -275,7 +275,7 @@ class Ollama:
         base = self.modele.split(":")[0]
         if not any(n == self.modele or n.split(":")[0] == base for n in noms):
             raise ErreurMoteur(tl("Ollama répond, mais le modèle {0} n'est pas téléchargé. "
-                                  "Dans un terminal : ollama pull {0}  (environ 6 Go).", self.modele))
+                                  "Clique sur « Télécharger le modèle » juste au-dessus (environ 6 Go).", self.modele))
         return tl("Ollama répond et le modèle {0} est prêt.", self.modele)
 
     def analyser(self, dossier: Path, consigne: str, images: list[ImageCle]) -> dict:

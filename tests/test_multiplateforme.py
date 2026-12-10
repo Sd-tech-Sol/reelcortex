@@ -343,3 +343,16 @@ def test_ancien_nom_shorts2brain_copie_une_fois(tmp_path, monkeypatch):
     (nouveau / "cerveau.txt").write_text("autre", encoding="utf-8")
     config.dossier_config_utilisateur("win32")
     assert (nouveau / "cerveau.txt").read_text(encoding="utf-8") == "autre"
+
+
+def test_les_tests_ne_touchent_jamais_les_vrais_reglages():
+    """Incident 2026-12-10 : la suite lancée sur le PC de OWNER avait remplacé son cerveau mémorisé. Chaque test a ses
+    propres réglages, dans un dossier temporaire, quel que soit le système."""
+    import tempfile
+    from pathlib import Path
+
+    from reelcortex import config
+    tmp = Path(tempfile.gettempdir()).resolve()
+    for plateforme in ("win32", "linux", "darwin"):
+        assert tmp in config.dossier_config_utilisateur(plateforme).resolve().parents, plateforme
+    assert tmp in config.dossier_cache_utilisateur().resolve().parents
