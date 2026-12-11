@@ -82,7 +82,11 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
   if (visiteAuto) p.setAttribute('aria-hidden', 'true');
   else p.setAttribute('aria-labelledby', 'titre-atlas-diorama');
   const couleur = (v, defaut) => typeof v === 'number' ? '#' + v.toString(16).padStart(6, '0') : (v || defaut);
-  p.style.setProperty('--diorama-ciel', couleur(profil.ciel, '#27484e'));
+  // L’horizon reprend les tons de l’Atlas courant; le monde garde ses propres matières.
+  const cielAtlas = window.S2BAtlasStyles?.actuel()?.palette;
+  p.style.setProperty('--diorama-ciel', cielAtlas?.fond || '#04060c');
+  p.style.setProperty('--diorama-nebuleuse', cielAtlas?.c?.[0] || '#9b7bff');
+  p.style.setProperty('--diorama-couronne', cielAtlas?.c?.[1] || '#4a60bc');
   p.style.setProperty('--diorama-horizon', couleur(profil.horizon, '#152931'));
   const toile = elt('canvas', 'atlas-diorama-toile');
   if (visiteAuto) toile.setAttribute('aria-hidden', 'true');
@@ -423,9 +427,9 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
 
 
 function basicLights(scene, intensity){
-  scene.add(new T.HemisphereLight(0xc3e1e5,0x65827a,intensity));
-  const key=new T.DirectionalLight(0xd0f2ed,2.3); key.position.set(-5,10,6); scene.add(key);
-  const rim=new T.DirectionalLight(0xe5ac7f,.62); rim.position.set(4,4,-8); scene.add(rim);
+  scene.add(new T.HemisphereLight(0xd4dcfa,0x68627c,intensity));
+  const key=new T.DirectionalLight(0xe1e8ff,2.3); key.position.set(-5,10,6); scene.add(key);
+  const rim=new T.DirectionalLight(0xa8a3ed,.62); rim.position.set(4,4,-8); scene.add(rim);
 }
 function texture(make,width=256,height=256){
   const c=document.createElement("canvas");c.width=width;c.height=height;
@@ -479,19 +483,21 @@ function diorama(){
   }
   const haloCiel=new T.BufferGeometry();
   haloCiel.setAttribute('position',new T.Float32BufferAttribute(poussiere,3));
-  s.add(new T.Points(haloCiel,new T.PointsMaterial({color:0xd6dcb5,size:.033,opacity:.54,transparent:true,depthWrite:false})));
+  s.add(new T.Points(haloCiel,new T.PointsMaterial({color:0xdde2ff,size:.033,opacity:.54,transparent:true,depthWrite:false})));
   const solTeinte = new T.Color(profil.sol ?? 0x40645b);
   const teintes = (clair) => solTeinte.clone().offsetHSL(0,0,clair);
-  const teal=m(profil.murs ?? 0x263d3e,.68,.17), dark=m(teintes(-.14),.77,.16), clay=m(teintes(.05),.97), rockA=m(teintes(-.07)), rockB=m(teintes(.085));
+  const structure = new T.Color(profil.murs ?? 0x263d3e);
+  if (cuisine) structure.lerp(new T.Color(0x232441), .55);
+  const teal=m(structure,.68,.17), dark=m(teintes(-.14),.77,.16), clay=m(teintes(.05),.97), rockA=m(teintes(-.07)), rockB=m(teintes(.085));
   const roof=m(profil.toit ?? 0x34545a,.62,.20), steel=m(teintes(.04),.45,.44);
   const bronze=m(new T.Color(profil.accent ?? 0xa6754b).lerp(new T.Color(0xa6754b), .59),.37,.52);
   const floor=m(profil.bois ?? 0x8a7763), cream=m(0xc9b79b), amber=E(0xffbb64), luminous=E(0xffe1a4);
-  const warmGlass=new T.MeshStandardMaterial({color:0x5e5d4d,roughness:.45,metalness:.19,emissive:0xeb8b37,emissiveIntensity:.25});
+  const warmGlass=new T.MeshStandardMaterial({color:0x5e5d4d,roughness:.45,metalness:.19,emissive:0xc48358,emissiveIntensity:.17});
   const gravel=[.022,.06,-.025,.04,.08].map((n)=>m(teintes(n)));
   const lawn=[-.024,.013,.025,-.035,.045].map((n)=>m(teintes(n)));
   const e1=new T.PointLight(0xffae59,21,18,2);e1.position.set(-.3,3.1,1.7);s.add(e1);
   const e2=new T.PointLight(0xffc780,18,12,2);e2.position.set(.4,3.3,-2.9);s.add(e2);
-  const e3=new T.PointLight(0x7dd3c7,21,17,2);e3.position.set(3.1,4.4,2.9);s.add(e3);
+  const e3=new T.PointLight(0xa8b7f3,16,17,2);e3.position.set(3.1,4.4,2.9);s.add(e3);
   // Floating eroded terrain with a terraced outline and hand-placed strata.
   const count=52, angles=[], edges=[];
   for(let i=0;i<count;i++){

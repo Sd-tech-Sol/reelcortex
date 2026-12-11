@@ -14,3 +14,5 @@ Pour reconstruire la démo : `python outils/demo_en_ligne/construire.py --site s
 Le bouton **Lancer le parcours guidé** utilise le vrai moteur de la démo : approche du globe, descente, entrée dans la pièce et arrêt devant un poste qui contient une fiche. **Prendre la main** interrompt le trajet. Si le système demande moins de mouvements, le guide ouvre la scène sans déplacement automatique. Le parcours guidé n’est pas le mode veille et n’ouvre aucune fiche seul.
 
 Après avoir fermé une fiche, **Reprendre la visite** ramène au même point de vue dans la pièce (dans cette session, sur la même planète).
+
+L’accueil réutilise la charte et le logo du site. En surface, le ciel suit la palette de l’Atlas courant, tandis que les matières et objets gardent les couleurs de leur monde. L’ambre reste le repère à suivre, pas la couleur de tous les contrôles.

@@ -1095,17 +1095,25 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .atlas-ariane .atlas-noms.actif { color: #cde5ff; background: #1c314c; border-color: #455f82 !important; }
 .atlas-ariane > b { padding-inline: 6px; }
 
-/* Atlas : diorama de Boulangerie, affiché uniquement dans la branche pilote. */
-.atlas-action.atlas-action-pilote { color: #ffe2ad; border-color: #ffd38b72; }
+/* Atlas immersif : chrome ReelCortex, ambre réservé à la balise et au monde. */
+.atlas-action.atlas-action-pilote { color: #100a22; background: #b49bff; }
 .atlas-diorama {
   --diorama-ambre: #ffd38b;
+  --di-texte: #e8ebf5;
+  --di-doux: #bec6dc;
+  --di-bord: #9b7bff53;
+  --di-verre: #0b1021e8;
+  --di-panneau: #101529f2;
+  --di-bouton: #1a2039;
+  --di-accent: #b49bff;
+  font-family: "Segoe UI", system-ui, sans-serif;
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
-  margin: 0; padding: 0; border: none; outline: none; overflow: hidden; color: #f7f2e6;
-  background: radial-gradient(ellipse at 66% 37%, #27484e 0%, #152931 36%, #0a151c 76%);
+  margin: 0; padding: 0; border: none; outline: none; overflow: hidden; color: var(--di-texte);
+  background: #04060c;
 }
 .atlas-diorama::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background: linear-gradient(90deg, #0a151ce3, #0a151c63 29%, transparent 54%);
+  background: linear-gradient(90deg, #04060cd9, #04060c59 27%, transparent 58%);
 }
 .atlas-diorama [hidden] { display: none !important; }
 .atlas-diorama-toile { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -1113,18 +1121,18 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
   position: absolute; z-index: 3; inset: 18px 20px auto; display: flex; justify-content: space-between; align-items: center; gap: 12px;
 }
 .atlas-diorama-contexte {
-  max-width: 62%; overflow: hidden; text-overflow: ellipsis; font-size: .88rem; white-space: nowrap; color: var(--diorama-ambre);
+  max-width: 62%; overflow: hidden; text-overflow: ellipsis; font-size: .88rem; white-space: nowrap; color: var(--di-doux);
 }
 .atlas-diorama-contexte::before { content: '◈'; margin-right: .55em; }
 .atlas-diorama-fermer, .atlas-diorama-action {
-  border: 1px solid #ffd38b55; border-radius: 999px; padding: 10px 16px; min-height: 44px;
-  background: #14282c; color: #f8ead3; cursor: pointer; font: inherit; font-size: .9rem;
+  border: 1px solid var(--di-bord); border-radius: 999px; padding: 10px 16px; min-height: 44px;
+  background: var(--di-verre); color: var(--di-texte); cursor: pointer; font: inherit; font-size: .9rem;
 }
-.atlas-diorama-action { background: var(--diorama-ambre); color: #231a11; font-weight: 650; }
-.atlas-diorama :focus-visible { outline: 2px solid var(--diorama-ambre); outline-offset: 4px; }
+.atlas-diorama-action { background: var(--di-accent); color: #100a22; font-weight: 650; }
+.atlas-diorama :focus-visible { outline: 2px solid var(--di-accent); outline-offset: 4px; }
 .atlas-diorama-info { position: absolute; z-index: 2; top: 48%; transform: translateY(-45%); left: 5%; width: min(35%, 360px); }
-.atlas-diorama-info h2 { color: #f7f2e6; font: 400 clamp(2.35rem, 4.6vw, 5rem)/.99 Georgia, serif; margin: 0; letter-spacing: -.043em; }
-.atlas-diorama-info p { color: #d2dbd6; font-size: 1rem; line-height: 1.5; margin: 16px 0 20px; }
+.atlas-diorama-info h2 { color: var(--di-texte); font-family: inherit; font-size: clamp(2.15rem, 4vw, 4.35rem); font-weight: 650; line-height: 1.03; margin: 0; letter-spacing: -.043em; }
+.atlas-diorama-info p { color: var(--di-doux); font-size: 1rem; line-height: 1.5; margin: 16px 0 20px; }
 .atlas-diorama-balise {
   position: absolute; min-width: 44px; min-height: 44px; z-index: 2; transform: translate(-50%,-50%);
   display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: transparent; cursor: pointer;
@@ -1136,24 +1144,28 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .atlas-diorama-point::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ffedc2; }
 .atlas-diorama-fiches {
   position: absolute; z-index: 3; top: 19%; right: 4%; width: min(40%, 395px); max-height: 68%;
-  overflow: auto; padding: 18px; border: 1px solid #ffd38b68; border-radius: 16px; background: #142427; color: #f7edda;
+  overflow: auto; padding: 18px; border: 1px solid var(--di-bord); border-radius: 16px; background: var(--di-panneau); color: var(--di-texte);
 }
-.atlas-diorama-fiches h3 { font: 400 1.5rem/1.12 Georgia, serif; color: #f7f2e6; margin: 0 0 12px; }
+.atlas-diorama-fiches h3 { font-size: 1.27rem; font-weight: 650; line-height: 1.2; color: var(--di-texte); margin: 0 0 12px; }
 .atlas-diorama-fiche {
-  display: block; width: 100%; text-align: left; background: #22363b; border: 1px solid #ffd38b32; border-radius: 8px;
+  display: block; width: 100%; text-align: left; background: var(--di-bouton); border: 1px solid var(--di-bord); border-radius: 8px;
   padding: 9px 12px; min-height: 44px; color: inherit; font: inherit; cursor: pointer;
 }
 .atlas-diorama-fiche + .atlas-diorama-fiche { margin-top: 8px; }
-.atlas-diorama-fiche:hover { border-color: var(--diorama-ambre); }
+.atlas-diorama-fiche:hover { border-color: var(--di-accent); }
 @media (max-width: 689px) {
-  .atlas-diorama::after { background: linear-gradient(0deg, #0a151c 4%, #0a151ce0 22%, transparent 62%); }
+  .atlas-diorama::after { background: linear-gradient(0deg, #04060c 4%, #04060ce0 22%, transparent 62%); }
   .atlas-diorama-info { top: auto; bottom: max(20px, env(safe-area-inset-bottom)); transform: none; left: 17px; right: 16px; width: auto; }
   .atlas-diorama-fiches { top: 14%; left: 16px; right: 16px; width: auto; max-height: 52%; }
 }
 
 /* Un vrai espace de visite : l’interface se range au bord quand on entre dans la pièce. */
 .atlas-diorama {
-  background: radial-gradient(ellipse at 66% 37%, var(--diorama-ciel,#27484e), var(--diorama-horizon,#152931) 39%, #0a151c 80%);
+  background:
+    radial-gradient(ellipse at 76% 29%, color-mix(in srgb, var(--diorama-nebuleuse, #9b7bff) 24%, transparent), transparent 58%),
+    radial-gradient(ellipse at 67% 72%, color-mix(in srgb, var(--diorama-couronne, #4a60bc) 27%, transparent), transparent 64%),
+    radial-gradient(ellipse at 80% 66%, var(--diorama-horizon, #152931), transparent 74%),
+    var(--diorama-ciel, #04060c);
 }
 .atlas-diorama[data-interieur="true"]::after { background: linear-gradient(0deg,#080e16a6,transparent 30%); }
 .atlas-diorama[data-interieur="true"] .atlas-diorama-toile { cursor: grab; touch-action: none; }
@@ -1169,10 +1181,10 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
   position: absolute; z-index: 3; left: max(14px,env(safe-area-inset-left)); bottom: max(15px,env(safe-area-inset-bottom));
   right: max(14px,env(safe-area-inset-right)); display: flex; justify-content: space-between; gap: 8px 16px; align-items: end;
 }
-.atlas-diorama-aide { color: #fff2dd; margin: 0; font-size: .81rem; text-shadow: 0 1px 5px #080e16, 0 0 19px #080e16; }
+.atlas-diorama-aide { color: var(--di-texte); margin: 0; font-size: .81rem; text-shadow: 0 1px 5px #080e16, 0 0 19px #080e16; }
 .atlas-diorama-raccourcis { display: flex; gap: 7px; min-width: 0; max-width: 100%; }
 .atlas-diorama-postes, .atlas-diorama-tout, .atlas-diorama-fleches button {
-  background: #11272bf5; color: #fff0d5; border: 1px solid #ffd38b60; border-radius: 12px;
+  background: var(--di-verre); color: var(--di-texte); border: 1px solid var(--di-bord); border-radius: 12px;
   padding: 9px 11px; min-height: 44px; font: inherit; font-size: .88rem;
 }
 .atlas-diorama-postes { min-width: 0; text-overflow: ellipsis; }
@@ -1182,20 +1194,20 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
   flex: 0 0 44px; min-width: 44px; padding: 0; font-size: 1.18rem; cursor: pointer;
   touch-action: none; user-select: none;
 }
-.atlas-diorama-fleches button:active { background: #6d5435; }
+.atlas-diorama-fleches button:active { background: #27234c; }
 .atlas-diorama-repere .atlas-diorama-point { width: 21px; height: 21px; background: #191a16d9; }
 .atlas-diorama-repere-nom {
   position: absolute; white-space: nowrap; max-width: 235px; overflow: hidden; text-overflow: ellipsis;
-  left: 50%; bottom: 41px; transform: translateX(-50%); color: #fff3d7; background: #0d1b21eb;
-  border: 1px solid #ffc77a6b; border-radius: 999px; font-size: .79rem; padding: 4px 9px;
+  left: 50%; bottom: 41px; transform: translateX(-50%); color: var(--di-texte); background: var(--di-verre);
+  border: 1px solid var(--di-bord); border-radius: 999px; font-size: .79rem; padding: 4px 9px;
 }
 .atlas-diorama-liste-entete { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
 .atlas-diorama-liste-entete h3 { margin: 6px 0 12px; min-width: 0; overflow-wrap: anywhere; }
 .atlas-diorama-liste-fermer {
-  width: 44px; height: 44px; padding: 0; flex: none; color: #ffe2ad; background: #1d3135;
-  border: 1px solid #ffd38b4d; border-radius: 50%; font-size: 1.35rem; cursor: pointer;
+  width: 44px; height: 44px; padding: 0; flex: none; color: var(--di-texte); background: var(--di-bouton);
+  border: 1px solid var(--di-bord); border-radius: 50%; font-size: 1.35rem; cursor: pointer;
 }
-.atlas-diorama-vide { color: #d3dad5; font-size: .91rem; line-height: 1.5; margin: 5px 0; }
+.atlas-diorama-vide { color: var(--di-doux); font-size: .91rem; line-height: 1.5; margin: 5px 0; }
 @media (max-width: 940px) {
   .atlas-diorama-aide { position: absolute; bottom: 51px; left: 0; max-width: 100%; }
   .atlas-diorama-raccourcis { flex: 1; }
@@ -1217,18 +1229,18 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
   right: clamp(14px,4vw,66px); display:flex; justify-content:space-between; gap:14px; align-items:end;
 }
 .atlas-diorama-guidage {
-  border:1px solid #f5ca886b; border-radius:13px; overflow:hidden; display:grid; gap:3px;
-  background:#0a1a20ed; padding:12px 15px 0; min-width:min(340px,100%); color:#fff2d4;
+  border:1px solid var(--di-bord); border-radius:13px; overflow:hidden; display:grid; gap:3px;
+  background:var(--di-panneau); padding:12px 15px 0; min-width:min(340px,100%); color:var(--di-texte);
 }
-.atlas-diorama-guidage b { color:#ffd38b; font-size:.88rem; letter-spacing:.045em; }
+.atlas-diorama-guidage b { color:var(--di-accent); font-size:.88rem; letter-spacing:.045em; }
 .atlas-diorama-guidage span { font-size:.88rem; }
-.atlas-diorama-guide-progression { height:2px; margin:9px -15px 0; background:#f2ce8324; }
-.atlas-diorama-guide-progression span { display:block; height:100%; background:#ffd38b; transform:scaleX(0); transform-origin:left; }
+.atlas-diorama-guide-progression { height:2px; margin:9px -15px 0; background:#9b7bff24; }
+.atlas-diorama-guide-progression span { display:block; height:100%; background:var(--di-accent); transform:scaleX(0); transform-origin:left; }
 .atlas-diorama-reprendre {
-  border:1px solid #ffd38b6b; border-radius:999px; padding:9px 15px; background:#13262beb;
-  color:#fdf0d8; cursor:pointer; min-height:44px; font:inherit; white-space:nowrap;
+  border:1px solid var(--di-bord); border-radius:999px; padding:9px 15px; background:var(--di-verre);
+  color:var(--di-texte); cursor:pointer; min-height:44px; font:inherit; white-space:nowrap;
 }
-.atlas-diorama-reprendre:hover { border-color:#ffd38b; }
+.atlas-diorama-reprendre:hover { border-color:var(--di-accent); }
 @media(max-width:580px) {
   .atlas-diorama-briefing { display:grid; gap:8px; justify-content:stretch; }
   .atlas-diorama-reprendre { justify-self:start; }

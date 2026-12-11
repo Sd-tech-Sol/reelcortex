@@ -140,10 +140,28 @@ def construire(site: Path, sortie: Path) -> dict:
 
     if site.resolve() != sortie.resolve():
         shutil.copytree(site, sortie, dirs_exist_ok=True)
+    _versionner_accueil_atlas(sortie)
     # Certains navigateurs demandent encore favicon.ico à la racine.
     shutil.copyfile(demo_dir / "web" / "logo.ico", sortie / "favicon.ico")
     shutil.rmtree(tmp, ignore_errors=True)
     return {"fiches": len(index), "images": len(images), "reponses": len(reponses), "octets": len(texte)}
+
+
+def _versionner_accueil_atlas(sortie: Path) -> None:
+    """Une visite repart du HTML compilé, même si le navigateur a gardé /demo/ en cache."""
+    accueil = sortie / "atlas-immersif.html"
+    if not accueil.is_file():
+        return
+    code = accueil.read_text(encoding="utf-8")
+    for css in ("style.css", "atlas-immersif.css"):
+        fichier = sortie / css
+        if fichier.is_file():
+            v = sha256(fichier.read_bytes()).hexdigest()[:12]
+            code = re.sub(rf'href="{re.escape(css)}(?:\?v=[a-f0-9]+)?"', f'href="{css}?v={v}"', code)
+    v = sha256((sortie / "demo" / "index.html").read_bytes()).hexdigest()[:12]
+    code = re.sub(r'href="(demo/\?[^"]+)"',
+                  lambda m: 'href="' + re.sub(r'&amp;v=[a-f0-9]+', '', m[1]) + f'&amp;v={v}"', code)
+    accueil.write_text(code, encoding="utf-8")
 
 
 def _versionner_modules_atlas(web: Path) -> None:

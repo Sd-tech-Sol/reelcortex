@@ -1,46 +1,63 @@
 <!doctype html>
-<html lang="fr-CA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
-<meta name="color-scheme" content="dark"><meta name="robots" content="noindex">
-<title>Exploration de l’Atlas · ReelCortex</title>
-<style>
-:root{font:16px/1.5 system-ui,sans-serif;color:#fff1d9;background:#101c25;--dim:#c9dbd8;--ambre:#ffd294}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 81% 0%,#29464b,transparent 64%)}
-main{width:min(1060px,calc(100% - 36px));margin:auto;padding:clamp(28px,7vw,98px) 0 46px}
-.eyebrow{margin:0;color:var(--ambre);text-transform:uppercase;letter-spacing:.17em;font-weight:650;font-size:.77rem}
-h1{font:400 clamp(2.55rem,6vw,5.5rem)/1.01 Georgia,serif;letter-spacing:-.06em;margin:.22em 0 .2em}
-.intro{max-width:65ch;color:var(--dim);margin:0 0 27px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
-a{color:inherit}a:focus-visible{outline:2px solid var(--ambre);outline-offset:4px}
-a.card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:end;min-height:154px;text-decoration:none;border:1px solid #d7dfcc30;border-radius:15px;padding:14px 17px;background:linear-gradient(25deg,#102023ee 30%,var(--glow,#458378) 140%)}
-a.card::before{content:"";position:absolute;z-index:-1;border-radius:50%;top:10px;right:18px;width:69px;height:69px;border:1px solid #e0efcd8f;background:radial-gradient(circle at 38% 34%,#e5f8d088,var(--glow,#458378) 51%,#0d171d 79%);box-shadow:0 0 17px var(--glow,#458378)}
-a.card:hover{border-color:var(--ambre)}a.primary{display:inline-block;padding:9px 14px;background:#ffd294;color:#201811;border-radius:999px;text-decoration:none;font-weight:660}
-a.card span{font-size:.86rem;color:var(--dim)}a.card strong{font:400 1.52rem/1.25 Georgia,serif}small{font-size:.81rem;color:var(--dim)}footer{margin-top:18px}
-@media(max-width:690px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:375px){.grid{grid-template-columns:1fr}}
-.hero{position:relative;isolation:isolate;min-height:clamp(280px,37vw,385px);display:grid;align-content:center;padding-bottom:24px}.hero .intro{position:relative;z-index:1;max-width:51ch}
-.hero h1{font-size:clamp(2.75rem,7.1vw,6.5rem);max-width:700px;text-wrap:balance;position:relative;z-index:1}.hero h1 em{color:#ffdbad;font-style:normal}
-.orbite{position:absolute;z-index:-1;right:7%;top:0;width:clamp(195px,29vw,340px);aspect-ratio:1;filter:drop-shadow(0 0 34px #457c6e98);opacity:.9}
-.orbite::before{content:"";position:absolute;inset:11%;border-radius:50%;background:radial-gradient(ellipse at 32% 25%,#aed5b0 0,#7ba589 14%,#3c756c 36%,#203a49 67%,#13202f 94%);box-shadow:inset -16px -13px 35px #080f22ad,0 0 43px #6dbaa85c}
-.orbite::after{content:"";position:absolute;inset:16% -14%;border-radius:50%;border:1px solid #c2dfbe64;transform:rotate(-29deg) scaleY(.55);box-shadow:0 0 3px #c2dfbe55}
-.orbite span{position:absolute;top:49%;right:33%;width:10px;height:10px;border-radius:50%;background:#fff1b7;box-shadow:0 0 18px 4px #ffb85e;z-index:1}
-.actions{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:12px}.secondaire{border:1px solid #d6decb64;border-radius:999px;padding:8px 14px;text-decoration:none;background:#102024c9}
-@media(max-width:670px){.orbite{right:-3%;opacity:.29;top:5%}.hero{min-height:285px}}
-</style>
-<main>
-<section class="hero" aria-label="Découvrir ReelCortex">
-<div class="orbite" aria-hidden="true"><span></span></div>
-<p class="eyebrow">ReelCortex · Démo d’essai</p>
-<h1>Suis la lumière.<br><em>Retrouve ta recette.</em></h1>
-<p class="intro">Du globe jusqu’à la cuisine, suis la balise jusqu’au comptoir. Prends la main quand tu veux, puis ouvre une vraie fiche de la démo.</p>
-<div class="actions"><a class="primary" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cuisine&amp;parcours=express">Lancer le parcours guidé</a><a class="secondaire" href="demo/?lang=fr">Explorer librement</a></div>
-</section>
-<section class="grid" aria-label="Explorer les mondes">
-<a class="card" style="--glow:#6a8d5b" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cuisine"><strong>Cuisine</strong><span>Poulet, bœuf et six autres postes</span></a>
-<a class="card" style="--glow:#368185" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=camping"><strong>Plein air</strong><span>Refuge, feu et équipement</span></a>
-<a class="card" style="--glow:#5681b0" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cyber"><strong>Cybersécurité</strong><span>Réseaux et accès</span></a>
-<a class="card" style="--glow:#7267ac" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=ia"><strong>Intelligence artificielle</strong><span>Modèles, outils et idées</span></a>
-<a class="card" style="--glow:#9a744f" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=atelier"><strong>Bricolage</strong><span>Établis et outils de fabrication</span></a>
-</section>
-<footer><small>Copie de démonstration avec des fiches fictives. <a href="demo/?lang=en">Open the demo in English</a>.</small></footer>
-</main>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Explore l’Atlas de ReelCortex, de l’orbite jusqu’aux fiches.">
+  <title>Atlas immersif · ReelCortex</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="atlas-immersif.css">
+</head>
+<body class="atlas-vitrine">
+  <header class="entete atlas-entete">
+    <a class="marque" href="index.html?lang=fr"><img class="cellule" src="favicon.svg" width="28" height="28" alt="">ReelCortex</a>
+    <span class="atlas-badge">Démo locale</span>
+    <a class="atlas-langue" lang="en" href="demo/?lang=en" aria-label="Open the demo in English">EN</a>
+  </header>
+  <main class="atlas-page">
+    <section class="atlas-accueil" aria-labelledby="titre-atlas">
+      <div class="atlas-art" aria-hidden="true">
+        <svg viewBox="0 0 500 390" focusable="false">
+          <g class="atlas-orbites" fill="none">
+            <ellipse cx="253" cy="192" rx="220" ry="102" transform="rotate(-25 253 192)"/>
+            <ellipse cx="253" cy="192" rx="178" ry="153" transform="rotate(20 253 192)" stroke-dasharray="4 7"/>
+            <path d="M69 141 137 105 233 48 351 62 435 146 404 259 315 316 178 329 83 257 69 141 157 204 83 257M137 105l20 99m76-156 36 82m82-68-14 114 98-30m-31 113-67-83m-22 140-37-65-100 78m-21-125 121 47 59-75 67 83"/>
+          </g>
+          <g class="atlas-points">
+            <circle cx="69" cy="141" r="4" fill="#5dd39e"/><circle cx="137" cy="105" r="3" fill="#9b7bff"/>
+            <circle cx="233" cy="48" r="3" fill="#4fc3f7"/><circle cx="351" cy="62" r="4" fill="#ef5b5b"/>
+            <circle cx="435" cy="146" r="5" fill="#f2994a"/><circle cx="404" cy="259" r="3.5" fill="#9b7bff"/>
+            <circle cx="315" cy="316" r="3" fill="#5dd39e"/><circle cx="178" cy="329" r="4" fill="#f2c94c"/>
+            <circle cx="83" cy="257" r="2.5" fill="#4fc3f7"/><circle cx="157" cy="204" r="2.5" fill="#9b7bff"/>
+          </g>
+        </svg>
+        <img src="favicon.svg" alt="" width="164" height="164">
+      </div>
+      <div class="atlas-accueil-texte">
+        <p class="atlas-surtitre">Atlas immersif</p>
+        <h1 id="titre-atlas">De l’orbite<br>à <em>tes fiches.</em></h1>
+        <p class="chapeau">Suis la balise jusqu’à la cuisine et ouvre une fiche au comptoir. Tu peux prendre les commandes à tout moment.</p>
+        <div class="actions">
+          <a class="bouton principal" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cuisine&amp;parcours=express">Lancer le parcours guidé</a>
+          <a class="bouton" href="demo/?lang=fr">Explorer librement</a>
+        </div>
+        <ol class="atlas-etapes" aria-label="Étapes du parcours"><li>Orbite</li><li>Atelier</li><li>Fiche</li></ol>
+      </div>
+    </section>
+    <section class="atlas-mondes" aria-labelledby="titre-mondes">
+      <h2 id="titre-mondes">Les mondes à explorer</h2>
+      <ul class="atlas-grille">
+        <li><a class="atlas-monde cuisine" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cuisine"><strong>Cuisine</strong><span>Huit postes par ingrédient</span></a></li>
+        <li><a class="atlas-monde camping" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=camping"><strong>Plein air</strong><span>Refuge et équipement</span></a></li>
+        <li><a class="atlas-monde securite" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cyber"><strong>Cybersécurité</strong><span>Réseaux et accès</span></a></li>
+        <li><a class="atlas-monde ia" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=ia"><strong>Intelligence artificielle</strong><span>Modèles et outils</span></a></li>
+        <li><a class="atlas-monde bricolage" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=atelier"><strong>Bricolage</strong><span>Établis et fabrication</span></a></li>
+      </ul>
+    </section>
+    <footer class="atlas-pied">Démo interactive en lecture seule · Fiches d’exemple fictives.</footer>
+  </main>
+</body>
 </html>

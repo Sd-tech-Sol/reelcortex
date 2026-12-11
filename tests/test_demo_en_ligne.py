@@ -19,6 +19,13 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     demo = sortie / "demo"
     assert (sortie / "favicon.ico").read_bytes() == (demo / "web" / "logo.ico").read_bytes()
     assert 'rel="icon" type="image/svg+xml" href="favicon.svg"' in (sortie / "atlas-immersif.html").read_text(encoding="utf-8")
+    accueil = (sortie / "atlas-immersif.html").read_text(encoding="utf-8")
+    cache_demo = sha256((demo / "index.html").read_bytes()).hexdigest()[:12]
+    assert all(f'&amp;v={cache_demo}' in lien for lien in re.findall(r'href="(demo/\?[^"]+)"', accueil))
+    assert f'parcours=express&amp;v={cache_demo}' in accueil
+    for css in ("style.css", "atlas-immersif.css"):
+        v = sha256((sortie / css).read_bytes()).hexdigest()[:12]
+        assert f'href="{css}?v={v}"' in accueil
     assert (sortie / "index.html").is_file() and (demo / "web" / "app.js").is_file() and (demo / "img").is_dir()
     html = (demo / "index.html").read_text(encoding="utf-8")
     ordre = [html.index(s) for s in ('src="donnees.js"', 'src="langue.js"', 'src="demo_statique.js"', 'src="web/app.js?v=')]

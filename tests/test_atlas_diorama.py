@@ -73,3 +73,33 @@ def test_point_de_vue_repris_apres_la_fiche():
     assert "piloteAtelier && !accueilPiloteJoue" in atlas
     guide = (WEB / "atlas_diorama.js").read_text(encoding="utf-8")
     assert "ouvrirFiche(fiche, position)" in guide and "Object.assign(vue, reprise)" in guide
+
+
+def test_accueil_atlas_reutilise_la_charte_et_garde_les_cinq_mondes():
+    from html.parser import HTMLParser
+    from urllib.parse import parse_qs, urlsplit
+
+    class Accueil(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.feuilles = []
+            self.mondes = set()
+
+        def handle_starttag(self, balise, attributs):
+            attr = dict(attributs)
+            lien = attr.get("href", "")
+            if balise == "link" and attr.get("rel") == "stylesheet":
+                self.feuilles.append(lien)
+            if balise == "a":
+                assert not urlsplit(lien).netloc
+                monde = parse_qs(urlsplit(lien).query).get("monde")
+                if monde:
+                    self.mondes.add(monde[0])
+
+    site = ROOT / "site"
+    accueil = Accueil()
+    accueil.feed((site / "atlas-immersif.html").read_text(encoding="utf-8"))
+    assert accueil.feuilles == ["style.css", "atlas-immersif.css"]
+    assert all((site / nom).is_file() for nom in accueil.feuilles)
+    assert accueil.mondes == {"cuisine", "camping", "cyber", "ia", "atelier"}
+    assert "Georgia" not in (site / "atlas-immersif.css").read_text(encoding="utf-8")
