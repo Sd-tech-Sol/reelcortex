@@ -7,6 +7,7 @@
 (() => {
   'use strict';
   let ouvert = null;
+  const piloteAtelier = new URLSearchParams(location.search).get('pilote') === 'atelier';
   const moduleDiorama = new URL('atlas_diorama.js', document.currentScript.src).href;
   const estBoulangerie = (region, nom, liste) => region?.nom === '01_COOKING_RECIPES' && !region.lobe
     && ['boulangerie', 'baking', 'bread', 'pain'].includes(String(nom).trim().normalize('NFC').toLowerCase()) && liste.length > 0;
@@ -1226,7 +1227,7 @@
     };
     vueStellaire();
     // Le lanceur de la copie pilote peut amener directement à la planète Bread, sans modifier le démarrage normal.
-    if (new URLSearchParams(location.search).get('pilote') === 'atelier' && !etat.veille) {
+    if (piloteAtelier && !etat.veille) {
       const pain = neurones.find((n) => n.categorie === '01_COOKING_RECIPES' && n.sous_categorie === 'Bread');
       if (pain) etat.aller(pain.categorie, pain.sous_categorie);
     }
