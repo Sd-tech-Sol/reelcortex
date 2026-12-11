@@ -107,6 +107,7 @@
       + 'padding:6px 14px;border-radius:999px;background:rgba(14,10,34,.82);border:1px solid rgba(155,123,255,.55);'
       + 'color:#e9e3ff;font:600 13px/1.2 Inter,system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(6px)}'
       + '#demo-bandeau:hover{border-color:#6ee0c0;color:#fff}'
+      + 'body.veille #demo-bandeau{display:none}'
       + '@media (max-width:700px){#demo-bandeau{top:0;bottom:auto;left:0;right:0;border-radius:0;border-width:0 0 1px;'
       + 'padding:3px 8px;font-size:11px;text-align:center}}'
       + '.demo-secoue{animation:demoSecoue .5s}@keyframes demoSecoue{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}';

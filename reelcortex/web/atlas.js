@@ -14,6 +14,7 @@
 
   // noms écrits : même réglage que le cerveau (case « Afficher les noms »)
   const nomsVisibles = () => { try { return localStorage.getItem('s2b-noms') !== '0'; } catch { return true; } };
+  const nomsRendus = () => !ouvert?.veille && nomsVisibles();
   // ------------------------------------------------------------ petites fabriques
   let texLueur = null;
   function lueur(T) {  // dégradé rond, pour les halos d'étoiles et les nébuleuses
@@ -45,16 +46,31 @@
   }
   function etiquette(T, texte, sous, couleur) {  // nom à taille fixe à l'écran, petite ligne dessous
     const c = document.createElement('canvas'), g = c.getContext('2d');
-    const p1 = '600 34px Inter, system-ui, sans-serif', p2 = '500 22px Inter, system-ui, sans-serif';
-    g.font = p1; let w = g.measureText(texte).width; g.font = p2; w = Math.max(w, sous ? g.measureText(sous).width : 0);
-    c.width = Math.ceil(w) + 28; c.height = sous ? 70 : 44;
-    g.textAlign = 'center'; g.textBaseline = 'top'; g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 8;
-    g.font = p1; g.fillStyle = '#eef1ff'; g.fillText(texte, c.width / 2, 4);
-    if (sous) { g.font = p2; g.fillStyle = couleur || '#9aa3c7'; g.fillText(sous, c.width / 2, 42); }
+    // Une carte du ciel : le nom est lisible en premier, les métriques restent en retrait.
+    // Dessin en haute résolution, sans dépendance à une police externe.
+    const p1 = '500 52px "Segoe UI", system-ui, sans-serif';
+    const p2 = '400 35px "Segoe UI", system-ui, sans-serif';
+    const tracer = (ligne, y, police, encre) => {
+      g.font = police; g.strokeStyle = 'rgba(7, 12, 24, .78)'; g.lineWidth = 6; g.lineJoin = 'round';
+      g.strokeText(ligne, c.width / 2, y);
+      g.fillStyle = encre; g.fillText(ligne, c.width / 2, y);
+    };
+    g.font = p1; let w = g.measureText(texte).width;
+    g.font = p2; if (sous) w = Math.max(w, g.measureText(sous).width + 43);
+    c.width = Math.ceil(w) + 40; c.height = sous ? 132 : 73;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    tracer(texte, 36, p1, '#f4f7ff');
+    if (sous) {
+      tracer(sous, 104, p2, '#c4cee1');
+      // Le trait reprend la teinte de l'astre sans rendre le texte moins lisible.
+      const bord = (c.width - g.measureText(sous).width) / 2;
+      g.strokeStyle = couleur || '#c4cee1'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(bord - 31, 105); g.lineTo(bord - 13, 105); g.stroke();
+    }
     const tex = new T.CanvasTexture(c);
     const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, sizeAttenuation: false }));
-    s.userData.estNom = true; s.visible = nomsVisibles();
-    const h = sous ? 0.05 : 0.032; s.scale.set(h * c.width / c.height, h, 1); s.center.set(0.5, 1); s.renderOrder = 20;
+    s.userData.estNom = true; s.visible = nomsRendus();
+    const h = sous ? 0.047 : 0.028; s.scale.set(h * c.width / c.height, h, 1); s.center.set(0.5, 1); s.renderOrder = 20;
     return s;
   }
   function anneau(T, rayon, couleur, opacite) {  // orbite
@@ -229,8 +245,6 @@
       (c.types || []).forEach((t) => { mondes.types[t.id] = t; });
       (c.categories || []).forEach((x) => { mondes.cats[x.categorie] = x.type; });
     } catch { /* sans les mondes : l'atlas reste comme avant */ }
-    const iconeMonde = (cat) => { const t = mondes.types[mondes.cats[cat]]; return t ? t.icone : ''; };
-    const avecIcone = (r) => (r.lobe || !iconeMonde(r.nom) ? libelleCat(r) : `${iconeMonde(r.nom)} ${libelleCat(r)}`);
     async function chargerMonde(cat) {  // postes, objets, couleurs et personnage du monde de la catégorie (une fois)
       if (!cat || String(cat).startsWith('lobe:') || mondes.details[cat]) return mondes.details[cat] || null;
       try { mondes.details[cat] = await fetch(`/api/monde?categorie=${encodeURIComponent(cat)}`).then((r) => (r.ok ? r.json() : null)); } catch { mondes.details[cat] = null; }
@@ -346,19 +360,37 @@
     };
     const majAriane = () => {
       ariane.replaceChildren();
-      const b0 = elt('button', '', '✦ Atlas'); b0.addEventListener('click', () => vueStellaire(etat.cat));
-      const etiq = (v) => (v ? _t('🏷 Noms : affichés') : _t('🏷 Noms : cachés'));
-      const aa = elt('button', `atlas-noms${nomsVisibles() ? ' actif' : ''}`, etiq(nomsVisibles())); aa.title = _t('Clic pour afficher ou cacher les noms écrits');
+      const pictogramme = (bouton, dessin, texte) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        const trace = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        trace.setAttribute('d', dessin); svg.appendChild(trace);
+        bouton.replaceChildren(svg, document.createTextNode(texte));
+      };
+      const b0 = elt('button', 'atlas-ariane-lien');
+      pictogramme(b0, 'M12 2v20M2 12h20M5 5l14 14M19 5 5 19', _t('Atlas'));
+      b0.addEventListener('click', () => vueStellaire(etat.cat));
+      const aa = elt('button', 'atlas-noms');
+      aa.title = _t('Clic pour afficher ou cacher les noms écrits');
+      aa.setAttribute('aria-label', _t('Noms'));
       aa.addEventListener('click', () => {
         const v = !nomsVisibles();
         if (window.S2B && window.S2B.choisirNoms) window.S2B.choisirNoms(v); else { try { localStorage.setItem('s2b-noms', v ? '1' : '0'); } catch { /* */ } }
         appliquerNoms(v);
       });
-      const appliquerNoms = (v) => { scene.traverse((o) => { if (o.userData && o.userData.estNom) o.visible = v; }); aa.textContent = etiq(v); aa.classList.toggle('actif', v); };
+      const appliquerNoms = (v) => {
+        scene.traverse((o) => { if (o.userData?.estNom) o.visible = v && !etat.veille; });
+        aa.classList.toggle('actif', v); aa.setAttribute('aria-pressed', String(v));
+      };
+      pictogramme(aa, 'M4 5h16M12 5v14M8 19h8', _t('Noms'));
+      appliquerNoms(nomsVisibles());
       etat.surNoms = (e) => appliquerNoms(e.detail.visibles);
-      const bStyle = elt('button', 'atlas-style-bouton', '🎨'); bStyle.title = _t('Style du ciel ({0} au choix)', ST ? ST.STYLES.length : 0);
+      const bStyle = elt('button', 'atlas-style-bouton');
+      pictogramme(bStyle, 'M4 15c3.5-7 11.5-7 16 0M4 19h16M12 3v5M9.5 5.5h5', _t('Ciel'));
+      bStyle.title = _t('Style du ciel ({0} au choix)', ST ? ST.STYLES.length : 0);
       bStyle.addEventListener('click', () => montrerStyles());
-      ariane.append(aa, elt('span', 'sep', '|'), bStyle, elt('span', 'sep', '|'), b0);
+      ariane.append(aa, bStyle, b0);
       if (etat.niveau !== 'stellaire' && etat.region) {
         if (etat.niveau === 'systeme') ariane.append(elt('span', 'sep', '›'), elt('b', '', libelleCat(etat.region)));
         else {
@@ -476,7 +508,7 @@
         ec.material.opacity = st.astre === 'reel' ? 0.3 : st.astre === 'orbe' ? 0.55 : 0.8;
         const nb = neurones.filter((n) => n.categorie === r.nom).length;
         const sous = new Set(neurones.filter((n) => n.categorie === r.nom && n.sous_categorie).map((n) => n.sous_categorie)).size;
-        const nom = etiquette(T, avecIcone(r), `${pluriel(nb, 'fiche')}${sous ? ` · ${pluriel(sous, 'planète')}` : ''}`, r.couleur);
+        const nom = etiquette(T, libelleCat(r), `${pluriel(nb, 'fiche')}${sous ? ` · ${pluriel(sous, 'planète')}` : ''}`, r.couleur);
         nom.position.y = -taille * 1.6;
         g.add(coeur, h1, h2, ec, nom);
         g.userData = { pick: { type: 'etoile', region: r, nb, sous }, h1, ec, base: taille * (st.astre === 'cristal' ? 6 : 9), phase: graine(r.nom) * 6 };
@@ -574,7 +606,7 @@
       soleil.add(halo(T, region.couleur, R * 7, 0.95), halo(T, region.couleur, R * 15, 0.4), halo(T, '#ffffff', R * 3.2, 0.6), eclat(T, region.couleur, R * 12));
       const lum = new T.PointLight(0xffffff, 2.2, 0, 0); soleil.add(lum);
       monde.add(soleil);
-      const nomS = etiquette(T, avecIcone(region), pluriel(fiches.length, mot), region.couleur); nomS.position.y = -R * 1.3; soleil.add(nomS);
+      const nomS = etiquette(T, libelleCat(region), pluriel(fiches.length, mot), region.couleur); nomS.position.y = -R * 1.3; soleil.add(nomS);
       chargerMonde(region.nom);  // pour les planètes et le sol : les objets du monde, déjà prêts quand on y arrive
       soleil.userData = { pick: { type: 'soleil', region, fiches } };
       etat.choisis.push(soleil.children[0]); soleil.children[0].userData.parent = soleil;
@@ -620,7 +652,7 @@
       if (libres.length) lignes.push(_t("{0} : fiches sans sous-catégorie", pluriel(libres.length, 'astéroïde')));
       if (!planetes.length && !region.lobe) lignes.push(_t('Pas encore de planètes : range cette catégorie en sous-catégories (bouton 🗂 dans le cerveau).'));
       lignes.push(region.lobe ? _t('Chaque planète est un dossier : clic pour y aller.') : (tactile ? _t('Touche une planète pour y aller; un astéroïde pour ouvrir sa fiche.') : _t('Survole une planète; clic sur un astéroïde pour ouvrir sa fiche.')));
-      panneau(avecIcone(region), lignes, region.lobe ? [] : [boutonMonde(region)]);
+      panneau(libelleCat(region), lignes, region.lobe ? [] : [boutonMonde(region)]);
       etat.cibleVoulue.set(0, 0, 0); etat.distCible = Math.max(60, rayon * 1.8); etat.el = 0.6;
       etat.cible.set(0, 0, 0); etat.dist = R * 3;  // on arrive depuis l'étoile
     }
@@ -947,7 +979,7 @@
     const PLACES = [[0.5, 1], [-0.04, 1], [1.04, 1], [0.5, 2.05], [-0.04, 2.05], [1.04, 2.05]];
     const vPos = new T.Vector3();
     function desencombrer() {
-      if (!nomsVisibles()) return;
+      if (!nomsRendus()) return;
       const r = renderer.domElement, W = r.clientWidth, H = r.clientHeight; if (!W || !H) return;
       const f = camera.projectionMatrix.elements[5] * H / 2, poses = [];
       let n = 0;
@@ -1094,6 +1126,7 @@
     etat.regleVeille = (v) => {
       if (v && etat.veille?.tourEtat) v.tourEtat = etat.veille.tourEtat;
       etat.veille = v || null;
+      etat.surNoms?.({ detail: { visibles: nomsVisibles() } });
       z.classList.toggle('atlas-veille', !!v);
       if (v) { bulle.hidden = true; etat.survol = null; z.querySelector('.atlas-styles')?.remove(); }
       taille();

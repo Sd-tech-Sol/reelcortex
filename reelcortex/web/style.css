@@ -1081,3 +1081,12 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 @media (max-width: 700px) { .atlas-styles { width: calc(100vw - 16px); max-height: calc(100dvh - 200px); } }
 .ciel-apparence { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); margin-bottom: 8px; }
 .ciel-apparence .atlas-style span { font-size: 10.5px; right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Commandes de la carte du ciel : pictogrammes filaires, panneau à faible contraste. */
+.atlas-ariane { gap: 4px; padding: 4px; border-radius: 9px; background: rgba(8, 14, 27, .88); }
+.atlas-ariane button { min-height: 34px; display: inline-flex; gap: 6px; align-items: center; padding: 4px 8px; border-radius: 5px; color: #dae3f5; }
+.atlas-ariane button svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.atlas-ariane button:hover, .atlas-ariane button:focus-visible { color: white; background: #25324e; }
+.atlas-ariane .atlas-noms { font-weight: 500; color: #aeb8cf; }
+.atlas-ariane .atlas-noms.actif { color: #cde5ff; background: #1c314c; border-color: #455f82 !important; }
+.atlas-ariane > b { padding-inline: 6px; }

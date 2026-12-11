@@ -431,6 +431,8 @@
     majBoutonNoms();
     window.dispatchEvent(new CustomEvent('s2b-noms', { detail: { visibles: etat.noms } }));  // l'atlas et les réglages suivent
   }
+  // Le mode veille cache les noms sans modifier la préférence normale.
+  const nomsDuGrapheRendus = () => etat.noms && !window.S2BVeille?.actif();
   function majBoutonNoms() {
     const b = $('#btn-noms'); if (!b) return;
     b.classList.toggle('actif', etat.noms); b.setAttribute('aria-pressed', String(etat.noms));
@@ -451,7 +453,7 @@
   function desencombrerNoms(t) {
     if (t - (etat.dernierTri || 0) < 300 || !etat.graphe) return;
     etat.dernierTri = t;
-    if (!etat.noms) { for (const g of etat.objets.values()) if (g.userData.nom) g.userData.nom.visible = false; return; }
+    if (!nomsDuGrapheRendus()) { for (const g of etat.objets.values()) if (g.userData.nom) g.userData.nom.visible = false; return; }
     const G = etat.graphe, cam = G.camera(), W = innerWidth, H = innerHeight, v = new L.THREE.Vector3();
     const k = 1 / Math.tan((cam.fov * Math.PI) / 360) / 2;  // taille réelle à l'écran d'un nom à taille fixe
     const noms = [];
@@ -1155,7 +1157,7 @@
         ctx.restore();
       })
       .onRenderFramePost((ctx, zoom) => {  // noms en 2D : taille fixe à l'écran, jamais l'un sur l'autre
-        if (!etat.noms) return;
+        if (!nomsDuGrapheRendus()) return;
         const pris = [], fs = 12 / zoom;
         ctx.save(); ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         const liste = [...etat.noeuds.values()].filter((n) => n.x != null && avecNom(n))

@@ -19,6 +19,11 @@ are always kept.
   running, opens its official download page if needed, and downloads the vision model (about 6 GB) for you with a
   progress bar.
 
+### Changed
+
+- Atlas map labels now use quieter typography, neutral statistics and coloured markers; its navigation uses outline icons.
+- Screensaver mode hides graph and Atlas labels without changing your normal display preference.
+
 ### Fixed
 
 - The public demo opens on the animated presentation again, including for returning visitors. Zoom in to enter the Atlas.

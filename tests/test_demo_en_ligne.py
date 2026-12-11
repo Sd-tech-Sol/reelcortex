@@ -20,6 +20,13 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     html = (demo / "index.html").read_text(encoding="utf-8")
     ordre = [html.index(s) for s in ('src="donnees.js"', 'src="langue.js"', 'src="demo_statique.js"', 'src="web/app.js"')]
     assert ordre == sorted(ordre) and 'src="/web/' not in html and 'href="/web/' not in html and "noindex" in html
+    # La démo et ses deux galeries doivent refléter les fichiers sources, pas un ancien export.
+    atlas_src = (RACINE / "reelcortex/web/atlas.js").read_text(encoding="utf-8")
+    assert 'src="web/atlas.js"' in html and 'href="web/style.css"' in html
+    assert (demo / "web/atlas.js").read_text(encoding="utf-8") == atlas_src.replace("'/web/", "'web/")
+    assert (demo / "web/style.css").read_bytes() == (RACINE / "reelcortex/web/style.css").read_bytes()
+    for image in ("atlas.png", "atlas_system.png", "atlas_styles.png"):
+        assert (sortie / "images" / image).read_bytes() == (RACINE / "docs/images" / image).read_bytes()
     donnees = (demo / "donnees.js").read_text(encoding="utf-8")
     d = json.loads(donnees[len("window.S2B_DEMO = "):].rstrip().rstrip(";"))
     assert "/api/graphe" in d["reponses"] and len(d["index"]) == 60
