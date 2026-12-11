@@ -35,9 +35,9 @@ assert.ok(M.direction(v).every(Number.isFinite));
 def test_chaque_planete_avec_fiches_a_un_diorama_et_le_mode_classique_reste():
     atlas = (WEB / "atlas.js").read_text(encoding="utf-8")
     planete = atlas.split("function vuePlanete(", 1)[1].split("function ouvrirDiorama(", 1)[0]
-    assert "if (liste.length)" in planete and "Explorer le diorama 3D" in planete
+    assert planete.count("if (piloteAtelier && liste.length)") == 2 and "Explorer le diorama 3D" in planete
     assert "Explorer dans BrainCraft" in planete
-    assert "S2BAtlasRelief?.modele" in planete
+    assert "(piloteAtelier && window.S2BAtlasRelief?.modele" in planete
     assert "visiterDioramaEnVeille(tr)" in atlas and "ouvrirN(n);" in atlas
 
 
@@ -58,7 +58,7 @@ def test_diorama_assets_locaux_et_labels_anglais():
 def test_balise_visible_et_actions_du_parcours():
     atlas = (WEB / "atlas.js").read_text(encoding="utf-8")
     vue = atlas.split("function vuePlanete(", 1)[1].split("function ouvrirDiorama(", 1)[0]
-    assert "etat.surfaceClic = sol" in vue
+    assert "etat.surfaceClic = piloteAtelier ? sol : null" in vue
     assert "devant.distance + .015 < h.distance" in atlas
     assert "p.type === 'diorama' ? _t('Balise d’atterrissage" in atlas
     guide = (WEB / "atlas_diorama.js").read_text(encoding="utf-8")

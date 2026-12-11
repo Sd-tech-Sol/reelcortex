@@ -23,6 +23,10 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     cache_demo = sha256((demo / "index.html").read_bytes()).hexdigest()[:12]
     assert all(f'&amp;v={cache_demo}' in lien for lien in re.findall(r'href="(demo/\?[^"]+)"', accueil))
     assert f'parcours=express&amp;v={cache_demo}' in accueil
+    en = (sortie / "atlas-immersive.html").read_text(encoding="utf-8")
+    assert f'parcours=express&amp;v={cache_demo}' in en
+    assert "Start the guided tour" in en and 'href="atlas-immersif.html"' in en
+    assert 'href="atlas-immersive.html"' in accueil
     for css in ("style.css", "atlas-immersif.css"):
         v = sha256((sortie / css).read_bytes()).hexdigest()[:12]
         assert f'href="{css}?v={v}"' in accueil

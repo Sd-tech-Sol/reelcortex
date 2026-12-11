@@ -14,7 +14,7 @@ Codex).
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-9b7bff.svg)](LICENSE)
 
-**[▶ Try the live demo in your browser](https://sd-tech-sol.github.io/reelcortex/demo/)** (read-only, nothing to install)
+**[▶ Open the interactive Atlas demo](https://sd-tech-sol.github.io/reelcortex/atlas-immersive.html)** (read-only, nothing to install) · [Open the 2D graph directly](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en)
 
 [Website](https://sd-tech-sol.github.io/reelcortex/) ·
 [Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/) ·

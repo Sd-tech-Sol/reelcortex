@@ -14,7 +14,7 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![Licence : MIT](https://img.shields.io/badge/licence-MIT-9b7bff.svg)](LICENSE)
 
-**[▶ Essaie la démo en direct dans ton navigateur](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)** (lecture seule, rien à installer)
+**[▶ Ouvre la démo interactive Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersif.html)** (lecture seule, rien à installer) · [Ouvrir le graphe 2D directement](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)
 
 [Site](https://sd-tech-sol.github.io/reelcortex/?lang=fr) ·
 [Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/) ·

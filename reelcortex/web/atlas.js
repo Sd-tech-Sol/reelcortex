@@ -675,10 +675,10 @@
       const teinte = base.offsetHSL((graine(nom) - 0.5) * 0.12, md0 ? 0.05 : -0.05, (graine(`${nom}l`) - 0.5) * 0.2);
       const R = 9 + Math.sqrt(liste.length) * 2.2;  // le monde grossit avec ce que tu apprends
       const soleilLoin = new T.DirectionalLight(0xffffff, 1.6); soleilLoin.position.set(60, 40, 30); monde.add(soleilLoin);
-      const sol = window.S2BAtlasRelief?.modele(T, teinte, R, nom, { categorie: region.nom }) || mondePlanete(T, teinte, R, nom);
-      monde.add(sol); etat.surfaceClic = sol;
+      const sol = (piloteAtelier && window.S2BAtlasRelief?.modele(T, teinte, R, nom, { categorie: region.nom })) || mondePlanete(T, teinte, R, nom);
+      monde.add(sol); etat.surfaceClic = piloteAtelier ? sol : null;
       if (sol.userData.teinteAtmosphere) monde.add(window.S2BAtlasRelief.atmosphere(T, R, sol.userData.teinteAtmosphere));
-      if (liste.length) {
+      if (piloteAtelier && liste.length) {
         // Choisir une côte ou une plaine du côté caméra, puis ancrer la balise au globe.
         let dir = new T.Vector3(), premier = null;
         for (let i = 0; i < 25; i++) {
@@ -741,29 +741,29 @@
         const piv = new T.Group(); const lune = planete(T, '#b9b4c8', R * 0.18, `${nom}lune`); lune.position.x = R * 2.2; piv.add(lune); piv.rotation.z = 0.3; monde.add(piv);
         etat.animes.push({ userData: { orbite: piv, vitesse: 0.08 } });
       }
-      etat.animes.push({ userData: { orbite: sol, vitesse: .016, orbite0: -(Date.now() % 1e9) / 1000 * .016 } });
+      etat.animes.push({ userData: piloteAtelier ? { orbite: sol, vitesse: .016, orbite0: -(Date.now() % 1e9) / 1000 * .016 } : { orbite: sol, vitesse: .03 } });
       const genres = {}; liste.forEach((f) => { const g = GENRE_BATI[f.type] || 'arbre'; genres[g] = (genres[g] || 0) + 1; });
       const NOMS = { maison: 'maisons (recettes)', tour: 'tours (techniques)', atelier: 'ateliers (outils)', phare: 'phares (tutoriels)', cristal: 'cristaux (infos)', dome: _t('dômes (IA)'), arbre: 'arbres (astuces)' };
-      const descendre = elt('button', 'atlas-action', _t('Explorer dans BrainCraft')); descendre.addEventListener('click', () => descendre3D());
+      const descendre = elt('button', 'atlas-action', piloteAtelier ? _t('Explorer dans BrainCraft') : _t('⬇ Descendre au sol')); descendre.addEventListener('click', () => descendre3D());
       const parPoste = {};
       if (md) liste.forEach((f) => { const q = postesMd[md.classement && md.classement[f.id]]; const k = q ? q.nom : _t('Autres'); parPoste[k] = (parPoste[k] || 0) + 1; });
       const resume = md ? `${md.icone} ${md.nom} : ${Object.entries(parPoste).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${x} ${k}`).join(' · ')}`
         : Object.entries(genres).map(([g, k]) => `${k} ${NOMS[g]}`).join(' · ');
       const actions = [descendre];
-      if (liste.length) {
+      if (piloteAtelier && liste.length) {
         const b = elt('button', 'atlas-action atlas-action-pilote', _t('Explorer le diorama 3D'));
         b.type = 'button';
         b.addEventListener('click', () => ouvrirDiorama({ b }));
         actions.unshift(b);
       }
       panneau(nom, [_t("{0} · rayon {1} (grossit avec chaque fiche)", pluriel(n, 'fiche'), R.toFixed(0)), resume,
-        _t('La balise ambrée mène au diorama. Les petits points ouvrent directement les fiches.')], [...actions, ...liste.slice(0, 60).map(lienFiche)]);
+        piloteAtelier ? _t('La balise ambrée mène au diorama. Les petits points ouvrent directement les fiches.') : _t('Survole une construction; clic pour ouvrir sa fiche.')], [...actions, ...liste.slice(0, 60).map(lienFiche)]);
       etat.cibleVoulue.set(0, 0, 0); etat.cible.set(0, 0, 0); etat.distCible = R * 3.4; etat.dist = R * 7; etat.el = 0.35; etat.rayonPlanete = R;
     }
 
     async function ouvrirDiorama({ b, auto, guide = false, restaurerGuide } = {}) {
       const p = etat.planete;
-      if (etat.enBas || etat.diorama || etat.chargeDiorama || !p?.liste.length || ouvert !== etat
+      if (!piloteAtelier || etat.enBas || etat.diorama || etat.chargeDiorama || !p?.liste.length || ouvert !== etat
           || !!etat.veille !== !!auto || auto?.signal.aborted) { restaurerGuide?.(); return false; }
       const ticket = {};
       etat.chargeDiorama = ticket;
@@ -1034,7 +1034,7 @@
       } else if (etat.niveau === 'systeme' && ev.deltaY > 0 && etat.distCible > (etat.distMaxSysteme || 600)) vueStellaire(etat.cat);
       else if (etat.niveau === 'planete') {
         const R = etat.rayonPlanete || 10;
-        if (ev.deltaY < 0 && etat.distCible < R * 1.55 && !etat.descente) { etat.transition = performance.now(); etat.descente = true; setTimeout(() => { etat.descente = false; if (ouvert === etat && etat.niveau === 'planete' && !etat.veille) ouvrirDiorama(); }, 300); }
+        if (ev.deltaY < 0 && etat.distCible < R * 1.55 && !etat.descente) { etat.transition = performance.now(); etat.descente = true; setTimeout(() => { etat.descente = false; if (ouvert === etat && etat.niveau === 'planete' && !etat.veille) { if (piloteAtelier && etat.planete?.liste.length) ouvrirDiorama(); else descendre3D(); } }, 300); }
         else if (ev.deltaY > 0 && etat.distCible > R * 7) vueSysteme(etat.region);
         etat.distCible = Math.max(R * 1.45, etat.distCible);
       }
@@ -1218,7 +1218,7 @@
         } else suivanteCategorie();
       } else if (tr.phase === 'planete') {
         if (etat.niveau === 'planete' && etat.planete) {
-          tr.phase = 'sol3d'; tr.fin = t + 48000; visiterDioramaEnVeille(tr);
+          tr.phase = 'sol3d'; tr.fin = t + 48000; if (piloteAtelier) visiterDioramaEnVeille(tr); else visiterEnVeille(tr);
         } else { tr.pi++; tr.phase = 'systeme'; tr.fin = t + 500; }
       } else {
         arreterVisite3D();
@@ -1303,7 +1303,7 @@
     // Le lanceur de la copie pilote peut amener directement à la planète des repas rapides, sans modifier le démarrage normal.
     if (piloteAtelier && !accueilPiloteJoue && !etat.veille) {
       accueilPiloteJoue = true;
-      const cat = mondesPilote.get(paramsPilote.get('monde')) || '01_COOKING_RECIPES';
+      const cat = mondesPilote.get(paramsPilote.get('monde')) || (parcoursDecouverte ? '01_COOKING_RECIPES' : null);
       const repere = neurones.find((n) => n.categorie === cat && (cat === '01_COOKING_RECIPES' ? n.sous_categorie === 'Quick meals' : n.sous_categorie));
       if (repere) etat.aller(repere.categorie, repere.sous_categorie);
       if (repere && parcoursDecouverte && !etat.veille) lancerParcoursDecouverte();

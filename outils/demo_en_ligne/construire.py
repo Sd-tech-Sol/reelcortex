@@ -149,7 +149,11 @@ def construire(site: Path, sortie: Path) -> dict:
 
 def _versionner_accueil_atlas(sortie: Path) -> None:
     """Une visite repart du HTML compilé, même si le navigateur a gardé /demo/ en cache."""
-    accueil = sortie / "atlas-immersif.html"
+    for nom in ("atlas-immersif.html", "atlas-immersive.html"):
+        _versionner_page_atlas(sortie, sortie / nom)
+
+
+def _versionner_page_atlas(sortie: Path, accueil: Path) -> None:
     if not accueil.is_file():
         return
     code = accueil.read_text(encoding="utf-8")

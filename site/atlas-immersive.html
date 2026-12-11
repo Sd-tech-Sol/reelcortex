@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Explore the ReelCortex Atlas, from orbit to your notes.">
+  <title>Immersive Atlas · ReelCortex</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="atlas-immersif.css">
+</head>
+<body class="atlas-vitrine">
+  <header class="entete atlas-entete">
+    <a class="marque" href="index.html?lang=en"><img class="cellule" src="favicon.svg" width="28" height="28" alt="">ReelCortex</a>
+    <span class="atlas-badge">Interactive demo</span>
+    <a class="atlas-langue" lang="fr" href="atlas-immersif.html" aria-label="Voir cette page en français">FR</a>
+  </header>
+  <main class="atlas-page">
+    <section class="atlas-accueil" aria-labelledby="titre-atlas">
+      <div class="atlas-art" aria-hidden="true">
+        <svg viewBox="0 0 500 390" focusable="false">
+          <g class="atlas-orbites" fill="none">
+            <ellipse cx="253" cy="192" rx="220" ry="102" transform="rotate(-25 253 192)"/>
+            <ellipse cx="253" cy="192" rx="178" ry="153" transform="rotate(20 253 192)" stroke-dasharray="4 7"/>
+            <path d="M69 141 137 105 233 48 351 62 435 146 404 259 315 316 178 329 83 257 69 141 157 204 83 257M137 105l20 99m76-156 36 82m82-68-14 114 98-30m-31 113-67-83m-22 140-37-65-100 78m-21-125 121 47 59-75 67 83"/>
+          </g>
+          <g class="atlas-points">
+            <circle cx="69" cy="141" r="4" fill="#5dd39e"/><circle cx="137" cy="105" r="3" fill="#9b7bff"/>
+            <circle cx="233" cy="48" r="3" fill="#4fc3f7"/><circle cx="351" cy="62" r="4" fill="#ef5b5b"/>
+            <circle cx="435" cy="146" r="5" fill="#f2994a"/><circle cx="404" cy="259" r="3.5" fill="#9b7bff"/>
+            <circle cx="315" cy="316" r="3" fill="#5dd39e"/><circle cx="178" cy="329" r="4" fill="#f2c94c"/>
+            <circle cx="83" cy="257" r="2.5" fill="#4fc3f7"/><circle cx="157" cy="204" r="2.5" fill="#9b7bff"/>
+          </g>
+        </svg>
+        <img src="favicon.svg" alt="" width="164" height="164">
+      </div>
+      <div class="atlas-accueil-texte">
+        <p class="atlas-surtitre">Immersive Atlas</p>
+        <h1 id="titre-atlas">From orbit<br>to <em>your notes.</em></h1>
+        <p class="chapeau">Follow the beacon to the kitchen and open a note at the counter. Take control whenever you like.</p>
+        <div class="actions">
+          <a class="bouton principal" href="demo/?lang=en&amp;braincraft=1&amp;pilote=atelier&amp;monde=cuisine&amp;parcours=express">Start the guided tour</a>
+          <a class="bouton" href="demo/?lang=en&amp;braincraft=1&amp;pilote=atelier">Explore freely</a>
+        </div>
+        <ol class="atlas-etapes" aria-label="Tour stops"><li>Orbit</li><li>Workshop</li><li>Note</li></ol>
+      </div>
+    </section>
+    <section class="atlas-mondes" aria-labelledby="titre-mondes">
+      <h2 id="titre-mondes">Worlds to explore</h2>
+      <ul class="atlas-grille">
+        <li><a class="atlas-monde cuisine" href="demo/?lang=en&amp;braincraft=1&amp;pilote=atelier&amp;monde=cuisine"><strong>Cooking</strong><span>Eight ingredient stations</span></a></li>
+        <li><a class="atlas-monde camping" href="demo/?lang=en&amp;braincraft=1&amp;pilote=atelier&amp;monde=camping"><strong>Outdoors</strong><span>Shelter and gear</span></a></li>
+        <li><a class="atlas-monde securite" href="demo/?lang=en&amp;braincraft=1&amp;pilote=atelier&amp;monde=cyber"><strong>Cybersecurity</strong><span>Networks and access</span></a></li>
+        <li><a class="atlas-monde ia" href="demo/?lang=en&amp;braincraft=1&amp;pilote=atelier&amp;monde=ia"><strong>Artificial intelligence</strong><span>Models and tools</span></a></li>
+        <li><a class="atlas-monde bricolage" href="demo/?lang=en&amp;braincraft=1&amp;pilote=atelier&amp;monde=atelier"><strong>DIY</strong><span>Workbenches and making</span></a></li>
+      </ul>
+    </section>
+    <footer class="atlas-pied">Sample notes · Read-only · The 3D tour requires WebGL. <a href="demo/?lang=en">Open the graph without 3D</a>.</footer>
+  </main>
+</body>
+</html>
