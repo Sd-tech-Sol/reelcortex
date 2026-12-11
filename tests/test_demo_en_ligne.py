@@ -1,5 +1,6 @@
 """Démo en ligne (TASK-066) : le vrai interface sur le cerveau de démonstration, sans serveur, sans trace de la machine."""
 import json
+from hashlib import sha256
 import re
 import subprocess
 import sys
@@ -18,11 +19,13 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     demo = sortie / "demo"
     assert (sortie / "index.html").is_file() and (demo / "web" / "app.js").is_file() and (demo / "img").is_dir()
     html = (demo / "index.html").read_text(encoding="utf-8")
-    ordre = [html.index(s) for s in ('src="donnees.js"', 'src="langue.js"', 'src="demo_statique.js"', 'src="web/app.js"')]
+    ordre = [html.index(s) for s in ('src="donnees.js"', 'src="langue.js"', 'src="demo_statique.js"', 'src="web/app.js?v=')]
     assert ordre == sorted(ordre) and 'src="/web/' not in html and 'href="/web/' not in html and "noindex" in html
     # La démo et ses deux galeries doivent refléter les fichiers sources, pas un ancien export.
     atlas_src = (RACINE / "reelcortex/web/atlas.js").read_text(encoding="utf-8")
-    assert 'src="web/atlas.js"' in html and 'href="web/style.css"' in html
+    for script in ("atlas.js", "braincraft.js", "monde.js", "style.css"):
+        empreinte = sha256((demo / "web" / script).read_bytes()).hexdigest()[:12]
+        assert f'web/{script}?v={empreinte}"' in html
     assert (demo / "web/atlas.js").read_text(encoding="utf-8") == atlas_src.replace("'/web/", "'web/")
     assert (demo / "web/style.css").read_bytes() == (RACINE / "reelcortex/web/style.css").read_bytes()
     for image in ("atlas.png", "atlas_system.png", "atlas_styles.png"):

@@ -86,3 +86,59 @@ eval(fs.readFileSync(process.argv[1],'utf8'));
 '''
     result = subprocess.run([node, "-e", js, str(WEB / "veille.js")], capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, result.stderr
+
+def test_visite_veille_3d_ne_ressuscite_pas_un_chargement_annule():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node absent")
+    js = r'''
+const fs = require('node:fs'), assert = require('node:assert/strict');
+const code = fs.readFileSync(process.argv[1], 'utf8');
+const annonce = code.slice(code.indexOf('    function arreterVisite3D()'), code.indexOf('    function voyager(t)'));
+const etat = { planete: { liste: [{ id: 'note-fictive' }] }, masque: false };
+const z = { hidden: false }, fermees = [], demandes = [];
+const window = { S2BBrainCraft: { fermerVisite(signal) { fermees.push(signal); } } };
+function taille() {}
+const descendre3D = (lieu, visite) => new Promise((resolve) => demandes.push({ visite, resolve }));
+const { ouvrir, fermer } = Function('etat', 'z', 'taille', 'window', 'descendre3D',
+    annonce + '\nreturn { ouvrir: visiterEnVeille, fermer: arreterVisite3D };')(etat, z, taille, window, descendre3D);
+(async () => {
+    const avant = performance.now();
+    const tr = { fin: avant + 48000 };
+    ouvrir(tr); ouvrir(tr);
+    assert.equal(demandes.length, 1);
+    assert.equal(demandes[0].visite.signal.aborted, false);
+    fermer();
+    assert.equal(fermees[0], demandes[0].visite.signal);
+    assert.equal(fermees[0].aborted, true);
+    assert.equal(etat.enBas, false);
+
+    const nouvelle = { fin: avant + 48000 };
+    ouvrir(nouvelle);
+    const courante = etat.visite3D;
+    demandes[0].visite.arrivee();  // Une réponse tardive de l'ancien monde ne relance rien.
+    demandes[0].resolve(false);
+    await Promise.resolve();
+    assert.equal(tr.fin, avant + 48000);
+    assert.equal(etat.visite3D, courante);
+    demandes[1].visite.arrivee();
+    assert.ok(nouvelle.fin < tr.fin && nouvelle.fin > avant + 10000);
+    demandes[1].resolve(true);
+    await Promise.resolve();
+    fermer(); fermer();
+    assert.equal(etat.visite3D, null);
+    assert.equal(fermees.length, 2);
+
+    const indisponible = { fin: avant + 48000 };
+    ouvrir(indisponible);
+    demandes[2].resolve(false);
+    await Promise.resolve();
+    assert.equal(etat.visite3D, null);
+    assert.ok(indisponible.fin < avant + 45000);
+    // Un suiveur ne réessaie pas à toutes les images si la 3D n'est pas disponible.
+    ouvrir();
+    assert.equal(demandes.length, 3);
+})().catch(e => { console.error(e); process.exitCode = 1; });
+'''
+    result = subprocess.run([node, "-e", js, str(WEB / "atlas.js")], capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr

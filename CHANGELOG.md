@@ -23,6 +23,7 @@ are always kept.
 
 - Atlas map labels now use quieter typography, neutral statistics and coloured markers; its navigation uses outline icons.
 - Screensaver mode hides graph and Atlas labels without changing your normal display preference.
+- The Atlas screensaver lands in 3D BrainCraft, walks through the category entrance and visits its world before returning to orbit.
 
 ### Fixed
 

@@ -742,6 +742,13 @@
   let arrivee = null;  // couleur du portail emprunté (effet d'arrivée)  // le sol d'où l'on est parti : on y revient d'une destination, puis vers l'Atlas
   // o : { titre, categorie, fiches, couleur, ouvrirFiche, retour } — appelé par l'Atlas (descente au sol)
   function ouvrirSol(o) { dernierSol = o; return ouvrir(null, null); }
+  function fermerVisite(signal) {
+    if (dernierSol?.visite?.signal === signal) dernierSol = null;
+    if (ouvert?.visite?.signal === signal) {
+      window.S2BMonde?.fermerVisite?.(signal);
+      fermer();
+    }
+  }
   function quitter() {  // ✕ ou Échap : on remonte là d'où l'on vient (l'Atlas en orbite)
     const o = dernierSol; dernierSol = null; fermer();
     if (o && o.retour) o.retour();
@@ -755,6 +762,8 @@
       dernierSol = { titre: (r && (r.libelle || r.nom)) || categorie, categorie, couleur: r && r.couleur, fiches: (d.neurones || []).filter((n) => n.categorie === categorie) };
     }
     const sol = dernierSol;
+    const visite = sol?.visite;
+    if (visite?.signal.aborted) return false;
     if (!sol) { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); return; }  // plus d'île du cerveau entier : on passe par l'Atlas
     if (!(sol.fiches || []).length) { S().toast && S().toast(_t('Pas encore de fiches ici.')); return; }
     const ouvrirFiche = (f) => (sol.ouvrirFiche ? sol.ouvrirFiche(f) : S().ouvrirFiche && S().ouvrirFiche(f.id));
@@ -767,7 +776,6 @@
     try { const rt = await fetch('/api/tresors/carte', { cache: 'no-store' }); if (rt.ok) tresors = (await rt.json()).tresors || []; } catch { /* sans trésors */ }
     // ici : coffres de la place, de cette catégorie, et des destinations de ces fiches
     tresors = tresors.filter((x) => x.lieu.type === 'place' || x.lieu.type === 'destination' || (x.lieu.type === 'batiment' && x.lieu.cle === sol.categorie));
-    fermer(true);
     const lieux = lieuxDe(sol.fiches);
     const ici = lieuId && lieuId !== 'ile' && lieux.get(lieuId) ? lieu(lieuId) : null;
     const z = elt('div', 'bc-ecran');
@@ -798,17 +806,11 @@
     const panneau = elt('div', 'bc-panneau'); panneau.hidden = true;
     const etiquettes = elt('div', 'bc-etiquettes');
     z.append(canvas, etiquettes, tete, aide, invite, panneau);
-    document.body.appendChild(z); document.body.classList.add('monde-ouvert', 'braincraft-ouvert');
-    if (S().pauserRendu) S().pauserRendu(true, 'braincraft');
-    if (arrivee) {  // on sort du portail : le tunnel de lumière se dissipe
-      const v = elt('div', 'bc-tunnel bc-tunnel-sortie'); v.style.setProperty('--fruit', arrivee); z.appendChild(v);
-      setTimeout(() => v.remove(), 1600); arrivee = null;
-    }  // le cerveau caché derrière ne se dessine plus
-
     // TASK-050 : une catégorie = un lieu à son image (cuisine, gym, campement…); on y entre et on arrive dans son monde.
     // Sans catégorie (documents d'un lobe) : les maisons à livres de TASK-049.
     let md = null;
     if (sol.categorie && !lieuId) { try { const r = await fetch(`/api/monde?categorie=${encodeURIComponent(sol.categorie)}`); if (r.ok) md = await r.json(); } catch { /* sans monde */ } }
+    if (visite?.signal.aborted) return false;
     let regions;
     if (md) {
       const sous = titre.querySelector('span');
@@ -916,7 +918,14 @@
     };
     perso.position.set(monde.C + 0.5, monde.hc + 1, monde.C + 8.5);
     perso.position.y = solSous(perso.position.x, perso.position.z, 40);
-    const etat = { z, renderer, scene, camera, monde, perso, cible: null, versBat: null, angle: 0.8, haut: 0.95, dist: 46, temps: performance.now(), heure: 0.32, auto: true, touches: new Set(), boucle: 0, debut: performance.now(),
+    fermer(true);
+    document.body.appendChild(z); document.body.classList.add('monde-ouvert', 'braincraft-ouvert');
+    if (S().pauserRendu) S().pauserRendu(true, 'braincraft');
+    if (arrivee) {
+      const v = elt('div', 'bc-tunnel bc-tunnel-sortie'); v.style.setProperty('--fruit', arrivee); z.appendChild(v);
+      setTimeout(() => v.remove(), 1600); arrivee = null;
+    }
+    const etat = { z, renderer, scene, camera, monde, perso, visite, cible: null, versBat: null, angle: 0.8, haut: 0.95, dist: 46, temps: performance.now(), heure: 0.32, auto: true, touches: new Set(), boucle: 0, debut: performance.now(),
       vy: 0, auSol: true, dedans: null, tangage: -0.08, viseY: perso.position.y + 1.5, livre: null };
     const lieu0 = monde.batiments.find((b) => b.lieu);
     if (lieu0) etat.angle = Math.atan2(perso.position.x - (lieu0.cx + monde.C) / 2, perso.position.z - (lieu0.cz + monde.C) / 2);  // l'arbre et l'entrée du lieu sont à l'écran dès l'arrivée
@@ -928,7 +937,14 @@
     const livreEn = (x, y, zz) => tousLivres.find((l) => l.x === x && l.y === y && l.z === zz);
     if (ici && S().toast) S().toast(_t('{0} Arrivée : {1} — {2}', ici.icone, ici.nom, _tp(lieux.get(lieuId).length, 'fiche')), '#5dd39e');
 
-    function redim() { const w = z.clientWidth, h = z.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    function redim() {
+      const w = z.clientWidth, h = z.clientHeight, v = visite?.vue?.();
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      if (v) { camera.aspect = v.W / v.H; camera.setViewOffset(v.W, v.H, v.ox, v.oy, w, h); }
+      else { camera.aspect = w / h; camera.clearViewOffset(); }
+      camera.updateProjectionMatrix();
+    }
     redim(); etat.redim = redim; addEventListener('resize', redim);
 
     // --- aller quelque part, entrer dans un bâtiment
@@ -944,7 +960,8 @@
     function routeInaccessible() {
       etat.cible = null; etat.versBat = null; etat.ficheCherchee = null;
       etat.routeBat = null; etat.bloque = 0;
-      if (S().toast) S().toast(_t('Le passage est bloqué. Approche-toi de l’entrée et réessaie.'));
+      if (visite) visite.inaccessible();
+      else if (S().toast) S().toast(_t('Le passage est bloqué. Approche-toi de l’entrée et réessaie.'));
     }
     function pointRoute(b) {
       if (!etat.routeBat) {
@@ -972,14 +989,19 @@
       const partiel = sol.fiches.length < total;  // une planète : seulement ses fiches
       const voile = elt('div', 'bc-tunnel'); voile.style.setProperty('--fruit', '#ffffff'); z.appendChild(voile);
       setTimeout(() => {
+        if (ouvert !== etat || visite?.signal.aborted) return;
         const cible = etat.ficheCherchee; etat.ficheCherchee = null;
-        Promise.resolve(window.S2BMonde.ouvrir(sol.categorie, null, { fiches: partiel ? sol.fiches.map((f) => f.id) : null, choisir: cible, retour: () => {
+        Promise.resolve(window.S2BMonde.ouvrir(sol.categorie, null, { fiches: partiel ? sol.fiches.map((f) => f.id) : null, choisir: cible, visite, retour: () => {
           if (ouvert !== etat) return;
           z.hidden = false; etat.dansMonde = false; etat.temps = performance.now();
           perso.position.set(b.porte[0] + 0.5, 0, b.porte[1] + 0.5); perso.position.y = solSous(perso.position.x, perso.position.z, b.base + 3); etat.vy = 0;
           etat.angle = Math.atan2(b.porte[0] - b.cx, b.porte[1] - b.cz);
           document.body.classList.add('monde-ouvert');
-        } })).then(() => { voile.remove(); if (etat.dansMonde && ouvert === etat) z.hidden = true; });  // caché seulement quand le monde est affiché
+        } })).then((ok) => {
+          voile.remove(); if (ouvert !== etat || visite?.signal.aborted) return;
+          if (ok && etat.dansMonde) { z.hidden = true; visite?.arrivee(); }
+          else { etat.dansMonde = false; visite?.inaccessible(); }
+        }).catch(() => { voile.remove(); etat.dansMonde = false; visite?.inaccessible(); });
       }, 450);
     }
     function sortir() {  // Échap dedans : on ressort par la porte
@@ -1242,7 +1264,7 @@
     });
     canvas.addEventListener('wheel', (e) => { etat.dist = Math.min(80, Math.max(6, etat.dist * (e.deltaY > 0 ? 1.1 : 0.9))); e.preventDefault(); }, { passive: false });
     etat.clavier = (e) => {
-      if (etat.dansMonde) return;  // le monde de la catégorie a la main
+      if (etat.dansMonde || visite) return;  // en veille, seule la commande de sortie reste active
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;  // on écrit (recherche, trésor) : la touche est au champ
       if (e.key === 'Escape') {
         if (e.type !== 'keydown') return;
@@ -1313,6 +1335,15 @@
         if (u.feu) { m.position.set(u.base[0] + 0.5 + Math.sin(k * 20 + u.k * 9) * 0.12, u.base[1] + 0.1 + k * 1.1, u.base[2] + 0.5 + Math.cos(k * 17) * 0.12); m.scale.setScalar(1.2 - k); m.material.color.setHSL(0.08 - k * 0.07, 1, 0.55); }
         else { m.position.set(u.base[0] + 0.5 + k * 1.2, u.base[1] + k * 5, u.base[2] + 0.5 + Math.sin(k * 6) * 0.4); m.scale.setScalar(0.6 + k * 1.4); m.material.opacity = 0.55 * (1 - k); }
       });
+      if (visite && s > 1.8) {
+        // Partir à pied sur la même route avec collisions qu'un clic sur la maison.
+        if (!etat.visiteLancee) { etat.visiteLancee = true; if (lieu0) allerA(lieu0); else visite.inaccessible(); }
+        if (lieu0) {
+          const k = 1 - Math.exp(-dt * 0.95);
+          etat.dist += (12 - etat.dist) * k;
+          etat.haut += (0.55 - etat.haut) * k;
+        }
+      }
       // déplacement : flèches/ZQSD (relatif à la caméra) ou vers la cible
       let dx = 0, dz = 0; const T2 = etat.touches;
       if (T2.has('arrowup') || T2.has('w') || T2.has('z')) dz -= 1;
@@ -1477,6 +1508,7 @@
         });
     }
     etat.boucle = requestAnimationFrame(boucle);
+    return true;
   }
 
   function fermer(silence) {
@@ -1513,5 +1545,5 @@
   // _info : ce que la carte graphique dessine (essais de fluidité)
   const info = () => (ouvert ? { ...ouvert.renderer.info.render, lumieres: ouvert.scene.children.filter((o) => o.isPointLight).length, ratio: ouvert.renderer.getPixelRatio() } : null);
   const etatJeu = () => (ouvert ? { dedans: ouvert.dedans ? ouvert.dedans.nom : null, livre: ouvert.livre ? ouvert.livre.fiche.titre : null, x: ouvert.perso.position.x, z: ouvert.perso.position.z, y: ouvert.perso.position.y, auSol: ouvert.auSol, ips: ouvert.ips, cible: ouvert.cible ? [ouvert.cible.x, ouvert.cible.z] : null, route: ouvert.versBat?.lieu && ouvert.routeBat ? ouvert.routeBat.points.length - ouvert.routeBat.i : null, bats: ouvert.monde.batiments.map((b) => ({ nom: b.nom, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, base: b.base, porte: b.porte, cx: b.cx, cz: b.cz, livres: (b.livres || []).length })) } : null);
-  window.S2BBrainCraft = { ouvrir, ouvrirSol, fermer, quitter, genreDe, voyager: voyagerVers, resume, lieuxDe, groupesDe, _info: info, _jeu: etatJeu, _tracerRoute: tracerRoute, _pasRoute: pasRoute, _bloc: (x, y, z) => (ouvert ? ouvert.monde.M.a(x, y, z) : null) };
+  window.S2BBrainCraft = { ouvrir, ouvrirSol, fermer, fermerVisite, quitter, genreDe, voyager: voyagerVers, resume, lieuxDe, groupesDe, _info: info, _jeu: etatJeu, _tracerRoute: tracerRoute, _pasRoute: pasRoute, _bloc: (x, y, z) => (ouvert ? ouvert.monde.M.a(x, y, z) : null) };
 })();

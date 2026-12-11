@@ -20,9 +20,11 @@ def test_plus_de_bouton_braincraft_separe():
 
 def test_atlas_descend_en_3d_et_attend_sans_se_dessiner():
     js = lire("atlas.js")
-    assert "function descendre3D(lieu)" in js and "S2BBrainCraft.ouvrirSol" in js
+    assert "async function descendre3D(lieu, visite)" in js and "S2BBrainCraft.ouvrirSol" in js
     assert "if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }" in js
-    assert "etat.veille || !window.S2BBrainCraft" in js  # la veille garde le sol 2D
+    tour = js.split("function voyager(t)", 1)[1].split("etat.partage =", 1)[0]
+    assert "visiterEnVeille(tr)" in tour and "vueSol()" not in tour
+    assert "allerA(lieu0)" in lire("braincraft.js")  # même trajet par la porte qu'au clic
     assert "pauserRendu(true, 'atlas')" in js and "pauserRendu(false, 'atlas')" in js
 
 

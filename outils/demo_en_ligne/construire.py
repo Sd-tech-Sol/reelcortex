@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from hashlib import sha256
 import os
 import re
 import shutil
@@ -126,6 +127,13 @@ def construire(site: Path, sortie: Path) -> dict:
                         '<script src="demo_statique.js"></script>')
     if 'src="demo_statique.js"' not in html:
         raise SystemExit("index.html : le script de langue a changé de forme, la démo ne peut pas s'insérer.")
+    # Comme le serveur local, la démo évite qu'un onglet garde un mélange de versions en cache.
+    def versionner(lien: re.Match) -> str:
+        prefixe, rel = lien.groups()
+        empreinte = sha256((demo_dir / rel).read_bytes()).hexdigest()[:12]
+        return f'{prefixe}{rel}?v={empreinte}"'
+
+    html = re.sub(r'((?:src|href)=")(web/[^"]+\.(?:js|css))"', versionner, html)
     html = html.replace("<title>", '<meta name="robots" content="noindex">\n<title>', 1)
     (demo_dir / "index.html").write_text(html, encoding="utf-8")
 

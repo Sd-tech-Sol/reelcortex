@@ -509,9 +509,12 @@
   // o (TASK-050, mondes emboîtés) : { retour, fiches } — on y entre par la porte d'un bâtiment de BrainCraft; « retour »
   // y ramène à la fermeture; « fiches » (identifiants) garde seulement celles de la planète d'où l'on vient.
   async function ouvrir(categorie, apercu, o) {
+    const visite = o?.visite;
+    if (visite?.signal.aborted) return false;
     let m;
     try { m = apercu || await lire(`/api/monde?categorie=${encodeURIComponent(categorie)}`); }
-    catch (e) { toast(_t("Monde indisponible : {0}", e.message)); if (o && o.retour) o.retour(); return; }
+    catch (e) { if (!visite?.signal.aborted) { toast(_t("Monde indisponible : {0}", e.message)); if (o && o.retour) o.retour(); } return false; }
+    if (visite?.signal.aborted) return false;
     if (o && o.fiches) {
       const gardees = new Set(o.fiches);
       m = { ...m, postes: m.postes.map((p) => {
@@ -522,7 +525,6 @@
         autres: (m.autres || []).filter((f) => gardees.has(f.chemin)) };
       m.faites = m.postes.filter((p) => p.debloque).length; m.fiches = gardees.size;
     }
-    fermer(true);
     const z = elt('div', 'monde-ecran');
     const canvas = elt('canvas', 'monde-canvas');
     const tete = elt('div', 'monde-tete');
@@ -555,13 +557,14 @@
           .filter((v) => v.fiches.length).map((v) => ({ ...v, nb: v.fiches.length, coin: true, action: _t('Un nouveau coin dans la forêt : {0}.', v.nom.toLowerCase()) }));
       } catch { /* sans coins */ }
     }
+    if (visite?.signal.aborted) return false;
     const cote = elt('div', 'monde-cote');
     const bandeau = elt('div', 'monde-bandeau'); bandeau.hidden = true;
     z.append(canvas, tete, cote, bandeau);
-    document.body.appendChild(z); document.body.classList.add('monde-ouvert');
-
     const sc = construire(canvas, m);
-    const etat = { z, sc, m, categorie, o, choisi: null, visite: false, prochain: 0, angle: 0.12, haut: 0.5, dist: 13.5, cible: null, temps: performance.now() };
+    fermer(true);
+    document.body.appendChild(z); document.body.classList.add('monde-ouvert');
+    const etat = { z, sc, m, categorie, o, choisi: null, visite: !!visite, prochain: performance.now() + 1500, angle: 0.12, haut: 0.5, dist: 13.5, cible: null, temps: performance.now() };
     ouvert = etat;
 
     // --- liste des postes et fiches
@@ -777,8 +780,11 @@
     function redim() {
       const w = z.clientWidth, h = z.clientHeight, cam = etat.sc.camera;
       etat.sc.renderer.setSize(w, h, false); cam.aspect = w / h;
-      const decal = w > 900 ? Math.min(200, cote.offsetWidth / 2 + 8) : 0;  // la pièce se centre à gauche du panneau
-      if (decal) cam.setViewOffset(w, h, decal, 0, w, h); else cam.clearViewOffset();
+      const v = visite?.vue?.();
+      const decal = w > 900 && !visite ? Math.min(200, cote.offsetWidth / 2 + 8) : 0;
+      if (v) { cam.aspect = v.W / v.H; cam.setViewOffset(v.W, v.H, v.ox, v.oy, w, h); }
+      else if (decal) cam.setViewOffset(w, h, decal, 0, w, h);
+      else cam.clearViewOffset();
       cam.updateProjectionMatrix();
     }
     etat.redim = redim; addEventListener('resize', redim); redim();
@@ -792,7 +798,7 @@
         if (b) { b.classList.add('cherchee'); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
       });
     }
-    if (!apercu && m.postes.some((p) => p.debloque)) {  // la 1re fois, le monde se rejoue tout seul (un clic sur un poste l'arrête); ensuite, rien ne bouge tout seul
+    if (!visite && !apercu && m.postes.some((p) => p.debloque)) {  // la 1re fois, le monde se rejoue tout seul (un clic sur un poste l'arrête); ensuite, rien ne bouge tout seul
       let deja = false; const cle = `s2b-monde-vu:${categorie}:${m.type}`;
       try { deja = localStorage.getItem(cle) === '1'; localStorage.setItem(cle, '1'); } catch { /* */ }
       setTimeout(() => {
@@ -847,6 +853,7 @@
       } else { repos(perso); perso.userData.tete.rotation.y = Math.sin(s * 0.6) * 0.5; perso.position.y = Math.sin(s * 2) * 0.015; }
       c.postes.forEach((x) => { x.repere.material.opacity = (x === etat.cible ? 0.85 : x.p.debloque ? 0.45 : 0.15) + (x === etat.cible ? Math.sin(s * 4) * 0.15 : 0); });
       c.anims.forEach((a) => a(s));
+      if (visite) etat.angle += dt * 0.075;
       // caméra : tourne autour de la pièce, suit doucement le personnage
       const vise = new T.Vector3(perso.position.x * 0.35, 1.2, perso.position.z * 0.35);
       c.camera.position.set(vise.x + Math.sin(etat.angle) * etat.dist * Math.cos(etat.haut * 0.6), vise.y + etat.dist * Math.sin(etat.haut), vise.z + Math.cos(etat.angle) * etat.dist * Math.cos(etat.haut * 0.6));
@@ -854,6 +861,7 @@
       c.renderer.render(c.scene, c.camera);
     }
     etat.boucle = requestAnimationFrame(boucle);
+    return true;
   }
   function fermer(silence) {
     const e = ouvert; if (!e) return;
@@ -867,7 +875,9 @@
   }
 
   addEventListener('s2b-monde', (e) => ouvrir(e.detail && e.detail.categorie, null, e.detail && e.detail.retour ? { retour: e.detail.retour } : null));
-  window.S2BMonde = { ouvrir, fermer, ouvert: () => !!ouvert,
+  window.S2BMonde = { ouvrir, fermer,
+    fermerVisite: (signal) => { if (ouvert?.o?.visite?.signal === signal) fermer(true); },
+    ouvert: () => !!ouvert,
     // l'atlas pose les mêmes objets sur les planètes (four, banc, baie de serveurs…)
     objet: (nom, accent) => (OBJ[nom] && !nom.startsWith('_') ? OBJ[nom] : OBJ.table)(accent || '#e8b23a'), _etat: () => ouvert && { categorie: ouvert.categorie, type: ouvert.m.type, postes: ouvert.m.postes.length, choisi: ouvert.choisi && ouvert.choisi.id, perso: ouvert.sc.perso.position.toArray().map((x) => +x.toFixed(2)) } };
 })();

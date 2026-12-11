@@ -866,6 +866,10 @@ section.reglage[hidden] { display: none; }
 /* atlas en écran de veille : seulement l'espace, aucun panneau */
 body.veille .atlas-navigation, .atlas-veille .atlas-navigation, .atlas-veille .atlas-console, .atlas-veille .atlas-aide, .atlas-veille .atlas-bulle, .atlas-veille .atlas-x { display: none !important; }
 body.veille .atlas-veille .atlas-canvas { cursor: none; }
+/* La visite traverse les mêmes mondes 3D, sans commandes de jeu ni étiquettes. */
+body.veille .bc-tete, body.veille .bc-aide, body.veille .bc-etiquettes, body.veille .bc-invite, body.veille .bc-panneau, body.veille .bc-fps,
+body.veille .monde-tete, body.veille .monde-cote, body.veille .monde-bandeau { display: none !important; }
+body.veille .bc-canvas, body.veille .monde-canvas { pointer-events: none; }
 
 /* ---------- labo des mutations (TASK-033) */
 .labo { margin-top: 10px; padding: 10px 12px; border: 1px solid rgba(155, 123, 255, .35); border-radius: 12px; background: rgba(155, 123, 255, .06); }

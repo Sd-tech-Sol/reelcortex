@@ -719,19 +719,26 @@
     }
 
     // ------------------------------------------------ niveau 4 : au sol, en 3D (BrainCraft de la planète, TASK-049)
-    function descendre3D(lieu) {  // lieu : la planète (par défaut) ou toute une catégorie { region, nom, liste }
-      const p = lieu || etat.planete; if (!p) return;
-      if (etat.veille || !window.S2BBrainCraft || !window.S2BBrainCraft.ouvrirSol) { vueSol(); return; }  // la veille garde le sol 2D
+    async function descendre3D(lieu, visite) {  // lieu : la planète (par défaut) ou toute une catégorie { region, nom, liste }
+      const p = lieu || etat.planete; if (!p) return false;
+      if (!window.S2BBrainCraft?.ouvrirSol) { if (!visite) vueSol(); return false; }
       etat.enBas = true; bulle.hidden = true;
-      Promise.resolve(window.S2BBrainCraft.ouvrirSol({
-        titre: p.nom, categorie: p.region && !p.region.lobe ? p.region.nom : null, couleur: p.region && p.region.couleur,
-        chemin: lieu || !p.region ? null : [libelleCat(p.region), p.nom],  // où l'on est : catégorie › planète
-        fiches: p.liste, ouvrirFiche: ouvrirN,
-        retour: () => { if (ouvert !== etat) return; etat.enBas = false; z.hidden = false; taille(); etat.transition = performance.now(); if (lieu) vueSysteme(p.region); else vuePlanete(p.region, p.nom, p.liste); },
-      })).then(() => { if (ouvert === etat && etat.enBas) z.hidden = true; });  // caché seulement quand le sol est affiché
+      let ok = false;
+      try {
+        ok = await window.S2BBrainCraft.ouvrirSol({
+          titre: p.nom, categorie: p.region && !p.region.lobe ? p.region.nom : null, couleur: p.region && p.region.couleur,
+          chemin: lieu || !p.region ? null : [libelleCat(p.region), p.nom],  // où l'on est : catégorie › planète
+          fiches: p.liste, ouvrirFiche: ouvrirN, visite,
+          retour: () => { if (ouvert !== etat) return; etat.enBas = false; z.hidden = false; taille(); etat.transition = performance.now(); if (lieu) vueSysteme(p.region); else vuePlanete(p.region, p.nom, p.liste); },
+        });
+      } catch { /* sans WebGL, rester en orbite pendant la veille */ }
+      if (ouvert !== etat || visite?.signal.aborted) return false;
+      if (ok && etat.enBas) z.hidden = true;
+      else { etat.enBas = false; if (!visite) vueSol(); }
+      return !!ok;
     }
 
-    // ------------------------------------------------ le terrain en 2D, de côté (veille seulement)
+    // ------------------------------------------------ secours manuel sans BrainCraft
     const sol2d = elt('canvas', 'atlas-sol'); sol2d.hidden = true; z.insertBefore(sol2d, navigation);
     const ctx = sol2d.getContext('2d');
     const tampon = document.createElement('canvas'); tampon.width = BAS_L; tampon.height = BAS_H; const tc = tampon.getContext('2d');
@@ -1007,11 +1014,12 @@
     }
     function boucle(t) {
       if (ouvert !== etat) return;
-      if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }  // BrainCraft a le rendu
       if (etat.masque) { tPrec = t; requestAnimationFrame(boucle); return; }  // graphe en veille
+      // Même lorsque BrainCraft dessine, la veille garde le contrôle du retour en orbite.
+      if (etat.veille?.tour) voyager(t);
+      if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }
       const s = (t - t0) / 1000, dt = Math.min(0.1, (t - tPrec) / 1000); tPrec = t;
       const k = 1 - Math.pow(0.92, dt * 60);
-      if (etat.veille && etat.veille.tour) { voyager(t); if (etat.niveau === 'sol') marcherSol(t); }
       if (!(etat.veille && etat.veille.suiveur)) {
         etat.dist += (etat.distCible - etat.dist) * k; etat.cible.lerp(etat.cibleVoulue, k);
         if (!etat.glisse) etat.az += dt * (etat.veille ? 0.05 : 0.025);
@@ -1051,9 +1059,28 @@
       requestAnimationFrame(boucle);
     }
     // ------------------------------------------------ veille : voyage automatique, plusieurs écrans
+    function arreterVisite3D() {
+      const v = etat.visite3D; if (!v) return;
+      etat.visite3D = null; v.abort();
+      window.S2BBrainCraft?.fermerVisite?.(v.signal);
+      etat.enBas = false; z.hidden = !!etat.masque; taille();
+    }
+    etat.arreterVisite3D = arreterVisite3D;
+    function visiterEnVeille(tr) {
+      if (!etat.planete?.liste.length || etat.visite3D || etat.echecVisite === etat.planete) return;
+      const v = new AbortController();
+      etat.visite3D = v;
+      const abreger = () => { if (!v.signal.aborted && tr) tr.fin = Math.min(tr.fin, performance.now() + 5500); };
+      descendre3D(null, {
+        signal: v.signal,
+        vue: () => etat.veille?.vue,
+        arrivee: () => { if (!v.signal.aborted && tr) tr.fin = performance.now() + 11000; },
+        inaccessible: abreger,
+      }).then((ok) => { if (!ok && !v.signal.aborted) { etat.echecVisite = etat.planete; arreterVisite3D(); if (tr) tr.fin = performance.now() + 2500; } });
+    }
     function voyager(t) {
       // parcours complet, en boucle : chaque catégorie (et chaque lobe), chacune de ses planètes dans l'ordre,
-      // la surface de chaque planète (toutes ses fiches), puis la suivante; à la fin, on recommence
+      // la planète, sa surface BrainCraft et le monde derrière sa porte, puis la planète suivante.
       const v = etat.veille, tr = v.tourEtat || (v.tourEtat = { phase: 'stellaire', fin: t + 6000, ri: 0, pi: 0 });
       if (etat.transition && t - etat.transition < 900) return;
       if (t < tr.fin) {  // entre deux étapes : la caméra respire (hauteur qui ondule)
@@ -1077,27 +1104,22 @@
         } else suivanteCategorie();
       } else if (tr.phase === 'planete') {
         if (etat.niveau === 'planete' && etat.planete) {
-          vueSol(); tr.phase = 'sol'; tr.marche = 0; tr.prochainPas = t + 1200;
-          const n = etat.sol.objets.length;
-          tr.pas = Math.max(700, Math.min(2400, 36000 / Math.max(1, n)));  // beaucoup de fiches : il marche plus vite, jusqu'au bout
-          tr.fin = t + Math.min(42000, 3000 + n * tr.pas);
-        } else { tr.pi++; tr.phase = 'systeme'; tr.fin = t + 500; }  // planète vide (documents introuvables) : on passe
-      } else {  // fin de la surface : planète suivante du même système
+          tr.phase = 'sol3d'; tr.fin = t + 48000; visiterEnVeille(tr);
+        } else { tr.pi++; tr.phase = 'systeme'; tr.fin = t + 500; }
+      } else {
+        arreterVisite3D();
         tr.pi++; vueSysteme(region); tr.phase = 'systeme'; tr.fin = t + 4000;
       }
     }
-    function marcherSol(t) {  // pendant la visite de la surface : de fiche en fiche, une flèche au-dessus de chacune
-      const tr = etat.veille && etat.veille.tourEtat, S0 = etat.sol;
-      if (!tr || tr.phase !== 'sol' || !S0 || t < tr.prochainPas) return;
-      const o = S0.objets[Math.min(tr.marche, S0.objets.length - 1)];
-      if (o) { S0.but = o.x - 8; S0.survol = o; }
-      tr.marche++; tr.prochainPas = t + (tr.pas || 2400);
-    }
-    etat.partage = () => ({ niveau: etat.niveau, cat: etat.cat, planete: (etat.niveau === 'planete' || etat.niveau === 'sol') && etat.planete ? etat.planete.nom : null,
+    etat.partage = () => ({ niveau: etat.niveau, cat: etat.cat, visite3D: !!etat.visite3D, planete: (etat.niveau === 'planete' || etat.niveau === 'sol') && etat.planete ? etat.planete.nom : null,
       cible: etat.cible.toArray(), az: etat.az, el: etat.el, dist: etat.dist,
       sol: etat.niveau === 'sol' && etat.sol ? { perso: etat.sol.perso, cam: etat.sol.cam, survol: etat.sol.survol ? etat.sol.objets.indexOf(etat.sol.survol) : -1 } : null });
     etat.poser = (p) => {  // fenêtre suiveuse : même niveau, même astre, même caméra que la meneuse
       if (!p) return;
+      const suiveur = etat.veille?.suiveur;
+      if (suiveur && !p.visite3D) etat.echecVisite = null;
+      if (suiveur && p.niveau === 'sol') p = { ...p, niveau: 'planete', sol: null };
+      if (suiveur && etat.visite3D && (!p.visite3D || p.cat !== etat.cat || p.planete !== etat.planete?.nom)) arreterVisite3D();
       const region = p.cat && (regions.find((r) => r.nom === p.cat) || (etat.lobesRegions || {})[p.cat]);
       const ici2 = (etat.niveau === 'planete' || etat.niveau === 'sol') && etat.planete ? etat.planete.nom : null;
       if (p.niveau !== etat.niveau || p.cat !== etat.cat || (p.planete || null) !== ici2) {
@@ -1116,6 +1138,7 @@
           }
         }
       } else etat.chargePour = null;
+      if (suiveur && p.visite3D && etat.niveau === 'planete' && etat.cat === p.cat && etat.planete?.nom === p.planete) visiterEnVeille();
       if (p.sol && etat.niveau === 'sol' && etat.sol) {  // même endroit sur le chemin que la meneuse
         etat.sol.perso = p.sol.perso; etat.sol.cam = p.sol.cam; etat.sol.but = null;
         etat.sol.survol = p.sol.survol >= 0 ? etat.sol.objets[p.sol.survol] || null : null;
@@ -1126,6 +1149,7 @@
     etat.regleVeille = (v) => {
       if (v && etat.veille?.tourEtat) v.tourEtat = etat.veille.tourEtat;
       etat.veille = v || null;
+      if (!v) { arreterVisite3D(); etat.echecVisite = null; }
       etat.surNoms?.({ detail: { visibles: nomsVisibles() } });
       z.classList.toggle('atlas-veille', !!v);
       if (v) { bulle.hidden = true; etat.survol = null; z.querySelector('.atlas-styles')?.remove(); }
@@ -1166,6 +1190,7 @@
 
   function fermer() {
     const e = ouvert; if (!e) return;
+    e.arreterVisite3D?.();
     ouvert = null;
     window.removeEventListener('keydown', e.clavier, true);
     window.removeEventListener('s2b-noms', e.ecouteNoms);
