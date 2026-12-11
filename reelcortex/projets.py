@@ -180,8 +180,8 @@ def decrire(d: Path, masques: set[str], derniers: dict[str, str]) -> dict:
     try:
         tete = _git(d, "status", "--porcelain=v1", "-b").splitlines()
         if tete and tete[0].startswith("## "):
-            ligne = tete[0][3:]
-            p["branche"] = re.split(r"\.\.\.| ", ligne)[0].replace("No commits yet on ", "")
+            ligne = tete[0][3:].removeprefix("No commits yet on ")
+            p["branche"] = re.split(r"\.\.\.| ", ligne)[0]
             m = re.search(r"ahead (\d+)", ligne)
             p["en_avance"] = int(m[1]) if m else 0
             m = re.search(r"behind (\d+)", ligne)

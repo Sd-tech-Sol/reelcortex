@@ -154,3 +154,15 @@ def test_description_saute_le_choix_de_langue_et_les_badges(tmp_path):
     (d / "README.md").write_text("# P\n\nRead this in [French](README.fr.md).\n\n[![ci](b.svg)](x)\n\n"
                                  "Un **outil** pour [classer](u) des fichiers.\n", encoding="utf-8")
     assert projets._description(d) == "Un outil pour classer des fichiers."
+
+
+def test_branche_nouveau_projet_sans_commit(tmp_path):
+    projet = tmp_path / "Trail-Journal"
+    projet.mkdir()
+    _git(projet, "init", "-q", "-b", "main")
+    (projet / "README.md").write_text("Un nouveau projet.", encoding="utf-8")
+
+    infos = projets.decrire(projet, set(), {})
+    assert infos["branche"] == "main"
+    assert infos["dernier_commit"] is None
+    assert infos["changements"] == 1

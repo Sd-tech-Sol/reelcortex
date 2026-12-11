@@ -16,6 +16,39 @@
   const S = () => window.S2B || {};
   const elt = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
+  // Un trajet de marche en cases cardinales. L'altitude fait partie de l'état :
+  // un même (x,z) peut être un sol ou un pont. Aucun raccourci diagonal sur les coins.
+  function tracerRoute(depart, pas, arrive, limite = 8192) {
+    const x0 = Math.floor(depart.x) + 0.5, z0 = Math.floor(depart.z) + 0.5;
+    const premier = { x: x0, z: z0, y: depart.y, parent: null };
+    const cle = (x, y, z) => [x, y, z].join(',');
+    const vus = new Set([cle(x0, depart.y, z0)]);
+    const file = [premier];
+    for (let i = 0; i < file.length && i < limite; i++) {
+      const n = file[i];
+      if (arrive(n.x, n.z, n.y)) {
+        const suite = [];
+        for (let p = n; p; p = p.parent) suite.push({ x: p.x, z: p.z, y: p.y });
+        return suite.reverse();
+      }
+      for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const x = n.x + dx, z = n.z + dz, y = pas(x, z, n);
+        if (y === null) continue;
+        const k = cle(x, y, z);
+        if (!vus.has(k)) { vus.add(k); file.push({ x, z, y, parent: n }); }
+      }
+    }
+    return null;
+  }
+
+  // Planificateur et mouvement relisent le même sol de blocs; le trajet ne saute pas des marches.
+  function pasRoute(monde, solSous, place, x, z, n) {
+    if (x < 1.5 || z < 1.5 || x > monde.W - 1.5 || z > monde.W - 1.5) return null;
+    const y = solSous(x, z, n.y);
+    if (y <= 0.01 || Math.abs(y - n.y) > 1.05 || !place(x, z, Math.max(y, n.y))) return null;
+    return y;
+  }
+
   // ------------------------------------------------------------------ hasard reproductible et bruit
   function graine(n) { let a = n >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function hachage(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -899,13 +932,39 @@
     redim(); etat.redim = redim; addEventListener('resize', redim);
 
     // --- aller quelque part, entrer dans un bâtiment
-    function allerA(b) {
-      etat.versBat = b; etat.versPortail = null; panneau.hidden = true;
+    function allerA(b, fiche = null) {
+      etat.versBat = b; etat.versPortail = null; etat.versCoffre = null; panneau.hidden = true;
+      etat.ficheCherchee = fiche; etat.routeBat = null; etat.bloque = 0; etat.detour = null;
       etat.cible = etat.dedans === b ? new T.Vector3(b.cx + 0.5, 0, b.cz + 0.5) : new T.Vector3(b.porte[0] + 0.5, 0, b.porte[1] + 0.5);
     }
     const dansQuel = (x, zz, pied) => monde.batiments.find((b) => b.livres && b.livres.length && x >= b.x0 + 1 && x < b.x1 && zz >= b.z0 + 1 && zz < b.z1 && pied >= b.base + 0.5 && pied < b.base + 3);
     // TASK-050 : passer la porte (ou l'arche) du lieu = entrer dans le monde de la catégorie; on en ressort ici
     const lieuIci = (x, zz, pied) => monde.batiments.find((b) => b.lieu && x >= b.x0 + 1.5 && x < b.x1 - 0.5 && zz >= b.z0 + 1.5 && zz < b.z1 - 0.5 && Math.abs(pied - b.base - 1) < 1.6);
+
+    function routeInaccessible() {
+      etat.cible = null; etat.versBat = null; etat.ficheCherchee = null;
+      etat.routeBat = null; etat.bloque = 0;
+      if (S().toast) S().toast(_t('Le passage est bloqué. Approche-toi de l’entrée et réessaie.'));
+    }
+    function pointRoute(b) {
+      if (!etat.routeBat) {
+        if (!etat.auSol) return null;  // attendre la fin d'un saut avant de calculer à hauteur des pieds
+        // Viser une case franchement dedans, pas le bord exact du seuil (tolérance du pas).
+        const points = tracerRoute(perso.position, (x, z, n) => pasRoute(monde, solSous, place, x, z, n),
+          (x, z, y) => lieuIci(x - 0.08, z - 0.08, y) === b && lieuIci(x + 0.08, z + 0.08, y) === b);
+        if (!points) { routeInaccessible(); return null; }
+        etat.routeBat = { points, i: 0 };
+      }
+      const r = etat.routeBat;
+      while (r.i < r.points.length) {
+        const p = r.points[r.i];
+        if (Math.hypot(p.x - perso.position.x, p.z - perso.position.z) > 0.015) return p;
+        r.i++;
+      }
+      if (!lieuIci(perso.position.x, perso.position.z, perso.position.y)) routeInaccessible();
+      return null;
+    }
+
     function entrerMonde(b) {
       if (etat.dansMonde || !window.S2BMonde) return;
       etat.dansMonde = true; etat.cible = null; etat.versBat = null; etat.touches.clear();
@@ -964,7 +1023,7 @@
         return;
       }
       const lieu = monde.batiments.find((b) => b.lieu);
-      if (lieu) { etat.ficheCherchee = f.id; allerA(lieu); S().toast && S().toast(_t('En route vers « {0} » : {1}', f.titre, lieu.nom)); return; }
+      if (lieu) { allerA(lieu, f.id); S().toast && S().toast(_t('En route vers « {0} » : {1}', f.titre, lieu.nom)); return; }
       const l = tousLivres.find((x) => x.fiche && x.fiche.id === f.id);  // maisons à livres : le bon livre
       if (l) { etat.livreCherche = l; allerA(l.b); S().toast && S().toast(_t('En route vers « {0} »', f.titre)); return; }
       ouvrirFiche(f);
@@ -1260,13 +1319,20 @@
       if (T2.has('arrowdown') || T2.has('s')) dz += 1;
       if (T2.has('arrowleft') || T2.has('a') || T2.has('q')) dx -= 1;
       if (T2.has('arrowright') || T2.has('d')) dx += 1;
-      let marche = false;
+      let marche = false, point = null;
       if (etat.voyage || etat.portail) { dx = 0; dz = 0; etat.cible = null; }
       if (dx || dz) {
         etat.cible = null; etat.versBat = null; etat.versPortail = null; etat.versCoffre = null;
+        etat.ficheCherchee = null; etat.routeBat = null; etat.bloque = 0; etat.detour = null;
         const ca = Math.cos(etat.angle), sa = Math.sin(etat.angle);
         vecteur.set(dx * ca + dz * sa, 0, -dx * sa + dz * ca).normalize();
         marche = true;
+      } else if (etat.cible && etat.versBat?.lieu) {
+        point = pointRoute(etat.versBat);
+        if (point) {
+          vecteur.set(point.x - perso.position.x, 0, point.z - perso.position.z).normalize();
+          marche = true;
+        }
       } else if (etat.cible) {
         vecteur.set(etat.cible.x - perso.position.x, 0, etat.cible.z - perso.position.z);
         if (etat.detour && s < etat.detour.fin && vecteur.length() >= 0.35) vecteur.set(-vecteur.z * etat.detour.sens, 0, vecteur.x * etat.detour.sens);
@@ -1282,7 +1348,9 @@
       // pas, marches, murs; gravité et saut
       const pied = perso.position.y;
       if (marche) {
-        const v = (etat.dedans ? 3.4 : 5.2) * dt, nx = perso.position.x + vecteur.x * v, nz = perso.position.z + vecteur.z * v;
+        const pas = (etat.dedans ? 3.4 : 5.2) * dt;
+        const v = point ? Math.min(pas, Math.hypot(point.x - perso.position.x, point.z - perso.position.z)) : pas;
+        const nx = perso.position.x + vecteur.x * v, nz = perso.position.z + vecteur.z * v;
         const ny = solSous(nx, nz, pied), haut1 = ny - pied;
         let bloque = false;
         if (ny <= 0.01 || nx < 1.5 || nz < 1.5 || nx > monde.W - 1.5 || nz > monde.W - 1.5) bloque = true;  // murs invisibles au bord : pas de chute dans le vide
@@ -1292,11 +1360,12 @@
         } else bloque = true;
         if (bloque) {
           etat.bloque = (etat.bloque || 0) + dt;
-          if (etat.cible && etat.bloque > 0.5 && !etat.detour) etat.detour = { fin: s + 0.6, sens: (etat.sensDetour = -(etat.sensDetour || -1)) };  // on contourne
-          if (etat.auSol && haut1 <= 2.1 && place(nx, nz, ny)) { etat.vy = monde.legere ? 5.5 : 9.5; etat.auSol = false; }  // saute l'obstacle
+          if (!point && etat.cible && etat.bloque > 0.5 && !etat.detour) etat.detour = { fin: s + 0.6, sens: (etat.sensDetour = -(etat.sensDetour || -1)) };  // on contourne
+          if (!point && etat.auSol && haut1 <= 2.1 && place(nx, nz, ny)) { etat.vy = monde.legere ? 5.5 : 9.5; etat.auSol = false; }  // saute l'obstacle
         } else etat.bloque = 0;
-        if (etat.bloque > 2.5 && etat.versBat && etat.versBat.lieu) { const b = etat.versBat; etat.cible = null; etat.versBat = null; etat.bloque = 0; entrerMonde(b); }
-        if (etat.bloque > 2.5 && etat.versBat) { const b = etat.versBat; etat.cible = null; etat.versBat = null; etat.bloque = 0; entrer(b); }
+        // Ne jamais ouvrir le monde depuis une collision : seule l'entrée physique ci-dessous le déclenche.
+        if (point && etat.bloque > 0.65 && etat.auSol) routeInaccessible();
+        if (etat.bloque > 2.5 && etat.versBat && !etat.versBat.lieu) { const b = etat.versBat; etat.cible = null; etat.versBat = null; etat.bloque = 0; entrer(b); }
         if (etat.bloque > 1.2 && etat.versCoffre) { const cf = etat.versCoffre; etat.cible = null; etat.versCoffre = null; etat.bloque = 0; ouvrirCoffre(cf); }
         if (etat.bloque > 1.2 && etat.versPortail) { const pt = etat.versPortail; etat.cible = null; etat.versPortail = null; etat.bloque = 0; voyager(pt); }
         if (!etat.dedans) perso.rotation.y = Math.atan2(vecteur.x, vecteur.z);
@@ -1443,6 +1512,6 @@
   const resume = () => (ouvert && ouvert.resume ? ouvert.resume() : null);
   // _info : ce que la carte graphique dessine (essais de fluidité)
   const info = () => (ouvert ? { ...ouvert.renderer.info.render, lumieres: ouvert.scene.children.filter((o) => o.isPointLight).length, ratio: ouvert.renderer.getPixelRatio() } : null);
-  const etatJeu = () => (ouvert ? { dedans: ouvert.dedans ? ouvert.dedans.nom : null, livre: ouvert.livre ? ouvert.livre.fiche.titre : null, x: ouvert.perso.position.x, z: ouvert.perso.position.z, y: ouvert.perso.position.y, auSol: ouvert.auSol, ips: ouvert.ips, cible: ouvert.cible ? [ouvert.cible.x, ouvert.cible.z] : null, bats: ouvert.monde.batiments.map((b) => ({ nom: b.nom, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, base: b.base, porte: b.porte, cx: b.cx, cz: b.cz, livres: (b.livres || []).length })) } : null);
-  window.S2BBrainCraft = { ouvrir, ouvrirSol, fermer, quitter, genreDe, voyager: voyagerVers, resume, lieuxDe, groupesDe, _info: info, _jeu: etatJeu, _bloc: (x, y, z) => (ouvert ? ouvert.monde.M.a(x, y, z) : null) };
+  const etatJeu = () => (ouvert ? { dedans: ouvert.dedans ? ouvert.dedans.nom : null, livre: ouvert.livre ? ouvert.livre.fiche.titre : null, x: ouvert.perso.position.x, z: ouvert.perso.position.z, y: ouvert.perso.position.y, auSol: ouvert.auSol, ips: ouvert.ips, cible: ouvert.cible ? [ouvert.cible.x, ouvert.cible.z] : null, route: ouvert.versBat?.lieu && ouvert.routeBat ? ouvert.routeBat.points.length - ouvert.routeBat.i : null, bats: ouvert.monde.batiments.map((b) => ({ nom: b.nom, x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, base: b.base, porte: b.porte, cx: b.cx, cz: b.cz, livres: (b.livres || []).length })) } : null);
+  window.S2BBrainCraft = { ouvrir, ouvrirSol, fermer, quitter, genreDe, voyager: voyagerVers, resume, lieuxDe, groupesDe, _info: info, _jeu: etatJeu, _tracerRoute: tracerRoute, _pasRoute: pasRoute, _bloc: (x, y, z) => (ouvert ? ouvert.monde.M.a(x, y, z) : null) };
 })();

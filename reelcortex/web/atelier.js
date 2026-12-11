@@ -1313,7 +1313,7 @@
   let rechercheProjets = '';
   let ghAbsents = null;
   function ilYa(sec) {
-    if (!sec) return 'jamais';
+    if (!sec) return _t('jamais');
     const j = (Date.now() / 1000 - sec) / 86400;
     if (j < 1 / 24) return _t('il y a quelques minutes');
     if (j < 1) return _t("il y a {0} h", Math.round(j * 24));
@@ -1411,7 +1411,7 @@
     const tete = elt('div', 'tete-projet');
     tete.appendChild(elt('b', 'nom-projet', p.nom));
     const e = ETATS_PROJET[p.etat] || ETATS_PROJET.propre;
-    const et = elt('span', 'etat-projet', p.etat === 'modifs' ? `${p.changements} changement(s)` : e[0]); et.style.setProperty('--teinte', e[1]);
+    const et = elt('span', 'etat-projet', p.etat === 'modifs' ? _t(p.changements === 1 ? '{0} changement' : '{0} changements', p.changements) : e[0]); et.style.setProperty('--teinte', e[1]);
     tete.appendChild(et);
     c.appendChild(tete);
     const meta = [p.branche && `⎇ ${p.branche}`, ilYa(p.dernier_commit), p.methode ? _t('méthode ✓') : ''].filter(Boolean).join(' · ');
@@ -2753,7 +2753,7 @@
   }
   function resultatNouveau(m, r) {
     const blocs = [elt('p', 'resultat-test ok', _t("✓ Créé : {0}", r.chemin)),
-      elt('p', 'petit-texte', _t("{0} fichier(s) copiés depuis le modèle{1}{2}.", r.copies, r.gardes ? _t(", {0} fichier(s) déjà présents gardés tels quels", r.gardes) : '', r.git ? _t(" · Git : {0} (rien sur GitHub)", r.git) : ''))];
+      elt('p', 'petit-texte', _t("{0} fichier(s) copiés depuis le modèle{1}{2}.", r.copies, r.gardes ? _t(", {0} fichier(s) déjà présents gardés tels quels", r.gardes) : '', r.git ? _t(" · Git : {0} (rien sur GitHub)", _t(r.git)) : ''))];
     if (r.dossiers) blocs.push(elt('p', 'petit-texte', _t("Dossiers : {0}", r.dossiers.join(', '))));
     if (r.champs_restants && r.champs_restants.length) blocs.push(elt('p', 'resultat-test ko', _t("Champs encore à remplir dans : {0}", r.champs_restants.join(', '))));
     if (r.lobe_erreur) blocs.push(elt('p', 'resultat-test ko', _t("Pas relié : {0}", r.lobe_erreur)));
@@ -2885,7 +2885,7 @@
     const blocs = [elt('p', 'resume', _t("Un skill « {0} » pour Claude Code et Codex, valable dans tous tes projets : l’agent cherche d’abord dans ton cerveau, tes cerveaux reliés et tes éléments adoptés, puis sur le web, et te propose d’ajouter au cerveau ce qui est mieux ailleurs. Il n’écrit jamais dans tes cerveaux.", d.nom))];
     d.destinations.forEach((x) => {
       const l = elt('p', `petit-texte${x.etat === 'a_jour' ? ' resultat-test ok' : x.etat === 'autre' ? ' resultat-test ko' : ''}`);
-      l.append(elt('b', '', `${x.agent} : `), document.createTextNode(`${ETATS_SKILL[x.etat] || x.etat} — `), elt('code', '', x.chemin));
+      l.append(elt('b', '', _t('{0} : ', x.agent === 'Codex et autres agents' ? _t('Codex et autres agents') : x.agent)), document.createTextNode(`${ETATS_SKILL[x.etat] || x.etat} — `), elt('code', '', x.chemin));
       blocs.push(l);
     });
     blocs.push(elt('h3', 'groupe', _t('Aperçu')), elt('pre', 'texte-document contenu-element', d.contenu));
