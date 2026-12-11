@@ -23,6 +23,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     donnees = (demo / "donnees.js").read_text(encoding="utf-8")
     d = json.loads(donnees[len("window.S2B_DEMO = "):].rstrip().rstrip(";"))
     assert "/api/graphe" in d["reponses"] and len(d["index"]) == 60
+    assert d["reponses"]["/api/modeles"] == {"modeles": [], "parent": "", "ajoutes": []}
     assert all(k.startswith("/api/") for k in d["reponses"])
     # jamais de route qui parle de la machine qui construit
     for interdit in ("/api/ordi", "/api/projets", "/api/journal", "/api/maj", "/api/version", "/api/agents", "/api/appareils",

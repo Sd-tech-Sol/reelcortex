@@ -6,7 +6,16 @@
  */
 (() => {
   const D = window.S2B_DEMO || { reponses: {}, images: {}, index: [] };
+  const APERCU = { jeu_couleurs: 'glacier', forme_neurone: 'cristal', taille_neurones: 0.65, taille_halo: 0.7,
+    lueur_force: 0.84, opacite_liens: 0.2, fond_sombre: '#06101a', couleur_accent: '#8fd9ff' };
   const FR = (window.S2B_LANGUE && window.S2B_LANGUE.code) === 'fr';
+  // Préférences initiales de la démo uniquement; l’application installée n’est pas modifiée.
+  try {
+    if (localStorage.getItem('s2b-fond') === null) localStorage.setItem('s2b-fond', 'etoiles');
+    if (localStorage.getItem('s2b-2d') === null) localStorage.setItem('s2b-2d', '1');
+    if (localStorage.getItem('s2b-scene') === null) localStorage.setItem('s2b-scene', 'infini_cristal');
+    if (localStorage.getItem('s2b-ouverture') === null) localStorage.setItem('s2b-ouverture', 'non');
+  } catch { /* mode privé */ }
   const MSG = FR ? 'Démo en lecture seule : installe ReelCortex pour le faire avec ton propre cerveau.'
     : 'Read-only demo: install ReelCortex to do this with your own brain.';
 
@@ -41,6 +50,7 @@
     if (methode !== 'GET') { annoncer(); return json({ detail: MSG }, 403); }
     if (url.pathname === '/api/chercher') return json(chercher(url.searchParams.get('q'), +url.searchParams.get('n')));
     if (url.pathname === '/api/langue') return json(window.S2B_LANGUE);
+    if (url.pathname === '/api/apparence') return json({ ...D.reponses['/api/apparence'], ...APERCU });
     const k = cle(url);
     if (k in D.reponses) return json(D.reponses[k]);
     if (url.pathname in D.reponses) return json(D.reponses[url.pathname]);

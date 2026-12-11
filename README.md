@@ -5,7 +5,7 @@
 # ReelCortex
 
 **The open-source second brain for short videos.** ReelCortex turns the Instagram Reels, TikToks and YouTube
-Shorts you save “for later” into searchable Markdown notes, shown as a glowing 3D knowledge graph you can explore.
+Shorts you save “for later” into searchable Markdown notes, shown as an interactive 2D or 3D knowledge graph.
 
 Recipes with quantities, step-by-step techniques with pictures, tips with the exact commands: no need to watch the
 video again. Local-first, private, Obsidian-friendly, powered by Whisper and the AI of your choice (Ollama, Claude,
@@ -22,7 +22,7 @@ Codex).
 [FAQ](#faq) ·
 **English** · [Français](README.fr.md)
 
-![ReelCortex: your short videos as a glowing, rotating 3D knowledge graph](docs/images/demo.webp)
+![Crystal Infinity: a ReelCortex graph with 180 sample notes, in 2D](docs/images/brain_2d.png)
 
 </div>
 
@@ -35,16 +35,32 @@ deletes the video. A note usually weighs under 200 KB instead of 5–30 MB, so a
 Everything stays on your computer as plain Markdown files with small WebP images: readable in any editor, in
 [Obsidian](https://obsidian.md), on your phone, or by an AI coding agent.
 
-## Screenshots
 
-![50 ambiences × 101 scenes: Nebula, Synthwave, Northern lights, Cyberpunk, Gold and black, Forest](docs/images/looks.png)
+## From a link to a note
+
+Paste a link to a cooking Short. ReelCortex turns it into a note with ingredients, quantities and steps. Later, search for “noodles” to find the recipe without replaying the video.
+
+## Graph gallery
+
+![Crystal Infinity, Spiral of Stars and Star Tree in 2D](docs/images/looks.png)
+
+*Captured in ReelCortex with sample notes. No mock graphics.*
+
+<details>
+<summary>See the graphs in motion and a recipe note open (no audio)</summary>
+
+![A 2D graph, a recipe note and the 3D graph](docs/images/demo.webp)
+
+</details>
 
 | | |
 |---|---|
-| ![The brain in 3D: each glowing point is a note](docs/images/brain_3d.png) | ![The same brain in 2D](docs/images/brain_2d.png) |
-| **The brain.** Each neuron is a note, regions are categories, synapses link related notes. *(Nebula ambience × Nebula scene)* | **2D view.** Lighter, clearer, great on small computers. *(Cyberpunk ambience)* |
-| ![A note: ingredients with quantities and steps](docs/images/note.png) | ![The space atlas: one star per category](docs/images/atlas.png) |
-| **A note.** Ingredients with quantities, steps, source; estimated values marked ≈. *(Northern lights × Constellations)* | **The space atlas.** Your categories as stars in a deep sky, around your brain's central star. |
+| ![Spiral of Stars in Synthwave](docs/images/brain_2d_spiral.webp) | ![Star Tree in Northern Lights](docs/images/brain_2d_aurora.webp) |
+| **Spiral of Stars × Synthwave.** Diamond notes on a nebula background. | **Star Tree × Northern Lights.** Ring-shaped notes on glowing branches. |
+| ![Nebula in 3D](docs/images/brain_3d.png) | ![A note with ingredients, quantities and steps](docs/images/note.png) |
+| **3D.** Explore the same brain in depth. | **A recipe note.** Estimated quantities are marked ≈. |
+| ![The space atlas: one star per category](docs/images/atlas.png) | |
+| **The space atlas.** Your categories as stars in a deep sky, around your brain's central star. | |
 | ![A category as a solar system](docs/images/atlas_system.png) | ![Land on a planet: a block world with the tree of knowledge](docs/images/atlas_planet.png) |
 | **A category as a solar system.** Each planet is a subcategory. | **Land on a planet.** A block world: walk into a building to enter its world; the tree of knowledge opens portals to your other categories. |
 | ![The opening: your brain as a far-away star](docs/images/opening.png) | ![50 sky styles for the atlas](docs/images/atlas_styles.png) |

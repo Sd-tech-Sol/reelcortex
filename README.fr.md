@@ -6,7 +6,7 @@
 
 **Le deuxième cerveau libre (open source) pour les vidéos courtes.** ReelCortex transforme les Reels Instagram,
 TikTok et Shorts YouTube que tu gardes « pour plus tard » en fiches Markdown cherchables, affichées dans un graphe
-de connaissances 3D lumineux à explorer.
+de connaissances interactif en 2D ou en 3D.
 
 Recettes avec quantités, techniques pas à pas avec images, astuces avec les commandes exactes : plus besoin de revoir
 la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et l'IA de ton choix (Ollama, Claude, Codex).
@@ -22,7 +22,7 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 [FAQ](#faq) ·
 [English](README.md) · **Français**
 
-![ReelCortex : tes vidéos courtes en graphe de connaissances 3D lumineux qui tourne](docs/images/demo.webp)
+![Infini de cristal : un graphe ReelCortex de 180 fiches fictives, en 2D](docs/images/brain_2d.png)
 
 </div>
 
@@ -36,18 +36,34 @@ vidéos tiennent dans environ 100 Mo.
 Tout reste sur ton ordi, en fichiers Markdown avec de petites images WebP : lisibles dans n'importe quel éditeur,
 dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de programmation.
 
-## Captures
 
-![50 ambiances × 101 scènes : Nébuleuse, Synthwave, Aurore boréale, Cyberpunk, Or et noir, Forêt](docs/images/looks.png)
+## Du lien à la fiche
+
+Colle le lien d’un Short de cuisine. ReelCortex en fait une fiche avec les ingrédients, les quantités et les étapes. Plus tard, tape « nouilles » pour la retrouver au lieu de revoir la vidéo.
+
+## Les graphes, en images
+
+![Infini de cristal, Spirale d’étoiles et Arbre d’étoiles en 2D](docs/images/looks.png)
+
+*Captures réelles de l’interface sur un cerveau de démonstration. Aucun rendu généré en dehors de ReelCortex.*
+
+<details>
+<summary>Voir les graphes en mouvement et ouvrir une fiche (sans son)</summary>
+
+![Le graphe en 2D, une fiche de recette et le graphe en 3D](docs/images/demo.webp)
+
+</details>
 
 *Les captures montrent l'interface en anglais; elle suit la langue de ton système.*
 
 | | |
 |---|---|
-| ![Le cerveau en 3D : chaque point lumineux est une fiche](docs/images/brain_3d.png) | ![Le même cerveau en 2D](docs/images/brain_2d.png) |
-| **Le cerveau.** Chaque neurone est une fiche, les régions sont les catégories, les synapses relient les fiches proches. *(ambiance Nébuleuse × scène Nébuleuse)* | **Vue 2D.** Plus légère et plus claire, idéale sur un petit ordi. *(ambiance Cyberpunk)* |
-| ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) |
-| **Une fiche.** Ingrédients avec quantités, étapes, source; valeurs estimées marquées ≈. *(Aurore boréale × Constellations)* | **L'atlas spatial.** Tes catégories en étoiles dans un ciel profond, autour de l'étoile de ton cerveau. |
+| ![Spirale d’étoiles en Synthwave](docs/images/brain_2d_spiral.webp) | ![Arbre d’étoiles en Aurore boréale](docs/images/brain_2d_aurora.webp) |
+| **Spirale d’étoiles × Synthwave.** Des diamants sur un fond de nébuleuse. | **Arbre d’étoiles × Aurore boréale.** Des anneaux sur des branches lumineuses. |
+| ![Nébuleuse en 3D](docs/images/brain_3d.png) | ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) |
+| **3D.** Explore le même cerveau en profondeur. | **Une fiche.** Les quantités estimées sont marquées ≈. |
+| ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) | |
+| **L'Atlas spatial.** Tes catégories en étoiles dans un ciel profond, autour de l'étoile de ton cerveau. | |
 | ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Pose-toi sur une planète : un monde à blocs avec l'arbre de la connaissance](docs/images/atlas_planet.png) |
 | **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Pose-toi sur une planète.** Un monde à blocs : entre dans une bâtisse pour aller dans son monde; l'arbre de la connaissance ouvre des portails vers tes autres catégories. |
 | ![L'ouverture : ton cerveau, une étoile au loin](docs/images/opening.png) | ![50 styles de ciel pour l'atlas](docs/images/atlas_styles.png) |

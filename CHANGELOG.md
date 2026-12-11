@@ -11,11 +11,17 @@ are always kept.
 
 ### Added
 
+- The project gallery now leads with three 2D looks, a short 3D view and a recipe note.
 - A live demo on the project page: the real interface on the synthetic demo brain, in your browser, nothing to
   install (read-only). Links at the top of the README and on the project page.
 - Ollama without a terminal: when you pick the free local engine, ReelCortex tells you whether Ollama is installed and
   running, opens its official download page if needed, and downloads the vision model (about 6 GB) for you with a
   progress bar.
+
+### Fixed
+
+- The 2D graph now respects note shape and size, glow and link opacity settings.
+- The live-demo build no longer reads project templates from the machine generating the demo.
 
 ## [0.8.1] - 2026-12-10
 

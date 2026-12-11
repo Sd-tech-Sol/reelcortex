@@ -1121,6 +1121,8 @@
   }
 
   // ---------------------------------------------------------------- rendu 2D (repli)
+  const couleurLien2D = (l) => window.S2BGraphe2D.couleurLien(l.couleur, opaciteLiens());
+  const rayon2D = (n) => n.rayon * (n.genre === 'neurone' ? A().taille_neurones : 1);
   function creerGraphe2D() {
     const G = L.ForceGraph()(el)
       .backgroundColor(fondGraphe(etat.theme))
@@ -1141,12 +1143,14 @@
         const dim = etat.recherche && n.genre === 'neurone' && !etat.recherche.has(n.id);
         ctx.save();
         ctx.globalAlpha = dim ? 0.15 : 1;
-        ctx.shadowColor = n.couleur; ctx.shadowBlur = (etat.theme === 'sombre' ? 18 : 6) + eclat;
+        ctx.shadowColor = n.couleur; ctx.shadowBlur = (etat.theme === 'sombre' ? 18 : 6) * A().taille_halo * (A().lueur_force / 1.1) + eclat;
         ctx.fillStyle = n.couleur;
-        ctx.beginPath(); ctx.arc(n.x + dx, n.y + dy, n.rayon * 1.3 * k, 0, 2 * Math.PI); ctx.fill();
+        const taille = rayon2D(n);
+        const forme = n.genre === 'neurone' ? A().forme_neurone : 'sphere';
+        window.S2BGraphe2D.dessinerForme(ctx, n.x + dx, n.y + dy, taille * 1.3 * k, forme);
         if (n.nouveaux > 0) {
           ctx.fillStyle = ctx.shadowColor = couleurPastille(n);
-          ctx.beginPath(); ctx.arc(n.x + n.rayon * 1.2, n.y - n.rayon * 1.2, Math.max(1.6, n.rayon * 0.6), 0, 2 * Math.PI); ctx.fill();
+          ctx.beginPath(); ctx.arc(n.x + taille * 1.2, n.y - taille * 1.2, Math.max(1.6, taille * 0.6), 0, 2 * Math.PI); ctx.fill();
         }
         ctx.restore();
       })
@@ -1158,7 +1162,7 @@
           .sort((a, b) => (b.genre === 'noyau') - (a.genre === 'noyau') || (b.genre !== 'neurone') - (a.genre !== 'neurone') || (b.fiches || b.docs || 0) - (a.fiches || a.docs || 0));
         for (const n of liste) {
           const t = String(n.titre || '').replace(/_/g, ' '), court = t.length > 30 ? `${t.slice(0, 29)}…` : t;
-          const w = ctx.measureText(court).width, x = n.x, y = n.y - n.rayon * 1.6 - 2 / zoom;
+          const w = ctx.measureText(court).width, x = n.x, y = n.y - rayon2D(n) * 1.6 - 2 / zoom;
           const r = { x0: x - w / 2 - 3 / zoom, x1: x + w / 2 + 3 / zoom, y0: y - fs - 2 / zoom, y1: y + 2 / zoom };
           if (pris.some((p) => r.x0 < p.x1 && r.x1 > p.x0 && r.y0 < p.y1 && r.y1 > p.y0)) continue;
           pris.push(r);
@@ -1167,8 +1171,8 @@
         }
         ctx.restore();
       })
-      .nodePointerAreaPaint((n, couleur, ctx) => { ctx.fillStyle = couleur; ctx.beginPath(); ctx.arc(n.x, n.y, n.rayon * 1.8, 0, 2 * Math.PI); ctx.fill(); })
-      .linkColor((l) => l.couleur + (etat.theme === 'sombre' ? '55' : '77'))
+      .nodePointerAreaPaint((n, couleur, ctx) => { ctx.fillStyle = couleur; ctx.beginPath(); ctx.arc(n.x, n.y, rayon2D(n) * 1.8, 0, 2 * Math.PI); ctx.fill(); })
+      .linkColor(couleurLien2D)
       .linkCurvature((l) => (l.genre === 'synapse' ? 0.25 : 0))
       .linkDirectionalParticles((l) => (l.genre === 'axone' ? 1 : 2))
       .linkDirectionalParticleColor((l) => l.couleur)
@@ -2027,6 +2031,8 @@
         .linkDirectionalParticleSpeed(vitesseParticules);
       etat.objets.clear();
       G.nodeThreeObject(objetNoeud);
+    } else {
+      G.linkColor(couleurLien2D);
     }
     if (etat.donnees) { poserDonnees(construireDonnees(etat.donnees)); afficherStatut(etat.donnees); }
     majFonds();

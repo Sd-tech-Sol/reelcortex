@@ -28,7 +28,7 @@ RACINE = ICI.parents[1]
 
 # routes sûres : rien sur la machine qui construit, seulement le cerveau de démonstration
 ROUTES = ["/api/info", "/api/graphe", "/api/reglages", "/api/apparence", "/api/lobes", "/api/mondes",
-          "/api/modeles", "/api/reflexes", "/api/mutations", "/api/evolution", "/api/file", "/api/doublons",
+          "/api/reflexes", "/api/mutations", "/api/evolution", "/api/file", "/api/doublons",
           "/api/sous_categories", "/api/tri", "/api/tri/elements", "/api/boite", "/api/boite/menage/propositions",
           "/api/boite/skill/etat", "/api/autodidacte"]
 PAR_CATEGORIE = ["/api/monde", "/api/evolution_categorie", "/api/sous_categories/proposition", "/api/categories/fiches"]
@@ -65,7 +65,9 @@ def construire(site: Path, sortie: Path) -> dict:
         r = client.get(chemin, params=params)
         return r.json() if r.status_code == 200 else None
 
-    reponses, images, index = {}, {}, []
+    # Ne jamais appeler /api/modeles : cette route lit les modèles dans Documents.
+    reponses = {"/api/modeles": {"modeles": [], "parent": "", "ajoutes": []}}
+    images, index = {}, []
     for chemin in ROUTES:
         corps = lire(chemin)
         if corps is not None:
