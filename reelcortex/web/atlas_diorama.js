@@ -4,6 +4,67 @@ import { postesCuisine, decorerCuisine } from './atlas_ingredients.js';
 import { profilDiorama, postesDiorama, decorerDiorama } from './atlas_decors.js';
 import { entreeVisiteur, orienter, deplacer, regarder, collerVue } from './atlas_visite.js';
 
+// Clés littérales : le contrôle de parité FR/EN peut les vérifier même pour les postes chargés par thème.
+function libelleDiorama(_t, cle) {
+  switch (cle) {
+    case "L’atelier de la planète": return _t("L’atelier de la planète");
+    case "Suis la balise ambrée pour entrer dans l’atelier.": return _t("Suis la balise ambrée pour entrer dans l’atelier.");
+    case "Fiches de cette planète": return _t("Fiches de cette planète");
+    case "Atelier": return _t("Atelier");
+    case "Tourner à gauche": return _t("Tourner à gauche");
+    case "Tourner à droite": return _t("Tourner à droite");
+    case "Avancer": return _t("Avancer");
+    case "Reculer": return _t("Reculer");
+    case "Volaille": return _t("Volaille");
+    case "Bœuf": return _t("Bœuf");
+    case "Porc et agneau": return _t("Porc et agneau");
+    case "Poissons et fruits de mer": return _t("Poissons et fruits de mer");
+    case "Fruits, légumes et légumineuses": return _t("Fruits, légumes et légumineuses");
+    case "Pains, céréales et farines": return _t("Pains, céréales et farines");
+    case "Œufs et produits laitiers": return _t("Œufs et produits laitiers");
+    case "Herbes, épices et garde-manger": return _t("Herbes, épices et garde-manger");
+    case "Cuisine": return _t("Cuisine");
+    case "L’atelier des recettes": return _t("L’atelier des recettes");
+    case "Suis la balise ambrée pour entrer dans la cuisine.": return _t("Suis la balise ambrée pour entrer dans la cuisine.");
+    case "Plein air": return _t("Plein air");
+    case "Le refuge forestier": return _t("Le refuge forestier");
+    case "Suis la balise pour entrer dans le refuge.": return _t("Suis la balise pour entrer dans le refuge.");
+    case "Cybersécurité": return _t("Cybersécurité");
+    case "Le centre de supervision": return _t("Le centre de supervision");
+    case "Suis la balise pour entrer dans le centre.": return _t("Suis la balise pour entrer dans le centre.");
+    case "Technologie et IA": return _t("Technologie et IA");
+    case "Le laboratoire des idées": return _t("Le laboratoire des idées");
+    case "Suis la balise pour entrer dans le laboratoire.": return _t("Suis la balise pour entrer dans le laboratoire.");
+    case "Maison et bricolage": return _t("Maison et bricolage");
+    case "L’atelier de fabrication": return _t("L’atelier de fabrication");
+    case "Suis la balise pour entrer dans l’atelier.": return _t("Suis la balise pour entrer dans l’atelier.");
+    case "Archives": return _t("Archives");
+    case "Le pavillon des connaissances": return _t("Le pavillon des connaissances");
+    case "Suis la balise pour explorer le pavillon.": return _t("Suis la balise pour explorer le pavillon.");
+    case "Abris et couchage": return _t("Abris et couchage");
+    case "Feu et cuisine de camp": return _t("Feu et cuisine de camp");
+    case "Sentiers et terrain": return _t("Sentiers et terrain");
+    case "Équipement et préparation": return _t("Équipement et préparation");
+    case "Mots de passe et accès": return _t("Mots de passe et accès");
+    case "Réseaux et protection": return _t("Réseaux et protection");
+    case "Détection et vigilance": return _t("Détection et vigilance");
+    case "Atelier de sécurité": return _t("Atelier de sécurité");
+    case "Modèles et calcul local": return _t("Modèles et calcul local");
+    case "Prompts et création": return _t("Prompts et création");
+    case "Automatisation et agents": return _t("Automatisation et agents");
+    case "Expériences et outils": return _t("Expériences et outils");
+    case "Plomberie et entretien": return _t("Plomberie et entretien");
+    case "Bois et assemblage": return _t("Bois et assemblage");
+    case "Finitions et réparations": return _t("Finitions et réparations");
+    case "Outils et matériel": return _t("Outils et matériel");
+    case "Guides et apprentissage": return _t("Guides et apprentissage");
+    case "Exercices et essais": return _t("Exercices et essais");
+    case "Références": return _t("Références");
+    case "Autres fiches": return _t("Autres fiches");
+    default: return cle;
+  }
+}
+
 export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {},
   conteneur = document.body, visiteAuto = null }) {
   const elt = (tag, classe, texte) => {
@@ -35,8 +96,8 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
   const fermer = elt('button', 'atlas-diorama-fermer', _t('Retour en orbite')); fermer.type = 'button';
   haut.append(contexte, fermer);
   const info = elt('div', 'atlas-diorama-info'); info.setAttribute('aria-live', 'polite');
-  const titre = elt('h2', '', _t(profil.lieu || 'L’atelier de la planète')); titre.id = 'titre-atlas-diorama';
-  const texte = elt('p', '', _t(profil.description || 'Suis la balise ambrée pour entrer dans l’atelier.'));
+  const titre = elt('h2', '', libelleDiorama(_t,profil.lieu || 'L’atelier de la planète')); titre.id = 'titre-atlas-diorama';
+  const texte = elt('p', '', libelleDiorama(_t,profil.description || 'Suis la balise ambrée pour entrer dans l’atelier.'));
   const avancer = elt('button', 'atlas-diorama-action', _t('Entrer dans la pièce')); avancer.type = 'button';
   info.append(titre, texte, avancer);
   const balise = elt('button', 'atlas-diorama-balise'); balise.type = 'button';
@@ -66,7 +127,7 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
   for (const [g, label, action] of [
     ['↶','Tourner à gauche','gauche'], ['↑','Avancer','avance'], ['↓','Reculer','recule'], ['↷','Tourner à droite','droite'],
   ]) {
-    const b = elt('button', '', g); b.type = 'button'; b.setAttribute('aria-label', _t(label));
+    const b = elt('button', '', g); b.type = 'button'; b.setAttribute('aria-label', libelleDiorama(_t,label));
     b.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       impulser(action); commandes.add('p:' + action); b.setPointerCapture?.(e.pointerId); planifier();
@@ -85,10 +146,10 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
   commande.append(aide, raccourcis, fleches);
   const bornes = postes.map((poste) => {
     const b = elt('button', 'atlas-diorama-balise atlas-diorama-repere'); b.type = 'button'; b.hidden = true;
-    b.setAttribute('aria-label', _t(poste.titre));
-    b.append(elt('span', 'atlas-diorama-point'), elt('span', 'atlas-diorama-repere-nom', _t(poste.titre)));
+    b.setAttribute('aria-label', libelleDiorama(_t,poste.titre));
+    b.append(elt('span', 'atlas-diorama-point'), elt('span', 'atlas-diorama-repere-nom', libelleDiorama(_t,poste.titre)));
     b.addEventListener('click', () => montrer(poste));
-    menu.add(new Option(_t(poste.titre), poste.id));
+    menu.add(new Option(libelleDiorama(_t,poste.titre), poste.id));
     return { b, poste };
   });
   menu.value = '';
@@ -225,7 +286,7 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
     if (!interieur) return;
     pauseTouches(); dernierDeclencheur = document.activeElement;
     if (poste) regarder(vue, poste.position);
-    sousTitre.textContent = _t(poste?.titre || 'Fiches de cette planète');
+    sousTitre.textContent = libelleDiorama(_t,poste?.titre || 'Fiches de cette planète');
     menu.value = poste?.id || '';
     resultats.replaceChildren();
     const fiches = poste ? poste.fiches : planete.liste;
@@ -503,7 +564,7 @@ function diorama(){
   const sign=texture((c,w,h)=>{
     c.fillStyle="#243939";c.fillRect(0,0,w,h);
     c.strokeStyle="#b78b57";c.lineWidth=4;c.strokeRect(8,8,w-16,h-16);
-    c.font="52px Georgia";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#ffe4ae";c.fillText(_t(profil.nom || "Atelier").toUpperCase(),w/2,h/2,w-35);
+    c.font="52px Georgia";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#ffe4ae";c.fillText(libelleDiorama(_t,profil.nom || "Atelier").toUpperCase(),w/2,h/2,w-35);
   },512,96);
   box(s,0,3.32,zFront+.212,1.55,.29,.06,new T.MeshBasicMaterial({map:sign}));
   for(let i=0;i<6;i++){
