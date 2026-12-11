@@ -1411,7 +1411,9 @@
     const tete = elt('div', 'tete-projet');
     tete.appendChild(elt('b', 'nom-projet', p.nom));
     const e = ETATS_PROJET[p.etat] || ETATS_PROJET.propre;
-    const et = elt('span', 'etat-projet', p.etat === 'modifs' ? _t(p.changements === 1 ? '{0} changement' : '{0} changements', p.changements) : e[0]); et.style.setProperty('--teinte', e[1]);
+    const statut = p.etat !== 'modifs' ? e[0] : p.changements === 1
+      ? _t('{0} changement', p.changements) : _t('{0} changements', p.changements);
+    const et = elt('span', 'etat-projet', statut); et.style.setProperty('--teinte', e[1]);
     tete.appendChild(et);
     c.appendChild(tete);
     const meta = [p.branche && `⎇ ${p.branche}`, ilYa(p.dernier_commit), p.methode ? _t('méthode ✓') : ''].filter(Boolean).join(' · ');
@@ -2752,8 +2754,10 @@
     iNom.focus();
   }
   function resultatNouveau(m, r) {
+    const etatsGit = { 'initialisé (main)': _t('initialisé (main)'), échec: _t('échec'), absent: _t('absent') };
+    const git = Object.hasOwn(etatsGit, r.git) ? etatsGit[r.git] : r.git;
     const blocs = [elt('p', 'resultat-test ok', _t("✓ Créé : {0}", r.chemin)),
-      elt('p', 'petit-texte', _t("{0} fichier(s) copiés depuis le modèle{1}{2}.", r.copies, r.gardes ? _t(", {0} fichier(s) déjà présents gardés tels quels", r.gardes) : '', r.git ? _t(" · Git : {0} (rien sur GitHub)", _t(r.git)) : ''))];
+      elt('p', 'petit-texte', _t("{0} fichier(s) copiés depuis le modèle{1}{2}.", r.copies, r.gardes ? _t(", {0} fichier(s) déjà présents gardés tels quels", r.gardes) : '', r.git ? _t(" · Git : {0} (rien sur GitHub)", git) : ''))];
     if (r.dossiers) blocs.push(elt('p', 'petit-texte', _t("Dossiers : {0}", r.dossiers.join(', '))));
     if (r.champs_restants && r.champs_restants.length) blocs.push(elt('p', 'resultat-test ko', _t("Champs encore à remplir dans : {0}", r.champs_restants.join(', '))));
     if (r.lobe_erreur) blocs.push(elt('p', 'resultat-test ko', _t("Pas relié : {0}", r.lobe_erreur)));

@@ -1577,9 +1577,9 @@
     const puce = $('#fiche-categorie');
     const point = elt('i'); point.style.background = d.couleur;
     // Le type est fourni par l'indexeur; les noms de lobe, titres et contenus restent tels quels.
-    const types = { fichier: 'fichier', image: 'image', 'média': 'média', bureautique: 'bureautique',
-      code: 'code', texte: 'texte', pdf: 'pdf', document: 'document', courriel: 'courriel' };
-    const type = Object.hasOwn(types, d.genre) ? _t(types[d.genre]) : d.genre;
+    const types = { fichier: _t('fichier'), image: _t('image'), média: _t('média'), bureautique: _t('bureautique'),
+      code: _t('code'), texte: _t('texte'), pdf: _t('pdf'), document: _t('document'), courriel: _t('courriel') };
+    const type = Object.hasOwn(types, d.genre) ? types[d.genre] : d.genre;
     puce.replaceChildren(point, _t('Lobe {0} · {1}', d.lobe_nom, type));
     $('#fiche-titre').textContent = d.titre;
     $('#fiche-resume').textContent = d.chemin;
