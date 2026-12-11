@@ -3047,5 +3047,16 @@
  "Ollama est installé mais pas lancé : ouvre l’application Ollama, puis clique sur « Vérifier à nouveau ».": "Ollama is installed but not running: open the Ollama app, then click “Check again”.",
  "Ollama n’est pas encore installé. Installe-le depuis son site officiel (gratuit), puis clique sur « Vérifier à nouveau ».": "Ollama is not installed yet. Install it from its official site (free), then click “Check again”.",
  "Ollama ne répond pas : installe-le ou lance-le d'abord.": "Ollama is not responding: install or start it first.",
- "Ollama répond, mais le modèle {0} n'est pas téléchargé. Clique sur « Télécharger le modèle » juste au-dessus (environ 6 Go).": "Ollama is responding, but the {0} model is not downloaded. Click “Download the model” just above (about 6 GB)."
+ "Ollama répond, mais le modèle {0} n'est pas téléchargé. Clique sur « Télécharger le modèle » juste au-dessus (environ 6 Go).": "Ollama is responding, but the {0} model is not downloaded. Click “Download the model” just above (about 6 GB).",
+ "Retour en orbite": "Back to orbit",
+ "L’atelier de la planète": "The planet’s workshop",
+ "Suis la balise ambrée pour entrer dans l’atelier.": "Follow the amber beacon to enter the workshop.",
+ "Entrer dans l’atelier": "Enter the workshop",
+ "Fiches de cette planète": "Notes on this planet",
+ "Le comptoir des recettes": "The recipe counter",
+ "Retrouve ici les fiches de cette planète.": "Find this planet’s notes here.",
+ "Voir les fiches": "Show notes",
+ "Masquer les fiches": "Hide notes",
+ "Découvrir l’atelier 3D (pilote)": "Explore the 3D workshop (pilot)",
+ "L’atelier 3D n’a pas pu s’ouvrir.": "The 3D workshop couldn’t open."
 }

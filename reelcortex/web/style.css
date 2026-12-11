@@ -1094,3 +1094,59 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .atlas-ariane .atlas-noms { font-weight: 500; color: #aeb8cf; }
 .atlas-ariane .atlas-noms.actif { color: #cde5ff; background: #1c314c; border-color: #455f82 !important; }
 .atlas-ariane > b { padding-inline: 6px; }
+
+/* Atlas : diorama de Boulangerie, affiché uniquement dans la branche pilote. */
+.atlas-action.atlas-action-pilote { color: #ffe2ad; border-color: #ffd38b72; }
+.atlas-diorama {
+  --diorama-ambre: #ffd38b;
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: none; outline: none; overflow: hidden; color: #f7f2e6;
+  background: radial-gradient(ellipse at 66% 37%, #27484e 0%, #152931 36%, #0a151c 76%);
+}
+.atlas-diorama::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(90deg, #0a151ce3, #0a151c63 29%, transparent 54%);
+}
+.atlas-diorama [hidden] { display: none !important; }
+.atlas-diorama-toile { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.atlas-diorama-haut {
+  position: absolute; z-index: 3; inset: 18px 20px auto; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+}
+.atlas-diorama-contexte {
+  max-width: 62%; overflow: hidden; text-overflow: ellipsis; font-size: .88rem; white-space: nowrap; color: var(--diorama-ambre);
+}
+.atlas-diorama-contexte::before { content: '◈'; margin-right: .55em; }
+.atlas-diorama-fermer, .atlas-diorama-action {
+  border: 1px solid #ffd38b55; border-radius: 999px; padding: 10px 16px; min-height: 44px;
+  background: #14282c; color: #f8ead3; cursor: pointer; font: inherit; font-size: .9rem;
+}
+.atlas-diorama-action { background: var(--diorama-ambre); color: #231a11; font-weight: 650; }
+.atlas-diorama :focus-visible { outline: 2px solid var(--diorama-ambre); outline-offset: 4px; }
+.atlas-diorama-info { position: absolute; z-index: 2; top: 48%; transform: translateY(-45%); left: 5%; width: min(35%, 360px); }
+.atlas-diorama-info h2 { color: #f7f2e6; font: 400 clamp(2.35rem, 4.6vw, 5rem)/.99 Georgia, serif; margin: 0; letter-spacing: -.043em; }
+.atlas-diorama-info p { color: #d2dbd6; font-size: 1rem; line-height: 1.5; margin: 16px 0 20px; }
+.atlas-diorama-balise {
+  position: absolute; min-width: 44px; min-height: 44px; z-index: 2; transform: translate(-50%,-50%);
+  display: grid; place-items: center; border: 0; padding: 0; border-radius: 50%; background: transparent; cursor: pointer;
+}
+.atlas-diorama-point {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--diorama-ambre); box-shadow: 0 0 19px #ffab55a1;
+}
+.atlas-diorama-point::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ffedc2; }
+.atlas-diorama-fiches {
+  position: absolute; z-index: 3; top: 19%; right: 4%; width: min(40%, 395px); max-height: 68%;
+  overflow: auto; padding: 18px; border: 1px solid #ffd38b68; border-radius: 16px; background: #142427; color: #f7edda;
+}
+.atlas-diorama-fiches h3 { font: 400 1.5rem/1.12 Georgia, serif; color: #f7f2e6; margin: 0 0 12px; }
+.atlas-diorama-fiche {
+  display: block; width: 100%; text-align: left; background: #22363b; border: 1px solid #ffd38b32; border-radius: 8px;
+  padding: 9px 12px; min-height: 44px; color: inherit; font: inherit; cursor: pointer;
+}
+.atlas-diorama-fiche + .atlas-diorama-fiche { margin-top: 8px; }
+.atlas-diorama-fiche:hover { border-color: var(--diorama-ambre); }
+@media (max-width: 689px) {
+  .atlas-diorama::after { background: linear-gradient(0deg, #0a151c 4%, #0a151ce0 22%, transparent 62%); }
+  .atlas-diorama-info { top: auto; bottom: max(20px, env(safe-area-inset-bottom)); transform: none; left: 17px; right: 16px; width: auto; }
+  .atlas-diorama-fiches { top: 14%; left: 16px; right: 16px; width: auto; max-height: 52%; }
+}

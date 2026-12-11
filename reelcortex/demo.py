@@ -38,8 +38,8 @@ FICHES: dict[str, list[tuple]] = {
          ["bread", "no-knead", "dutch oven", "yeast"], ["artisan bread", "easy loaf"], ["How do I make bread without kneading?"],
          "## Ingredients (1 loaf)\n- 3 cups (400 g) all-purpose flour\n- 1 ½ tsp salt\n- ¼ tsp instant yeast\n"
          "- 1 ½ cups (350 ml) warm water\n\n## Steps\n1. Mix everything into a shaggy dough. Cover.\n"
-         "2. Rest 12–18 h at room temperature, until bubbly.\n3. Shape a ball on a floured counter. Rest 30 min.\n"
-         "4. Bake in a preheated covered Dutch oven at 450 °F (230 °C) for 30 min, then 15 min uncovered.\n\n"
+         "2. Rest 12–18 h at room temperature, until bubbly.\n{{img1}}\n3. Shape a ball on a floured counter. Rest 30 min.\n"
+         "4. Bake in a preheated covered Dutch oven at 450 °F (230 °C) for 30 min, then 15 min uncovered.\n{{img2}}\n\n"
          "## Tips\n- Let it cool 1 hour before slicing: the inside is still cooking.", "", ["Shaggy dough", "Baked loaf"]),
         ("15-minute garlic soy noodles", R, "Quick meals", "Pantry noodles with a garlicky soy-butter sauce.",
          ["noodles", "garlic", "soy sauce", "quick dinner"], ["garlic noodles"], ["What can I cook in 15 minutes?"],

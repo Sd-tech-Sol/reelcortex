@@ -7,6 +7,9 @@
 (() => {
   'use strict';
   let ouvert = null;
+  const moduleDiorama = new URL('atlas_diorama.js', document.currentScript.src).href;
+  const estBoulangerie = (region, nom, liste) => region?.nom === '01_COOKING_RECIPES' && !region.lobe
+    && ['boulangerie', 'baking', 'bread', 'pain'].includes(String(nom).trim().normalize('NFC').toLowerCase()) && liste.length > 0;
   const elt = (tag, cls, texte) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texte != null) e.textContent = texte; return e; };
   const graine = (t) => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
   const pluriel = (n, mot) => _tp(n, mot);
@@ -667,6 +670,16 @@
       const R = 9 + Math.sqrt(liste.length) * 2.2;  // le monde grossit avec ce que tu apprends
       const soleilLoin = new T.DirectionalLight(0xffffff, 1.6); soleilLoin.position.set(60, 40, 30); monde.add(soleilLoin);
       const sol = mondePlanete(T, teinte, R, nom); monde.add(sol);
+      const pilote = estBoulangerie(region, nom, liste);
+      if (pilote) {
+        // Balise à la surface, légèrement hors du centre : la même lumière guide la descente.
+        const direction = new T.Vector3(Math.cos(etat.az + .18), .34, Math.sin(etat.az + .18)).normalize();
+        const marque = halo(T, '#ffd38b', R * .32, .93);
+        marque.position.copy(direction.multiplyScalar(sol.userData.surface(direction).r + R * .018));
+        monde.add(marque);
+        const noyau = new T.Mesh(new T.SphereGeometry(R * .021, 12, 8), new T.MeshBasicMaterial({ color: '#ffe1ab' }));
+        noyau.position.copy(marque.position); monde.add(noyau);
+      }
       const atmo = halo(T, teinte.clone().offsetHSL(0, 0, 0.15), R * 3.1, 0.32); monde.add(atmo);
       const nuages = new T.Group(); monde.add(nuages);
       for (let i = 0; i < 14; i++) {  // petits nuages qui tournent autour
@@ -713,8 +726,34 @@
       if (md) liste.forEach((f) => { const q = postesMd[md.classement && md.classement[f.id]]; const k = q ? q.nom : _t('Autres'); parPoste[k] = (parPoste[k] || 0) + 1; });
       const resume = md ? `${md.icone} ${md.nom} : ${Object.entries(parPoste).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${x} ${k}`).join(' · ')}`
         : Object.entries(genres).map(([g, k]) => `${k} ${NOMS[g]}`).join(' · ');
+      const actions = [descendre];
+      if (pilote) {
+        const b = elt('button', 'atlas-action atlas-action-pilote', _t('Découvrir l’atelier 3D (pilote)'));
+        b.type = 'button';
+        b.addEventListener('click', async () => {
+          const p = etat.planete;
+          if (etat.veille || etat.enBas || ouvert !== etat || etat.diorama) return;
+          b.disabled = true;
+          try {
+            const mod = await import(moduleDiorama);
+            if (ouvert !== etat || etat.planete !== p || etat.niveau !== 'planete' || etat.veille || etat.enBas) return;
+            bulle.hidden = true;
+            etat.diorama = mod.ouvrirAtelier({ T, t: _t, planete: p, ouvrirFiche: ouvrirN,
+              conteneur: document.fullscreenElement || document.body,
+              retour: (focus) => {
+                etat.diorama = null;
+                if (focus && ouvert === etat && b.isConnected) b.focus({ preventScroll: true });
+              },
+            });
+          } catch (err) {
+            console.warn('Atlas Diorama:', err);
+            window.S2B?.toast?.(_t('L’atelier 3D n’a pas pu s’ouvrir.'));
+          } finally { b.disabled = false; }
+        });
+        actions.unshift(b);
+      }
       panneau(nom, [_t("{0} · rayon {1} (grossit avec chaque fiche)", pluriel(n, 'fiche'), R.toFixed(0)), resume,
-        _t('Survole une construction; clic pour ouvrir sa fiche.')], [descendre, ...liste.slice(0, 60).map(lienFiche)]);
+        _t('Survole une construction; clic pour ouvrir sa fiche.')], [...actions, ...liste.slice(0, 60).map(lienFiche)]);
       etat.cibleVoulue.set(0, 0, 0); etat.cible.set(0, 0, 0); etat.distCible = R * 3.4; etat.dist = R * 7; etat.el = 0.35; etat.rayonPlanete = R;
     }
 
@@ -949,7 +988,7 @@
       setTimeout(() => { if (ouvert === etat) { vueSysteme(region); etat.distMaxSysteme = etat.distCible * 1.7; } }, 420);
     }
     etat.clavier = (ev) => {
-      if (ev.key !== 'Escape' || ouvert !== etat || etat.enBas || etat.masque || window.S2BVeille?.actif()) return;
+      if (ev.key !== 'Escape' || ouvert !== etat || etat.enBas || etat.diorama || etat.masque || window.S2BVeille?.actif()) return;
       // En veille, Échap doit arriver au gestionnaire plein écran même si l'Atlas a été ouvert avant lui.
       if (document.body.classList.contains('plein-ecran') && window.S2BPleinEcran) { window.S2BPleinEcran(false); ev.stopImmediatePropagation(); ev.preventDefault(); return; }
       if (document.querySelector('#panneau-fiche.ouvert, #panneau-apparence.ouvert, #panneau-reglages.ouvert')) return;
@@ -1014,7 +1053,7 @@
     }
     function boucle(t) {
       if (ouvert !== etat) return;
-      if (etat.masque) { tPrec = t; requestAnimationFrame(boucle); return; }  // graphe en veille
+      if (etat.masque || etat.diorama) { tPrec = t; requestAnimationFrame(boucle); return; }  // graphe en veille
       // Même lorsque BrainCraft dessine, la veille garde le contrôle du retour en orbite.
       if (etat.veille?.tour) voyager(t);
       if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }
@@ -1147,6 +1186,7 @@
       etat.az = p.az; etat.el = p.el; etat.dist = etat.distCible = p.dist;
     };
     etat.regleVeille = (v) => {
+      if (v) etat.diorama?.fermer();
       if (v && etat.veille?.tourEtat) v.tourEtat = etat.veille.tourEtat;
       etat.veille = v || null;
       if (!v) { arreterVisite3D(); etat.echecVisite = null; }
@@ -1192,6 +1232,7 @@
     const e = ouvert; if (!e) return;
     e.arreterVisite3D?.();
     ouvert = null;
+    e.diorama?.fermer();
     window.removeEventListener('keydown', e.clavier, true);
     window.removeEventListener('s2b-noms', e.ecouteNoms);
     window.removeEventListener('s2b-panneau', e.majOptions);
