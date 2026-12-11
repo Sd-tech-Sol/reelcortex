@@ -1301,7 +1301,8 @@
     };
     vueStellaire();
     // Le lanceur de la copie pilote peut amener directement à la planète des repas rapides, sans modifier le démarrage normal.
-    if (piloteAtelier && !etat.veille) {
+    if (piloteAtelier && !accueilPiloteJoue && !etat.veille) {
+      accueilPiloteJoue = true;
       const cat = mondesPilote.get(paramsPilote.get('monde')) || '01_COOKING_RECIPES';
       const repere = neurones.find((n) => n.categorie === cat && (cat === '01_COOKING_RECIPES' ? n.sous_categorie === 'Quick meals' : n.sous_categorie));
       if (repere) etat.aller(repere.categorie, repere.sous_categorie);
