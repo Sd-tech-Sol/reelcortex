@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr-CA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta name="robots" content="noindex">
+<title>Exploration de l’Atlas · ReelCortex</title>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#fff1d9;background:#101c25;--dim:#c9dbd8;--ambre:#ffd294}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 81% 0%,#29464b,transparent 64%)}
+main{width:min(1060px,calc(100% - 36px));margin:auto;padding:clamp(28px,7vw,98px) 0 46px}
+.eyebrow{margin:0;color:var(--ambre);text-transform:uppercase;letter-spacing:.17em;font-weight:650;font-size:.77rem}
+h1{font:400 clamp(2.55rem,6vw,5.5rem)/1.01 Georgia,serif;letter-spacing:-.06em;margin:.22em 0 .2em}
+.intro{max-width:65ch;color:var(--dim);margin:0 0 27px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+a{color:inherit}a:focus-visible{outline:2px solid var(--ambre);outline-offset:4px}
+a.card{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:end;min-height:154px;text-decoration:none;border:1px solid #d7dfcc30;border-radius:15px;padding:14px 17px;background:linear-gradient(25deg,#102023ee 30%,var(--glow,#458378) 140%)}
+a.card::before{content:"";position:absolute;z-index:-1;border-radius:50%;top:10px;right:18px;width:69px;height:69px;border:1px solid #e0efcd8f;background:radial-gradient(circle at 38% 34%,#e5f8d088,var(--glow,#458378) 51%,#0d171d 79%);box-shadow:0 0 17px var(--glow,#458378)}
+a.card:hover{border-color:var(--ambre)}a.primary{display:inline-block;padding:9px 14px;background:#ffd294;color:#201811;border-radius:999px;text-decoration:none;font-weight:660}
+a.card span{font-size:.86rem;color:var(--dim)}a.card strong{font:400 1.52rem/1.25 Georgia,serif}small{font-size:.81rem;color:var(--dim)}footer{margin-top:18px}
+@media(max-width:690px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:375px){.grid{grid-template-columns:1fr}}
+</style>
+<main>
+<p class="eyebrow">ReelCortex · Démo d’essai</p>
+<h1>Entre dans l’Atlas.</h1>
+<p class="intro">Repère la balise ambrée sur une planète, descends au sol, puis entre dans la pièce. Glisse pour regarder autour ou utilise les flèches pour te déplacer. Tu peux aussi aller droit aux fiches.</p>
+<a class="primary" href="demo/?lang=fr">Voir la démo depuis le début</a>
+<section class="grid" aria-label="Explorer les mondes">
+<a class="card" style="--glow:#6a8d5b" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cuisine"><strong>Cuisine</strong><span>Poulet, bœuf et six autres postes</span></a>
+<a class="card" style="--glow:#368185" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=camping"><strong>Plein air</strong><span>Refuge, feu et équipement</span></a>
+<a class="card" style="--glow:#5681b0" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=cyber"><strong>Cybersécurité</strong><span>Réseaux et accès</span></a>
+<a class="card" style="--glow:#7267ac" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=ia"><strong>Intelligence artificielle</strong><span>Modèles, outils et idées</span></a>
+<a class="card" style="--glow:#9a744f" href="demo/?lang=fr&amp;braincraft=1&amp;pilote=atelier&amp;monde=atelier"><strong>Bricolage</strong><span>Établis et outils de fabrication</span></a>
+</section>
+<footer><small>Copie de démonstration avec des fiches fictives. <a href="demo/?lang=en">Open the demo in English</a>.</small></footer>
+</main>
+</html>

@@ -15,7 +15,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
                         "--sortie", str(sortie)], capture_output=True, text=True, timeout=600, cwd=tmp_path)
     assert r.returncode == 0, r.stderr[-2000:]
     bilan = json.loads(r.stdout.strip().splitlines()[-1])
-    assert bilan["fiches"] == 60 and bilan["images"] >= 5
+    assert bilan["fiches"] == 63 and bilan["images"] >= 5
     demo = sortie / "demo"
     assert (sortie / "index.html").is_file() and (demo / "web" / "app.js").is_file() and (demo / "img").is_dir()
     html = (demo / "index.html").read_text(encoding="utf-8")
@@ -32,7 +32,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
         assert (sortie / "images" / image).read_bytes() == (RACINE / "docs/images" / image).read_bytes()
     donnees = (demo / "donnees.js").read_text(encoding="utf-8")
     d = json.loads(donnees[len("window.S2B_DEMO = "):].rstrip().rstrip(";"))
-    assert "/api/graphe" in d["reponses"] and len(d["index"]) == 60
+    assert "/api/graphe" in d["reponses"] and len(d["index"]) == 63
     assert d["reponses"]["/api/modeles"] == {"modeles": [], "parent": "", "ajoutes": []}
     assert all(k.startswith("/api/") for k in d["reponses"])
     # jamais de route qui parle de la machine qui construit

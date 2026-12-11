@@ -1,10 +1,12 @@
-# Pilote : l’atelier de Boulangerie
+# Atlas immersif (branche lab/atlas-diorama-recettes)
 
-Ce pilote est isolé sur la branche `lab/atlas-diorama-recettes`. Il ne change ni le graphe ni le mode veille ni le chemin BrainCraft « Descendre au sol ».
+La branche de travail et les lanceurs Windows sont indépendants de la copie habituelle et de la démo publique. Le graphe et la recherche ne changent pas. BrainCraft reste accessible avec **Explorer dans BrainCraft**.
 
-1. Ouvrir l’Atlas, puis **Recettes → Bread** (cerveau de démo). Dans un cerveau personnel, le pilote apparaît également pour **Boulangerie**, **Baking** ou **Pain** dans cette même catégorie.
-2. Choisir **Découvrir l’atelier 3D (pilote)**, puis suivre la balise ambrée jusqu’au comptoir.
-3. Ouvrir une fiche depuis le comptoir. C’est le panneau de fiche habituel de ReelCortex, avec les notes et images du cerveau actif. Les illustrations de la recette de démonstration sont synthétiques.
-4. **Échap** ou **Retour en orbite** ferme l’atelier sans changer le niveau de l’Atlas. La liste de fiches en orbite reste accessible sans visite.
+- **Lancer-Atlas-pilote.cmd** : ouvre l’application de test sur la planète des repas rapides d’un cerveau fictif.
+- **Lancer-Demo-Atlas.cmd** : ouvre la démo web compilée sur le guide des cinq mondes, en lecture seule.
+- Une balise ambrée mène du globe à la surface. Le visiteur peut entrer et regarder autour en glissant la souris ou le doigt. Flèches, WASD/ZQSD et boutons visibles permettent de se déplacer.
+- Les repères et le menu **Choisir un poste** filtrent les fiches, jamais l’inverse. **Toutes les fiches** et les liens en orbite permettent d’aller au contenu sans prendre le temps de visiter.
+- En veille, la caméra visite le diorama sans ouvrir les fiches. Échap ferme la visite ou la veille. Les essais sur écran unique ne prouvent pas le comportement sur plusieurs écrans.
+- Les planètes, miniatures et pavillons sont générés localement avec le moteur 3D du projet, sans service d’images. Les fiches et les images de l’exemple sont fictives.
 
-Le décor et l’intérieur sont le même maillage 3D. Le diorama réutilise la version de Three.js incluse dans le projet et ne charge aucune ressource distante. Un rendu logiciel de la même géométrie est disponible pour l’atelier; l’Atlas principal conserve ses propres exigences.
+Pour reconstruire la démo : `python outils/demo_en_ligne/construire.py --site site --sortie .pilote/demo-web`.

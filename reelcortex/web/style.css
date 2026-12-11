@@ -1150,3 +1150,61 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
   .atlas-diorama-info { top: auto; bottom: max(20px, env(safe-area-inset-bottom)); transform: none; left: 17px; right: 16px; width: auto; }
   .atlas-diorama-fiches { top: 14%; left: 16px; right: 16px; width: auto; max-height: 52%; }
 }
+
+/* Un vrai espace de visite : l’interface se range au bord quand on entre dans la pièce. */
+.atlas-diorama {
+  background: radial-gradient(ellipse at 66% 37%, var(--diorama-ciel,#27484e), var(--diorama-horizon,#152931) 39%, #0a151c 80%);
+}
+.atlas-diorama[data-interieur="true"]::after { background: linear-gradient(0deg,#080e16a6,transparent 30%); }
+.atlas-diorama[data-interieur="true"] .atlas-diorama-toile { cursor: grab; touch-action: none; }
+.atlas-diorama[data-interieur="true"] .atlas-diorama-toile:active { cursor: grabbing; }
+.atlas-diorama[data-interieur="true"] .atlas-diorama-toile:focus-visible { outline-offset: -3px; }
+.atlas-diorama-tour { pointer-events: none; z-index: 20001; display: block; }
+.atlas-diorama-tour::after { display: none; }
+.atlas-diorama-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.atlas-diorama-commandes {
+  position: absolute; z-index: 3; left: max(14px,env(safe-area-inset-left)); bottom: max(15px,env(safe-area-inset-bottom));
+  right: max(14px,env(safe-area-inset-right)); display: flex; justify-content: space-between; gap: 8px 16px; align-items: end;
+}
+.atlas-diorama-aide { color: #fff2dd; margin: 0; font-size: .81rem; text-shadow: 0 1px 5px #080e16, 0 0 19px #080e16; }
+.atlas-diorama-raccourcis { display: flex; gap: 7px; min-width: 0; max-width: 100%; }
+.atlas-diorama-postes, .atlas-diorama-tout, .atlas-diorama-fleches button {
+  background: #11272bf5; color: #fff0d5; border: 1px solid #ffd38b60; border-radius: 12px;
+  padding: 9px 11px; min-height: 44px; font: inherit; font-size: .88rem;
+}
+.atlas-diorama-postes { min-width: 0; text-overflow: ellipsis; }
+.atlas-diorama-tout { flex: none; }
+.atlas-diorama-fleches { display: flex; gap: 5px; flex: none; }
+.atlas-diorama-fleches button {
+  flex: 0 0 44px; min-width: 44px; padding: 0; font-size: 1.18rem; cursor: pointer;
+  touch-action: none; user-select: none;
+}
+.atlas-diorama-fleches button:active { background: #6d5435; }
+.atlas-diorama-repere .atlas-diorama-point { width: 21px; height: 21px; background: #191a16d9; }
+.atlas-diorama-repere-nom {
+  position: absolute; white-space: nowrap; max-width: 235px; overflow: hidden; text-overflow: ellipsis;
+  left: 50%; bottom: 41px; transform: translateX(-50%); color: #fff3d7; background: #0d1b21eb;
+  border: 1px solid #ffc77a6b; border-radius: 999px; font-size: .79rem; padding: 4px 9px;
+}
+.atlas-diorama-liste-entete { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.atlas-diorama-liste-entete h3 { margin: 6px 0 12px; min-width: 0; overflow-wrap: anywhere; }
+.atlas-diorama-liste-fermer {
+  width: 44px; height: 44px; padding: 0; flex: none; color: #ffe2ad; background: #1d3135;
+  border: 1px solid #ffd38b4d; border-radius: 50%; font-size: 1.35rem; cursor: pointer;
+}
+.atlas-diorama-vide { color: #d3dad5; font-size: .91rem; line-height: 1.5; margin: 5px 0; }
+@media (max-width: 940px) {
+  .atlas-diorama-aide { position: absolute; bottom: 51px; left: 0; max-width: 100%; }
+  .atlas-diorama-raccourcis { flex: 1; }
+}
+@media (max-width: 680px) {
+  .atlas-diorama-commandes { display: grid; grid-template-columns: minmax(0,1fr); }
+  .atlas-diorama-aide { position: static; max-width: none; font-size: .74rem; }
+  .atlas-diorama-postes { flex: 1; }
+  .atlas-diorama-fleches { justify-content: flex-end; }
+  .atlas-diorama-repere-nom { display: none; }
+  .atlas-diorama-repere { transform: translate(-50%,-50%); }
+}

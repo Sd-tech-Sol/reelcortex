@@ -1,4 +1,4 @@
-"""Cerveau de démonstration en anglais : ~60 fiches synthétiques réalistes (cuisine, camping, cybersécurité,
+"""Cerveau de démonstration en anglais : une soixantaine de fiches synthétiques réalistes (cuisine, camping, cybersécurité,
 outils d'IA, bricolage), pour les captures de la page publique, les essais et les nouveaux venus (`s2b demo`).
 
 Tout est inventé : aucun créateur réel, aucun lien réel (les sources pointent vers example.com). Les fiches
@@ -91,6 +91,21 @@ FICHES: dict[str, list[tuple]] = {
          "- 2 tbsp oil, 2 tsp chili powder, 1 tsp cumin, ≈ 1 tsp garlic powder\n- Tortillas, lime\n\n## Steps\n"
          "1. Toss everything with oil and spices.\n2. Roast at 425 °F (220 °C) for 20–25 min.\n3. Squeeze lime and serve in tortillas.",
          "", []),
+        ("Skillet beef and peppers", R, "Quick meals", "Beef strips, bell peppers and a quick pan sauce.",
+         ["beef", "steak", "bell peppers", "skillet"], ["beef stir-fry"], ["How do I make a quick beef skillet?"],
+         "## Ingredients\n- Beef strips, peppers, scallions\n- Soy sauce, ginger, and oil\n\n"
+         "## Method\n1. Sear the beef in batches.\n{{img1}}\n2. Sauté the vegetables. Return the beef and toss with the sauce.\n{{img2}}",
+         "", ["Seared beef strips", "Beef and peppers in the skillet"]),
+        ("Lemon salmon and lentil bowl", R, "Quick meals", "Salmon, lemon and a lentil salad in one bowl.",
+         ["salmon", "fish", "lentils", "lemon"], ["fish and lentil bowl"], ["What goes well with roasted salmon?"],
+         "## Ingredients\n- Salmon, cooked lentils and spinach\n- Lemon, olive oil and dill\n\n"
+         "## Method\n1. Roast the salmon separately.\n2. Dress the lentils and spinach.\n3. Serve the salmon over the lentils.\n{{img1}}",
+         "", ["Lemon salmon over lentils"]),
+        ("Pork and apple skillet", R, "Quick meals", "Pork medallions with sautéed apples and a light mustard sauce.",
+         ["pork", "pork tenderloin", "apple", "mustard"], ["pork with apples"], ["What can I make with pork and apples?"],
+         "## Ingredients\n- Pork medallions, apples and onion\n- Mustard, stock and thyme\n\n"
+         "## Method\n1. Brown the pork and set it aside.\n2. Sauté the apples and onion, then finish with the pork and sauce.\n{{img1}}",
+         "", ["Pork medallions and sautéed apples"]),
         ("Brown butter chocolate chip cookies", R, "Baking", "Browning the butter adds a deep toffee flavor.",
          ["cookies", "brown butter", "chocolate", "baking"], ["choc chip cookies"], ["How do I make chewy cookies?"],
          "## Ingredients (18 cookies)\n- 170 g butter, browned and cooled\n- 1 cup brown sugar, ¼ cup sugar\n- 1 egg + 1 yolk\n"

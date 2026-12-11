@@ -1,6 +1,5 @@
 """Pilote isolé de Boulangerie : périmètre et assets réellement servis."""
 import json
-import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -11,24 +10,35 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "reelcortex" / "web"
 
 
-def test_pilote_limite_a_la_boulangerie_et_non_aux_lobes():
+def test_mouvement_dans_le_pavillon_et_camera_3d():
     node = shutil.which("node")
     if not node:
         pytest.skip("Node absent")
-    atlas = (WEB / "atlas.js").read_text(encoding="utf-8")
-    predicat = re.search(r"  const estBoulangerie = .+?;", atlas, re.S).group()
-    js = predicat + """
-const assert = require('node:assert/strict');
-const cat = {nom: '01_COOKING_RECIPES'};
-assert.ok(estBoulangerie(cat, 'Bread', [{}]));
-assert.ok(estBoulangerie(cat, ' Boulangerie ', [{}]));
-assert.ok(estBoulangerie(cat, 'Baking', [{}]));
-assert.ok(!estBoulangerie(cat, 'Soups', [{}]));
-assert.ok(!estBoulangerie(cat, 'Bread', []));
-assert.ok(!estBoulangerie({...cat, lobe: true}, 'Bread', [{}]));
-assert.ok(!estBoulangerie({nom:'02_CAMPING_OUTDOORS'}, 'Bread', [{}]));
+    js = r"""
+import assert from 'node:assert/strict';
+const M = await import(process.argv[1]);
+const v=M.entreeVisiteur();
+const y=v.z;
+for(let i=0;i<150;i++) M.deplacer(v,1,1,.06);
+assert.ok(v.z < y);
+assert.equal(v.z,M.SOL.zmin);
+assert.equal(v.x,M.SOL.xmax);
+M.regarder(v,[-2.3,2.1,v.z]);
+assert.ok(M.direction(v)[0]<-.9);
+for(let i=0;i<150;i++) M.orienter(v,4,-1);
+assert.ok(Math.abs(v.lacet)<=Math.PI && v.site===-1.08);
+assert.ok(M.direction(v).every(Number.isFinite));
 """
-    subprocess.run([node, "-e", js], check=True, timeout=15)
+    subprocess.run([node, "--input-type=module", "-e", js, (WEB/"atlas_visite.js").as_uri()], check=True, timeout=15)
+
+
+def test_chaque_planete_avec_fiches_a_un_diorama_et_le_mode_classique_reste():
+    atlas = (WEB / "atlas.js").read_text(encoding="utf-8")
+    planete = atlas.split("function vuePlanete(", 1)[1].split("function ouvrirDiorama(", 1)[0]
+    assert "if (liste.length)" in planete and "Explorer le diorama 3D" in planete
+    assert "Explorer dans BrainCraft" in planete
+    assert "S2BAtlasRelief?.modele" in planete
+    assert "visiterDioramaEnVeille(tr)" in atlas and "ouvrirFiche: ouvrirN" in atlas
 
 
 def test_diorama_assets_locaux_et_labels_anglais():
@@ -36,11 +46,11 @@ def test_diorama_assets_locaux_et_labels_anglais():
     from reelcortex.serveur import creer_app
 
     client = TestClient(creer_app(None), base_url="http://127.0.0.1:8765")
-    for nom in ("atlas_diorama.js", "atlas_diorama_logiciel.js"):
+    for nom in ("atlas_diorama.js", "atlas_diorama_logiciel.js", "atlas_visite.js", "atlas_relief.js", "atlas_ingredients.js", "atlas_decors.js"):
         res = client.get("/web/" + nom)
         assert res.status_code == 200
         assert "javascript" in res.headers["content-type"]
         assert res.content == (WEB / nom).read_bytes()
     en = json.loads((ROOT / "reelcortex/langues/en.json").read_text(encoding="utf-8"))
-    assert en["Découvrir l’atelier 3D (pilote)"] == "Explore the 3D workshop (pilot)"
-    assert en["Entrer dans l’atelier"] == "Enter the workshop"
+    assert en["Explorer le diorama 3D"] == "Explore the 3D diorama"
+    assert en["Entrer dans la pièce"] == "Enter the room"

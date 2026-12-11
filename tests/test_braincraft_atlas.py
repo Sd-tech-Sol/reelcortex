@@ -23,7 +23,7 @@ def test_atlas_descend_en_3d_et_attend_sans_se_dessiner():
     assert "async function descendre3D(lieu, visite)" in js and "S2BBrainCraft.ouvrirSol" in js
     assert "if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }" in js
     tour = js.split("function voyager(t)", 1)[1].split("etat.partage =", 1)[0]
-    assert "visiterEnVeille(tr)" in tour and "vueSol()" not in tour
+    assert "visiterDioramaEnVeille(tr)" in tour and "vueSol()" not in tour
     assert "allerA(lieu0)" in lire("braincraft.js")  # même trajet par la porte qu'au clic
     assert "pauserRendu(true, 'atlas')" in js and "pauserRendu(false, 'atlas')" in js
 
