@@ -106,6 +106,7 @@ def construire(site: Path, sortie: Path) -> dict:
                     ignore=shutil.ignore_patterns("index.html", "sw.js"))
     for js in (demo_dir / "web").glob("*.js"):  # chemins absolus du serveur local → relatifs à demo/
         js.write_text(js.read_text(encoding="utf-8").replace("'/web/", "'web/"), encoding="utf-8")
+    _versionner_modules_atlas(demo_dir / "web")
     shutil.copyfile(ICI / "demo_statique.js", demo_dir / "demo_statique.js")
     (demo_dir / "donnees.js").write_text("window.S2B_DEMO = " + texte + ";\n", encoding="utf-8")
 
@@ -143,6 +144,27 @@ def construire(site: Path, sortie: Path) -> dict:
     shutil.copyfile(demo_dir / "web" / "logo.ico", sortie / "favicon.ico")
     shutil.rmtree(tmp, ignore_errors=True)
     return {"fiches": len(index), "images": len(images), "reponses": len(reponses), "octets": len(texte)}
+
+
+def _versionner_modules_atlas(web: Path) -> None:
+    """Versionner les dépendances avant le module et son chargeur : pas de mélange de versions en cache."""
+    def version(nom: str) -> str:
+        return nom + "?v=" + sha256((web / nom).read_bytes()).hexdigest()[:12]
+
+    module = web / "atlas_diorama.js"
+    source = module.read_text(encoding="utf-8")
+    imports = re.compile(r'''(\bfrom\s+['"]\./)(atlas_[a-z_]+\.js)(['"])''')
+    # La projection web préserve les spécificateurs ./ et ajoute seulement leur empreinte.
+    code, nombre = imports.subn(lambda m: m[1] + version(m[2]) + m[3], source)
+    if not nombre:
+        raise SystemExit("Démo : les dépendances du diorama ne sont pas trouvées.")
+    module.write_text(code, encoding="utf-8")
+    atlas = web / "atlas.js"
+    code = atlas.read_text(encoding="utf-8")
+    ancien = "new URL('atlas_diorama.js',"
+    if code.count(ancien) != 1:
+        raise SystemExit("Démo : le point d’entrée du diorama doit être unique.")
+    atlas.write_text(code.replace(ancien, "new URL('" + version(module.name) + "',"), encoding="utf-8")
 
 
 def _texte_brut(md: str) -> str:

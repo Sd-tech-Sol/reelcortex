@@ -9,6 +9,8 @@
   let ouvert = null;
   const paramsPilote = new URLSearchParams(location.search);
   const piloteAtelier = paramsPilote.get('pilote') === 'atelier';
+  const parcoursDecouverte = piloteAtelier && paramsPilote.get('parcours') === 'express';
+  let accueilPiloteJoue = false;
   const mondesPilote = new Map([
     ['cuisine','01_COOKING_RECIPES'], ['camping','02_CAMPING_OUTDOORS'], ['cyber','03_CYBERSECURITY'],
     ['ia','04_AI_TECHNOLOGY'], ['atelier','05_DIY_HOME'],
@@ -363,7 +365,7 @@
     const vider = () => {
       if (etat.niveau === 'sol') { canvas.hidden = false; sol2d.hidden = true; }
       monde.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && o.material.map !== texLueur) o.material.map.dispose(); o.material.dispose(); } });
-      monde.clear(); etat.choisis = []; etat.animes = []; etat.survol = null; bulle.hidden = true;
+      monde.clear(); etat.choisis = []; etat.animes = []; etat.survol = null; etat.surfaceClic = null; etat.repriseDiorama = null; bulle.hidden = true;
     };
     const majAriane = () => {
       ariane.replaceChildren();
@@ -674,7 +676,7 @@
       const R = 9 + Math.sqrt(liste.length) * 2.2;  // le monde grossit avec ce que tu apprends
       const soleilLoin = new T.DirectionalLight(0xffffff, 1.6); soleilLoin.position.set(60, 40, 30); monde.add(soleilLoin);
       const sol = window.S2BAtlasRelief?.modele(T, teinte, R, nom, { categorie: region.nom }) || mondePlanete(T, teinte, R, nom);
-      monde.add(sol);
+      monde.add(sol); etat.surfaceClic = sol;
       if (sol.userData.teinteAtmosphere) monde.add(window.S2BAtlasRelief.atmosphere(T, R, sol.userData.teinteAtmosphere));
       if (liste.length) {
         // Choisir une côte ou une plaine du côté caméra, puis ancrer la balise au globe.
@@ -759,10 +761,10 @@
       etat.cibleVoulue.set(0, 0, 0); etat.cible.set(0, 0, 0); etat.distCible = R * 3.4; etat.dist = R * 7; etat.el = 0.35; etat.rayonPlanete = R;
     }
 
-    async function ouvrirDiorama({ b, auto } = {}) {
+    async function ouvrirDiorama({ b, auto, guide = false, restaurerGuide } = {}) {
       const p = etat.planete;
       if (etat.enBas || etat.diorama || etat.chargeDiorama || !p?.liste.length || ouvert !== etat
-          || !!etat.veille !== !!auto || auto?.signal.aborted) return false;
+          || !!etat.veille !== !!auto || auto?.signal.aborted) { restaurerGuide?.(); return false; }
       const ticket = {};
       etat.chargeDiorama = ticket;
       if (b) b.disabled = true;
@@ -773,13 +775,23 @@
             || !!etat.veille !== !!auto || auto?.signal.aborted) return false;
         bulle.hidden = true;
         instance = mod.ouvrirAtelier({
-          T, t: _t, planete: p, ouvrirFiche: ouvrirN, visiteAuto: auto,
+          T, t: _t, planete: p, visiteAuto: auto, parcours: guide,
+          reprise: !auto && !guide && etat.repriseDiorama?.planete === p ? etat.repriseDiorama.vue : null,
+          ouvrirFiche: (n, vue) => {
+            if (vue && ouvert === etat && etat.planete === p) {
+              etat.repriseDiorama = {planete:p, vue};
+              const reprendre = z.querySelector('.atlas-action-pilote');
+              if (reprendre) reprendre.textContent = _t('Reprendre la visite');
+            }
+            ouvrirN(n);
+          },
           conteneur: document.fullscreenElement || document.body,
           retour: (focus) => {
             if (instance && etat.diorama === instance) etat.diorama = null;
             if (auto && ouvert === etat) {
               etat.enBas = false; z.hidden = !!etat.masque; taille();
             }
+            restaurerGuide?.();
             if (focus && ouvert === etat && b?.isConnected) b.focus({ preventScroll: true });
           },
         });
@@ -791,6 +803,7 @@
         if (!auto) window.S2B?.toast?.(_t('L’atelier 3D n’a pas pu s’ouvrir.'));
         return false;
       } finally {
+        if (!instance) restaurerGuide?.();
         if (etat.chargeDiorama === ticket) etat.chargeDiorama = null;
         if (b) b.disabled = false;
       }
@@ -938,10 +951,17 @@
     const ray = new T.Raycaster(), souris = new T.Vector2();
     const viser = (ev) => {
       const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
       souris.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(souris, camera);
       const h = ray.intersectObjects(etat.choisis, false)[0];
       if (!h) return null;
+      // Ne jamais choisir un repère masqué derrière le globe. Calculer la collision
+      // avec le relief seulement lorsqu'un repère a été visé.
+      if (etat.niveau === 'planete' && etat.surfaceClic) {
+        const devant = ray.intersectObject(etat.surfaceClic, false)[0];
+        if (devant && devant.distance + .015 < h.distance) return null;
+      }
       if (h.object.userData.ceinture) return { ...h.object.userData.pick, fiche: h.object.userData.pick.libres[h.instanceId] };
       const g = h.object.userData.parent;
       return g ? { ...g.userData.pick, objet: g } : null;
@@ -961,6 +981,7 @@
         : p.type === 'planete' ? `${p.nom} — ${pluriel(p.liste.length, p.liste[0] && p.liste[0].aCharger ? 'document' : 'fiche')}`
         : p.type === 'lobe' ? _t("{0} — {1} · clic pour entrer", libelleCat(p.region), pluriel(p.nb, 'document'))
         : p.type === 'ceinture' || p.type === 'batiment' ? _t("{0} — clic pour ouvrir", p.fiche.titre)
+        : p.type === 'diorama' ? _t('Balise d’atterrissage · clic pour descendre')
         : p.type === 'soleil' ? _t("{0} — clic : sa planète principale", libelleCat(p.region)) : `${libelleCat(p.region)}`;
       bulle.style.left = `${ev.clientX + 14}px`; bulle.style.top = `${ev.clientY + 14}px`; bulle.hidden = false;
       if (p.type === 'planete') {
@@ -969,6 +990,7 @@
       }
     });
     canvas.addEventListener('pointerdown', (ev) => { if (etat.veille) return; etat.glisse = { x: ev.clientX, y: ev.clientY, bouge: false }; canvas.setPointerCapture(ev.pointerId); });
+    canvas.addEventListener('pointercancel', () => { etat.glisse = null; });
     canvas.addEventListener('pointerup', (ev) => {
       if (etat.veille) return;
       const bouge = etat.glisse && etat.glisse.bouge; etat.glisse = null;
@@ -1283,8 +1305,46 @@
       const cat = mondesPilote.get(paramsPilote.get('monde')) || '01_COOKING_RECIPES';
       const repere = neurones.find((n) => n.categorie === cat && (cat === '01_COOKING_RECIPES' ? n.sous_categorie === 'Quick meals' : n.sous_categorie));
       if (repere) etat.aller(repere.categorie, repere.sous_categorie);
+      if (repere && parcoursDecouverte && !etat.veille) lancerParcoursDecouverte();
     }
     requestAnimationFrame(boucle);
+
+    function lancerParcoursDecouverte() {
+      const depart = etat.planete;
+      const a11y = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let annule = false, timer = 0, ancien = null;
+      function courant() { return ouvert === etat && etat.planete === depart && etat.niveau === 'planete' && !etat.veille && !etat.diorama; }
+      function restaurer() {
+        z.classList.remove('atlas-approche-guide');
+        if (ancien && ouvert === etat && etat.planete === depart) etat.distCible = ancien.dist;
+      }
+      function arreter() { annule = true; clearTimeout(timer); nettoyer(); restaurer(); }
+      function nettoyer() {
+        window.removeEventListener('pointerdown', arreter, true);
+        window.removeEventListener('keydown', arreter, true);
+      }
+      window.addEventListener('pointerdown', arreter, true);
+      window.addEventListener('keydown', arreter, true);
+      function attendreEntree(tentatives = 0) {
+        if (annule || !courant() || tentatives > 30) { nettoyer(); return; }
+        if (document.getElementById('ouverture')) { timer = setTimeout(() => attendreEntree(tentatives + 1), 250); return; }
+        if (document.querySelector('#panneau-fiche.ouvert, #panneau-reglages.ouvert')) { nettoyer(); return; }
+        timer = setTimeout(() => {
+          if (annule || !courant()) { nettoyer(); return; }
+          if (!a11y) {
+            ancien = {dist: etat.distCible};
+            etat.distCible = etat.rayonPlanete * 1.66;
+            z.classList.add('atlas-approche-guide');
+          }
+          timer = setTimeout(() => {
+            nettoyer();
+            if (annule || !courant()) { restaurer(); return; }
+            ouvrirDiorama({ guide: true, restaurerGuide: restaurer });
+          }, a11y ? 20 : 1150);
+        }, a11y ? 250 : 1250);
+      }
+      attendreEntree();
+    }
   }
 
   function fermer() {

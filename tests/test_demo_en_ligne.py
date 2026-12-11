@@ -28,7 +28,15 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     for script in ("atlas.js", "braincraft.js", "monde.js", "style.css"):
         empreinte = sha256((demo / "web" / script).read_bytes()).hexdigest()[:12]
         assert f'web/{script}?v={empreinte}"' in html
-    assert (demo / "web/atlas.js").read_text(encoding="utf-8") == atlas_src.replace("'/web/", "'web/")
+    module_atlas = demo / "web/atlas_diorama.js"
+    empreinte_atlas = sha256(module_atlas.read_bytes()).hexdigest()[:12]
+    atlas_attendu = atlas_src.replace("'/web/", "'web/").replace(
+        "new URL('atlas_diorama.js',", f"new URL('atlas_diorama.js?v={empreinte_atlas}',")
+    assert (demo / "web/atlas.js").read_text(encoding="utf-8") == atlas_attendu
+    module_code = module_atlas.read_text(encoding="utf-8")
+    for dep in ("atlas_diorama_logiciel.js", "atlas_ingredients.js", "atlas_decors.js", "atlas_visite.js"):
+        v = sha256((demo / "web" / dep).read_bytes()).hexdigest()[:12]
+        assert f"from './{dep}?v={v}'" in module_code
     assert (demo / "web/style.css").read_bytes() == (RACINE / "reelcortex/web/style.css").read_bytes()
     for image in ("atlas.png", "atlas_system.png", "atlas_styles.png"):
         assert (sortie / "images" / image).read_bytes() == (RACINE / "docs/images" / image).read_bytes()

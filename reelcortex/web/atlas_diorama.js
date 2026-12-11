@@ -66,7 +66,7 @@ function libelleDiorama(_t, cle) {
 }
 
 export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {},
-  conteneur = document.body, visiteAuto = null }) {
+  conteneur = document.body, visiteAuto = null, parcours = false, reprise = null }) {
   const elt = (tag, classe, texte) => {
     const e = document.createElement(tag);
     if (classe) e.className = classe;
@@ -153,9 +153,17 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
     return { b, poste };
   });
   menu.value = '';
-  if (!visiteAuto) p.append(haut, info, balise, ...bornes.map(({b}) => b), liste, commande);
+  const briefing = elt('div', 'atlas-diorama-briefing'); briefing.hidden = true;
+  const guidage = elt('div', 'atlas-diorama-guidage'); guidage.setAttribute('role','status');
+  const phaseGuide = elt('b', '', _t('01 · Atterrissage'));
+  const detailGuide = elt('span', '', _t('La lumière ambrée marque l’entrée.'));
+  const progression = elt('div', 'atlas-diorama-guide-progression'); progression.setAttribute('aria-hidden','true');
+  const barre = elt('span'); progression.append(barre);
+  const main = elt('button', 'atlas-diorama-reprendre', _t('Prendre la main')); main.type = 'button';
+  guidage.append(phaseGuide,detailGuide,progression); briefing.append(guidage,main);
+  if (!visiteAuto) p.append(haut, info, balise, ...bornes.map(({b}) => b), liste, commande, briefing);
 
-  let ferme = false, interieur = false, mouvement = null, raf = 0;
+  let ferme = false, interieur = false, mouvement = null, guide = null, raf = 0;
   let largeur = 1, hauteur = 1, observateur, r, scene, entry, pose, instantPrecedent = 0, glisse = null, dernierDeclencheur;
   const vue = entreeVisiteur(), commandes = new Set();
   let seed = 95931;
@@ -172,6 +180,62 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
   });
   const entree = { p: V(0,2.25,4.4), a: V(0,1.95,-2.8), f: 56 };
   const loin = { p: V(21,17.2,30), a: V(0,1.32,.35), f: 46 };
+  const dureeGuide = 10700;
+  const vedette = (cuisine && postes.find((poste) => poste.id === 'boeuf' && poste.fiches.length))
+    || postes.find((poste) => poste.fiches.length) || null;
+  const cibleGuide = vedette?.position || [0,1.84,-3.35];
+  function trajectoireGuide(t) {
+    const ms = Math.max(0, t - guide.debut), q = Math.min(1, ms / dureeGuide);
+    barre.style.transform = 'scaleX(' + q + ')';
+    const phase = ms < 2900 ? 0 : ms < 5450 ? 1 : ms < 7900 ? 2 : 3;
+    if (guide.phase !== phase) {
+      guide.phase = phase;
+      const titres = [_t('01 · Atterrissage'), _t('02 · Le seuil'), _t('03 · Dans la pièce'), _t('04 · Au poste')];
+      const textes = [_t('La lumière ambrée marque l’entrée.'), _t('Le sentier mène à la porte.'),
+        _t('Chaque objet indique les fiches de son poste.'), _t('Ouvre une fiche ou continue la visite librement.')];
+      phaseGuide.textContent = titres[phase]; detailGuide.textContent = textes[phase];
+      p.dataset.guidePhase = String(phase);
+    }
+    if (phase === 0) {
+      const a = dehors();
+      a.p.x *= 1.08; a.p.y *= .93;
+      return interp(loin,a,lisser(ms/2900));
+    }
+    if (phase === 1) {
+      const a = dehors(); a.p.x *= 1.08; a.p.y *= .93;
+      const d = (ms-2900)/2550;
+      if (d < .69) return interp(a,entree,lisser(d/.69));
+      return interp(entree,collerVue(T,vue,fMobile()),lisser((d-.69)/.31));
+    }
+    interieur = true; p.dataset.interieur = 'true';
+    const largeurPiste = cibleGuide[0], cote = Math.sign(largeurPiste);
+    if (phase === 2) {
+      const d = lisser((ms-5450)/2450);
+      vue.z = 1.48 - d*1.54; vue.x = -cote*d*.25;
+      vue.lacet = cote*Math.sin(d*Math.PI*.82)*.35; vue.site = -.045;
+    } else {
+      const d = lisser((ms-7900)/(dureeGuide-7900));
+      const visee = { ...vue, x: -cote*.25+cote*.52*d, z: -.06 + (Math.max(-2.9,Math.min(1.36,cibleGuide[2]+.88))+.06)*d };
+      regarder(visee,cibleGuide);
+      const angle = cote*Math.sin(Math.PI*.82)*.35;
+      vue.x = visee.x; vue.z = visee.z;
+      vue.lacet = angle + (visee.lacet-angle)*d; vue.site = -.045 + (visee.site+.045)*d;
+    }
+    if (q>=1) terminerGuide(true);
+    return collerVue(T,vue,fMobile());
+  }
+  function terminerGuide(fiches = false) {
+    guide = null; briefing.hidden = true; delete p.dataset.guidePhase;
+    if (interieur) {
+      entreeTerminee();
+      if (fiches && vedette) montrer(vedette);
+    } else {
+      info.hidden = false; avancer.hidden = false;
+      avancer.focus({preventScroll:true});
+    }
+    planifier();
+  }
+  main.addEventListener('click', () => terminerGuide());
   const fermerAbo = () => detruire();
   const pauseTouches = () => { commandes.clear(); glisse = null; };
   function detruire(remettreFocus = true) {
@@ -214,7 +278,10 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
     const dt = instantPrecedent ? Math.max(0, Math.min(.05, (t - instantPrecedent) / 1000)) : 1/60;
     instantPrecedent = t;
     const but = interieur ? collerVue(T, vue, fMobile()) : dehors();
-    if (visiteAuto) {
+    if (guide) {
+      pose = trajectoireGuide(t);
+      if (guide) planifier();
+    } else if (visiteAuto) {
       const d = Math.max(0, Date.now() - visiteAuto.debut);
       if (reduit.matches) pose = collerVue(T,vue,fMobile());
       else if (d < 5200) {
@@ -259,8 +326,8 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
     if (r.renderSoftware) r.renderSoftware(scene, cam); else r.render(scene, cam);
     if (!visiteAuto) {
       const places = [];
-      projection(balise, entry, !interieur && !mouvement, places);
-      for (const {b,poste} of bornes) projection(b, V(...poste.position), interieur && !mouvement && liste.hidden, places);
+      projection(balise, entry, !guide && !interieur && !mouvement, places);
+      for (const {b,poste} of bornes) projection(b, V(...poste.position), !guide && interieur && !mouvement && liste.hidden, places);
     }
   }
   function planifier() { if (!ferme && !raf) raf = requestAnimationFrame(dessiner); }
@@ -292,7 +359,7 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
     const fiches = poste ? poste.fiches : planete.liste;
     for (const fiche of fiches) {
       const b = elt('button', 'atlas-diorama-fiche', fiche.titre); b.type = 'button';
-      b.addEventListener('click', () => { detruire(false); ouvrirFiche(fiche); });
+      b.addEventListener('click', () => { const position = {...vue}; detruire(false); ouvrirFiche(fiche, position); });
       resultats.append(b);
     }
     if (!fiches.length) resultats.append(elt('p', 'atlas-diorama-vide', _t('Ce poste n’a pas encore de fiche sur cette planète.')));
@@ -327,7 +394,7 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
       event.preventDefault(); if (!liste.hidden) masquerListe(); else detruire();
     });
     p.addEventListener('keydown', (e) => {
-      if (!interieur || mouvement || !liste.hidden || e.ctrlKey || e.metaKey || e.altKey || /SELECT|INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (!interieur || guide || mouvement || !liste.hidden || e.ctrlKey || e.metaKey || e.altKey || /SELECT|INPUT|TEXTAREA/.test(e.target.tagName)) return;
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, a = touches[k];
       if (!a) return; e.preventDefault(); e.stopPropagation();
       if (!e.repeat) impulser(a);
@@ -338,7 +405,7 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
       if (a) commandes.delete('k:' + k + ':' + a);
     });
     toile.addEventListener('pointerdown', (e) => {
-      if (!interieur || mouvement || !liste.hidden || e.button !== 0) return;
+      if (!interieur || guide || mouvement || !liste.hidden || e.button !== 0) return;
       toile.focus({preventScroll:true}); glisse = {id:e.pointerId, x:e.clientX, y:e.clientY};
       toile.setPointerCapture?.(e.pointerId);
     });
@@ -405,6 +472,14 @@ function rock(s,x,y,z,k,mat){
 }
 function diorama(){
   const s=new T.Scene();basicLights(s,1.15);
+  const poussiere=[];
+  for(let i=0;i<145;i++){
+    const a=random()*Math.PI*2, d=12+random()*44;
+    poussiere.push(Math.cos(a)*d, (random()-.18)*26, Math.sin(a)*d);
+  }
+  const haloCiel=new T.BufferGeometry();
+  haloCiel.setAttribute('position',new T.Float32BufferAttribute(poussiere,3));
+  s.add(new T.Points(haloCiel,new T.PointsMaterial({color:0xd6dcb5,size:.033,opacity:.54,transparent:true,depthWrite:false})));
   const solTeinte = new T.Color(profil.sol ?? 0x40645b);
   const teintes = (clair) => solTeinte.clone().offsetHSL(0,0,clair);
   const teal=m(profil.murs ?? 0x263d3e,.68,.17), dark=m(teintes(-.14),.77,.16), clay=m(teintes(.05),.97), rockA=m(teintes(-.07)), rockB=m(teintes(.085));
@@ -603,9 +678,18 @@ function diorama(){
     }
     scene = diorama();
     conteneur.append(p); if (!visiteAuto) p.showModal();
-    if (!reduit.matches && !visiteAuto) mouvement = { depart: loin, debut: performance.now(), duree: 1150 };
+    if (reprise && !visiteAuto && !parcours) {
+      Object.assign(vue, reprise); interieur = true; p.dataset.interieur = 'true';
+      titre.classList.add('atlas-diorama-sr');
+      entreeTerminee();
+    } else if (parcours && !reduit.matches && !visiteAuto) {
+      guide = {debut: performance.now(), phase: -1};
+      briefing.hidden = false; info.hidden = true; main.focus({preventScroll:true});
+    } else if (!visiteAuto) {
+      if (!reduit.matches) mouvement = { depart: loin, debut: performance.now(), duree: 1150 };
+      avancer.focus({preventScroll:true});
+    }
     observateur = new ResizeObserver(taille); observateur.observe(p); taille();
-    if (!visiteAuto) avancer.focus({preventScroll:true});
   } catch (erreur) {
     detruire();
     throw erreur;

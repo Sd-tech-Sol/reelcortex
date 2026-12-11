@@ -38,7 +38,7 @@ def test_chaque_planete_avec_fiches_a_un_diorama_et_le_mode_classique_reste():
     assert "if (liste.length)" in planete and "Explorer le diorama 3D" in planete
     assert "Explorer dans BrainCraft" in planete
     assert "S2BAtlasRelief?.modele" in planete
-    assert "visiterDioramaEnVeille(tr)" in atlas and "ouvrirFiche: ouvrirN" in atlas
+    assert "visiterDioramaEnVeille(tr)" in atlas and "ouvrirN(n);" in atlas
 
 
 def test_diorama_assets_locaux_et_labels_anglais():
@@ -54,3 +54,22 @@ def test_diorama_assets_locaux_et_labels_anglais():
     en = json.loads((ROOT / "reelcortex/langues/en.json").read_text(encoding="utf-8"))
     assert en["Explorer le diorama 3D"] == "Explore the 3D diorama"
     assert en["Entrer dans la pièce"] == "Enter the room"
+
+def test_balise_visible_et_actions_du_parcours():
+    atlas = (WEB / "atlas.js").read_text(encoding="utf-8")
+    vue = atlas.split("function vuePlanete(", 1)[1].split("function ouvrirDiorama(", 1)[0]
+    assert "etat.surfaceClic = sol" in vue
+    assert "devant.distance + .015 < h.distance" in atlas
+    assert "p.type === 'diorama' ? _t('Balise d’atterrissage" in atlas
+    guide = (WEB / "atlas_diorama.js").read_text(encoding="utf-8")
+    assert "Prendre la main" in guide and "terminerGuide(true)" in guide and "if (fiches && vedette) montrer(vedette)" in guide
+    page = (ROOT / "site/atlas-immersif.html").read_text(encoding="utf-8")
+    assert "parcours=express" in page and "Explorer librement" in page
+
+
+def test_point_de_vue_repris_apres_la_fiche():
+    atlas = (WEB / "atlas.js").read_text(encoding="utf-8")
+    assert "etat.repriseDiorama = {planete:p, vue}" in atlas
+    assert "piloteAtelier && !accueilPiloteJoue" in atlas
+    guide = (WEB / "atlas_diorama.js").read_text(encoding="utf-8")
+    assert "ouvrirFiche(fiche, position)" in guide and "Object.assign(vue, reprise)" in guide
