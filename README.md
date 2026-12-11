@@ -17,6 +17,7 @@ Codex).
 **[▶ Try the live demo in your browser](https://sd-tech-sol.github.io/reelcortex/demo/)** (read-only, nothing to install)
 
 [Website](https://sd-tech-sol.github.io/reelcortex/) ·
+[Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/) ·
 [Install](#install) ·
 [Features](#features) ·
 [FAQ](#faq) ·
@@ -25,6 +26,10 @@ Codex).
 ![Crystal Infinity: a ReelCortex graph with 180 sample notes, in 2D](docs/images/brain_2d.png)
 
 </div>
+
+## Video tutorials
+
+**[Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/)**. 22 video guides and a short trailer, with English and French subtitles. Watch directly in your browser. No app or account required.
 
 ## Why
 

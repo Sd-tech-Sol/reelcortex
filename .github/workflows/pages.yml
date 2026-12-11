@@ -39,6 +39,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[dev]"  # httpx : le client de test qui interroge l'application en mémoire
           python outils/demo_en_ligne/construire.py --site site --sortie _site
+      - name: Build the reviewed tutorial gallery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tutorials-v1 --repo "$GITHUB_REPOSITORY" --pattern 'ReelCortex-Tutoriels.zip' --output "$RUNNER_TEMP/reelcortex-tutorials.zip"
+          python outils/demo_en_ligne/tutoriels.py "$RUNNER_TEMP/reelcortex-tutorials.zip" _site/tutorials --sha256 "2f5066038f4cd8ba88fc2a2370ae3b9600f51899dac6debf54d56dca727fdaee"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

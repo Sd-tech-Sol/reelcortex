@@ -17,6 +17,7 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 **[▶ Essaie la démo en direct dans ton navigateur](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)** (lecture seule, rien à installer)
 
 [Site](https://sd-tech-sol.github.io/reelcortex/?lang=fr) ·
+[Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/) ·
 [Installation](#installation) ·
 [Fonctions](#fonctions) ·
 [FAQ](#faq) ·
@@ -25,6 +26,10 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 ![Infini de cristal : un graphe ReelCortex de 180 fiches fictives, en 2D](docs/images/brain_2d.png)
 
 </div>
+
+## Tutoriels vidéo
+
+**[Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/)**. 22 guides vidéo et une courte bande-annonce, avec sous-titres français et anglais. Regarde dans ton navigateur, sans rien installer.
 
 ## Pourquoi
 
