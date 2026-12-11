@@ -29,7 +29,7 @@ def test_cerveau_demo_complet(tmp_path):
     types = {c: mondes.type_auto(c) for c in demo.CATEGORIES if not c.startswith("99")}
     assert sorted(types.values()) == ["atelier", "cuisine", "foret", "labo", "serveurs"]
     m = mondes.monde(cfg, "01_COOKING_RECIPES")
-    assert m["fiches"] == 12 and m["faites"] >= 5  # les postes de la cuisine se débloquent avec des fiches en anglais
+    assert m["fiches"] == 15 and m["faites"] >= 5  # les postes de la cuisine se débloquent avec des fiches en anglais
     g = graphe.construire(cfg)
     assert len(g["neurones"]) == len(fiches) and len(g["synapses"]) >= 60
     trouves = Index(cfg.interne / "index.sqlite").chercher("tarp shelter")

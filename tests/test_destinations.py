@@ -25,7 +25,7 @@ def lieux(tmp_path, fiches):
         pytest.skip("Node absent")
     f = tmp_path / "essai.js"
     f.write_text(SCRIPT, encoding="utf-8")
-    p = subprocess.run([node, str(f), str(WEB / "braincraft.js"), json.dumps(fiches)], capture_output=True, text=True, timeout=30)
+    p = subprocess.run([node, str(f), str(WEB / "braincraft.js"), json.dumps(fiches)], capture_output=True, encoding="utf-8", timeout=30)
     assert p.returncode == 0, p.stderr
     return json.loads(p.stdout)
 
