@@ -174,3 +174,20 @@ def test_invite_arrive_dans_l_atlas_sans_choisir():
     assert "!(window.S2BOuverture && window.S2BOuverture.ouverte())) window.S2BAtlas.ouvrir()" in bc
     assert "es.addEventListener('droits'" in app and "location.reload()" in app  # revue 048-9
     assert "if (d.droits_v) etat.droitsV = d.droits_v" in app and "?droits_v=${encodeURIComponent(etat.droitsV)}" in app  # 048-10
+
+def test_invitation_atlas_garde_le_sous_dossier_et_les_options():
+    bc = lire("braincraft.js")
+    bloc = bc.split("try {\n          // Garder le sous-dossier", 1)[1].split("} catch { /* */ }", 1)[0]
+    code = bloc[bloc.index("const url ="):]
+    js = r"""
+const assert = require('node:assert/strict');
+const location = {href: 'https://exemple.test/reelcortex/demo/?lang=fr&braincraft=1&pilote=atelier&monde=cuisine#carte'};
+let nouvelle;
+const history = {replaceState(_etat, _titre, url) { nouvelle = url; }};
+""" + code + r"""
+assert.equal(nouvelle, '/reelcortex/demo/?lang=fr&pilote=atelier&monde=cuisine#carte');
+const logo = new URL('web/logo.svg', new URL(nouvelle, location.href));
+assert.equal(logo.pathname, '/reelcortex/demo/web/logo.svg');
+"""
+    r = subprocess.run([_node(), "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=15)
+    assert r.returncode == 0, r.stderr

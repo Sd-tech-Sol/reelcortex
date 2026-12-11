@@ -1536,7 +1536,12 @@
             if (window.S2B && window.S2B.toast) window.S2B.toast(_t('🪐 Bienvenue dans l’Atlas de {0} ! Choisis une étoile, puis une planète, et descends au sol pour entrer dans ses bâtiments.', i.appareil || ''), '#5dd39e');
           }).catch(() => { /* */ });
         }
-        try { history.replaceState(null, '', '/'); } catch { /* */ }
+        try {
+          // Garder le sous-dossier de la démo et le choix de langue / monde.
+          const url = new URL(location.href);
+          url.searchParams.delete('braincraft');
+          history.replaceState(null, '', url.pathname + url.search + url.hash);
+        } catch { /* */ }
       }, 400);
     }, { once: true });
   }

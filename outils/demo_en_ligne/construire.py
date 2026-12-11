@@ -139,6 +139,8 @@ def construire(site: Path, sortie: Path) -> dict:
 
     if site.resolve() != sortie.resolve():
         shutil.copytree(site, sortie, dirs_exist_ok=True)
+    # Certains navigateurs demandent encore favicon.ico à la racine.
+    shutil.copyfile(demo_dir / "web" / "logo.ico", sortie / "favicon.ico")
     shutil.rmtree(tmp, ignore_errors=True)
     return {"fiches": len(index), "images": len(images), "reponses": len(reponses), "octets": len(texte)}
 
