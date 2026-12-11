@@ -16,7 +16,13 @@
     if (localStorage.getItem('s2b-2d') === null) localStorage.setItem('s2b-2d', '1');
     const scene = localStorage.getItem('s2b-scene');
     if (scene === null || /^mandala(?:_|$)/.test(scene) || scene === 'rosace') localStorage.setItem('s2b-scene', 'infini_cristal');
-    if (localStorage.getItem('s2b-ouverture') === null) localStorage.setItem('s2b-ouverture', 'non');
+    // L’ancienne démo imposait « non » à la première visite. Rétablir une fois la présentation
+    // comme dans l’application, puis respecter les choix explicites faits après cette migration.
+    if (localStorage.getItem('s2b-demo-ouverture-v2') !== '1') {
+      const ouverture = localStorage.getItem('s2b-ouverture');
+      if (ouverture === null || ouverture === 'non') localStorage.setItem('s2b-ouverture', 'oui');
+      localStorage.setItem('s2b-demo-ouverture-v2', '1');
+    }
   } catch { /* mode privé */ }
   const MSG = FR ? 'Démo en lecture seule : installe ReelCortex pour le faire avec ton propre cerveau.'
     : 'Read-only demo: install ReelCortex to do this with your own brain.';

@@ -14,8 +14,8 @@ def test_demande_fond_mandala_et_auto_reste_sans_mandala_dans_la_demo():
     js = r'''
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const [shim, fonds, scenes] = process.argv.slice(1).map(p => fs.readFileSync(p,'utf8'));
-function charger(demo, fond, scene) {
-    const ls = new Map([['s2b-fond',fond],['s2b-scene',scene],['s2b-noms','1']]);
+function charger(demo, fond, scene, ouverture=null, migree=null) {
+    const ls = new Map([['s2b-fond',fond],['s2b-scene',scene],['s2b-noms','1'],['s2b-ouverture',ouverture],['s2b-demo-ouverture-v2',migree]]);
     const env = {
         _t:s=>s, performance:{now:()=>1}, addEventListener(){}, cancelAnimationFrame(){},
         document:{addEventListener(){}, documentElement:{dataset:{theme:'sombre'}}},
@@ -35,7 +35,11 @@ function charger(demo, fond, scene) {
     vm.runInContext(scenes,env);
     return {ls,f:env.S2BFonds, s:env.S2BScenes};
 }
-const saved=charger(true,'mandala','rosace');
+const saved=charger(true,'mandala','rosace','non');
+assert.equal(saved.ls.get('s2b-ouverture'),'oui');
+assert.equal(saved.ls.get('s2b-demo-ouverture-v2'),'1');
+assert.equal(charger(true,'etoiles','infini_cristal','non','1').ls.get('s2b-ouverture'),'non');
+assert.equal(charger(true,'etoiles','infini_cristal').ls.get('s2b-ouverture'),'oui');
 assert.equal(saved.ls.get('s2b-fond'),'etoiles');
 assert.equal(saved.ls.get('s2b-scene'),'infini_cristal');
 assert.equal(saved.ls.get('s2b-noms'),'1');
@@ -45,7 +49,8 @@ assert.ok(!saved.s.liste.some(s=>s.dispo==='mandala'));
 assert.ok(saved.s.liste.some(s=>s.id==='infini_cristal'));
 assert.equal(charger(true,'auto','mandala_cosmique').f.type(),'etoiles');
 assert.equal(charger(true,'degrade','infini_cristal').f.type(),'degrade');
-const local=charger(false,'mandala','rosace');
+const local=charger(false,'mandala','rosace','non');
+assert.equal(local.ls.get('s2b-ouverture'),'non');
 assert.equal(local.f.type(),'mandala');
 assert.ok(local.f.liste().some(([id])=>id==='mandala'));
 assert.ok(local.s.liste.some(s=>s.id==='rosace'));

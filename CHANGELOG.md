@@ -21,6 +21,7 @@ are always kept.
 
 ### Fixed
 
+- The public demo opens on the animated presentation again, including for returning visitors. Zoom in to enter the Atlas.
 - The public demo no longer restores legacy mandala backgrounds and scenes; the installed app is unchanged.
 - The 2D graph now respects note shape and size, glow and link opacity settings.
 - The live-demo build no longer reads project templates from the machine generating the demo.
