@@ -704,10 +704,16 @@ body.plongee-flash .voile-plongee { animation: eclot .7s ease-out forwards;
 .atlas-ecran { position: fixed; inset: 0; z-index: 30; background: #03040a; color: #e8ecff; font-family: Inter, system-ui, sans-serif; }
 .atlas-ecran::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--fondu, 0); pointer-events: none; }
 .atlas-canvas { width: 100%; height: 100%; display: block; }
-.atlas-ariane { position: absolute; left: 18px; top: 16px; display: flex; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 10px;
+.atlas-navigation { position: absolute; left: 18px; top: 16px; max-width: calc(100% - 395px); display: grid; justify-items: start; gap: 8px; z-index: 2; }
+.atlas-ariane { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 10px;
   background: rgba(8, 14, 30, .78); border: 1px solid rgba(120, 160, 255, .25); font-size: 14px; }
 .atlas-ariane button { font: inherit; color: #9fc0ff; background: none; border: 0; cursor: pointer; padding: 0; }
 .atlas-ariane .sep { color: #5d6b93; }
+.atlas-commandes { display: flex; flex-wrap: wrap; gap: 6px; }
+.atlas-commande { min-height: 38px; padding: 5px 12px; border-radius: 9px; border: 1px solid rgba(120, 160, 255, .34);
+  color: #e8ecff; background: rgba(8, 14, 30, .9); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+.atlas-commande:hover, .atlas-commande:focus-visible, .atlas-commande.actif { border-color: #9fc0ff; background: #202f51; }
+.atlas-commande-veille { color: #9fc0ff; }
 .atlas-console { position: absolute; right: 18px; top: 16px; width: 300px; max-height: calc(100% - 90px); overflow: auto; padding: 12px 14px; border-radius: 10px;
   background: rgba(6, 12, 26, .82); border: 1px solid rgba(120, 160, 255, .28); box-shadow: 0 0 24px rgba(60, 110, 255, .12) inset;
   font-family: Inter, system-ui, sans-serif; font-size: 13px; }  /* même police que les fiches (essai usager) */
@@ -720,7 +726,8 @@ body.plongee-flash .voile-plongee { animation: eclot .7s ease-out forwards;
 .atlas-bulle { position: fixed; z-index: 31; pointer-events: none; font-size: 13px; padding: 6px 10px; border-radius: 8px; background: rgba(6, 12, 26, .92); border: 1px solid rgba(120, 160, 255, .3); }
 .atlas-x { position: absolute; right: 330px; top: 16px; width: 36px; height: 36px; border-radius: 10px; font-size: 20px; color: #cfd8ff; cursor: pointer;
   background: rgba(8, 14, 30, .78); border: 1px solid rgba(120, 160, 255, .25); }
-.atlas-ouvert #panneau-fiche { z-index: 40; }
+.atlas-ouvert #panneau-fiche, .atlas-ouvert #panneau-apparence, .atlas-ouvert #panneau-reglages { z-index: 40; }
+.atlas-ouvert .toasts { z-index: 42; }
 .atlas-sol { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; cursor: grab; }
 .atlas-action { display: block; width: 100%; font: inherit; font-family: Inter, system-ui, sans-serif; font-weight: 600; font-size: 13px; color: #0b1020; cursor: pointer;
   background: linear-gradient(180deg, #a8c4ff, #7f9dff); border: 0; border-radius: 8px; padding: 8px 10px; margin: 8px 0 10px; }
@@ -857,7 +864,7 @@ section.reglage[hidden] { display: none; }
 .monde-facon b { font-size: 11px; color: rgba(232, 236, 255, .6); }
 .monde-facon:hover, .monde-facon.actif { border-color: var(--accent); background: rgba(255, 255, 255, .06); }
 /* atlas en écran de veille : seulement l'espace, aucun panneau */
-.atlas-veille .atlas-ariane, .atlas-veille .atlas-console, .atlas-veille .atlas-aide, .atlas-veille .atlas-bulle, .atlas-veille .atlas-x { display: none !important; }
+body.veille .atlas-navigation, .atlas-veille .atlas-navigation, .atlas-veille .atlas-console, .atlas-veille .atlas-aide, .atlas-veille .atlas-bulle, .atlas-veille .atlas-x { display: none !important; }
 body.veille .atlas-veille .atlas-canvas { cursor: none; }
 
 /* ---------- labo des mutations (TASK-033) */
@@ -1018,7 +1025,9 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 
 /* Atlas au téléphone (essai usager) : le chemin en haut, la console repliée en bas, l'aide pour le doigt */
 @media (max-width: 700px) {
-  .atlas-ariane { left: 8px; right: 52px; top: 8px; flex-wrap: wrap; font-size: 13px; padding: 6px 10px; }
+  .atlas-navigation { left: 8px; right: 52px; top: 8px; max-width: none; gap: 6px; }
+  .atlas-ariane { font-size: 13px; padding: 6px 10px; }
+  .atlas-commande { min-height: 40px; padding-inline: 9px; }
   .atlas-x { right: 8px; top: 8px; }
   .atlas-console { left: 8px; right: 8px; top: auto; bottom: 46px; width: auto; max-height: 34vh; font-size: 12.5px; }
   .atlas-aide { bottom: 8px; max-width: calc(100% - 16px); white-space: normal; text-align: center; }
@@ -1056,7 +1065,7 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 /* TASK-057 : les 50 styles du ciel de l'Atlas */
 .atlas-style-bouton { background: none; border: 0; color: inherit; font-size: 15px; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
 .atlas-style-bouton:hover { background: rgba(255, 255, 255, .1); }
-.atlas-styles { position: absolute; left: 16px; top: 64px; width: min(560px, calc(100% - 32px)); max-height: calc(100% - 140px); overflow: auto; z-index: 4;
+.atlas-styles { position: absolute; left: 0; top: calc(100% + 6px); width: min(560px, calc(100vw - 36px)); max-height: calc(100dvh - 150px); overflow: auto; z-index: 4;
   padding: 12px 14px 16px; border-radius: 14px; background: rgba(8, 10, 22, .9); border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(12px);
   font: 13px Inter, system-ui, sans-serif; color: #e8ecff; }
 .atlas-styles-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
@@ -1069,6 +1078,6 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .atlas-style span { position: absolute; left: 6px; bottom: 5px; font: 600 11px Inter, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; }
 .atlas-style:hover { border-color: rgba(255, 255, 255, .5); }
 .atlas-style.choisi { outline: 2px solid var(--accent, #9b7bff); outline-offset: 1px; }
-@media (max-width: 700px) { .atlas-styles { left: 8px; top: 92px; width: calc(100% - 16px); max-height: calc(100% - 200px); } }
+@media (max-width: 700px) { .atlas-styles { width: calc(100vw - 16px); max-height: calc(100dvh - 200px); } }
 .ciel-apparence { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); margin-bottom: 8px; }
 .ciel-apparence .atlas-style span { font-size: 10.5px; right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

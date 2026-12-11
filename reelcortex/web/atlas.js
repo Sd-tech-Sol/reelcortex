@@ -241,17 +241,50 @@
     const z = elt('div', 'atlas-ecran');
     const canvas = elt('canvas', 'atlas-canvas');
     const ariane = elt('div', 'atlas-ariane');
+    const navigation = elt('div', 'atlas-navigation');
+    const commandes = elt('div', 'atlas-commandes');
+    commandes.setAttribute('role', 'group');
+    commandes.setAttribute('aria-label', _t('Commandes de l’Atlas'));
+    const options = new Map();
+    const bouton = (nom, action, id) => {
+      const b = elt('button', 'atlas-commande', nom);
+      b.type = 'button';
+      if (id) {
+        b.dataset.panneau = id;
+        b.setAttribute('aria-controls', id);
+        b.setAttribute('aria-expanded', 'false');
+        options.set(id, b);
+      }
+      b.addEventListener('click', action);
+      commandes.append(b);
+      return b;
+    };
+    const ouvrirPanneau = (id) => {
+      if (window.S2B) window.S2B.basculerPanneau(id);
+    };
+    bouton(_t('Apparence'), () => ouvrirPanneau('panneau-apparence'), 'panneau-apparence');
+    bouton(_t('Réglages'), () => ouvrirPanneau('panneau-reglages'), 'panneau-reglages');
+    const bVeille = bouton(_t('Mode veille'), () => window.S2BVeille?.entrerAtlas());
+    bVeille.classList.add('atlas-commande-veille');
+    const majOptions = () => {
+      for (const [id, b] of options) {
+        const actif = !!document.getElementById(id)?.classList.contains('ouvert');
+        b.classList.toggle('actif', actif);
+        b.setAttribute('aria-expanded', String(actif));
+      }
+    };
+    navigation.append(ariane, commandes);
     const consoleP = elt('div', 'atlas-console');
     const tactile = matchMedia('(pointer: coarse)').matches;
     const aide = elt('div', 'atlas-aide', tactile ? _t('Touche une étoile ou une planète pour y entrer · deux doigts pour zoomer · le chemin en haut pour remonter')
       : _t('Roulette : zoomer et changer de niveau · Clic : entrer · Échap : remonter'));
     const bulle = elt('div', 'atlas-bulle'); bulle.hidden = true;
     const x = elt('button', 'atlas-x', '×'); x.title = _t('Retour à la présentation'); x.addEventListener('click', () => versPresentation());
-    z.append(canvas, ariane, consoleP, aide, bulle, x);
-    document.body.appendChild(z); document.body.classList.add('atlas-ouvert');
-    if (window.S2B && window.S2B.pauserRendu) window.S2B.pauserRendu(true, 'atlas');  // le cerveau caché ne se dessine plus
-
+    z.append(canvas, navigation, consoleP, aide, bulle, x);
+    // Ne pas recouvrir le graphe si le contexte WebGL de l'Atlas ne peut pas être créé.
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    document.body.appendChild(z); document.body.classList.add('atlas-ouvert');
+    if (window.S2B && window.S2B.pauserRendu) window.S2B.pauserRendu(true, 'atlas');
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     const scene = new T.Scene(); scene.background = new T.Color('#03040a');
     const camera = new T.PerspectiveCamera(50, 1, 0.1, 6000);
@@ -301,6 +334,9 @@
     const etat = { renderer, scene, camera, z, niveau: null, cat: null, choisis: [], survol: null, az: 0.6, el: 0.75, dist: 300, distCible: 300,
       cible: new T.Vector3(), cibleVoulue: new T.Vector3(), glisse: null, animes: [], fin: false };
     ouvert = etat;
+    etat.majOptions = majOptions;
+    window.addEventListener('s2b-panneau', majOptions);
+    majOptions();
     poserFond();
 
     const vider = () => {
@@ -362,7 +398,7 @@
         });
         boite.appendChild(grille);
       });
-      z.appendChild(boite);
+      navigation.appendChild(boite);
     }
     function appliquer(id) {
       ST.choisir(id);  // garde le choix et prévient (Apparence, autres onglets ouverts)
@@ -664,7 +700,7 @@
     }
 
     // ------------------------------------------------ le terrain en 2D, de côté (veille seulement)
-    const sol2d = elt('canvas', 'atlas-sol'); sol2d.hidden = true; z.insertBefore(sol2d, ariane);
+    const sol2d = elt('canvas', 'atlas-sol'); sol2d.hidden = true; z.insertBefore(sol2d, navigation);
     const ctx = sol2d.getContext('2d');
     const tampon = document.createElement('canvas'); tampon.width = BAS_L; tampon.height = BAS_H; const tc = tampon.getContext('2d');
     function vueSol() {
@@ -874,9 +910,12 @@
       setTimeout(() => { if (ouvert === etat) { vueSysteme(region); etat.distMaxSysteme = etat.distCible * 1.7; } }, 420);
     }
     etat.clavier = (ev) => {
-      if (ev.key !== 'Escape' || ouvert !== etat || etat.enBas) return;  // au sol : BrainCraft gère Échap
+      if (ev.key !== 'Escape' || ouvert !== etat || etat.enBas || etat.masque || window.S2BVeille?.actif()) return;
+      // En veille, Échap doit arriver au gestionnaire plein écran même si l'Atlas a été ouvert avant lui.
       if (document.body.classList.contains('plein-ecran') && window.S2BPleinEcran) { window.S2BPleinEcran(false); ev.stopImmediatePropagation(); ev.preventDefault(); return; }
-      if (document.querySelector('#panneau-fiche.ouvert')) return;  // Échap ferme d'abord la fiche
+      if (document.querySelector('#panneau-fiche.ouvert, #panneau-apparence.ouvert, #panneau-reglages.ouvert')) return;
+      const styles = z.querySelector('.atlas-styles');
+      if (styles) { styles.remove(); ev.stopImmediatePropagation(); ev.preventDefault(); return; }
       ev.stopImmediatePropagation(); ev.preventDefault();
       if (etat.niveau === 'sol') vuePlanete(etat.planete.region, etat.planete.nom, etat.planete.liste);
       else if (etat.niveau === 'planete') vueSysteme(etat.region);
@@ -936,7 +975,8 @@
     }
     function boucle(t) {
       if (ouvert !== etat) return;
-      if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }  // au sol : l'Atlas ne se dessine plus
+      if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }  // BrainCraft a le rendu
+      if (etat.masque) { tPrec = t; requestAnimationFrame(boucle); return; }  // graphe en veille
       const s = (t - t0) / 1000, dt = Math.min(0.1, (t - tPrec) / 1000); tPrec = t;
       const k = 1 - Math.pow(0.92, dt * 60);
       if (etat.veille && etat.veille.tour) { voyager(t); if (etat.niveau === 'sol') marcherSol(t); }
@@ -1052,10 +1092,20 @@
       etat.az = p.az; etat.el = p.el; etat.dist = etat.distCible = p.dist;
     };
     etat.regleVeille = (v) => {
+      if (v && etat.veille?.tourEtat) v.tourEtat = etat.veille.tourEtat;
       etat.veille = v || null;
       z.classList.toggle('atlas-veille', !!v);
-      if (v) { bulle.hidden = true; etat.survol = null; }
+      if (v) { bulle.hidden = true; etat.survol = null; z.querySelector('.atlas-styles')?.remove(); }
       taille();
+    };
+    etat.masquer = (v) => {
+      v = !!v;
+      if (!!etat.masque === v) return;
+      etat.masque = v;
+      z.hidden = v;
+      document.body.classList.toggle('atlas-ouvert', !v);
+      if (window.S2B && window.S2B.pauserRendu) window.S2B.pauserRendu(!v, 'atlas');
+      if (!v) taille();
     };
     etat.ecran = (nom) => {
       const g = etat.animes.find((x) => x.userData && x.userData.pick && (x.userData.pick.region?.nom === nom || x.userData.pick.nom === nom));
@@ -1086,6 +1136,7 @@
     ouvert = null;
     window.removeEventListener('keydown', e.clavier, true);
     window.removeEventListener('s2b-noms', e.ecouteNoms);
+    window.removeEventListener('s2b-panneau', e.majOptions);
     window.removeEventListener('resize', e.taille);
     if (e.fleches) { window.removeEventListener('keydown', e.fleches); window.removeEventListener('keyup', e.fleches); }
     e.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
@@ -1099,6 +1150,7 @@
   window.S2BAtlas = { ouvrir, fermer, ouvert: () => !!ouvert, _etat: () => ouvert, ecran: (nom) => (ouvert ? ouvert.ecran(nom) : null), niveau: () => ouvert && ouvert.niveau,
     // veille : { tour, suiveur, vue: { W, H, ox, oy } } — null pour revenir à l'atlas normal
     veille: (v) => { if (ouvert) ouvert.regleVeille(v); },
+    masquer: (v) => { if (ouvert) ouvert.masquer(v); },
     partage: () => (ouvert && ouvert.partage ? ouvert.partage() : null),
     poser: (p) => { if (ouvert && ouvert.poser) ouvert.poser(p); },
     aller: (cat, nom, sol) => (ouvert && ouvert.aller ? ouvert.aller(cat, nom, sol) : false) };

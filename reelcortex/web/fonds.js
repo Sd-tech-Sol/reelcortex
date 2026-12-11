@@ -7,6 +7,7 @@
  */
 (() => {
   'use strict';
+  const demo = !!window.S2B_DEMO;
   const LISTE = [
     ['auto', '✨', _t('Auto (selon l’ambiance)')],
     ['uni', '⬛', _t('Couleur unie')],
@@ -15,7 +16,7 @@
     ['nebuleuse', '🌌', _t('Nébuleuse')],
     ['mandala', '🪷', _t('Mandala cosmique')],
     ['image', '🖼️', _t('Mon image')],
-  ];
+  ].filter(([id]) => !demo || id !== 'mandala');
   // fond par défaut de chaque ambiance (« auto »); sinon selon le groupe; thème clair : dégradé doux
   const PAR_AMBIANCE = {
     cosmos: 'mandala', nebuleuse: 'mandala', lavande: 'mandala', vapor: 'nebuleuse', aurore: 'nebuleuse',
@@ -249,6 +250,7 @@
       t = (id && PAR_AMBIANCE[id]) || (amb && PAR_GROUPE[amb.groupe]) || 'etoiles';
       if (document.documentElement.dataset.theme === 'clair' && t !== 'uni') t = 'degrade';
     }
+    if (demo && t === 'mandala') t = 'etoiles';  // y compris le fond choisi par Auto
     if (t === 'image' && !lireLS('s2b-fond-image', '')) t = 'uni';
     return t;
   }
@@ -346,7 +348,7 @@
     if (window.S2B && window.S2B.fondDecor) window.S2B.fondDecor();
   }
 
-  function choisir(fond) { reglages.fond = fond; ecrireLS('s2b-fond', fond); majFond(); if (window.S2B && window.S2B.fondDecor) window.S2B.fondDecor(); }
+  function choisir(fond) { if (demo && fond === 'mandala') fond = 'etoiles'; reglages.fond = fond; ecrireLS('s2b-fond', fond); majFond(); if (window.S2B && window.S2B.fondDecor) window.S2B.fondDecor(); }
   function regler(cle, valeur) {
     if (cle === 'intensite') { reglages.intensite = valeur; ecrireLS('s2b-fond-intensite', String(valeur)); }
     if (cle === 'anime') { reglages.anime = !!valeur; ecrireLS('s2b-fond-anime', valeur ? '1' : '0'); }

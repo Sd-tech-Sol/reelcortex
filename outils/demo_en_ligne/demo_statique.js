@@ -11,9 +11,11 @@
   const FR = (window.S2B_LANGUE && window.S2B_LANGUE.code) === 'fr';
   // Préférences initiales de la démo uniquement; l’application installée n’est pas modifiée.
   try {
-    if (localStorage.getItem('s2b-fond') === null) localStorage.setItem('s2b-fond', 'etoiles');
+    const fond = localStorage.getItem('s2b-fond');
+    if (fond === null || fond === 'mandala') localStorage.setItem('s2b-fond', 'etoiles');
     if (localStorage.getItem('s2b-2d') === null) localStorage.setItem('s2b-2d', '1');
-    if (localStorage.getItem('s2b-scene') === null) localStorage.setItem('s2b-scene', 'infini_cristal');
+    const scene = localStorage.getItem('s2b-scene');
+    if (scene === null || /^mandala(?:_|$)/.test(scene) || scene === 'rosace') localStorage.setItem('s2b-scene', 'infini_cristal');
     if (localStorage.getItem('s2b-ouverture') === null) localStorage.setItem('s2b-ouverture', 'non');
   } catch { /* mode privé */ }
   const MSG = FR ? 'Démo en lecture seule : installe ReelCortex pour le faire avec ton propre cerveau.'

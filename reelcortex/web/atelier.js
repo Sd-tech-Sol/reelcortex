@@ -2118,7 +2118,11 @@
         const ap = elt('span', 'apercu-ambiance apercu-fond');
         try { const c = F.apercu(id, 150, 70); ap.appendChild(c); } catch { ap.textContent = icone; }
         b.append(ap, elt('b', '', `${icone} ${nom}`));
-        if (id === 'auto') b.title = _t('Chaque ambiance a son fond : nébuleuse, mandala, étoiles, dégradé… (en ce moment : {0})', (F.liste().find((x) => x[0] === F.type()) || [, , F.type()])[2]);
+        if (id === 'auto') {
+        const actuel = (F.liste().find((x) => x[0] === F.type()) || [, , F.type()])[2];
+        b.title = window.S2B_DEMO ? _t('Auto (selon l’ambiance)') + ' : ' + actuel
+          : _t('Chaque ambiance a son fond : nébuleuse, mandala, étoiles, dégradé… (en ce moment : {0})', actuel);
+      }
         b.addEventListener('click', () => {
           if (id === 'image' && !F.reglages().image) { choix.click(); return; }
           F.choisir(id); dessiner();

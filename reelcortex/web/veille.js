@@ -238,17 +238,35 @@
   }
   async function appliquerMode(v) {
     if (!v || veille !== v) return;
-    if (v.mode === 'atlas') {
-      if (!A()) { v.mode = 'cerveau'; return; }
-      if (!A().ouvert()) { await A().ouvrir(); v.atlasOuvert = true; }
-      if (veille !== v) return;
-      A().veille({ tour: v.role !== 'suiveur', suiveur: v.role === 'suiveur', vue: vueAtlas(v) });
-      S().pauserRendu && S().pauserRendu(true);  // le cerveau est caché derrière : on ne le dessine plus
-    } else {
-      if (A() && A().ouvert()) { A().veille(null); if (v.atlasOuvert) A().fermer(); }
-      v.atlasOuvert = false;
-      S().pauserRendu && S().pauserRendu(false);
+    const atlas = A();
+    if (v.mode === 'atlas' && atlas) {
+      if (!atlas.ouvert() && !v.ouvertureAtlas) {
+        v.ouvertureAtlas = Promise.resolve().then(() => atlas.ouvrir()).catch(() => {});
+        v.atlasOuvert = true;  // un Atlas créé par la veille sera fermé à la sortie
+      }
+      if (v.ouvertureAtlas) {
+        await v.ouvertureAtlas;
+        v.ouvertureAtlas = null;
+      }
+      if (veille !== v || v.mode !== 'atlas') {
+        if (v.atlasOuvert && (!veille || veille.mode !== 'atlas') && atlas.ouvert()) atlas.fermer();
+        return;
+      }
+      if (atlas.ouvert()) {
+        atlas.masquer(false);
+        atlas.veille({ tour: v.role !== 'suiveur', suiveur: v.role === 'suiveur', vue: vueAtlas(v) });
+        S().pauserRendu && S().pauserRendu(true, 'veille');
+        majBoutonMode(v);
+        return;
+      }
     }
+    v.mode = 'cerveau';
+    if (atlas && atlas.ouvert()) {
+      atlas.veille(null);
+      if (v.atlasInitial) atlas.masquer(true);
+      else if (v.atlasOuvert) { atlas.fermer(); v.atlasOuvert = false; }
+    }
+    S().pauserRendu && S().pauserRendu(false, 'veille');
     majBoutonMode(v);
   }
   function majBoutonMode(v) {
@@ -271,10 +289,13 @@
     return document.documentElement.requestFullscreen(opts).then(() => true, () => false);
   }
   function majIndice() { if (veille && veille.indice) veille.indice.hidden = !!document.fullscreenElement; }
-  function entrerVeille(depuisFenetre, role) {
+  function entrerVeille(depuisFenetre, role, depuisAtlas = false) {
     if (veille) return;
     role = role || (param.has('ecran') ? (param.has('mene') ? 'meneur' : 'suiveur') : 'seul');
-    veille = { vitesse: S().vitesse(), minuterie: null, role, multi: role !== 'seul', mode: lireMode() };
+    const atlasInitial = depuisAtlas && A()?.ouvert() ? A().partage() : null;
+    veille = { vitesse: S().vitesse(), minuterie: null, role, multi: role !== 'seul',
+      mode: atlasInitial ? 'atlas' : lireMode(), atlasInitial };
+    if (atlasInitial) A().veille({ tour: false, suiveur: false, vue: null });
     document.body.classList.add('veille');
     S().reglerDanse(true);
     if (role !== 'suiveur' && S().vitesse() === 0) S().appliquerVitesse(2);  // ça tourne (la suiveuse copie la meneuse)
@@ -310,16 +331,30 @@
     veille.dbl = (e) => { e.stopPropagation(); quitterVeille(true); }; addEventListener('dblclick', veille.dbl, true);
     veille.clavier = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); quitterVeille(true); } };
     addEventListener('keydown', veille.clavier, true);
-    veille.surPlein = () => { majIndice(); if (veille && veille.majGeo) veille.majGeo(); };
+    veille.aEtePleinEcran = !!document.fullscreenElement;
+    veille.surPlein = () => {
+      const v = veille; if (!v) return;
+      if (document.fullscreenElement) v.aEtePleinEcran = true;
+      // Chromium peut consommer Échap et ne livrer que fullscreenchange.
+      else if (v.aEtePleinEcran && v.role === 'seul') { quitterVeille(true); return; }
+      majIndice(); if (v.majGeo) v.majGeo();
+    };
     document.addEventListener('fullscreenchange', veille.surPlein);
-    majBoutons(); majNiveau();
+    majBoutons(); majNiveau(); majBoutonMode(veille);
     if (veille.multi) ouvrirCanal(veille);
     // la promenade commence quand le plein écran a pris sa taille
     const v = veille;
     setTimeout(async () => {
       if (veille !== v) return;
       v.geo = await geometrie(v.multi);
-      v.majGeo = async () => { if (veille === v) { v.geo = await geometrie(v.multi); if (v.mode === 'atlas' && A() && A().ouvert()) A().veille({ tour: v.role !== 'suiveur', suiveur: v.role === 'suiveur', vue: vueAtlas(v) }); } };
+      if (veille !== v) return;
+      v.majGeo = async () => {
+        if (veille !== v) return;
+        const geo = await geometrie(v.multi);
+        if (veille !== v) return;
+        v.geo = geo;
+        if (v.mode === 'atlas' && A()?.ouvert()) A().veille({ tour: v.role !== 'suiveur', suiveur: v.role === 'suiveur', vue: vueAtlas(v) });
+      };
       addEventListener('resize', v.majGeo);
       majIndice();
       appliquerMode(v);
@@ -351,8 +386,13 @@
   }
   function quitterVeille(prevenir, garderAtlas) {
     if (!veille) return;
-    if (A() && A().ouvert() && veille.mode === 'atlas') { A().veille(null); if (!garderAtlas && veille.atlasOuvert) A().fermer(); }
-    S().pauserRendu && S().pauserRendu(false);
+    const atlas = A();
+    if (atlas?.ouvert()) {
+      atlas.veille(null);
+      if (veille.atlasInitial) { atlas.masquer(false); atlas.poser(veille.atlasInitial); }
+      else if (!garderAtlas && veille.atlasOuvert) atlas.fermer();
+    }
+    S().pauserRendu && S().pauserRendu(false, 'veille');
     if (prevenir && veille.canal) { try { veille.canal.postMessage({ t: 'fin' }); } catch { /* */ } }
     document.body.classList.remove('veille', 'veille-souris');
     S().reglerDanse(false);
@@ -436,5 +476,5 @@
     if (new URLSearchParams(location.search).has('veille')) setTimeout(() => entrerVeille(true), 1500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', brancher); else brancher();
-  window.S2BVeille = { entrer: entrerVeille, quitter: () => quitterVeille(true), musique: demarrerMusique, arreter: arreterMusique, actif: () => !!veille, son: () => son, _etat: () => veille && { role: veille.role, geo: veille.geo, vue: veille.vue || null, prom: veille.prom && { x: veille.prom.x, i: veille.prom.i, voyage: veille.prom.voyage } } };
+  window.S2BVeille = { entrer: entrerVeille, entrerAtlas: () => entrerVeille(false, 'seul', true), quitter: () => quitterVeille(true), musique: demarrerMusique, arreter: arreterMusique, actif: () => !!veille, son: () => son, _etat: () => veille && { role: veille.role, mode: veille.mode, geo: veille.geo, vue: veille.vue || null, prom: veille.prom && { x: veille.prom.x, i: veille.prom.i, voyage: veille.prom.voyage } } };
 })();

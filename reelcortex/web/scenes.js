@@ -66,5 +66,5 @@
     S('tours_lumiere', _t('Tours de lumière'), _t('Rétro et jeu'), '🗼', 'colonnes', 'tour', 'brume', 'aucun', { vue: 'biais' }, _t('Des tours rondes alignées dans la brume.')),
   ];
   if (window.S2BFigures) liste.push(...window.S2BFigures.scenes);  // figures sacrées et cosmiques (TASK-041)
-  window.S2BScenes = { liste };
+  window.S2BScenes = { liste: window.S2B_DEMO ? liste.filter((s) => s.dispo !== 'mandala') : liste };
 })();

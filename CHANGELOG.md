@@ -11,6 +11,7 @@ are always kept.
 
 ### Added
 
+- The space atlas has direct Appearance, Settings and Screensaver controls. Exiting full screen returns to the Atlas view you started from.
 - The project gallery now leads with three 2D looks, a short 3D view and a recipe note.
 - A live demo on the project page: the real interface on the synthetic demo brain, in your browser, nothing to
   install (read-only). Links at the top of the README and on the project page.
@@ -20,6 +21,7 @@ are always kept.
 
 ### Fixed
 
+- The public demo no longer restores legacy mandala backgrounds and scenes; the installed app is unchanged.
 - The 2D graph now respects note shape and size, glow and link opacity settings.
 - The live-demo build no longer reads project templates from the machine generating the demo.
 
