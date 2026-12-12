@@ -75,7 +75,7 @@ Paste a link to a cooking Short. ReelCortex turns it into a note with ingredient
 | ![The server room world](docs/images/world_server_room.png) | ![The lab world](docs/images/world_lab.png) |
 | **Server room.** Your cybersecurity notes come alive. | **Lab.** AI and tech notes, each with its own station. |
 | ![Appearance: ambiences, scenes, backgrounds, light](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
-| **50 ambiences × 101 scenes.** Make the brain yours. *(Synthwave × Neon city)* | **Linked devices.** Pair a phone or another PC on your Wi-Fi. *(Cyberpunk × Skyline)* |
+| **50 ambiences × 97 scenes.** Make the brain yours. *(Polar aurora × Spiral of stars, 2D)* | **Linked devices.** Pair a phone or another PC on your Wi-Fi. *(Cyberpunk × Skyline)* |
 | ![Settings](docs/images/settings.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
 | **Settings.** AI engine, language, updates. *(Gold and black × Crystals)* | **Phone companion.** Browse your brain, send videos from your phone. |
 

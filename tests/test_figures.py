@@ -48,15 +48,16 @@ def resultat(tmp_path_factory):
     return json.loads(p.stdout)
 
 
-def test_cinquante_scenes_bien_formees(resultat):
+def test_scenes_bien_formees_sans_mandala(resultat):
     scenes = resultat["scenes"]
-    assert len(scenes) >= 50
+    assert len(scenes) == 47
     assert len({s["id"] for s in scenes}) == len(scenes)
     for s in scenes:
         assert s["dispo"] in {k.split(":")[0] for k in resultat["dispos"]}, s
         assert s["decor"] in resultat["decors"], s
         assert s["forme"] in {"defaut", "etoile", "cristal", "cellule", "anneau", "cube"}, s
-    assert {"oeil", "arbre_cosmique", "fibonacci", "mandala", "nebuleuse"} <= {s["dispo"] for s in scenes}
+    assert "mandala" not in {k.split(":")[0] for k in resultat["dispos"]}
+    assert {"oeil", "arbre_cosmique", "fibonacci", "nebuleuse"} <= {s["dispo"] for s in scenes}
 
 
 def test_chaque_figure_place_toutes_les_fiches(resultat):

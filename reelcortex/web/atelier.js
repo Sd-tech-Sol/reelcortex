@@ -2020,7 +2020,7 @@
   function reglagesFigures() {
     const FG = window.S2BFigures, r = FG.reglages();
     const z = elt('details', 'reglages-figures');
-    z.appendChild(elt('summary', '', _t('✨ Réglages des figures (œil, arbre de vie, mandala…)')));
+    z.appendChild(elt('summary', '', _t('✨ Réglages des figures (œil, arbre de vie, spirale…)')));
     const coul = document.createElement('input'); coul.type = 'color'; coul.value = r.couleur || '#9b7bff';
     const auto = document.createElement('input'); auto.type = 'checkbox'; auto.checked = !r.couleur;
     coul.addEventListener('input', () => { auto.checked = false; FG.regler('couleur', coul.value); });
@@ -2123,7 +2123,7 @@
         if (id === 'auto') {
         const actuel = (F.liste().find((x) => x[0] === F.type()) || [, , F.type()])[2];
         b.title = window.S2B_DEMO ? _t('Auto (selon l’ambiance)') + ' : ' + actuel
-          : _t('Chaque ambiance a son fond : nébuleuse, mandala, étoiles, dégradé… (en ce moment : {0})', actuel);
+          : _t('Chaque ambiance a son fond : nébuleuse, étoiles ou dégradé… (en ce moment : {0})', actuel);
       }
         b.addEventListener('click', () => {
           if (id === 'image' && !F.reglages().image) { choix.click(); return; }

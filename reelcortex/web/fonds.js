@@ -1,5 +1,5 @@
 /* Fonds d'écran du cerveau (TASK-040) : le décor DERRIÈRE le graphe, dessiné en code (rien de téléchargé).
- * Fonds : uni (la couleur du thème), dégradé, étoiles, nébuleuse, mandala cosmique, ou une image de l'usager.
+ * Fonds : uni (la couleur du thème), dégradé, étoiles, nébuleuse, paysages cosmiques, ou une image de l'usager.
  * « Auto » : chaque ambiance a son fond par défaut. Réglages par navigateur (localStorage) : fond, intensité,
  * animation, image. Les couleurs viennent du thème (--fond, --accent, noyau, régions). Chargé AVANT app.js.
  * Léger : couches pré-dessinées une fois, puis seulement tournées et fondues (≈ 30 images/s au plus); arrêt quand
@@ -7,19 +7,22 @@
  */
 (() => {
   'use strict';
-  const demo = !!window.S2B_DEMO;
   const LISTE = [
     ['auto', '✨', _t('Auto (selon l’ambiance)')],
     ['uni', '⬛', _t('Couleur unie')],
     ['degrade', '🌗', _t('Dégradé')],
     ['etoiles', '⭐', _t('Ciel étoilé')],
     ['nebuleuse', '🌌', _t('Nébuleuse')],
-    ['mandala', '🪷', _t('Mandala cosmique')],
+    ['aurore_polaire', '🌌', _t('Aurore polaire')],
+    ['horizon_lunaire', '🌘', _t('Horizon lunaire')],
+    ['pluie_etoiles', '☄️', _t('Pluie d’étoiles')],
     ['image', '🖼️', _t('Mon image')],
-  ].filter(([id]) => !demo || id !== 'mandala');
+  ];
+  const ids = new Set(LISTE.map(([id]) => id));
+  const normaliser = (id) => ids.has(id) ? id : (id === 'mandala' ? 'etoiles' : 'auto');
   // fond par défaut de chaque ambiance (« auto »); sinon selon le groupe; thème clair : dégradé doux
   const PAR_AMBIANCE = {
-    cosmos: 'mandala', nebuleuse: 'mandala', lavande: 'mandala', vapor: 'nebuleuse', aurore: 'nebuleuse',
+    cosmos: 'etoiles', nebuleuse: 'etoiles', lavande: 'etoiles', vapor: 'nebuleuse', aurore: 'nebuleuse',
     systeme: 'nebuleuse', cartoon: 'nebuleuse', poche_galaxie: 'nebuleuse', glacier: 'nebuleuse', abysses: 'nebuleuse',
     console: 'etoiles', ambre: 'etoiles', arcade: 'etoiles', poche: 'etoiles', cyber: 'etoiles', synthwave: 'etoiles',
     lune: 'etoiles', origine: 'etoiles', toundra: 'etoiles', braise: 'degrade',
@@ -30,8 +33,10 @@
 
   const lireLS = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
   const ecrireLS = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* */ } };
+  const fondSauve = lireLS('s2b-fond', 'auto'), fondInitial = normaliser(fondSauve);
+  if (fondSauve !== fondInitial) ecrireLS('s2b-fond', fondInitial);
   const reglages = {
-    fond: lireLS('s2b-fond', 'auto'),
+    fond: fondInitial,
     intensite: Math.min(1, Math.max(0.15, parseFloat(lireLS('s2b-fond-intensite', '0.85')) || 0.85)),
     anime: lireLS('s2b-fond-anime', '1') !== '0',
   };
@@ -61,7 +66,7 @@
       fond: (css.getPropertyValue('--fond') || '#04060c').trim(),
       accent, noyau: (app.couleur_noyau || '#c9b8ff').trim(),
       regions: regions.length ? regions : [accent, '#5ec8ff', '#ff7ab6', '#7dffb0'],
-      or: '#ffd38a', clair: document.documentElement.dataset.theme === 'clair',
+      clair: document.documentElement.dataset.theme === 'clair',
     };
   }
   function toile(l, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(l)); c.height = Math.max(1, Math.round(h || l)); return c; }
@@ -94,112 +99,80 @@
     }
     ctx.restore();
   }
-  function eclat(ctx, x, y, r, couleur) {  // étoile à 4 branches
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.25, rgba(couleur, 0.55)); g.addColorStop(1, rgba(couleur, 0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.8)';
-    ctx.beginPath(); ctx.ellipse(x, y, r * 2.4, r * 0.07, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(x, y, r * 0.07, r * 2.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-  function galaxieSpirale(ctx, x, y, r, couleur, alea, inclinaison) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(alea() * Math.PI * 2); ctx.scale(1, inclinaison);
-    ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-    g.addColorStop(0, 'rgba(255,240,220,0.9)'); g.addColorStop(0.2, rgba(couleur, 0.35)); g.addColorStop(1, rgba(couleur, 0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-    for (let bras = 0; bras < 2; bras++) {
-      for (let i = 0; i < 160; i++) {
-        const t = i / 160, a = bras * Math.PI + t * Math.PI * 2.6, d = r * (0.1 + t * 0.9);
-        const px = Math.cos(a) * d + (alea() - 0.5) * r * 0.12, py = Math.sin(a) * d + (alea() - 0.5) * r * 0.12;
-        ctx.fillStyle = rgba(i % 5 ? couleur : '#ffffff', 0.25 + (1 - t) * 0.5);
-        ctx.fillRect(px, py, 1.3, 1.3);
-      }
-    }
-    ctx.restore();
-  }
-  function petale(ctx, r0, r1, largeur) {  // lentille entre deux rayons, pointe vers l'extérieur
-    const m = (r0 + r1) / 2;
-    ctx.beginPath(); ctx.moveTo(0, -r0);
-    ctx.quadraticCurveTo(largeur, -m, 0, -r1);
-    ctx.quadraticCurveTo(-largeur, -m, 0, -r0);
-    ctx.closePath();
-  }
+  // ------------------------------------------------------------------ fonds cosmiques (couches précalculées)
+  function paysage(type, L, H, col, alea) {
+    const t = toile(L, H), c = t.getContext('2d');
+    const palette = (a, b) => ({ a: melange(a, col.accent, 0.23), b: melange(b, col.noyau, 0.22) });
+    const teintes = {
+      aurore_polaire: palette('#46e7bd', '#6282ff'),
+      horizon_lunaire: palette('#939de9', '#e1c1ac'),
+      pluie_etoiles: palette('#729cf8', '#e7d9ff'),
+    }[type];
+    const ciel = c.createLinearGradient(0, 0, L * 0.25, H);
+    ciel.addColorStop(0, col.clair ? col.fond : melange(col.fond, '#020319', 0.45));
+    ciel.addColorStop(1, melange(col.fond, teintes.a, col.clair ? 0.07 : 0.14));
+    c.fillStyle = ciel; c.fillRect(0, 0, L, H);
+    etoilesFixes(c, L, H, alea, Math.round(L * H / (type === 'pluie_etoiles' ? 2800 : 4300)), col);
 
-  // ------------------------------------------------------------------ les fonds
-  function coucheMandala(S, col, alea) {
-    const R = S * 0.42;
-    const statique = toile(S), tourne = toile(S), contre = toile(S);
-    // 1) ciel : nébuleuse + étoiles + constellations
-    let c = statique.getContext('2d');
-    nuages(c, S, col, alea, 260, 1.35);
-    const v = c.createRadialGradient(S / 2, S / 2, S * 0.2, S / 2, S / 2, S * 0.72);
-    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, rgba(col.fond, 0.85));
-    c.fillStyle = v; c.fillRect(0, 0, S, S);
-    etoilesFixes(c, S, S, alea, Math.round(S * 0.9), col);
-    c.save(); c.strokeStyle = rgba(col.or, 0.35); c.lineWidth = 1; c.fillStyle = rgba(col.or, 0.9);
-    for (let k = 0; k < 14; k++) {
-      const a = alea() * Math.PI * 2, d = R * (0.98 + alea() * 0.12);
-      let x = S / 2 + Math.cos(a) * d, y = S / 2 + Math.sin(a) * d;
-      c.beginPath(); c.moveTo(x, y);
-      for (let j = 0; j < 3 + Math.floor(alea() * 3); j++) {
-        x += (alea() - 0.5) * S * 0.06; y += (alea() - 0.5) * S * 0.06; c.lineTo(x, y);
-        c.fillRect(x - 1.5, y - 1.5, 3, 3);
+    if (type === 'aurore_polaire') {
+      const voiles = toile(L, H), v = voiles.getContext('2d');
+      v.globalCompositeOperation = col.clair ? 'source-over' : 'screen';
+      // Trois rubans, placés en hauteur pour laisser respirer le centre du graphe.
+      for (let j = 0; j < 3; j++) {
+        const y0 = H * (0.18 + j * 0.12), ep = H * (0.19 - j * 0.038);
+        for (let i = 0; i < 128; i++) {
+          const x = (i + 0.5) / 128, px = x * L;
+          const y = y0 + H * (Math.sin(x * 8 + j * 0.72) * 0.075 + Math.sin(x * 17 + j * 1.2) * 0.03 - x * 0.12);
+          const coul = melange(teintes.a, teintes.b, (1 + Math.sin(x * 7.2 + j)) / 2);
+          const a = (0.36 + alea() * 0.12) * Math.sin(Math.PI * x) * (1 - j * 0.18);
+          const hauteur = ep * (0.84 + alea() * 0.26), g = v.createLinearGradient(0, y - hauteur, 0, y + hauteur * 0.3);
+          g.addColorStop(0, rgba(coul, 0)); g.addColorStop(0.63, rgba(coul, a * 0.45));
+          g.addColorStop(0.79, rgba(coul, a)); g.addColorStop(1, rgba(coul, 0));
+          v.fillStyle = g; v.fillRect(px - L / 128, y - hauteur, L / 64, hauteur * 1.3);
+        }
       }
-      c.stroke();
+      return { statique: t, voiles };
     }
-    c.restore();
-    // 2) la fleur : anneaux de pétales, fleur de vie, cercles d'or (tourne lentement)
-    c = tourne.getContext('2d'); c.translate(S / 2, S / 2);
-    // couleurs vives : l'accent du thème, poussé vers le magenta et le bleu cosmiques
-    const mag = melange(col.accent, '#d43dff', 0.55), bleu = melange(col.regions[1] || col.accent, '#3c9bff', 0.6);
-    const anneaux = [[8, 0.06, 0.36, 0.13, melange(col.noyau, '#ffffff', 0.2)], [12, 0.22, 0.6, 0.15, mag], [16, 0.46, 0.86, 0.12, bleu], [8, 0.62, 1.0, 0.2, mag]];
-    anneaux.forEach(([n, a0, a1, larg, coul], k) => {
-      for (let i = 0; i < n; i++) {
-        c.save(); c.rotate((i / n) * Math.PI * 2 + (k % 2 ? Math.PI / n : 0));
-        petale(c, R * a0, R * a1, R * larg);
-        const g = c.createLinearGradient(0, -R * a0, 0, -R * a1);
-        g.addColorStop(0, rgba(coul, 0.02)); g.addColorStop(0.55, rgba(coul, 0.16)); g.addColorStop(1, rgba(coul, 0.03));
-        c.globalCompositeOperation = 'source-over'; c.fillStyle = g; c.fill();
-        c.globalCompositeOperation = 'lighter';
-        lueur(c, coul, 14); c.strokeStyle = rgba(coul, 0.75); c.lineWidth = 1.6; c.stroke();
-        lueur(c, col.or, 6); c.strokeStyle = rgba(col.or, k === 3 ? 0.7 : 0.35); c.lineWidth = 0.8; c.stroke();
-        c.shadowBlur = 0; c.restore();
+    if (type === 'horizon_lunaire') {
+      const y = H * 0.93;
+      const r = Math.max(L * 0.78, H * 0.7), g = c.createRadialGradient(L * 0.67, y, 0, L * 0.67, y, r);
+      g.addColorStop(0, rgba(teintes.b, 0.26)); g.addColorStop(0.37, rgba(teintes.a, 0.13)); g.addColorStop(1, rgba(teintes.a, 0));
+      c.fillStyle = g; c.fillRect(0, 0, L, H);
+      // Relief lunaire en contre-jour, pas une texture importée.
+      for (let j = 0; j < 3; j++) {
+        const haut = H * (0.78 + j * 0.065);
+        const relief = (x) => haut + H * (Math.cos(x * 4.8 + j) * 0.026 + Math.sin(x * 27 + j * 2) * 0.009);
+        c.beginPath(); c.moveTo(0, relief(0));
+        for (let i = 1; i <= 140; i++) {
+          const x = i / 140; c.lineTo(x * L, relief(x) + (alea() - 0.5) * H * 0.012);
+        }
+        const sol = c.createLinearGradient(0, haut - H * 0.06, 0, H);
+        sol.addColorStop(0, melange(col.fond, teintes.a, 0.17 - j * 0.037));
+        sol.addColorStop(1, col.fond);
+        c.strokeStyle = rgba(teintes.b, 0.23 - j * 0.05); c.lineWidth = Math.max(1, H * 0.0018); c.stroke();
+        c.lineTo(L, H); c.lineTo(0, H); c.closePath(); c.fillStyle = sol; c.fill();
+        for (let i = 0; i < 50; i++) {
+          const x = alea(), py = relief(x) + H * (0.018 + alea() * 0.06);
+          c.fillStyle = rgba(teintes.a, alea() * 0.11); c.fillRect(x * L, py, 1 + alea() * 2, 1);
+        }
       }
-    });
-    c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = rgba(col.or, 0.45); c.lineWidth = 1; lueur(c, col.or, 6);
-    for (let i = 0; i < 6; i++) {  // fleur de vie
-      const a = (i / 6) * Math.PI * 2;
-      c.beginPath(); c.arc(Math.cos(a) * R * 0.12, Math.sin(a) * R * 0.12, R * 0.12, 0, Math.PI * 2); c.stroke();
-      c.beginPath(); c.arc(Math.cos(a) * R * 0.24, Math.sin(a) * R * 0.24, R * 0.12, 0, Math.PI * 2); c.stroke();
+      return { statique: t };
     }
-    [0.36, 0.62, 0.95, 1.0].forEach((f) => { c.beginPath(); c.arc(0, 0, R * f, 0, Math.PI * 2); c.stroke(); });
-    c.shadowBlur = 0;
-    for (let i = 0; i < 12; i++) {  // éclats sur le grand cercle
-      const a = (i / 12) * Math.PI * 2;
-      eclat(c, Math.cos(a) * R, Math.sin(a) * R, R * (i % 3 ? 0.025 : 0.045), col.or);
+    for (let i = 0; i < 28; i++) {
+      const x = alea() * L, y = H * (0.09 + alea() * 0.86);
+      const longueur = Math.min(L, H) * (0.028 + alea() * 0.16);
+      const dx = longueur * 0.86, dy = -longueur * 0.51;
+      const traine = c.createLinearGradient(x + dx, y + dy, x, y);
+      traine.addColorStop(0, rgba(teintes.a, 0)); traine.addColorStop(0.76, rgba(teintes.a, 0.26));
+      traine.addColorStop(1, rgba(teintes.b, 0.52 + alea() * 0.22));
+      c.beginPath(); c.moveTo(x + dx, y + dy); c.lineTo(x, y);
+      c.strokeStyle = traine; c.lineWidth = Math.max(0.75, H * (0.0005 + alea() * 0.0013)); c.stroke();
+      if (i % 4 === 0) {
+        c.fillStyle = rgba(teintes.b, 0.69);
+        c.beginPath(); c.arc(x, y, Math.max(1.2, H * 0.002), 0, Math.PI * 2); c.fill();
+      }
     }
-    for (let i = 0; i < 24; i++) {  // rayons fins
-      const a = (i / 24) * Math.PI * 2;
-      c.strokeStyle = rgba(col.or, 0.18); c.beginPath(); c.moveTo(Math.cos(a) * R * 0.36, Math.sin(a) * R * 0.36); c.lineTo(Math.cos(a) * R, Math.sin(a) * R); c.stroke();
-    }
-    // 3) contre-rotation : galaxies et croissants de lune en couronne
-    c = contre.getContext('2d'); c.translate(S / 2, S / 2);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      galaxieSpirale(c, Math.cos(a) * R * 0.8, Math.sin(a) * R * 0.8, R * 0.11, col.regions[i % col.regions.length], alea, 0.55 + alea() * 0.4);
-    }
-    for (let i = 0; i < 36; i++) {
-      const a = (i / 36) * Math.PI * 2, x = Math.cos(a) * R * 0.68, y = Math.sin(a) * R * 0.68, r = R * 0.016;
-      c.save(); lueur(c, col.or, 6); c.fillStyle = rgba(col.or, 0.85); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-      c.globalCompositeOperation = 'destination-out'; c.shadowBlur = 0;
-      const p = 0.35 + 0.6 * Math.abs(Math.sin(i * 0.7));  // phases de lune
-      c.beginPath(); c.arc(x + r * p * Math.cos(a), y + r * p * Math.sin(a), r, 0, Math.PI * 2); c.fill(); c.restore();
-    }
-    return { statique, tourne, contre, R };
+    return { statique: t };
   }
 
   function preparer(type, L, H, col) {
@@ -230,12 +203,7 @@
       nuages(v, S, col, alea, 320, 1.4);
       return { statique: t, tourne: voile };
     }
-    if (type === 'mandala') {
-      const t = toile(L, H), c = t.getContext('2d');
-      c.fillStyle = col.fond; c.fillRect(0, 0, L, H);
-      const m = coucheMandala(Math.min(S, 2600), col, alea);
-      return { statique: t, ciel: m.statique, tourne: m.tourne, contre: m.contre, R: m.R };
-    }
+    if (['aurore_polaire', 'horizon_lunaire', 'pluie_etoiles'].includes(type)) return paysage(type, L, H, col, alea);
     return null;
   }
 
@@ -250,11 +218,11 @@
       t = (id && PAR_AMBIANCE[id]) || (amb && PAR_GROUPE[amb.groupe]) || 'etoiles';
       if (document.documentElement.dataset.theme === 'clair' && t !== 'uni') t = 'degrade';
     }
-    if (demo && t === 'mandala') t = 'etoiles';  // y compris le fond choisi par Auto
     if (t === 'image' && !lireLS('s2b-fond-image', '')) t = 'uni';
     return t;
   }
   const actif = () => typeVoulu() !== 'uni';
+  const peutAnimer = () => ['etoiles', 'nebuleuse', 'aurore_polaire'].includes(typeActif);
   const legers = () => { const S = window.S2B; return !reglages.anime || (S && S.effets && S.effets() === 'leger') || matchMedia('(prefers-reduced-motion: reduce)').matches; };
 
   function dessiner(t) {
@@ -276,22 +244,13 @@
       const S = Math.max(img.width, Math.hypot(L, H)); ctx.drawImage(img, -S / 2, -S / 2, S, S); ctx.restore();
     };
     if (typeActif === 'nebuleuse') tourner(couches.tourne, sec * 0.004, reglages.intensite, 1 + 0.03 * Math.sin(sec * 0.15));
-    if (typeActif === 'mandala') {
-      const dim = Math.min(L, H) * 1.0 / (couches.R * 2.3);  // le mandala tient dans l'écran
-      const S = Math.max(L, H);  // le ciel couvre l'écran sans être déformé
-      ctx.save(); ctx.globalAlpha = reglages.intensite * 0.9; ctx.drawImage(couches.ciel, (L - S) / 2, (H - S) / 2, S, S); ctx.restore();
-      const poser = (img, angle) => {
-        ctx.save(); ctx.globalAlpha = reglages.intensite; ctx.globalCompositeOperation = 'lighter';
-        ctx.translate(L / 2, H / 2); ctx.rotate(angle); ctx.scale(dim, dim);
-        ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore();
-      };
-      poser(couches.tourne, sec * 0.012);
-      poser(couches.contre, -sec * 0.02);
-      const p = 0.75 + 0.25 * Math.sin(sec * 0.9), r = couches.R * dim * 0.22;  // cœur qui respire
-      const g = ctx.createRadialGradient(L / 2, H / 2, 0, L / 2, H / 2, r * (1 + p * 0.4));
-      const col = couleurs();
-      g.addColorStop(0, `rgba(255,250,235,${0.85 * reglages.intensite})`); g.addColorStop(0.3, rgba(col.or, 0.45 * reglages.intensite * p)); g.addColorStop(1, rgba(col.accent, 0));
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(0, 0, L, H); ctx.globalCompositeOperation = 'source-over';
+    if (typeActif === 'aurore_polaire' && couches.voiles) {
+      ctx.globalAlpha = reglages.intensite * (0.88 + 0.12 * Math.sin(sec * 0.24));
+      ctx.drawImage(couches.voiles, 0, 0, L, H); ctx.globalAlpha = 1;
+    }
+    if (['horizon_lunaire', 'pluie_etoiles'].includes(typeActif) && reglages.intensite < 1) {
+      ctx.globalAlpha = 1 - reglages.intensite; ctx.fillStyle = couleurs().fond;
+      ctx.fillRect(0, 0, L, H); ctx.globalAlpha = 1;
     }
     if (typeActif === 'etoiles' && couches.scint) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -310,12 +269,12 @@
     if (!toileFond || toileFond.hidden) return;
     const cache = document.hidden || document.body.classList.contains('monde-ouvert');
     if (!cache && t - dernier > 33) { dernier = t; dessiner(t - depart); }
-    if (!legers()) boucle = requestAnimationFrame(tick);
+    if (peutAnimer() && !legers()) boucle = requestAnimationFrame(tick);
   }
   function relancer() {
     cancelAnimationFrame(boucle); boucle = 0;
     dessiner(performance.now() - depart);
-    if (!legers()) boucle = requestAnimationFrame(tick);
+    if (peutAnimer() && !legers()) boucle = requestAnimationFrame(tick);
   }
 
   let prepare = '';
@@ -348,7 +307,7 @@
     if (window.S2B && window.S2B.fondDecor) window.S2B.fondDecor();
   }
 
-  function choisir(fond) { if (demo && fond === 'mandala') fond = 'etoiles'; reglages.fond = fond; ecrireLS('s2b-fond', fond); majFond(); if (window.S2B && window.S2B.fondDecor) window.S2B.fondDecor(); }
+  function choisir(fond) { fond = normaliser(fond); reglages.fond = fond; ecrireLS('s2b-fond', fond); majFond(); if (window.S2B && window.S2B.fondDecor) window.S2B.fondDecor(); }
   function regler(cle, valeur) {
     if (cle === 'intensite') { reglages.intensite = valeur; ecrireLS('s2b-fond-intensite', String(valeur)); }
     if (cle === 'anime') { reglages.anime = !!valeur; ecrireLS('s2b-fond-anime', valeur ? '1' : '0'); }
@@ -374,6 +333,7 @@
     });
   }
   function apercu(fond, l, h) {  // petite vignette pour le choix dans Apparence
+    fond = normaliser(fond);
     const t = toile(l, h), c = t.getContext('2d'), col = couleurs();
     if (fond === 'uni' || fond === 'auto' || fond === 'image') {
       c.fillStyle = col.fond; c.fillRect(0, 0, l, h);

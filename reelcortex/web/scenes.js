@@ -66,5 +66,18 @@
     S('tours_lumiere', _t('Tours de lumière'), _t('Rétro et jeu'), '🗼', 'colonnes', 'tour', 'brume', 'aucun', { vue: 'biais' }, _t('Des tours rondes alignées dans la brume.')),
   ];
   if (window.S2BFigures) liste.push(...window.S2BFigures.scenes);  // figures sacrées et cosmiques (TASK-041)
-  window.S2BScenes = { liste: window.S2B_DEMO ? liste.filter((s) => s.dispo !== 'mandala') : liste };
+  const ids = new Set(liste.map((s) => s.id));
+  function restaurer() {
+    try {
+      const id = localStorage.getItem('s2b-scene');
+      if (ids.has(id)) return id;
+      if (id === 'rosace' || /^mandala(?:_|$)/.test(id || '')) {
+        const suite = ids.has('infini_cristal') ? 'infini_cristal' : 'classique';
+        try { localStorage.setItem('s2b-scene', suite); } catch { /* préférence non enregistrable */ }
+        return suite;
+      }
+    } catch { /* stockage indisponible */ }
+    return 'classique';
+  }
+  window.S2BScenes = { liste, restaurer };
 })();

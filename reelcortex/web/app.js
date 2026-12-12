@@ -574,7 +574,7 @@
   const LISTE_SCENES = (window.S2BScenes && window.S2BScenes.liste) || [{ id: 'classique', nom: _t('Classique'), icone: '🧠', groupe: _t('Classiques'), dispo: 'physique', forme: 'defaut', decor: '', liens: 'tous', texte: '' }];
   const SCENES = Object.fromEntries(LISTE_SCENES.map((x) => [x.id, x]));
   const R = () => SCENES[etat.scene] || SCENES.classique || LISTE_SCENES[0];
-  etat.scene = SCENES[pref('s2b-scene')] ? pref('s2b-scene') : 'classique';
+  etat.scene = window.S2BScenes?.restaurer?.() || 'classique';
   const lienVisible = (l) => (R().liens === 'aucun' ? false : R().liens === 'synapses' ? l.genre === 'synapse' : true);
   const graineTexte = (t) => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; };
   function hauteurVille(n) {
@@ -621,7 +621,7 @@
     const pose = etat.mode3d ? (n, x, y, z) => { n.fx = n.x = x; n.fy = n.y = y; n.fz = n.z = z; }
       : (n, x, y, z) => { n.fx = n.x = x; n.fy = n.y = z; };  // en 2D, on regarde la scène d'en haut
     const FG = window.S2BFigures;
-    if (FG && FG.dispos[dispo]) {  // figures (TASK-041) : œil, arbre de vie, Fibonacci, mandala… dessinées face à toi
+    if (FG && FG.dispos[dispo]) {  // figures (TASK-041) : œil, arbre de vie, Fibonacci… dessinées face à toi
       const plan = FG.dispos[dispo].plan;
       const place = etat.mode3d ? pose : plan === 'sol' ? pose : (n, x, y) => { n.fx = n.x = x; n.fy = n.y = -y; };
       FG.dispos[dispo]({ dispo, groupes, noms, noyau, h: graineTexte, place });
@@ -814,7 +814,7 @@
     if (v) etat.graphe.cameraPosition(v, { x: 0, y: 0, z: 0 }, immediat ? 0 : 800);
   }
   function choisirScene(sc) {
-    if (!SCENES[sc]) return;
+    if (!Object.hasOwn(SCENES, sc)) return;
     etat.scene = sc;
     try { localStorage.setItem('s2b-scene', sc); } catch { /* stockage indisponible */ }
     const G = etat.graphe;

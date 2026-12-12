@@ -9,13 +9,13 @@
   const APERCU = { jeu_couleurs: 'glacier', forme_neurone: 'cristal', taille_neurones: 0.65, taille_halo: 0.7,
     lueur_force: 0.84, opacite_liens: 0.2, fond_sombre: '#06101a', couleur_accent: '#8fd9ff' };
   const FR = (window.S2B_LANGUE && window.S2B_LANGUE.code) === 'fr';
-  // Préférences initiales de la démo uniquement; l’application installée n’est pas modifiée.
+  // Préférences initiales de la démo. Les migrations de fond et de scène sont communes avec l’application.
   try {
     const fond = localStorage.getItem('s2b-fond');
-    if (fond === null || fond === 'mandala') localStorage.setItem('s2b-fond', 'etoiles');
+    if (fond === null) localStorage.setItem('s2b-fond', 'etoiles');
     if (localStorage.getItem('s2b-2d') === null) localStorage.setItem('s2b-2d', '1');
     const scene = localStorage.getItem('s2b-scene');
-    if (scene === null || /^mandala(?:_|$)/.test(scene) || scene === 'rosace') localStorage.setItem('s2b-scene', 'infini_cristal');
+    if (scene === null) localStorage.setItem('s2b-scene', 'infini_cristal');
     // L’ancienne démo imposait « non » à la première visite. Rétablir une fois la présentation
     // comme dans l’application, puis respecter les choix explicites faits après cette migration.
     if (localStorage.getItem('s2b-demo-ouverture-v2') !== '1') {

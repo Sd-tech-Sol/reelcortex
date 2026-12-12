@@ -1,5 +1,5 @@
 /* Figures du cerveau (TASK-041) : des formes sophistiquées où les régions et les fiches sont placées DANS la figure
- * (œil, arbre de vie cosmique, spirale de Fibonacci, mandala, fleur de vie, Metatron, nébuleuse, cœur, infini, tore,
+ * (œil, arbre de vie cosmique, spirale de Fibonacci, fleur de vie, Metatron, nébuleuse, cœur, infini, tore,
  * nautile, atome, lotus, soleil, yin-yang, flocon, ruche, vortex, cerveau, merkaba), avec leur décor vivant (l'œil
  * cligne et réagit au clic, l'arbre pulse et lâche des spores, les orbites tournent…).
  * - `dispos[nom](ctx)` place les nœuds (comme les dispositions de base d'app.js) et note les lignes de la figure;
@@ -107,25 +107,6 @@
       const { cats, N, R, place } = preparer(ctx);
       tous(cats).forEach((n, i) => { const r = R * Math.sqrt((i + 0.5) / Math.max(1, N)), a = i * OR; place(n, Math.cos(a) * r, Math.sin(a) * r, 0); });
       F.lignes.push(cercle(0, 0, R * 1.04, 96));
-    },
-    // Mandala : un anneau par catégorie, les fiches en pétales symétriques
-    mandala(ctx) {
-      const { cats, R, K, place } = preparer(ctx);
-      const S = 12;
-      cats.forEach((c, k) => {
-        const rk = R * (0.22 + 0.74 * (k + 1) / K);
-        if (c.tete) { const a0 = (k / K) * TAU + Math.PI / S / 2; place(c.tete, Math.cos(a0) * rk, Math.sin(a0) * rk, 4); }
-        c.membres.forEach((n, j) => {
-          const p = j % S, q = Math.floor(j / S), a = (p / S) * TAU + (q % 2 ? Math.PI / S : 0) + (k % 2 ? Math.PI / S / 2 : 0);
-          const r = rk + (q - 1) * R * 0.035;
-          place(n, Math.cos(a) * r, Math.sin(a) * r, (k % 2 ? 1 : -1) * 3);
-        });
-        F.lignes.push(cercle(0, 0, rk, 96));
-        for (let p = 0; p < S; p++) {  // pétales
-          const a = (p / S) * TAU + (k % 2 ? Math.PI / S : 0), r0 = rk - R * 0.07, r1 = rk + R * 0.07;
-          F.lignes.push([[Math.cos(a - 0.12) * r0, Math.sin(a - 0.12) * r0, 0], [Math.cos(a) * r1, Math.sin(a) * r1, 0], [Math.cos(a + 0.12) * r0, Math.sin(a + 0.12) * r0, 0]]);
-        }
-      });
     },
     // Fleur de vie : 19 cercles; chaque catégorie au centre d'un cercle, ses fiches sur sa circonférence
     fleur_de_vie(ctx) {
@@ -513,10 +494,6 @@
     fig('fibonacci_etoiles', _t('Spirale d’étoiles'), G2, '💫', 'fibonacci', 'etoile', 'fig_nebuleuse', 'aucun', { lum: 0.8 }, _t('La spirale d’or dans une poussière de nébuleuse.')),
     fig('tournesol_or', _t('Tournesol d’or'), G3, '🌻', 'phyllotaxie', 'defaut', 'fig_lignes', 'aucun', { lum: 0.75 }, _t('Les graines du tournesol, face à toi : l’angle d’or.')),
     fig('graines_cristal', _t('Graines de cristal'), G3, '❄️', 'phyllotaxie', 'cristal', 'fig_lignes', 'aucun', { lum: 0.8 }, _t('Un cœur de tournesol en cristaux.')),
-    fig('mandala_cosmique', _t('Mandala cosmique'), G1, '🕉️', 'mandala', 'etoile', 'fig_lignes', 'aucun', { lum: 0.8 }, _t('Un anneau par catégorie, des pétales symétriques qui tournent.')),
-    fig('mandala_cristal', _t('Mandala de cristal'), G1, '💠', 'mandala', 'cristal', 'fig_lignes', 'aucun', { lum: 0.8 }, _t('Rosace de cristaux, comme un vitrail.')),
-    fig('mandala_vivant', _t('Mandala vivant'), G1, '🪷', 'mandala', 'cellule', 'fig_lignes', 'aucun', { lum: 0.85 }, _t('Des cellules qui respirent en cercles parfaits.')),
-    fig('rosace', _t('Rosace'), G1, '🏵️', 'mandala', 'anneau', 'fig_lignes', 'aucun', { lum: 0.75 }, _t('Des anneaux disposés en rosace de cathédrale.')),
     fig('fleur_de_vie', _t('Fleur de vie'), G1, '🌸', 'fleur_de_vie', 'defaut', 'fig_lignes', 'aucun', { lum: 0.8 }, _t('Chaque catégorie au centre d’un cercle de la fleur de vie.')),
     fig('fleur_de_vie_or', _t('Fleur de vie dorée'), G1, '🌼', 'fleur_de_vie', 'etoile', 'fig_lignes', 'aucun', { lum: 0.8 }, _t('La fleur de vie tracée en lumière.')),
     fig('graine_de_vie', _t('Graine de vie'), G1, '🌱', 'fleur_de_vie', 'cellule', 'fig_lignes', 'aucun', { lum: 0.85 }, _t('Les cercles de la création, faits de cellules.')),

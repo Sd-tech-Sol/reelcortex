@@ -78,7 +78,7 @@ Colle le lien d’un Short de cuisine. ReelCortex en fait une fiche avec les ing
 | ![La salle des serveurs](docs/images/world_server_room.png) | ![Le labo](docs/images/world_lab.png) |
 | **Salle des serveurs.** Tes fiches de cybersécurité prennent vie. | **Labo.** IA et techno, chaque fiche à son poste. |
 | ![Ambiances et scènes](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
-| **50 ambiances × 101 scènes.** Un cerveau à ton image. *(Synthwave × Ville néon)* | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. *(Cyberpunk × Ligne d’horizon)* |
+| **50 ambiances × 97 scènes.** Un cerveau à ton image. *(Aurore polaire × Spirale d’étoiles, 2D)* | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. *(Cyberpunk × Ligne d’horizon)* |
 | ![Réglages](docs/images/settings.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
 | **Réglages.** Moteur d'IA, langue, mises à jour. *(Or et noir × Cristaux)* | **Compagnon téléphone.** Parcours ton cerveau, envoie des vidéos depuis ton téléphone. |
 
