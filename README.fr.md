@@ -46,6 +46,10 @@ dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de 
 
 Colle le lien d’un Short de cuisine. ReelCortex en fait une fiche avec les ingrédients, les quantités et les étapes. Plus tard, tape « nouilles » pour la retrouver au lieu de revoir la vidéo.
 
+## De l’orbite à la fiche
+
+Dans l’Atlas, ouvre **Navigation** pour choisir une catégorie et une sous-catégorie. Clique ensuite sur la planète pour ouvrir sa galerie illustrée. Une fiche s’ouvre au centre, et la fermer te ramène au même endroit. La navigation reste repliée par défaut.
+
 ## Les graphes, en images
 
 ![Infini de cristal, Spirale d’étoiles et Arbre d’étoiles en 2D](docs/images/looks.png)
@@ -70,7 +74,7 @@ Colle le lien d’un Short de cuisine. ReelCortex en fait une fiche avec les ing
 | ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) | |
 | **L'Atlas spatial.** Tes catégories en étoiles dans un ciel profond, autour de l'étoile de ton cerveau. | |
 | ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Pose-toi sur une planète : un monde à blocs avec l'arbre de la connaissance](docs/images/atlas_planet.png) |
-| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Pose-toi sur une planète.** Un monde à blocs : entre dans une bâtisse pour aller dans son monde; l'arbre de la connaissance ouvre des portails vers tes autres catégories. |
+| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Style Blocs (facultatif).** L’arbre de la connaissance ouvre des portails vers tes autres catégories. |
 | ![L'ouverture : ton cerveau, une étoile au loin](docs/images/opening.png) | ![50 styles de ciel pour l'atlas](docs/images/atlas_styles.png) |
 | **L'ouverture.** Ton cerveau, une étoile au loin : clique ou zoome pour plonger dans l'atlas. | **50 styles de ciel.** Réaliste, nébuleuse, galaxie, constellation ou cerveau, en 10 palettes. |
 | ![Le monde cuisine](docs/images/world_kitchen.png) | ![Le monde Forêt](docs/images/world_forest.png) |

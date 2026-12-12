@@ -45,6 +45,10 @@ Everything stays on your computer as plain Markdown files with small WebP images
 
 Paste a link to a cooking Short. ReelCortex turns it into a note with ingredients, quantities and steps. Later, search for “noodles” to find the recipe without replaying the video.
 
+## From orbit to a note
+
+In the Atlas, use **Navigation** to pick a category and subcategory. Click the planet to open its illustrated gallery, then pick a poster to read the full note in place. Close it to return where you left off. Navigation starts collapsed.
+
 ## Graph gallery
 
 ![Crystal Infinity, Spiral of Stars and Star Tree in 2D](docs/images/looks.png)
@@ -67,7 +71,7 @@ Paste a link to a cooking Short. ReelCortex turns it into a note with ingredient
 | ![The space atlas: one star per category](docs/images/atlas.png) | |
 | **The space atlas.** Your categories as stars in a deep sky, around your brain's central star. | |
 | ![A category as a solar system](docs/images/atlas_system.png) | ![Land on a planet: a block world with the tree of knowledge](docs/images/atlas_planet.png) |
-| **A category as a solar system.** Each planet is a subcategory. | **Land on a planet.** A block world: walk into a building to enter its world; the tree of knowledge opens portals to your other categories. |
+| **A category as a solar system.** Each planet is a subcategory. | **Optional Blocks style.** The tree of knowledge opens portals to your other categories. |
 | ![The opening: your brain as a far-away star](docs/images/opening.png) | ![50 sky styles for the atlas](docs/images/atlas_styles.png) |
 | **The opening.** Your brain as a far-away star: click or zoom in to dive into the atlas. | **50 sky styles.** Realistic, nebula, galaxy, constellation or brain, in 10 palettes. |
 | ![The kitchen world](docs/images/world_kitchen.png) | ![The forest world](docs/images/world_forest.png) |

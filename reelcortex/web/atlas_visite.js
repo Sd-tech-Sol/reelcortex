@@ -10,19 +10,19 @@ export function orienter(vue, dlacet, dsite) {
   return vue;
 }
 
-export function deplacer(vue, avance, lateral, secondes) {
+export function deplacer(vue, avance, lateral, secondes, sol = SOL) {
   const norme = Math.max(1, Math.hypot(avance, lateral));
   const d = 2.25 * limite(secondes, 0, .05) / norme;
   const s = Math.sin(vue.lacet), c = Math.cos(vue.lacet);
-  vue.x = limite(vue.x + (s * avance + c * lateral) * d, SOL.xmin, SOL.xmax);
-  vue.z = limite(vue.z + (-c * avance + s * lateral) * d, SOL.zmin, SOL.zmax);
+  vue.x = limite(vue.x + (s * avance + c * lateral) * d, sol.xmin, sol.xmax);
+  vue.z = limite(vue.z + (-c * avance + s * lateral) * d, sol.zmin, sol.zmax);
   return vue;
 }
 
-export function regarder(vue, cible) {
+export function regarder(vue, cible, sol = SOL) {
   const dx = cible[0] - vue.x, dz = cible[2] - vue.z;
   if (Math.hypot(dx, dz) > .02) vue.lacet = Math.atan2(dx, -dz);
-  vue.site = limite(Math.atan2(cible[1] - SOL.y, Math.max(.03, Math.hypot(dx, dz))), -.60, .50);
+  vue.site = limite(Math.atan2(cible[1] - sol.y, Math.max(.03, Math.hypot(dx, dz))), -.60, .50);
   return vue;
 }
 
@@ -31,8 +31,8 @@ export function direction(vue) {
   return [Math.sin(vue.lacet) * c, Math.sin(vue.site), -Math.cos(vue.lacet) * c];
 }
 
-export function collerVue(T, vue, f) {
-  const p = new T.Vector3(vue.x, SOL.y, vue.z);
+export function collerVue(T, vue, f, sol = SOL) {
+  const p = new T.Vector3(vue.x, sol.y, vue.z);
   const a = p.clone().add(new T.Vector3(...direction(vue)));
   return { p, a, f };
 }

@@ -244,9 +244,11 @@
     let d;
     try { d = await fetch('/api/graphe', { headers: { 'X-S2B': '1' } }).then((r) => r.json()); } catch { return; }
     const couleurCat = (nom, defaut) => { try { return (window.S2B && window.S2B.couleurRegion(nom)) || defaut; } catch { return defaut; } };
-    const regions = (d.regions || []).filter((r) => r.fiches > 0).map((r) => ({ ...r, couleur: couleurCat(r.nom, r.couleur) }));
-    const neurones = d.neurones || [];
-    const lobes = d.lobes || [];
+    const extraireRegions = (g) => (g.regions || []).filter((r) => r.fiches > 0).map((r) => ({ ...r, couleur: couleurCat(r.nom, r.couleur) }));
+    let regions = extraireRegions(d), neurones = d.neurones || [], lobes = d.lobes || [];
+    const generation = window.S2BAtlasGeneration;
+    const identiteAtlas = d.atlas_graine || generation.secours();
+    const nomFichesLibres = _t('Fiches sans sous-catégorie');
     // chaque catégorie a son monde (cuisine, gym, salle de serveurs…) : l'atlas en prend l'icône, les objets et le personnage
     const mondes = { types: {}, cats: {}, details: {} };
     try {
@@ -298,14 +300,32 @@
     };
     navigation.append(ariane, commandes);
     const consoleP = elt('div', 'atlas-console');
+    consoleP.id = 'atlas-panneau-navigation';
+    consoleP.hidden = true;
+    const bNavigation = bouton(_t('Navigation'), () => {
+      etat.colonneOuverte = !etat.colonneOuverte;
+      majNavigation();
+    });
+    bNavigation.classList.add('atlas-commande-navigation');
+    bNavigation.setAttribute('aria-controls', consoleP.id);
+    bNavigation.setAttribute('aria-expanded', 'false');
     const tactile = matchMedia('(pointer: coarse)').matches;
     const aide = elt('div', 'atlas-aide', tactile ? _t('Touche une étoile ou une planète pour y entrer · deux doigts pour zoomer · le chemin en haut pour remonter')
       : _t('Roulette : zoomer et changer de niveau · Clic : entrer · Échap : remonter'));
+    const aideStandard = aide.textContent;
+    aide.id = 'atlas-aide-navigation';
     const bulle = elt('div', 'atlas-bulle'); bulle.hidden = true;
     const x = elt('button', 'atlas-x', '×'); x.title = _t('Retour à la présentation'); x.addEventListener('click', () => versPresentation());
     z.append(canvas, navigation, consoleP, aide, bulle, x);
     // Ne pas recouvrir le graphe si le contexte WebGL de l'Atlas ne peut pas être créé.
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    let renderer;
+    try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+    catch {
+      window.S2B?.toast?.(_t('La 3D est indisponible. Tes fiches restent accessibles dans le graphe.'));
+      return;
+    }
+    // En entrant dans l’Atlas, rendre sa console accessible même si les réglages étaient ouverts.
+    for (const p of document.querySelectorAll('.panneau.ouvert')) window.S2B?.basculerPanneau?.(p.id, false);
     document.body.appendChild(z); document.body.classList.add('atlas-ouvert');
     if (window.S2B && window.S2B.pauserRendu) window.S2B.pauserRendu(true, 'atlas');
     renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
@@ -355,7 +375,7 @@
     }
     const monde = new T.Group(); scene.add(monde);
     const etat = { renderer, scene, camera, z, niveau: null, cat: null, choisis: [], survol: null, az: 0.6, el: 0.75, dist: 300, distCible: 300,
-      cible: new T.Vector3(), cibleVoulue: new T.Vector3(), glisse: null, animes: [], fin: false };
+      cible: new T.Vector3(), cibleVoulue: new T.Vector3(), glisse: null, animes: [], fin: false, colonneOuverte: false };
     ouvert = etat;
     etat.majOptions = majOptions;
     window.addEventListener('s2b-panneau', majOptions);
@@ -365,7 +385,7 @@
     const vider = () => {
       if (etat.niveau === 'sol') { canvas.hidden = false; sol2d.hidden = true; }
       monde.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && o.material.map !== texLueur) o.material.map.dispose(); o.material.dispose(); } });
-      monde.clear(); etat.choisis = []; etat.animes = []; etat.survol = null; etat.surfaceClic = null; etat.repriseDiorama = null; bulle.hidden = true;
+      monde.clear(); etat.choisis = []; etat.animes = []; etat.survol = null; etat.surfaceClic = null; bulle.hidden = true;
     };
     const majAriane = () => {
       ariane.replaceChildren();
@@ -453,26 +473,51 @@
       if (window.S2B && window.S2B.toast) window.S2B.toast(_t('Style du ciel : {0}', ST.nom(style)));
     };
     addEventListener('s2b-atlas-style', surStyle); etat.surStyle = surStyle;
+    function majNavigation() {
+      const avant = !consoleP.hidden;
+      const globe = !etat.veille && etat.niveau === 'planete' && !!etat.planete?.liste.length;
+      const repliable = !etat.veille && etat.niveau !== 'planete';
+      consoleP.hidden = !repliable || !etat.colonneOuverte;
+      z.classList.toggle('atlas-colonne-ouverte', !consoleP.hidden);
+      bNavigation.hidden = !repliable;
+      bNavigation.setAttribute('aria-expanded', String(!consoleP.hidden));
+      bNavigation.classList.toggle('actif', !consoleP.hidden);
+      if (globe) {
+        canvas.tabIndex = 0;
+        canvas.setAttribute('role', 'button');
+        canvas.setAttribute('aria-label', _t('Ouvrir la galerie'));
+        canvas.setAttribute('aria-describedby', aide.id);
+      } else {
+        canvas.removeAttribute('tabindex');
+        canvas.removeAttribute('role');
+        canvas.removeAttribute('aria-label');
+        canvas.removeAttribute('aria-describedby');
+      }
+      aide.textContent = globe ? _t('Clique sur la planète pour ouvrir la galerie.') : aideStandard;
+      if (avant !== !consoleP.hidden) etat.taille?.();
+    }
     const panneau = (titre, lignes, actions) => {  // console de bord à droite
       consoleP.replaceChildren();
-      consoleP.appendChild(elt('div', 'atlas-console-titre', titre));
+      if (titre) consoleP.appendChild(elt('div', 'atlas-console-titre', titre));
       lignes.forEach((l) => consoleP.appendChild(typeof l === 'string' ? elt('div', 'atlas-ligne', l) : l));
       (actions || []).forEach((a) => consoleP.appendChild(a));
+      majNavigation();
     };
-    const ouvrirN = (n) => { if (!window.S2B) return; if (n.lobe) window.S2B.ouvrirDocument(n.lobe, n.id); else window.S2B.ouvrirFiche(n.id); };
-    const boutonMonde = (region) => {  // TASK-050 : on descend dans le monde à blocs de toute la catégorie (mondes emboîtés)
-      const b = elt('button', 'atlas-action', _t('⬇ Descendre dans son monde'));
-      b.addEventListener('click', () => descendre3D({ region, nom: region.libelle || region.nom, liste: neurones.filter((n) => n.categorie === region.nom) }));
-      return b;
+    const ouvrirN = (n, choix = {}) => {
+      if (!window.S2B) return false;
+      const charger = (valide) => n.lobe ? window.S2B.ouvrirDocument(n.lobe, n.id, valide) : window.S2B.ouvrirFiche(n.id, valide);
+      if (!window.S2BAtlasLecture) return charger();
+      return window.S2BAtlasLecture.ouvrir({ ...choix, charger });
     };
     const lienFiche = (n) => {
       const b = elt('button', 'atlas-fiche', n.titre);
-      b.addEventListener('click', () => ouvrirN(n));
+      b.addEventListener('click', () => ouvrirN(n, { declencheur:b }));
       return b;
     };
 
     // ------------------------------------------------ niveau 1 : carte stellaire
     function vueStellaire(depuis) {
+      etat.voyagePlanete=null;
       vider(); etat.niveau = 'stellaire'; etat.cat = null; majAriane();
       // TASK-056/057 : la carte du ciel continue la présentation, dans le style choisi (🎨) : centre, astres, liens et
       // neurones selon la recette du style; le ciel peint et les étoiles du fond sont posés par poserFond()
@@ -588,7 +633,8 @@
       });
       const total = neurones.length;
       panneau(_t('Carte stellaire'), [`${pluriel(regions.length, 'étoile')} · ${pluriel(total, 'fiche')}`,
-        lobes.length ? `${pluriel(lobes.length, 'nébuleuse')} (lobes)` : '', _t('Survole une étoile, clique pour entrer dans son système.')].filter(Boolean));
+        lobes.length ? `${pluriel(lobes.length, 'nébuleuse')} (lobes)` : '', _t('Survole une étoile, clique pour entrer dans son système.')].filter(Boolean),
+        regions.slice(0, 40).map((r) => { const b = elt('button', 'atlas-action', libelleCat(r)); b.addEventListener('click', () => { vueSysteme(r); etat.distMaxSysteme = etat.distCible * 1.7; }); return b; }));
       etat.cibleVoulue.set(0, 0, 0); etat.distCible = Math.min(620, loin * 1.35); etat.el = 0.42;
       if (depuis && pos[depuis]) { etat.cible.copy(pos[depuis]); etat.dist = 40; }  // on recule depuis le système quitté
       else if (!etat.dejaVuCiel) { etat.dist = 1500; etat.cible.set(0, 0, 0); }  // à l'arrivée : on plonge depuis l'étoile de la présentation
@@ -597,16 +643,20 @@
 
     // ------------------------------------------------ niveau 2 : système d'une catégorie
     function vueSysteme(region) {
+      etat.voyagePlanete=null;
       vider(); etat.niveau = 'systeme'; etat.cat = region.nom; etat.region = region; majAriane();
       let fiches = neurones.filter((n) => n.categorie === region.nom);
-      const groupes = {};
+      const groupes = Object.create(null);
       fiches.forEach((n) => { if (n.sous_categorie) (groupes[n.sous_categorie] = groupes[n.sous_categorie] || []).push(n); });
       if (region.lobe) {  // un lobe : ses dossiers sont les planètes (les documents se chargent en arrivant sur une planète)
         (region.lobe.dossiers || []).forEach((dos) => { groupes[dos.nom] = Array.from({ length: dos.docs }, (_, i) => ({ id: `${dos.nom}#${i}`, titre: '', lobe: region.lobe.id, aCharger: true })); });
         fiches = Object.values(groupes).flat();
       }
-      const planetes = Object.entries(groupes).sort((a, b) => b[1].length - a[1].length);
+      const planetes = Object.entries(groupes).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'fr'));
       const libres = region.lobe ? [] : fiches.filter((n) => !n.sous_categorie);
+      // Une catégorie sans rangement a aussi son monde; la veille suit ce même trajet.
+      if (libres.length && !planetes.some(([nom]) => nom === nomFichesLibres)) planetes.push([nomFichesLibres, libres]);
+      etat.destinations = {categorie:region.nom, planetes};
       // l'étoile
       const R = 4 + Math.sqrt(Math.min(fiches.length, 200)) * 0.5;
       const mot = region.lobe ? 'document' : 'fiche';
@@ -661,24 +711,36 @@
       if (libres.length) lignes.push(_t("{0} : fiches sans sous-catégorie", pluriel(libres.length, 'astéroïde')));
       if (!planetes.length && !region.lobe) lignes.push(_t('Pas encore de planètes : range cette catégorie en sous-catégories (bouton 🗂 dans le cerveau).'));
       lignes.push(region.lobe ? _t('Chaque planète est un dossier : clic pour y aller.') : (tactile ? _t('Touche une planète pour y aller; un astéroïde pour ouvrir sa fiche.') : _t('Survole une planète; clic sur un astéroïde pour ouvrir sa fiche.')));
-      panneau(libelleCat(region), lignes, region.lobe ? [] : [boutonMonde(region)]);
+      const accesPlanetes = planetes.slice(0, 60).map(([nom, liste]) => {
+        const b = elt('button', 'atlas-action', nom);
+        b.addEventListener('click', () => allerPlanete(region, nom, liste, null));
+        return b;
+      });
+      if (planetes.length > 1) {
+        const [nom, fichesPrincipales]=planetes[0];
+        const b = elt('button','atlas-action atlas-action-pilote',_t('Planète principale') + ' : ' + nom);
+        b.addEventListener('click',()=>allerPlanete(region, nom, fichesPrincipales, null));
+        accesPlanetes.unshift(b);
+      }
+      panneau(libelleCat(region), lignes, accesPlanetes);
       etat.cibleVoulue.set(0, 0, 0); etat.distCible = Math.max(60, rayon * 1.8); etat.el = 0.6;
       etat.cible.set(0, 0, 0); etat.dist = R * 3;  // on arrive depuis l'étoile
     }
 
     // ------------------------------------------------ niveau 3 : la planète d'une sous-catégorie
     function vuePlanete(region, nom, liste) {
-      vider(); etat.niveau = 'planete'; etat.region = region; etat.planete = { region, nom, liste }; majAriane();
+      const plan = generation.planMonde(identiteAtlas, region.nom, nom === nomFichesLibres ? '#sans-sous-categorie' : nom, libelleCat(region));
+      vider(); etat.niveau = 'planete'; etat.region = region; etat.planete = { region, nom, liste, plan }; majAriane();
       const md0 = region && !region.lobe ? mondes.details[region.nom] : null;
       // planète aux couleurs de son monde : verte pour la forêt, chaude pour la cuisine, sombre et néon pour les serveurs…
       const base = md0 ? new T.Color(md0.decor.sol).lerp(new T.Color(md0.decor.accent), 0.25).lerp(new T.Color(region.couleur), 0.2) : new T.Color(region.couleur);
       const teinte = base.offsetHSL((graine(nom) - 0.5) * 0.12, md0 ? 0.05 : -0.05, (graine(`${nom}l`) - 0.5) * 0.2);
       const R = 9 + Math.sqrt(liste.length) * 2.2;  // le monde grossit avec ce que tu apprends
       const soleilLoin = new T.DirectionalLight(0xffffff, 1.6); soleilLoin.position.set(60, 40, 30); monde.add(soleilLoin);
-      const sol = (piloteAtelier && window.S2BAtlasRelief?.modele(T, teinte, R, nom, { categorie: region.nom })) || mondePlanete(T, teinte, R, nom);
-      monde.add(sol); etat.surfaceClic = piloteAtelier ? sol : null;
+      const sol = window.S2BAtlasRelief?.modele(T, teinte, R, nom, { categorie: region.nom, plan }) || mondePlanete(T, teinte, R, nom);
+      monde.add(sol); etat.surfaceClic = sol;
       if (sol.userData.teinteAtmosphere) monde.add(window.S2BAtlasRelief.atmosphere(T, R, sol.userData.teinteAtmosphere));
-      if (piloteAtelier && liste.length) {
+      if (liste.length) {
         // Choisir une côte ou une plaine du côté caméra, puis ancrer la balise au globe.
         let dir = new T.Vector3(), premier = null;
         for (let i = 0; i < 25; i++) {
@@ -716,13 +778,18 @@
         return window.S2BMonde.objet(p ? p.objet : objetParDefaut, md.decor.accent);
       };
       const S = 0.6 + R * 0.1, up = new T.Vector3(0, 1, 0), n = liste.length;
-      let essais = 0;
-      liste.forEach((f, i) => {
+      // Borner le nombre de repères 3D, sans masquer de fiches dans la pièce.
+      const MAX_REPERES_ORBITE = 96;
+      const enOrbite = liste.length <= MAX_REPERES_ORBITE ? liste :
+        Array.from({ length: MAX_REPERES_ORBITE }, (_, i) => liste[Math.floor(i * n / MAX_REPERES_ORBITE)]);
+      enOrbite.forEach((f, i) => {
         let dir, surf;
+        const indice = Math.floor(i * n / enOrbite.length);
+        let essaisLocaux = 0;
         do {  // spirale de Fibonacci décalée jusqu'à trouver de la terre
-          const j = i + essais * 0.37, y = 1 - ((j + 0.5) / Math.max(1, n)) * 2, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = j * 2.39996 + graine(nom) * 6;
-          dir = new T.Vector3(Math.cos(a) * rr, y * 0.92, Math.sin(a) * rr).normalize(); surf = sol.userData.surface(dir); essais++;
-        } while (!surf.terre && essais < (i + 1) * 12);
+          const j = (indice + essaisLocaux * .37) % n, y = 1 - ((j + 0.5) / Math.max(1, n)) * 2, rr = Math.sqrt(Math.max(0, 1 - y * y)), a = j * 2.39996 + graine(nom) * 6;
+          dir = new T.Vector3(Math.cos(a) * rr, y * 0.92, Math.sin(a) * rr).normalize(); surf = sol.userData.surface(dir); essaisLocaux++;
+        } while (!surf.terre && essaisLocaux < 12);
         const orbiteRealiste = !!sol.userData.teinteAtmosphere;
         const obj = !orbiteRealiste && objetDuMonde(f, i);
         const b = orbiteRealiste ? new T.Group() : obj || construction(T, GENRE_BATI[f.type] || 'arbre', teinte.clone().offsetHSL((graine(f.id) - 0.5) * 0.1, 0, 0));
@@ -741,29 +808,34 @@
         const piv = new T.Group(); const lune = planete(T, '#b9b4c8', R * 0.18, `${nom}lune`); lune.position.x = R * 2.2; piv.add(lune); piv.rotation.z = 0.3; monde.add(piv);
         etat.animes.push({ userData: { orbite: piv, vitesse: 0.08 } });
       }
-      etat.animes.push({ userData: piloteAtelier ? { orbite: sol, vitesse: .016, orbite0: -(Date.now() % 1e9) / 1000 * .016 } : { orbite: sol, vitesse: .03 } });
-      const genres = {}; liste.forEach((f) => { const g = GENRE_BATI[f.type] || 'arbre'; genres[g] = (genres[g] || 0) + 1; });
-      const NOMS = { maison: 'maisons (recettes)', tour: 'tours (techniques)', atelier: 'ateliers (outils)', phare: 'phares (tutoriels)', cristal: 'cristaux (infos)', dome: _t('dômes (IA)'), arbre: 'arbres (astuces)' };
-      const descendre = elt('button', 'atlas-action', piloteAtelier ? _t('Explorer dans BrainCraft') : _t('⬇ Descendre au sol')); descendre.addEventListener('click', () => descendre3D());
-      const parPoste = {};
-      if (md) liste.forEach((f) => { const q = postesMd[md.classement && md.classement[f.id]]; const k = q ? q.nom : _t('Autres'); parPoste[k] = (parPoste[k] || 0) + 1; });
-      const resume = md ? `${md.icone} ${md.nom} : ${Object.entries(parPoste).sort((a, b) => b[1] - a[1]).map(([k, x]) => `${x} ${k}`).join(' · ')}`
-        : Object.entries(genres).map(([g, k]) => `${k} ${NOMS[g]}`).join(' · ');
-      const actions = [descendre];
-      if (piloteAtelier && liste.length) {
-        const b = elt('button', 'atlas-action atlas-action-pilote', _t('Explorer le diorama 3D'));
-        b.type = 'button';
-        b.addEventListener('click', () => ouvrirDiorama({ b }));
-        actions.unshift(b);
-      }
-      panneau(nom, [_t("{0} · rayon {1} (grossit avec chaque fiche)", pluriel(n, 'fiche'), R.toFixed(0)), resume,
-        piloteAtelier ? _t('La balise ambrée mène au diorama. Les petits points ouvrent directement les fiches.') : _t('Survole une construction; clic pour ouvrir sa fiche.')], [...actions, ...liste.slice(0, 60).map(lienFiche)]);
+      etat.animes.push({ userData: { orbite: sol, vitesse: .016, orbite0: -(Date.now() % 1e9) / 1000 * .016 } });
+      // La planète est la commande d’ouverture, sans panneau latéral.
+      panneau(null, [], []);
       etat.cibleVoulue.set(0, 0, 0); etat.cible.set(0, 0, 0); etat.distCible = R * 3.4; etat.dist = R * 7; etat.el = 0.35; etat.rayonPlanete = R;
+    }
+
+    function ouvrirGalerie() {
+      const p=etat.planete, gal=window.S2BAtlasGalerie, distanceRetour=etat.distCible;
+      if (ouvert!==etat || etat.niveau !== 'planete' || !p?.liste.length || !gal || etat.galerie || etat.diorama || etat.veille || etat.enBas) return false;
+      const choix=etat.destinations?.categorie===p.region.nom ? etat.destinations.planetes : [];
+      const retour=(focus)=>{
+        etat.galerie=null;
+        if(ouvert!==etat) return;
+        if(etat.planete===p) etat.distCible=distanceRetour;
+        if(focus && etat.planete===p) canvas.focus({preventScroll:true});
+      };
+      bulle.hidden=true;
+      etat.galerie=gal.ouvrir({
+        conteneur:document.fullscreenElement || document.body, region:p.region.nom,
+        libelle:libelleCat(p.region), couleur:p.region.couleur, nom:p.nom, groupes:choix,
+        liste:p.liste, mot:p.region.lobe ? 'document' : 'fiche', t:_t, pluriel, ouvrirFiche:ouvrirN, retour
+      });
+      return true;
     }
 
     async function ouvrirDiorama({ b, auto, guide = false, restaurerGuide } = {}) {
       const p = etat.planete;
-      if (!piloteAtelier || etat.enBas || etat.diorama || etat.chargeDiorama || !p?.liste.length || ouvert !== etat
+      if (etat.enBas || etat.galerie || etat.diorama || etat.chargeDiorama || !p?.liste.length || ouvert !== etat
           || !!etat.veille !== !!auto || auto?.signal.aborted) { restaurerGuide?.(); return false; }
       const ticket = {};
       etat.chargeDiorama = ticket;
@@ -776,15 +848,15 @@
         bulle.hidden = true;
         instance = mod.ouvrirAtelier({
           T, t: _t, planete: p, visiteAuto: auto, parcours: guide,
-          reprise: !auto && !guide && etat.repriseDiorama?.planete === p ? etat.repriseDiorama.vue : null,
-          ouvrirFiche: (n, vue) => {
-            if (vue && ouvert === etat && etat.planete === p) {
-              etat.repriseDiorama = {planete:p, vue};
-              const reprendre = z.querySelector('.atlas-action-pilote');
-              if (reprendre) reprendre.textContent = _t('Reprendre la visite');
-            }
-            ouvrirN(n);
+          sousCategories: etat.destinations?.categorie === p.region.nom ? etat.destinations.planetes.map(([nom]) => nom) : [],
+          changerSousCategorie: (nom) => {
+            if (ouvert !== etat || etat.planete !== p) return;
+            const selection=etat.destinations?.planetes.find(([label])=>label===nom);
+            if (!selection || selection[0]===p.nom) return;
+            instance.fermer();
+            allerPlanete(p.region, selection[0], selection[1], null, true);
           },
+          ouvrirFiche: ouvrirN,
           conteneur: document.fullscreenElement || document.body,
           retour: (focus) => {
             if (instance && etat.diorama === instance) etat.diorama = null;
@@ -792,7 +864,10 @@
               etat.enBas = false; z.hidden = !!etat.masque; taille();
             }
             restaurerGuide?.();
-            if (focus && ouvert === etat && b?.isConnected) b.focus({ preventScroll: true });
+            if (focus && !auto && ouvert === etat && etat.niveau === 'planete') {
+              etat.distCible = (etat.rayonPlanete || 10) * 3.4;
+              if (b?.isConnected) b.focus({ preventScroll: true });
+            }
           },
         });
         etat.diorama = instance;
@@ -949,18 +1024,19 @@
 
     // ------------------------------------------------ interactions
     const ray = new T.Raycaster(), souris = new T.Vector2();
-    const viser = (ev) => {
+    const viser = (ev, inclureSurface = false) => {
       const r = canvas.getBoundingClientRect();
       if (!r.width || !r.height) return null;
       souris.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(souris, camera);
       const h = ray.intersectObjects(etat.choisis, false)[0];
-      if (!h) return null;
+      if (!h) return inclureSurface && etat.niveau === 'planete' && etat.surfaceClic
+        && ray.intersectObject(etat.surfaceClic,false).length ? {type:'diorama'} : null;
       // Ne jamais choisir un repère masqué derrière le globe. Calculer la collision
       // avec le relief seulement lorsqu'un repère a été visé.
       if (etat.niveau === 'planete' && etat.surfaceClic) {
         const devant = ray.intersectObject(etat.surfaceClic, false)[0];
-        if (devant && devant.distance + .015 < h.distance) return null;
+        if (devant && devant.distance + .015 < h.distance) return inclureSurface ? {type:'diorama'} : null;
       }
       if (h.object.userData.ceinture) return { ...h.object.userData.pick, fiche: h.object.userData.pick.libres[h.instanceId] };
       const g = h.object.userData.parent;
@@ -973,21 +1049,17 @@
         if (Math.abs(ev.clientX - etat.glisse.x) + Math.abs(ev.clientY - etat.glisse.y) > (ev.pointerType === 'touch' ? 14 : 3)) etat.glisse.bouge = true;  // un doigt bouge toujours un peu
         etat.glisse.x = ev.clientX; etat.glisse.y = ev.clientY; return;
       }
-      const p = viser(ev);
+      const p = viser(ev, etat.niveau === 'planete');
       etat.survol = p && p.objet ? p.objet : null;
       canvas.style.cursor = p ? 'pointer' : '';
       if (!p) { bulle.hidden = true; return; }
       bulle.textContent = p.type === 'etoile' ? _t("{0} — {1} · clic pour entrer", libelleCat(p.region), pluriel(p.nb, 'fiche'))
         : p.type === 'planete' ? `${p.nom} — ${pluriel(p.liste.length, p.liste[0] && p.liste[0].aCharger ? 'document' : 'fiche')}`
         : p.type === 'lobe' ? _t("{0} — {1} · clic pour entrer", libelleCat(p.region), pluriel(p.nb, 'document'))
-        : p.type === 'ceinture' || p.type === 'batiment' ? _t("{0} — clic pour ouvrir", p.fiche.titre)
-        : p.type === 'diorama' ? _t('Balise d’atterrissage · clic pour descendre')
+        : p.type === 'ceinture' ? _t("{0} — clic pour ouvrir", p.fiche.titre)
+        : p.type === 'diorama' || p.type === 'batiment' ? _t('Ouvrir la galerie')
         : p.type === 'soleil' ? _t("{0} — clic : sa planète principale", libelleCat(p.region)) : `${libelleCat(p.region)}`;
       bulle.style.left = `${ev.clientX + 14}px`; bulle.style.top = `${ev.clientY + 14}px`; bulle.hidden = false;
-      if (p.type === 'planete') {
-        const aCharger = p.liste[0] && p.liste[0].aCharger;
-        panneau(p.nom, [pluriel(p.liste.length, aCharger ? 'document' : 'fiche'), _t('Clic pour aller sur cette planète.')], aCharger ? [] : p.liste.slice(0, 40).map(lienFiche));
-      }
     });
     canvas.addEventListener('pointerdown', (ev) => { if (etat.veille) return; etat.glisse = { x: ev.clientX, y: ev.clientY, bouge: false }; canvas.setPointerCapture(ev.pointerId); });
     canvas.addEventListener('pointercancel', () => { etat.glisse = null; });
@@ -995,16 +1067,24 @@
       if (etat.veille) return;
       const bouge = etat.glisse && etat.glisse.bouge; etat.glisse = null;
       if (bouge) return;
-      const p = viser(ev); if (!p) return;
+      const p = viser(ev,true); if (!p) return;
       if (p.type === 'etoile') entrerSysteme(p.region, p.objet);
       else if (p.type === 'ceinture') ouvrirN(p.fiche);
-      else if (p.type === 'batiment') ouvrirN(p.fiche);
-      else if (p.type === 'diorama') ouvrirDiorama();
+      else if (p.type === 'diorama' || p.type === 'batiment') ouvrirGalerie();
       else if (p.type === 'lobe') entrerSysteme(p.region, p.objet);
       else if (p.type === 'planete') allerPlanete(etat.region, p.nom, p.liste, p.objet);
-      else if (p.type === 'soleil') { const libres = p.fiches.filter((n) => !n.sous_categorie); allerPlanete(p.region, libelleCat(p.region), libres.length ? libres : p.fiches, null); }
+      else if (p.type === 'soleil') {
+        const premiere = etat.destinations?.planetes[0];
+        if (premiere) allerPlanete(p.region, premiere[0], premiere[1], null);
+      }
+    });
+    canvas.addEventListener('keydown', (ev) => {
+      if (etat.niveau !== 'planete' || etat.veille || ev.repeat || !['Enter', ' '].includes(ev.key)) return;
+      ev.preventDefault(); ev.stopPropagation(); ouvrirGalerie();
     });
     async function allerPlanete(region, nom, liste, objet) {
+      const depuisColonne=consoleP.contains(document.activeElement);
+      const voyage={}; etat.voyagePlanete=voyage;
       if (objet) { etat.cibleVoulue.copy(objet.getWorldPosition(new T.Vector3())); etat.distCible = 10; }
       etat.transition = performance.now();
       if (liste[0] && liste[0].aCharger) {  // dossier d'un lobe : on va chercher ses documents (au plus 150)
@@ -1013,9 +1093,13 @@
           const dans = (g.neurones || []).filter((n) => (nom === '(racine)' ? !String(n.id).includes('/') : String(n.id).startsWith(`${nom}/`)));
           liste = dans.slice(0, 150).map((n) => ({ id: n.id, titre: n.titre || String(n.id).split('/').pop(), type: 'info', lobe: region.lobe.id }));
         } catch { liste = []; }
-        if (!liste.length) { panneau(nom, [_t('Documents introuvables pour l’instant.')]); return; }
+        if (!liste.length) { if(ouvert===etat && etat.voyagePlanete===voyage) window.S2B?.toast?.(_t('Documents introuvables pour l’instant.')); return; }
       }
-      setTimeout(() => { if (ouvert === etat) vuePlanete(region, nom, liste); }, 420);
+      setTimeout(() => {
+        if (ouvert !== etat || etat.voyagePlanete !== voyage) return;
+        vuePlanete(region, nom, liste);
+        if (depuisColonne && canvas.tabIndex === 0) canvas.focus({preventScroll:true});
+      }, 420);
     }
     canvas.addEventListener('wheel', (ev) => {
       ev.preventDefault();
@@ -1034,7 +1118,7 @@
       } else if (etat.niveau === 'systeme' && ev.deltaY > 0 && etat.distCible > (etat.distMaxSysteme || 600)) vueStellaire(etat.cat);
       else if (etat.niveau === 'planete') {
         const R = etat.rayonPlanete || 10;
-        if (ev.deltaY < 0 && etat.distCible < R * 1.55 && !etat.descente) { etat.transition = performance.now(); etat.descente = true; setTimeout(() => { etat.descente = false; if (ouvert === etat && etat.niveau === 'planete' && !etat.veille) { if (piloteAtelier && etat.planete?.liste.length) ouvrirDiorama(); else descendre3D(); } }, 300); }
+        if (ev.deltaY < 0 && etat.distCible < R * 1.55 && !etat.descente) { etat.transition = performance.now(); etat.descente = true; setTimeout(() => { etat.descente = false; if (ouvert === etat && etat.niveau === 'planete' && !etat.veille) ouvrirDiorama(); }, 300); }
         else if (ev.deltaY > 0 && etat.distCible > R * 7) vueSysteme(etat.region);
         etat.distCible = Math.max(R * 1.45, etat.distCible);
       }
@@ -1050,7 +1134,8 @@
       setTimeout(() => { if (ouvert === etat) { vueSysteme(region); etat.distMaxSysteme = etat.distCible * 1.7; } }, 420);
     }
     etat.clavier = (ev) => {
-      if (ev.key !== 'Escape' || ouvert !== etat || etat.enBas || etat.diorama || etat.masque || window.S2BVeille?.actif()) return;
+      if (ev.key !== 'Escape' || ouvert !== etat || etat.enBas || etat.diorama || etat.masque || window.S2BAtlasLecture?.actif() || window.S2BVeille?.actif()) return;
+      if(etat.galerie){ev.preventDefault();ev.stopImmediatePropagation();etat.galerie.fermer();return;}
       // En veille, Échap doit arriver au gestionnaire plein écran même si l'Atlas a été ouvert avant lui.
       if (document.body.classList.contains('plein-ecran') && window.S2BPleinEcran) { window.S2BPleinEcran(false); ev.stopImmediatePropagation(); ev.preventDefault(); return; }
       if (document.querySelector('#panneau-fiche.ouvert, #panneau-apparence.ouvert, #panneau-reglages.ouvert')) return;
@@ -1058,7 +1143,7 @@
       if (styles) { styles.remove(); ev.stopImmediatePropagation(); ev.preventDefault(); return; }
       ev.stopImmediatePropagation(); ev.preventDefault();
       if (etat.niveau === 'sol') vuePlanete(etat.planete.region, etat.planete.nom, etat.planete.liste);
-      else if (etat.niveau === 'planete') vueSysteme(etat.region);
+      else if (etat.niveau === 'planete') { vueSysteme(etat.region); bNavigation.focus({preventScroll:true}); }
       else if (etat.niveau === 'systeme') vueStellaire(etat.cat); else versPresentation();
     };
     window.addEventListener('keydown', etat.clavier, true);
@@ -1071,7 +1156,7 @@
       const o = etat.veille && etat.veille.vue;
       if (o) { camera.aspect = o.W / o.H; camera.setViewOffset(o.W, o.H, o.ox, o.oy, w, h); }  // veille : sa part de la grande toile
       else {
-        const decal = w > 900 && !etat.veille ? 160 : 0;  // la scène se centre dans la partie libre, à gauche de la console
+        const decal = w > 900 && !consoleP.hidden && !etat.veille ? 160 : 0;  // la scène se centre dans la partie libre, à gauche de la console
         camera.setViewOffset(w, h, decal, 0, w, h);
       }
       camera.updateProjectionMatrix();
@@ -1115,10 +1200,10 @@
     }
     function boucle(t) {
       if (ouvert !== etat) return;
-      if (etat.masque || (etat.diorama && !etat.veille)) { tPrec = t; requestAnimationFrame(boucle); return; }  // graphe en veille
+      if (document.hidden || etat.masque || window.S2BAtlasLecture?.actif() || (etat.diorama && !etat.veille)) { tPrec = t; requestAnimationFrame(boucle); return; }  // graphe en veille
       // Même lorsque BrainCraft dessine, la veille garde le contrôle du retour en orbite.
       if (etat.veille?.tour) voyager(t);
-      if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }
+      if (etat.enBas || etat.galerie) { tPrec = t; requestAnimationFrame(boucle); return; }
       const s = (t - t0) / 1000, dt = Math.min(0.1, (t - tPrec) / 1000); tPrec = t;
       const k = 1 - Math.pow(0.92, dt * 60);
       if (!(etat.veille && etat.veille.suiveur)) {
@@ -1170,6 +1255,7 @@
     function visiterEnVeille(tr) {
       if (!etat.planete?.liste.length || etat.visite3D || etat.echecVisite === etat.planete) return;
       const v = new AbortController();
+      v.mode = 'braincraft';
       etat.visite3D = v;
       const abreger = () => { if (!v.signal.aborted && tr) tr.fin = Math.min(tr.fin, performance.now() + 5500); };
       descendre3D(null, {
@@ -1184,12 +1270,15 @@
       if (!p?.liste.length || etat.visite3D || etat.echecVisite === p || etat.chargeDiorama) return;
       const v = new AbortController();
       v.debut = debut;
+      v.mode = 'diorama';
       etat.visite3D = v;
       if (tr) tr.fin = performance.now() + 18000;
       ouvrirDiorama({ auto: { signal: v.signal, debut, vue: () => etat.veille?.vue } }).then((ok) => {
         if (ok || v.signal.aborted || ouvert !== etat) return;
         arreterVisite3D();
-        if (etat.veille && etat.planete === p) visiterEnVeille(tr);
+        if (etat.veille?.suiveur) { etat.echecVisite = p; return; }
+        etat.echecVisite = p;
+        if (tr) tr.fin = performance.now()+2200;
       });
     }
     function voyager(t) {
@@ -1218,14 +1307,14 @@
         } else suivanteCategorie();
       } else if (tr.phase === 'planete') {
         if (etat.niveau === 'planete' && etat.planete) {
-          tr.phase = 'sol3d'; tr.fin = t + 48000; if (piloteAtelier) visiterDioramaEnVeille(tr); else visiterEnVeille(tr);
+          tr.phase = 'sol3d'; tr.fin = t + 48000; visiterDioramaEnVeille(tr);
         } else { tr.pi++; tr.phase = 'systeme'; tr.fin = t + 500; }
       } else {
         arreterVisite3D();
         tr.pi++; vueSysteme(region); tr.phase = 'systeme'; tr.fin = t + 4000;
       }
     }
-    etat.partage = () => ({ niveau: etat.niveau, cat: etat.cat, visite3D: !!etat.visite3D, visiteDebut: etat.visite3D?.debut, planete: (etat.niveau === 'planete' || etat.niveau === 'sol') && etat.planete ? etat.planete.nom : null,
+    etat.partage = () => ({ niveau: etat.niveau, cat: etat.cat, visite3D: !!etat.visite3D, visiteMode: etat.visite3D?.mode, visiteDebut: etat.visite3D?.debut, planete: (etat.niveau === 'planete' || etat.niveau === 'sol') && etat.planete ? etat.planete.nom : null,
       cible: etat.cible.toArray(), az: etat.az, el: etat.el, dist: etat.dist,
       sol: etat.niveau === 'sol' && etat.sol ? { perso: etat.sol.perso, cam: etat.sol.cam, survol: etat.sol.survol ? etat.sol.objets.indexOf(etat.sol.survol) : -1 } : null });
     etat.poser = (p) => {  // fenêtre suiveuse : même niveau, même astre, même caméra que la meneuse
@@ -1233,7 +1322,7 @@
       const suiveur = etat.veille?.suiveur;
       if (suiveur && !p.visite3D) etat.echecVisite = null;
       if (suiveur && p.niveau === 'sol') p = { ...p, niveau: 'planete', sol: null };
-      if (suiveur && etat.visite3D && (!p.visite3D || p.cat !== etat.cat || p.planete !== etat.planete?.nom)) arreterVisite3D();
+      if (suiveur && etat.visite3D && (!p.visite3D || (p.visiteMode && p.visiteMode !== etat.visite3D.mode) || p.cat !== etat.cat || p.planete !== etat.planete?.nom)) arreterVisite3D();
       const region = p.cat && (regions.find((r) => r.nom === p.cat) || (etat.lobesRegions || {})[p.cat]);
       const ici2 = (etat.niveau === 'planete' || etat.niveau === 'sol') && etat.planete ? etat.planete.nom : null;
       if (p.niveau !== etat.niveau || p.cat !== etat.cat || (p.planete || null) !== ici2) {
@@ -1252,7 +1341,9 @@
           }
         }
       } else etat.chargePour = null;
-      if (suiveur && p.visite3D && etat.niveau === 'planete' && etat.cat === p.cat && etat.planete?.nom === p.planete) visiterEnVeille();
+      if (suiveur && p.visite3D && etat.niveau === 'planete' && etat.cat === p.cat && etat.planete?.nom === p.planete) {
+        visiterDioramaEnVeille(null, p.visiteDebut);
+      }
       if (p.sol && etat.niveau === 'sol' && etat.sol) {  // même endroit sur le chemin que la meneuse
         etat.sol.perso = p.sol.perso; etat.sol.cam = p.sol.cam; etat.sol.but = null;
         etat.sol.survol = p.sol.survol >= 0 ? etat.sol.objets[p.sol.survol] || null : null;
@@ -1261,12 +1352,13 @@
       etat.az = p.az; etat.el = p.el; etat.dist = etat.distCible = p.dist;
     };
     etat.regleVeille = (v) => {
-      if (v) etat.diorama?.fermer();
+      if (v && !etat.veille) { window.S2BAtlasLecture?.fermer(); etat.galerie?.fermer({focus:false}); etat.diorama?.fermer(); }
       if (v && etat.veille?.tourEtat) v.tourEtat = etat.veille.tourEtat;
       etat.veille = v || null;
       if (!v) { arreterVisite3D(); etat.echecVisite = null; }
       etat.surNoms?.({ detail: { visibles: nomsVisibles() } });
       z.classList.toggle('atlas-veille', !!v);
+      majNavigation();
       if (v) { bulle.hidden = true; etat.survol = null; z.querySelector('.atlas-styles')?.remove(); }
       taille();
     };
@@ -1296,14 +1388,24 @@
       if (!nom) return true;
       const liste = neurones.filter((n) => n.categorie === cat && n.sous_categorie === nom); if (!liste.length) return false;
       vuePlanete(region, nom, liste);
-      if (sol) descendre3D();
+      if (sol) { if (etat.veille) return false; ouvrirGalerie(); }
       return true;
     };
+    etat.majCatalogue = ({detail: g}) => {
+      if (!g || ouvert !== etat || !Array.isArray(g.regions)) return;
+      if (g.atlas_graine && g.atlas_graine !== identiteAtlas) { fermer(); return; }
+      const nouvelles = extraireRegions(g);
+      const signature = (r) => r.map((x) => x.nom + ':' + x.fiches).join('|');
+      const change = signature(nouvelles) !== signature(regions);
+      regions = nouvelles; neurones = g.neurones || []; lobes = g.lobes || [];
+      if (change && etat.niveau === 'stellaire' && !etat.veille) vueStellaire();
+    };
+    window.addEventListener('s2b-atlas-catalogue', etat.majCatalogue);
     vueStellaire();
     // Le lanceur de la copie pilote peut amener directement à la planète des repas rapides, sans modifier le démarrage normal.
     if (piloteAtelier && !accueilPiloteJoue && !etat.veille) {
       accueilPiloteJoue = true;
-      const cat = mondesPilote.get(paramsPilote.get('monde')) || (parcoursDecouverte ? '01_COOKING_RECIPES' : null);
+      const cat = mondesPilote.get(paramsPilote.get('monde')) || '01_COOKING_RECIPES';
       const repere = neurones.find((n) => n.categorie === cat && (cat === '01_COOKING_RECIPES' ? n.sous_categorie === 'Quick meals' : n.sous_categorie));
       if (repere) etat.aller(repere.categorie, repere.sous_categorie);
       if (repere && parcoursDecouverte && !etat.veille) lancerParcoursDecouverte();
@@ -1351,10 +1453,13 @@
   function fermer() {
     const e = ouvert; if (!e) return;
     e.arreterVisite3D?.();
+    window.S2BAtlasLecture?.fermer(null,false);
     ouvert = null;
+    e.galerie?.fermer({focus:false});
     e.diorama?.fermer();
     window.removeEventListener('keydown', e.clavier, true);
     window.removeEventListener('s2b-noms', e.ecouteNoms);
+    window.removeEventListener('s2b-atlas-catalogue', e.majCatalogue);
     window.removeEventListener('s2b-panneau', e.majOptions);
     window.removeEventListener('resize', e.taille);
     if (e.fleches) { window.removeEventListener('keydown', e.fleches); window.removeEventListener('keyup', e.fleches); }

@@ -79,7 +79,7 @@ window.S2B_FR = {
     'shots.c6': '2D : Infini de cristal × Glacier.',
     'shots.c7': 'Une fiche : quantités, étapes, source.',
     'shots.c8': 'Une catégorie = un système solaire.',
-    'shots.c9': 'Pose-toi sur une planète : un monde à blocs, puis son monde.',
+    'shots.c9': 'Atlas : le style Blocs est facultatif.',
     'shots.c10': 'Forêt : feu, abri, eau, nœuds.',
     'shots.c11': 'Salle des serveurs pour ta sécurité.',
     'shots.c12': 'Le labo pour l\'IA et la techno.',

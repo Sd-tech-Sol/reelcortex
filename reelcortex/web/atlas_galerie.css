@@ -1,0 +1,122 @@
+/* Atlas : nouvel étage de lecture, distinct de l’orbite et de l’exploration 3D. */
+.atlas-galerie {
+  --atlas-teinte: var(--accent, #ab8af4);
+  --atlas-encre: #f6f1ff; --atlas-sourd: #cdc3dc; --atlas-fond: #101019; --atlas-filet: #3b3248;
+  position:fixed; inset:0; margin:auto; padding:0; overflow:hidden;
+  width:min(96vw,1540px); height:94dvh; max-width:none; max-height:none;
+  color:var(--atlas-encre); background:var(--atlas-fond); border:1px solid var(--atlas-filet);
+  border-radius:18px; box-shadow:0 26px 90px #05030acb;
+  font-family:"Segoe UI",system-ui,sans-serif;
+}
+.atlas-galerie[open] { display:flex; flex-direction:column; }
+.atlas-galerie::backdrop { background:#0b0716ac; }
+.atlas-galerie-barre {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:10px clamp(14px,3vw,38px); min-height:58px; background:#161322; border-bottom:1px solid var(--atlas-filet);
+}
+.atlas-galerie-lieu {display:flex; gap:12px; align-items:center; min-width:0;}
+.atlas-galerie-lieu strong {font-size:1.12rem; letter-spacing:-.035em;}
+.atlas-galerie-lieu span {color:var(--atlas-sourd); font-size:.84rem; overflow-wrap:anywhere;}
+.atlas-galerie-defile {overflow:auto; overscroll-behavior:contain; flex:1;}
+.atlas-galerie button {font:inherit; cursor:pointer;}
+.atlas-galerie button:focus-visible {outline:2px solid #e6d4ff; outline-offset:3px;}
+.atlas-galerie .atlas-galerie-fermer {
+  display:grid; place-items:center; flex:none; width:42px; height:42px; padding:0;
+  border-radius:50%; border:1px solid #554466; background:#201a2e; color:#eee4ff;
+  font-size:1.48rem; line-height:1;
+}
+.atlas-galerie-fermer:hover {background:#362848;}
+.atlas-galerie button svg {width:1.05rem;height:1.05rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;}
+.atlas-galerie-discret,.atlas-galerie-actif,.atlas-galerie-onglet {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:39px;
+  padding:7px 12px; border:1px solid #554466; border-radius:8px; background:#201a2e; color:#eee4ff;
+}
+.atlas-galerie-actif,.atlas-galerie-onglet[aria-pressed="true"] {
+  border-color:transparent; color:#20152b;
+  background:color-mix(in srgb,var(--atlas-teinte) 43%,#e9dcff);
+  font-weight:650;
+}
+.atlas-galerie-discret:hover,.atlas-galerie-onglet:not([aria-pressed="true"]):hover { background:#362848; }
+.atlas-galerie-actif:hover { filter:brightness(1.13); }
+.atlas-galerie-hero {
+  position:relative; isolation:isolate; min-height:clamp(260px,40vh,400px);
+  display:flex; align-items:center; padding:clamp(24px,5vw,76px) clamp(18px,4vw,56px) 46px; overflow:hidden;
+  background:#100f1b;
+}
+.atlas-vignette {
+  --atlas-teinte:#a486f5;
+  position:relative; display:grid; place-items:center; overflow:hidden; isolation:isolate;
+  background:radial-gradient(ellipse at 68% 17%,color-mix(in srgb,var(--atlas-teinte) 55%,#211632),transparent 57%),
+    linear-gradient(calc(127deg + var(--rotation-couverture,0deg)),#151323,#292040 51%,#0e1426);
+  color:#e2cfff;
+}
+.atlas-vignette::before {
+  content:""; position:absolute; width:66%; aspect-ratio:1; right:-11%; bottom:-32%; border-radius:50%;
+  border:1px solid #eedaff5c; box-shadow:0 0 0 17px #e6c9ff13,0 0 0 39px #e6c9ff11,0 0 0 62px #e6c9ff0c;
+}
+.atlas-vignette::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#100d1b63,transparent 57%);}
+.atlas-vignette svg {
+  position:absolute; width:25%; height:51%; max-width:112px; max-height:112px;
+  inset:0; margin:auto; fill:none; stroke:currentColor; stroke-width:.85;
+  stroke-linecap:round;stroke-linejoin:round; opacity:.83;
+}
+.atlas-vignette img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%;}
+.atlas-galerie-hero>.atlas-vignette {position:absolute; inset:0 0 0 14%; z-index:-2;}
+.atlas-galerie-hero>.atlas-vignette svg {translate:100% 0; max-width:180px; max-height:180px;}
+.atlas-galerie-hero>.atlas-vignette[data-theme="sport"] img {object-position:55% 17%;}
+.atlas-galerie-hero::after {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,#12101cfa 0%,#12101cf1 22%,#12101c9b 54%,#12101c1c 100%),
+    linear-gradient(0deg,#101019 0%,transparent 32%);
+}
+.atlas-galerie-surtitre {font-size:.72rem; letter-spacing:.19em; text-transform:uppercase; font-weight:780;color:#e1c9ff; overflow-wrap:anywhere;}
+.atlas-galerie-surtitre::before {content:"";display:inline-block;width:18px;height:2px;background:currentColor;margin:0 8px .2em 0;}
+.atlas-galerie-hero h1 {
+  font-size:clamp(2.15rem,5.6vw,4.75rem); color:#fbf8ff; line-height:1.04; letter-spacing:-.062em;
+  overflow-wrap:anywhere; margin:.22em 0 .14em; font-weight:760;
+}
+.atlas-galerie-hero p {margin:0 0 15px; max-width:48ch;color:#e7deef; overflow-wrap:anywhere;}
+.atlas-galerie-contenu {padding:0 clamp(18px,4vw,56px) 28px; position:relative; margin-top:-10px;}
+.atlas-galerie-onglets {display:flex;flex-wrap:wrap;gap:8px; margin:0 0 20px;}
+.atlas-galerie-onglets[hidden],.atlas-galerie-suite[hidden] {display:none;}
+.atlas-galerie-onglet {border-radius:100px; min-height:35px; text-align:left; overflow-wrap:anywhere; max-width:100%;}
+.atlas-galerie-section {display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin:0 0 11px;}
+.atlas-galerie-section h2 {margin:0; font-size:1.44rem; letter-spacing:-.031em; color:#f7f0ff;}
+.atlas-galerie-section span {color:var(--atlas-sourd); font-size:.85rem;}
+.atlas-galerie-grille {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));gap:14px;}
+.atlas-galerie .atlas-affiche {
+  display:flex; flex-direction:column; min-width:0; text-align:left; padding:0; border-radius:13px; overflow:hidden;
+  border:1px solid var(--atlas-filet); background:#191624; color:#fbf5ff; box-shadow:0 5px 18px #08060f51;
+  transition:border-color .16s,box-shadow .16s;
+}
+.atlas-affiche:hover {border-color:#bca0ed;box-shadow:0 8px 26px #08060fc9;}
+.atlas-affiche>.atlas-vignette {width:100%;aspect-ratio:1.92;}
+.atlas-affiche>.atlas-vignette[data-theme="sport"] img[src$="athlete.webp"] {object-position:50% 25%;}
+.atlas-affiche-caption {display:block;padding:12px 14px 15px;}
+.atlas-affiche-caption strong {display:block;overflow-wrap:anywhere;line-height:1.25;font-size:1rem;color:#faf6ff;}
+.atlas-affiche-caption small {
+  margin-top:5px;color:var(--atlas-sourd);line-height:1.35;font-size:.82rem;
+  overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.atlas-galerie-suite {margin-top:20px;}
+.atlas-lecture-fiche.atlas-lecture-illustree { --atlas-colonne:28%; }
+.atlas-lecture-illustree>.atlas-vignette {
+  position:absolute; inset:0 auto 0 0;width:var(--atlas-colonne);pointer-events:none;
+  border-right:1px solid #9d7ceb45;
+}
+.atlas-lecture-illustree>.atlas-vignette img {object-position:57% 50%;}
+.atlas-lecture-fiche.atlas-lecture-illustree>#panneau-fiche.panneau {
+  margin-left:var(--atlas-colonne);width:calc(100% - var(--atlas-colonne));padding-inline:clamp(17px,3vw,45px);
+}
+@media(max-width:720px){
+  .atlas-galerie {height:calc(100dvh - 12px);width:calc(100vw - 12px);border-radius:12px;}
+  .atlas-galerie-barre,.atlas-galerie-lieu {flex-wrap:wrap;}
+  .atlas-galerie-lieu {gap:7px;}
+  .atlas-galerie-discret {padding-inline:8px;font-size:.84rem;}
+  .atlas-galerie-grille {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .atlas-galerie-hero {min-height:250px;padding-bottom:36px;}
+  .atlas-affiche-caption {padding:10px;}
+  .atlas-lecture-fiche.atlas-lecture-illustree {--atlas-colonne:0%; }
+  .atlas-lecture-illustree>.atlas-vignette {display:none;}
+}
+@media (prefers-reduced-motion:reduce){.atlas-galerie .atlas-affiche{transition:none;}}

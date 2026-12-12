@@ -717,6 +717,12 @@ body.plongee-flash .voile-plongee { animation: eclot .7s ease-out forwards;
 .atlas-console { position: absolute; right: 18px; top: 16px; width: 300px; max-height: calc(100% - 90px); overflow: auto; padding: 12px 14px; border-radius: 10px;
   background: rgba(6, 12, 26, .82); border: 1px solid rgba(120, 160, 255, .28); box-shadow: 0 0 24px rgba(60, 110, 255, .12) inset;
   font-family: Inter, system-ui, sans-serif; font-size: 13px; }  /* même police que les fiches (essai usager) */
+.atlas-console[hidden], .atlas-commande-navigation[hidden] { display: none; }
+@media (min-width: 701px) {
+  .atlas-ecran:not(.atlas-colonne-ouverte) .atlas-x { right: 18px; }
+  .atlas-ecran:not(.atlas-colonne-ouverte) .atlas-navigation { max-width: calc(100% - 86px); }
+}
+.atlas-canvas[role="button"]:focus-visible { outline: 2px solid #d5c4ff; outline-offset: -3px; }
 .atlas-console-titre { font-family: Inter, system-ui, sans-serif; font-weight: 700; font-size: 15px; color: #fff; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(120, 160, 255, .2); }
 .atlas-ligne { color: #b8c4e8; margin: 4px 0; line-height: 1.4; }
 .atlas-fiche { display: block; width: 100%; text-align: left; font: inherit; font-family: Inter, system-ui, sans-serif; font-size: 12.5px; color: #dfe6ff; cursor: pointer;
@@ -1096,7 +1102,10 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .atlas-ariane > b { padding-inline: 6px; }
 
 /* Atlas immersif : chrome ReelCortex, ambre réservé à la balise et au monde. */
-.atlas-action.atlas-action-pilote { color: #100a22; background: #b49bff; }
+.atlas-action.atlas-action-pilote { color: #100a22; background: #b49bff;
+  background: color-mix(in srgb, var(--accent, #9b7bff) 68%, #f1eaff); font-weight: 650; }
+.atlas-ariane, .atlas-console { border-color: color-mix(in srgb, var(--accent, #9b7bff) 33%, transparent); }
+.atlas-action:focus-visible, .atlas-fiche:focus-visible { outline: 2px solid #d5c4ff; outline-offset: -2px; }
 .atlas-diorama {
   --diorama-ambre: #ffd38b;
   --di-texte: #e8ebf5;
@@ -1113,7 +1122,7 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 }
 .atlas-diorama::after {
   content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background: linear-gradient(90deg, #04060cd9, #04060c59 27%, transparent 58%);
+  background: linear-gradient(180deg,#07091bb0 0%,transparent 21%,transparent 78%,#07091ba8 100%);
 }
 .atlas-diorama [hidden] { display: none !important; }
 .atlas-diorama-toile { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -1244,4 +1253,50 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 @media(max-width:580px) {
   .atlas-diorama-briefing { display:grid; gap:8px; justify-content:stretch; }
   .atlas-diorama-reprendre { justify-self:start; }
+}
+
+/* L’Atlas garde une barre légère au-dessus du paysage, et des contrôles communs aux styles. */
+.atlas-paysage-outils { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; align-items:center; }
+.atlas-paysage-select { appearance:auto; width:auto; min-width:0; max-width:15rem; padding:8px 11px; border:1px solid #a790e2;
+  border-radius:9px; background:#111324; color:#f1edff; font:inherit; color-scheme:dark; }
+.atlas-paysage-select:focus-visible { outline:2px solid #e6d7ff; outline-offset:2px; }
+@media (max-width:690px) {
+  .atlas-diorama-haut { flex-wrap:wrap; gap:6px; }
+  .atlas-paysage-outils { gap:5px; }
+  .atlas-paysage-select { max-width:44vw; padding:6px 7px; font-size:12px; }
+}
+
+/* Lecture Atlas : même panneau et mêmes actions, dans la couche modale au-dessus du monde. */
+.atlas-lecture-fiche {
+  position: fixed; inset: 0; margin: auto; border: 1px solid rgba(157,124,235,.42);
+  padding: 0; box-sizing: border-box; height: min(88dvh,980px);
+  width: min(88vw,1360px); max-height: none; max-width: none;
+  border-radius: 20px; overflow: hidden; color: var(--texte);
+  background: color-mix(in srgb, var(--fond, #10131f) 96%, var(--accent, #a48bff)); box-shadow: 0 24px 90px #03040bc2;
+}
+.atlas-lecture-fiche::backdrop { background: rgba(5,7,16,.56); }
+.atlas-lecture-fiche > #panneau-fiche.panneau {
+  inset: auto; transform: none; position: relative; height: 100%; max-height: none;
+  width: 100%; max-width: none; box-sizing: border-box; transition: none;
+  padding: 26px clamp(24px,4vw,58px) 40px; margin: 0; border: 0;
+  border-radius: 0; background: transparent; box-shadow: none;
+  overflow-y: auto; overscroll-behavior-y: contain;
+}
+.atlas-lecture-fiche #fiche-titre { font-size: clamp(1.55rem,2.6vw,2.35rem); line-height: 1.19; }
+.atlas-lecture-fiche #fiche-contenu { font-size: 1.04rem; line-height: 1.66; }
+.atlas-lecture-fiche #fiche-contenu, .atlas-lecture-fiche #fiche-resume,
+.atlas-lecture-fiche #fiche-titre, .atlas-lecture-fiche .ligne-fiche {
+  width: min(100%,880px); margin-inline: auto;
+}
+/* La liste ne double pas le lecteur visuellement; sa sélection et son défilement sont conservés. */
+.atlas-diorama:has(> dialog.atlas-lecture-fiche[open]) > .atlas-diorama-fiches { visibility: hidden; }
+.atlas-lecture-fiche #fiche-contenu img { max-width: 100%; height: auto; }
+.atlas-lecture-fiche #nav-resultats { display: none; }
+.atlas-lecture-fiche #panneau-fiche > .fermer {
+  position: sticky; z-index: 3; top: 0; float: right; margin-left: 10px;
+  min-width: 42px; min-height: 42px; color: inherit; background: var(--fond, #10131f);
+}
+@media (max-width: 720px) {
+  .atlas-lecture-fiche { width: calc(100vw - 16px); height: calc(100dvh - 24px); border-radius: 14px; }
+  .atlas-lecture-fiche > #panneau-fiche.panneau { padding: 14px 18px 28px; }
 }

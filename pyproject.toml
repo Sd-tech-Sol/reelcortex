@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reelcortex"
-version = "0.8.1"
+version = "0.9.0"
 description = "Turn short videos (reels, Shorts, TikTok) into small, searchable knowledge notes, shown as a glowing 3D brain. Local-first."
 readme = "README.md"
 license = "MIT"

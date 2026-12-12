@@ -65,7 +65,7 @@
     ns.needsUpdate = true;
   }
 
-  function modele(T, teinte, R, nom, { categorie } = {}) {
+  function modele(T, teinte, R, nom, { categorie, plan } = {}) {
     const cle = typeof categorie === 'string' ? categorie : categorie?.nom;
     const palette = (PALETTES[cle] || NEUTRE).map((hex) => new T.Color(hex));
     const [profond, lagon, ecume, foret, prairie, roche, crete, air, lumieres] = palette;
@@ -74,10 +74,14 @@
       foret.lerp(t, PALETTES[cle] ? 0.12 : 0.34);
       prairie.lerp(t, PALETTES[cle] ? 0.07 : 0.22);
     }
-    const techno = cle === '03_CYBERSECURITY' || cle === '04_AI_TECHNOLOGY';
-    const nourrit = cle === '01_COOKING_RECIPES';
-    const montagne = cle === '02_CAMPING_OUTDOORS';
-    const seed = graine(cle + '|' + nom);
+    if (plan) {
+      foret.lerp(new T.Color(plan.sol), .36); prairie.lerp(new T.Color(plan.accent), .23);
+      profond.lerp(new T.Color(plan.murs), .31); air.lerp(new T.Color(plan.horizon), .29);
+    }
+    const techno = plan?.type === 'laboratoire' || cle === '03_CYBERSECURITY' || cle === '04_AI_TECHNOLOGY';
+    const nourrit = plan?.type === 'cuisine' || cle === '01_COOKING_RECIPES';
+    const montagne = plan?.type === 'refuge' || cle === '02_CAMPING_OUTDOORS';
+    const seed = plan?.seed ?? graine(cle + '|' + nom);
     const cols = 176, rows = 96, g = new T.SphereGeometry(R, cols, rows);
     const p = g.attributes.position;
     const colors = new Float32Array(p.count * 3);

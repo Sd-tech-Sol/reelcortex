@@ -74,6 +74,7 @@ def construire(site: Path, sortie: Path) -> dict:
         if corps is not None:
             reponses[chemin] = corps
     graphe = reponses["/api/graphe"]
+    graphe["atlas_graine"] = "demo-reelcortex-atlas-v1"  # démo stable, jamais de graine d’un cerveau réel
     for n in graphe["neurones"]:
         f = lire("/api/fiche", {"chemin": n["id"]})
         if not f:

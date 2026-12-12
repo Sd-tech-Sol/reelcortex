@@ -178,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--verifier", action="store_true", help="auto-test du paquet")
     p.add_argument("--sortie", help="fichier du résultat de l'auto-test")
     p.add_argument("--navigateur", action="store_true", help="ouvrir dans le navigateur plutôt qu'une fenêtre")
+    p.add_argument("--port", type=int, help="port local, pour exécuter une autre copie")
     args, _ = p.parse_known_args(argv)
     if args.verifier:
         return auto_test(args.sortie)
@@ -186,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
 
     chemin = cerveau_par_defaut()
     cfg = Config.charger(chemin) if chemin and (chemin / ".s2b").exists() else None  # None : assistant
-    port = int((cfg.data if cfg else {}).get("visuel", {}).get("port", 8765))
+    port = args.port if args.port is not None else int((cfg.data if cfg else {}).get("visuel", {}).get("port", 8765))
     deja = f"http://127.0.0.1:{port}/"
     serveur = None
     if _repond(deja):  # déjà ouvert (autre fenêtre ou CERVEAU.cmd) : on s'y branche

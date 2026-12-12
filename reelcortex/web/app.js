@@ -1497,10 +1497,11 @@
     return noms[t] || t;
   }
 
-  async function ouvrirFiche(chemin) {
+  async function ouvrirFiche(chemin, encoreValide = () => true) {
     let d;
     try { d = await api(`/api/fiche?chemin=${encodeURIComponent(chemin)}`); }
-    catch { toast(_t('Fiche introuvable')); return; }
+    catch { if (encoreValide()) toast(_t('Fiche introuvable')); return false; }
+    if (!encoreValide()) return false;
     const e = d.entete || {};
     const cat = String(e.categorie || chemin.split('/')[0]);
     const puce = $('#fiche-categorie');
@@ -1535,6 +1536,7 @@
     $('#panneau-fiche').scrollTop = 0;
     basculerPanneau('panneau-fiche', true);
     majNavResultats();
+    return true;
   }
 
   // sous-catégorie de la fiche ouverte : une étiquette qu'on change ici (rien n'est déplacé)
@@ -1572,10 +1574,11 @@
     if (e.key === 'Escape') { e.stopPropagation(); e.target.hidden = true; $('#fiche-sous').value = $('#fiche-sous').dataset.avant || ''; }
   });
 
-  async function ouvrirDocument(lobe, chemin) {
+  async function ouvrirDocument(lobe, chemin, encoreValide = () => true) {
     let d;
     try { d = await api(`/api/lobes/${encodeURIComponent(lobe)}/document?chemin=${encodeURIComponent(chemin)}`); }
-    catch { toast(_t('Document introuvable (déplacé ou supprimé ?)')); return; }
+    catch { if (encoreValide()) toast(_t('Document introuvable (déplacé ou supprimé ?)')); return false; }
+    if (!encoreValide()) return false;
     const puce = $('#fiche-categorie');
     const point = elt('i'); point.style.background = d.couleur;
     // Le type est fourni par l'indexeur; les noms de lobe, titres et contenus restent tels quels.
@@ -1608,6 +1611,7 @@
     $('#panneau-fiche').scrollTop = 0;
     basculerPanneau('panneau-fiche', true);
     majNavResultats();
+    return true;
   }
 
   // ---------------------------------------------------------------- évolution
@@ -2406,6 +2410,7 @@
     let d;
     if (etat.vue === 'tout' || etat.vue === 'videos') {
       d = await api('/api/graphe');
+      window.dispatchEvent(new CustomEvent('s2b-atlas-catalogue', { detail: d }));
       remplirChoixVue(d.lobes || []);
       if (etat.vue === 'videos') d = { ...d, lobes: [] };
     } else {

@@ -28,6 +28,12 @@ const palettes = {
 };
 
 const stations = {
+  peche: [
+    ['noeuds-peche','Nœuds de pêche', /\b(?:noeud|noeuds|knot|knots|palomar|clinche?|bas de ligne|leader)\b/],
+    ['leurres','Appâts et leurres', /\b(?:leurre|leurres|lure|lures|bait|appat|appats|mouche|jig|cuiller)\b/],
+    ['poissons','Poissons et espèces', /\b(?:poisson|poissons|fish|espece|perchaude|truite|bass|dore|brochet|perche)\b/],
+    ['equipement-peche','Techniques et équipement de pêche',null]
+  ],
   '02_CAMPING_OUTDOORS': [
     ['abri', 'Abris et couchage', /\b(?:tente|tent|tarp|hauban|abri|shelter|hamac|hammock|repas de camp|campement|sleeping|sac de couchage|ridgeline|noeud|knot)\b/],
     ['feu', 'Feu et cuisine de camp', /\b(?:feu|fire|tinder|ember|stove|rechaud|bois sec|cuisson|cook|cooking|meal|meals|recette)\b/],
@@ -52,6 +58,36 @@ const stations = {
     ['finition', 'Finitions et réparations', /\b(?:paint|peinture|finish|finitions|caulk|calfeutrage|patch|drywall|platre|mur|wall|repair|reparation)\b/],
     ['outils', 'Outils et matériel', null]
   ],
+  studio: [
+    ['son', 'Son et enregistrement', /\b(?:mic|micro|microphone|son|sound|audio|voix|voice|enregistrer|recording)\b/],
+    ['image', 'Image et lumière', /\b(?:camera|objectif|photo|lens|lumiere|light|video|cinema)\b/],
+    ['rythme', 'Rythme et montage', /\b(?:rythme|rhythm|guitare|guitar|piano|instrument|mix|montage|editing|effets)\b/],
+    ['studio', 'Projets de création', null]
+  ],
+  serre: [
+    ['pousses', 'Graines et plants', /\b(?:semis|graine|seed|plant|tomate|bulbe|bouture|racine)\b/],
+    ['arrosage', 'Eau et entretien', /\b(?:eau|water|arrosage|humidite|drainage|entretien)\b/],
+    ['sol', 'Sol et récolte', /\b(?:terre|soil|potager|recolte|compost|legume|fertilisant)\b/],
+    ['jardin', 'Projets de jardin', null]
+  ],
+  arena: [
+    ['entrainement', 'Entraînement', /\b(?:drill|entrainement|workout|gym|exercice|training)\b/],
+    ['technique', 'Technique sportive', /\b(?:saut|shoot|tir|stance|dribble|posture|technique|mouvement)\b/],
+    ['match', 'Jeu et stratégie', /\b(?:match|game|equipe|team|strategie|defense|tactic)\b/],
+    ['recup', 'Équipement et récupération', null]
+  ],
+  galerie: [
+    ['trait', 'Traits et esquisses', /\b(?:dessin|drawing|crayon|sketch|perspective|trace)\b/],
+    ['couleur', 'Couleurs et matières', /\b(?:peinture|paint|color|couleur|aquarelle|texture|argile)\b/],
+    ['composition', 'Composition et projets', /\b(?:composition|cadrage|design|layout|portfolio)\b/],
+    ['galerie', 'Galerie personnelle', null]
+  ],
+  observatoire: [
+    ['cartes', 'Cartes et itinéraires', /\b(?:carte|map|route|itineraire|trajet|ville|city)\b/],
+    ['phenomenes', 'Paysages et phénomènes', /\b(?:meteo|weather|paysage|climat|sky|geograph|architecture)\b/],
+    ['observations', 'Repères et observations', /\b(?:observation|note|lieu|site|monument|checkpoint)\b/],
+    ['terrain', 'Découvertes', null]
+  ],
   generique: [
     ['apprendre', 'Guides et apprentissage', /\b(?:guide|cours|course|apprendre|learning|tutorial|tutoriel|lesson|documentation|manuel|introduction)\b/],
     ['pratiquer', 'Exercices et essais', /\b(?:test|practice|essai|essais|experiment|exercice|procedure|methode|atelier|projet|project)\b/],
@@ -72,12 +108,24 @@ const mots = (fiche) => {
   const textes = [fiche.titre, fiche.sous_categorie, fiche.sousCategorie, fiche.resume, fiche.description, fiche.mots_cles, fiche.mots, fiche.tags, fiche.keywords, fiche.synonymes];
   return textes.map((v) => Array.isArray(v) ? v.join(' ') : typeof v === 'string' ? v : '').map(normaliser);
 };
-export function profilDiorama(categorie) {
-  return palettes[cle(categorie)] ?? palettes.generique;
+export function profilDiorama(categorie, plan, libelle) {
+  const id=cle(categorie);
+  if (Object.hasOwn(palettes,id) && id !== 'generique') return palettes[id];
+  if (!plan) return palettes.generique;
+  const nom=String(libelle || (id || '').replace(/^\d+_/, '').replace(/_/g, ' ')).trim().slice(0,80);
+  return { ...palettes.generique, nom, lieu:nom || palettes.generique.lieu,
+    sol:plan.sol,murs:plan.murs,toit:plan.couverture,accent:plan.accent,bois:plan.bois,horizon:plan.horizon };
 }
-export function postesDiorama(categorie, fiches) {
-  const defs = stations[cle(categorie)] ?? stations.generique;
-  const ordonnes = defs.map(([id, titre], i) => ({ id, titre, position: positions[i].ancre.slice(), fiches: [] }));
+export function postesDiorama(categorie, fiches, plan) {
+  const id=cle(categorie);
+  const familles = {refuge:'02_CAMPING_OUTDOORS',laboratoire:/cyber/.test(normaliser(id)) ? '03_CYBERSECURITY' : '04_AI_TECHNOLOGY',atelier:'05_DIY_HOME'};
+  const sousTheme = familles[plan?.type] || plan?.type;
+  const defs = plan?.type === 'peche' ? stations.peche : plan?.type === 'refuge' ? stations['02_CAMPING_OUTDOORS'] : Object.hasOwn(stations,id) ? stations[id] :
+    Object.hasOwn(stations,sousTheme) ? stations[sousTheme] : stations.generique;
+  const ordonnes = defs.map(([id, titre], i) => {
+    const slot=plan?.ordre?.[i] ?? i;
+    return { id, titre, slot, position:positions[slot].ancre.slice(), fiches:[] };
+  });
   for (const fiche of Array.isArray(fiches) ? fiches : []) {
     let i = -1;
     // Le titre et la sous-catégorie priment sur les mots secondaires parfois communs à plusieurs postes.
@@ -89,8 +137,7 @@ export function postesDiorama(categorie, fiches) {
   }
   return ordonnes;
 }
-export function decorerDiorama(T, scene, categorie, postes) {
-  const profil = profilDiorama(categorie);
+export function decorerDiorama(T, scene, categorie, postes, plan, profil = profilDiorama(categorie, plan)) {
   const bois = new T.MeshStandardMaterial({ color: profil.bois, roughness: .76 });
   const anthracite = new T.MeshStandardMaterial({ color: 0x23323a, roughness: .77 });
   const metal = new T.MeshStandardMaterial({ color: 0x778789, roughness: .44, metalness: .43 });
@@ -298,16 +345,70 @@ export function decorerDiorama(T, scene, categorie, postes) {
     card.rotation.y=.08;
     for (let i=0;i<3;i++) box(p,cuivre,-.08+i*.075,1.346,.31,.049,.004,.027);
   };
+  const micros = (p) => {
+    cyl(p,anthracite,0,1.35,.23,.26,.04);
+    cyl(p,metal,0,1.57,.024,.028,.43);
+    const capsule=ell(p,cuivre,0,1.83,0,.102,.17,.09);capsule.rotation.z=-.28;
+    for(let i=0;i<5;i++)box(p,anthracite,.018,1.77+i*.035,.086,.12,.011,.023);
+    box(p,flux,0,1.38,.17,.19,.018,.034);
+  };
+  const camera = (p) => {
+    box(p,anthracite,0,1.51,.04,.48,.32,.33);
+    const objectif=cyl(p,metal,0,1.54,.13,.15,.23);objectif.rotation.x=Math.PI/2;objectif.position.z=.26;
+    const verre=cyl(p,flux,0,1.54,.086,.086,.021);verre.rotation.x=Math.PI/2;verre.position.z=.385;
+    box(p,cuivre,.11,1.70,.04,.13,.11,.16);
+  };
+  const rythme = (p) => {
+    box(p,anthracite,0,1.38,.055,1.03,.105,.55);
+    for(let i=0;i<8;i++) box(p,i%3===0?flux:clair,-.44+i*.126,1.447,.14,.095,.026,.19);
+    for(let i=0;i<5;i++)box(p,cuivre,-.37+i*.16,1.451,-.13,.083,.039,.041);
+  };
+  const semis = (p) => {
+    for(let i=0;i<5;i++){
+      const x=(i-2)*.196, h=.21+.10*Math.sin((i+1)*1.6);
+      cyl(p,i%2?cuir:papier,x,1.398,.078,.058,.16);
+      cyl(p,mousse,x,1.47+h*.46,.012,.014,h);
+      for(const sens of [-1,1]){
+        const feuille=ell(p,toile,x+sens*.046,1.48+h*.72,0,.059,.030,.027);
+        feuille.rotation.z=sens*.67;
+      }
+    }
+  };
+  const trophee = (p) => {
+    cyl(p,bois,0,1.36,.13,.18,.09);cyl(p,cuivre,0,1.57,.051,.067,.33);
+    cyl(p,cuivre,0,1.79,.19,.09,.19);cyl(p,flux,0,1.88,.147,.154,.026);
+    for(const x of [-.17,.17])ring(p,metal,x,1.8,.085,.067);
+    ell(p,express,.36,1.43,.12,.14,.14,.14);
+  };
+  const cadre = (p) => {
+    box(p,cuivre,0,1.68,0,.52,.59,.048);
+    box(p,papier,0,1.68,.027,.451,.52,.015);
+    for(let i=0;i<5;i++){
+      const b=box(p,[flux,eau,mousse,express,anthracite][i],-.14+i*.073,1.57+i*.056,.038,.08,.19,.011);
+      b.rotation.z=.36+i*.35;
+    }
+  };
+  const astro = (p) => {
+    const tube=cyl(p,metal,0,1.69,.103,.144,.63);tube.rotation.z=.78;
+    const bout=cyl(p,flux,-.218,1.91,.11,.11,.035);bout.rotation.z=.78;
+    for(const d of [-1,1])barre(p,cuivre,[0,1.61,0],[d*.20,1.30,.18],.026);
+    box(p,papier,.35,1.331,.21,.38,.034,.206);
+  };
   const modeles = {
     abri:tente,feu:rechaud,sentier:terrain,equipement:sac,
     coffre,reseau:routeur,surveillance:serveurs,protection:bouclier,
     calcul:serveurs,idees:ia,automatisation:automate,experiences:annotation,
     eau:robinet,bois:scie,finition:peinture,outils,
-    apprendre:livres,pratiquer:experiments,reference:annotation,collection:livres
+    apprendre:livres,pratiquer:experiments,reference:annotation,collection:livres,
+    son:micros,image:camera,rythme,studio:cadre,
+    pousses:semis,arrosage:robinet,sol:terrain,jardin:semis,
+    entrainement:trophee,technique:terrain,match:trophee,recup:sac,
+    trait:cadre,couleur:peinture,composition:annotation,galerie:cadre,
+    cartes:terrain,phenomenes:astro,observations:annotation,terrain:astro
   };
-  (postes ?? postesDiorama(categorie,[])).forEach((station,i)=>{
+  (postes ?? postesDiorama(categorie,[],plan)).forEach((station,i)=>{
     const g=new T.Group();g.name='atlas-poste-'+station.id;
-    const emplacement=positions[i] ?? positions.at(-1);g.position.set(emplacement.x,0,emplacement.z);
+    const emplacement=positions[station.slot ?? i] ?? positions.at(-1);g.position.set(emplacement.x,0,emplacement.z);
     g.rotation.y = emplacement.x < 0 ? Math.PI/2 : -Math.PI/2;
     scene.add(g);
     // Plinthes fines et lumière intégrée : l’objet reste premier, le mobilier relie les univers.
@@ -320,6 +421,7 @@ export function decorerDiorama(T, scene, categorie, postes) {
       box(g,cuivre,x,.905,.292,.14,.033,.026);
       box(g,anthracite,x,.588,.288,.545,.030,.018);
     }
+    for(let j=0;j<(plan?.rainure ?? 0);j++) box(g,cuivre,0,.73+j*.065,.299,.88,.014,.021);
     (modeles[station.id] ?? livres)(g);
   });
 }

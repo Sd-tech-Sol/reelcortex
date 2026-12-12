@@ -11,8 +11,19 @@ const stations = [
 ];
 
 const normaliser = (v) => String(v || '').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-_’'\/]/g,' ');
-export function postesCuisine(fiches = []) {
-  const resultat = stations.map((s) => ({ id:s.id, titre:s.titre, fiches:[], position:s.anchor.slice() }));
+export function postesCuisine(fiches = [], plan) {
+  const slots = stations.map((_, i) => i);
+  if (plan) {
+    let h = plan.seed >>> 0;
+    for (let i=slots.length-1;i>0;i--) {
+      h=(Math.imul(h,1664525)+1013904223)>>>0;
+      const j=Math.floor(h/4294967296*(i+1)); [slots[i],slots[j]]=[slots[j],slots[i]];
+    }
+  }
+  const resultat = stations.map((s, i) => {
+    const site = stations[slots[i]];
+    return { id:s.id, titre:s.titre, fiches:[], position:site.anchor.slice(), meuble:site.meuble.slice() };
+  });
   for (const f of fiches) {
     if (!f) continue;
     const principal = normaliser(f.titre);
@@ -228,7 +239,7 @@ export function decorerCuisine(T, scene, postes = postesCuisine()) {
 
   const ilot=new T.Group(); ilot.name='Atlas · Miniatures et ingrédients';
   for (const s of stations.filter(({id})=>postes.some((p)=>p.id===id))) {
-    const g=new T.Group(),[x,z,rotation]=s.meuble;
+    const g=new T.Group(),[x,z,rotation]=postes.find((p)=>p.id===s.id)?.meuble || s.meuble;
     g.name='atlas-station-'+s.id; g.position.set(x,0,z); g.rotation.y=rotation; ilot.add(g);
     const [accent,symbole]=styles[s.id];
     // Meuble bas et socle ovale, liseré ambré vers l’allée.

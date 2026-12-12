@@ -9,7 +9,13 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
 ### Added
+
+- Atlas planets open an illustrated gallery of notes. Pick a poster to read the full note and its captures, then close it to return to the same gallery and planet.
+- Each brain has stable, locally generated planets and landscapes, including for new categories. Fishing and camping remain separate.
+- Landscape and Blocks appearances share the same categories and notes.
 
 - Three procedural graph backgrounds: Polar aurora, Lunar horizon and Meteor shower.
 - The space atlas has direct Appearance, Settings and Screensaver controls. Exiting full screen returns to the Atlas view you started from.
@@ -24,7 +30,8 @@ are always kept.
 
 - Atlas map labels now use quieter typography, neutral statistics and coloured markers; its navigation uses outline icons.
 - Screensaver mode hides graph and Atlas labels without changing your normal display preference.
-- The Atlas screensaver lands in 3D BrainCraft, walks through the category entrance and visits its world before returning to orbit.
+- Atlas opens with a clean orbit view. Navigation is available on demand; selecting a subcategory shows its planet without opening the gallery. Click the planet, or press Enter when it has focus, to open the gallery.
+- The Atlas screensaver visits the 3D category landscape before returning to orbit, with the original block worlds as an alternate style.
 
 ### Fixed
 

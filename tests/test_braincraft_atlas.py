@@ -21,7 +21,7 @@ def test_plus_de_bouton_braincraft_separe():
 def test_atlas_descend_en_3d_et_attend_sans_se_dessiner():
     js = lire("atlas.js")
     assert "async function descendre3D(lieu, visite)" in js and "S2BBrainCraft.ouvrirSol" in js
-    assert "if (etat.enBas) { tPrec = t; requestAnimationFrame(boucle); return; }" in js
+    assert "if (etat.enBas || etat.galerie) { tPrec = t; requestAnimationFrame(boucle); return; }" in js
     tour = js.split("function voyager(t)", 1)[1].split("etat.partage =", 1)[0]
     assert "visiterDioramaEnVeille(tr)" in tour and "vueSol()" not in tour
     assert "allerA(lieu0)" in lire("braincraft.js")  # même trajet par la porte qu'au clic
@@ -80,12 +80,13 @@ console.log(JSON.stringify(out));
 
 
 def test_mondes_emboites():
-    """TASK-050 : ciel (Atlas) › planète › blocs (BrainCraft) › bâtisse = monde de la catégorie, et retour par la porte."""
+    """Compatibilité BrainCraft et parcours optionnel depuis la galerie (TASK-080)."""
     bc, monde, atlas, app = lire("braincraft.js"), lire("monde.js"), lire("atlas.js"), lire("app.js")
     assert "function entrerMonde(b)" in bc and "window.S2BMonde.ouvrir(sol.categorie, null, { fiches:" in bc
     assert "if (!silence && e.o && e.o.retour) e.o.retour();" in monde
     assert "🧱 BrainCraft" not in monde and "s2b-braincraft" not in monde  # plus de saut de côté
-    assert "_t('⬇ Descendre dans son monde')" in atlas and "s2b-monde" not in atlas
+    assert "_t('Ouvrir la galerie')" in atlas and "s2b-monde" not in atlas
+    assert "_t('⬇ Descendre dans son monde')" not in atlas
     assert "s2b-monde" not in app and "S2BAtlas.aller(cat)" in app
     assert "construireDehors" in bc and "GENRE_DU_TYPE" in bc and "peche: 'quai'" in bc and "foret: 'camp'" in bc
 

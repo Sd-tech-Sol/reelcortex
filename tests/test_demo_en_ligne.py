@@ -15,7 +15,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
                         "--sortie", str(sortie)], capture_output=True, text=True, timeout=600, cwd=tmp_path)
     assert r.returncode == 0, r.stderr[-2000:]
     bilan = json.loads(r.stdout.strip().splitlines()[-1])
-    assert bilan["fiches"] == 63 and bilan["images"] >= 5
+    assert bilan["fiches"] == 63 and bilan["images"] >= 16
     demo = sortie / "demo"
     assert (sortie / "favicon.ico").read_bytes() == (demo / "web" / "logo.ico").read_bytes()
     assert 'rel="icon" type="image/svg+xml" href="favicon.svg"' in (sortie / "atlas-immersif.html").read_text(encoding="utf-8")
@@ -45,7 +45,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
         "new URL('atlas_diorama.js',", f"new URL('atlas_diorama.js?v={empreinte_atlas}',")
     assert (demo / "web/atlas.js").read_text(encoding="utf-8") == atlas_attendu
     module_code = module_atlas.read_text(encoding="utf-8")
-    for dep in ("atlas_diorama_logiciel.js", "atlas_ingredients.js", "atlas_decors.js", "atlas_visite.js"):
+    for dep in ("atlas_diorama_logiciel.js", "atlas_ingredients.js", "atlas_decors.js", "atlas_visite.js", "atlas_paysages.js"):
         v = sha256((demo / "web" / dep).read_bytes()).hexdigest()[:12]
         assert f"from './{dep}?v={v}'" in module_code
     assert (demo / "web/style.css").read_bytes() == (RACINE / "reelcortex/web/style.css").read_bytes()
@@ -53,7 +53,8 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
         assert (sortie / "images" / image).read_bytes() == (RACINE / "docs/images" / image).read_bytes()
     donnees = (demo / "donnees.js").read_text(encoding="utf-8")
     d = json.loads(donnees[len("window.S2B_DEMO = "):].rstrip().rstrip(";"))
-    assert "/api/graphe" in d["reponses"] and len(d["index"]) == 63
+    assert "/api/graphe" in d["reponses"] and len(d["index"]) == bilan["fiches"]
+    assert d["reponses"]["/api/graphe"]["atlas_graine"] == "demo-reelcortex-atlas-v1"
     assert d["reponses"]["/api/modeles"] == {"modeles": [], "parent": "", "ajoutes": []}
     assert all(k.startswith("/api/") for k in d["reponses"])
     # jamais de route qui parle de la machine qui construit
