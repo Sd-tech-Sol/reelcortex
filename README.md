@@ -215,18 +215,21 @@ and 100% on my computer).
 
 ### Windows
 
-**Option 1: installer.** Download `ReelCortex-<version>-setup.exe` from the
-[latest release](https://github.com/Sd-tech-Sol/reelcortex/releases/latest) and run it (no administrator rights
-needed).
+**Option 1 — Windows installer.** Download `ReelCortex-<version>-setup.exe` and `SHA256SUMS.txt` from the [same release](https://github.com/Sd-tech-Sol/reelcortex/releases/latest).
+
+Before running the file, open PowerShell in the download folder. Replace `0.9.0` with your version number.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\ReelCortex-0.9.0-setup.exe | Select-Object -ExpandProperty Hash
+```
+
+Compare the 64 characters with the line for that exact `.exe` in `SHA256SUMS.txt`. Letter case does not matter. Stop if the values differ or the entry is missing. The checksum verifies download integrity. The installer is unsigned and requires no administrator rights.
 
 **Option 2: one command.** Open **PowerShell** and paste:
 
 ```powershell
 irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex
 ```
-
-> The app is not code-signed yet. If Windows shows *“Windows protected your PC”*, click **More info → Run anyway**.
-> You can check the downloaded file against `SHA256SUMS.txt` in the release.
 
 ### macOS
 
