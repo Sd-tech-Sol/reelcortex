@@ -132,6 +132,10 @@ def construire(cfg: Config) -> dict:
         if e.get("type") == "element_ia":  # élément de la boîte à outils IA : son étage s'affiche
             neurones[-1].update(etat=str(e.get("etat") or "a_essayer"), genre_ia=str(e.get("genre") or ""),
                                 alerte=bool(e.get("alerte")))
+            if not neurones[-1]["sous_categorie"]:  # rangé par genre puis domaine dans le tableau des fiches (TASK-087)
+                from .boite import LIBELLES, _genre
+                dom = str(e.get("domaine") or f.parent.name)
+                neurones[-1]["sous_categorie"] = f"{tl(LIBELLES[_genre(e.get('genre'))])} · {nom_affiche(dom)}"[:40]
         termes[rel] = _termes(e)
 
     liens = synapses(termes)

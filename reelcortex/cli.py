@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__, structure
+from . import __version__, outils_perso, structure
 from .config import Config, cerveau_par_defaut, memoriser_cerveau
 from .fiches import lire_entete
 from .langue import t
@@ -58,14 +58,25 @@ def cmd_ajouter(args) -> None:
     n = 0
     for el in args.elements:
         p = Path(el)
-        if p.exists() and p.is_file() and (p.suffix.lower() in EXTENSIONS_VIDEO or p.suffix.lower() in EXTENSIONS_DOCUMENT):
+        ext = p.suffix.lower()
+        if p.is_file() and ext in outils_perso.EXT_OUTIL and (getattr(args, "outil", False) or ext in outils_perso.EXT_TOUJOURS
+                                                             or (ext == ".zip" and outils_perso.zip_est_skill(p))):
+            # prompt ou skill à toi (TASK-087) : une copie va dans la boîte de dépôt, l'original reste où il est
+            depot = cfg.cerveau / outils_perso.DEPOT
+            depot.mkdir(parents=True, exist_ok=True)
+            cible, k = depot / p.name, 1
+            while cible.exists():
+                cible, k = depot / f"{p.stem}-{k}{p.suffix}", k + 1
+            shutil.copy2(p, cible)
+            n += etat.ajouter(str(cible.resolve()), "ajout manuel")
+        elif p.exists() and p.is_file() and (p.suffix.lower() in EXTENSIONS_VIDEO or p.suffix.lower() in EXTENSIONS_DOCUMENT):
             n += etat.ajouter(str(p.resolve()), "ajout manuel")
         elif el.startswith("http"):
             liens = liens_dans_texte(el) or [normaliser(el)]
             for u in liens:
                 n += etat.ajouter(u, "ajout manuel")
         else:
-            print(t("Ignoré (ni lien, ni vidéo, ni document) : {0}", el))
+            print(t("Ignoré (ni lien, ni vidéo, ni document, ni prompt ou skill) : {0}", el))
     print(t("{0} élément(s) ajouté(s). Lance  s2b traiter", n))
 
 
@@ -344,8 +355,10 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--moteur", "--engine", choices=moteurs)
     a.set_defaults(f=cmd_traiter)
 
-    a = sp.add_parser("ajouter", aliases=["add"], help=t("ajouter des liens ou fichiers vidéo"))
+    a = sp.add_parser("ajouter", aliases=["add"], help=t("ajouter des liens, des vidéos, des documents, des prompts ou des skills"))
     a.add_argument("elements", nargs="+")
+    a.add_argument("--outil", action="store_true",
+                   help=t("les fichiers .md ou .txt donnés sont des prompts ou des skills à ranger dans la boîte à outils"))
     a.set_defaults(f=cmd_ajouter)
 
     a = sp.add_parser("importer", aliases=["import"], help=t("importer les liens d'un export Messenger/Facebook"))

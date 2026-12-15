@@ -21,6 +21,11 @@ are always kept.
   dropped on the page.
 - **Documents.** Drop a PDF, a Word (`.docx`) or an OpenDocument (`.odt`) file: its text is read page by page, the
   useful pictures of a PDF are kept, and it becomes one note like a video (in parts when it is long).
+- **Your own prompts and skills.** Paste a prompt (or a `SKILL.md`) in Learn or in the AI toolbox (**＋ Add a prompt or a
+  skill**), or drop a `.prompt`, `.skill` or `.zip` skill package on the page. Your AI files it in the right domain of the
+  toolbox (or creates one) and writes a short how-to at the top: what it's for, when and how to use it, what to fill in
+  first, an example. The text is kept exactly as given; a skill package is kept whole and never unzipped; nothing is
+  installed or run, and it stays “to try” until you adopt it. Tools now show by type and domain in the Notes dashboard.
 - **The source, always visible.** Every note shows the video's link in plain sight at the top of the note panel and at
   the bottom of the Markdown file, with the creator, length and publication date; for a file you gave, its name,
   length or pages, size and the date it was added.

@@ -57,6 +57,7 @@ tiennent dans environ 100 Mo.
 | Un lien de vidéo longue (YouTube, documentaire, cours, conférence) | Pareil, en 480p au plus après 20 minutes; une longue transcription est lue par parties, puis une seule fiche est écrite à partir de toutes, avec plus d'images | Le lien, le créateur, la durée, la date de publication; des sections avec des repères comme `[12:30]` |
 | Un fichier vidéo (MP4, AVI, MKV, MOV…) | Pareil, sans rien télécharger | Le nom du fichier, sa durée et son poids, la date d'ajout |
 | Un document (PDF, Word, OpenDocument) | Lit le texte page par page et les images contenues dans un PDF; un long document est lu par parties | Le nom du fichier, le nombre de pages, la date; des repères comme `[p. 4]` |
+| Un prompt ou un skill à toi (texte collé, `.md`, `.prompt`, un `SKILL.md`, un paquet `.skill`) | Ton IA choisit son genre et son domaine dans la boîte à outils IA (un existant ou un nouveau) et écrit un court mode d'emploi; le texte lui-même n'est jamais réécrit, installé ni exécuté | À quoi il sert, quand et comment t'en servir, ce qu'il faut remplir avant, un exemple, et le texte exact |
 | Un export Messenger ou Facebook | Trouve tous les liens de vidéo qu'il contient et les met dans la file | (chaque lien devient sa propre fiche) |
 | Un dossier que tu as déjà (coffre Obsidian, notes, documents) | Le relie comme *lobe* en lecture seule : indexé et cherchable, jamais déplacé ni modifié | (tes fichiers restent tels quels) |
 

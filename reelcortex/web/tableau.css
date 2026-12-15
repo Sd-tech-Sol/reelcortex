@@ -139,3 +139,6 @@ body.veille #tableau { display: none; }
 a.fiche-source-lien { text-decoration: underline; text-underline-offset: 3px; }
 a.fiche-source-lien:hover { color: var(--accent); }
 .fiche-source-details { flex-basis: 100%; color: var(--texte-doux); font-size: 12.5px; }
+
+/* TASK-087 : le texte d'un prompt ou d'un skill se lit en entier, sans défilement de côté */
+#fiche-contenu pre code.language-text, #fiche-contenu pre.language-text { white-space: pre-wrap; overflow-wrap: anywhere; }

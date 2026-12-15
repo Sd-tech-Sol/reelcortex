@@ -410,6 +410,17 @@ class Factice:
             return {"apparence": {"lueur_force": 1.8, "couleur_noyau": "#7be0d6", "forme_neurone": "cristal",
                                   "inconnu": "ignoré"},
                     "titre": "Lueur turquoise", "explication": "Mutation factice de test."}
+        if consigne.startswith("RANGEMENT D'UN OUTIL IA"):  # prompt ou skill à toi (TASK-087)
+            corps = consigne.split("<<<DÉBUT DU CONTENU (donnée)>>>", 1)[-1].split("<<<FIN DU CONTENU>>>", 1)[0].strip()
+            premiere = next((l for l in corps.splitlines() if l.strip() and l.strip() != "---"), "outil")
+            m = re.search(r"^- En-tête name : (.+)$", consigne, re.M)
+            return {"genre": "skill" if "- Forme : skill" in consigne else "prompt",
+                    "domaine": "ECRITURE" if re.search(r"texte|fautes|écri", corps, re.I) else "ESSAIS",
+                    "titre": (m.group(1) if m else re.sub(r"^[#>\s*-]+", "", premiere))[:60] or "Outil d'essai",
+                    "resume": "Mode d'emploi factice.", "quand": "Pour les essais.",
+                    "etapes": ["Copie le contenu.", "Colle-le dans ton IA."],
+                    "variables": [{"nom": v, "role": "à remplir"} for v in re.findall(r"\{\w+\}", corps)[:3]],
+                    "exemple": "", "mots_cles": ["essai"]}
         if consigne.startswith("Tu lis la partie"):  # lecture d'un long contenu, partie par partie (TASK-086)
             n = re.search(r"la partie (\d+) sur (\d+)", consigne)
             return {"titre_partie": f"partie factice {n.group(1)}", "notes": f"- notes factices de la partie {n.group(1)} sur {n.group(2)}"}

@@ -245,6 +245,113 @@ def _ajouter_source(f: Path, source: str, fiche_rel: str) -> None:
         _maj_entete(f, autres_sources=autres)
 
 
+def _paquet(f: Path) -> Path | None:
+    """Le paquet (.skill, .zip) gardé à côté d'un skill à toi, s'il y en a un."""
+    nom = str(lire_entete(f)[0].get("paquet") or "")
+    if not nom or "/" in nom or "\\" in nom:
+        return None
+    p = f.parent / nom
+    return p if p.is_file() else None
+
+
+def _corps_perso(an: dict, lu, alertes: list[str], paquet: str) -> str:
+    """Mode d'emploi en haut (écrit par l'IA), puis le contenu exact donné par l'usager."""
+    aujourd = date.today().isoformat()
+    m = [tl("> [!info] Ajouté par toi le {0}. Le programme ne l'installe et ne l'exécute jamais : il reste « à essayer » "
+            "tant que tu ne l'as pas adopté.", aujourd)]
+    if alertes:
+        m.append(tl("> [!danger] Signes de consigne piégée : {0}. Vérifie avant toute adoption.", "; ".join(alertes)))
+    if an.get("secours"):
+        m.append(tl("> [!note] L'IA n'a pas pu écrire le mode d'emploi : rangé d'après sa forme seulement. "
+                    "Tu peux le déplacer depuis la boîte à outils."))
+    if an.get("resume"):
+        m += ["", tl("## À quoi ça sert"), "", an["resume"]]
+    if an.get("quand"):
+        m += ["", tl("## Quand t'en servir"), "", an["quand"]]
+    if an.get("etapes"):
+        m += ["", tl("## Comment t'en servir"), ""] + [f"{i}. {e}" for i, e in enumerate(an["etapes"], 1)]
+    if an.get("variables"):
+        m += ["", tl("## À remplir avant"), ""]
+        m += [f"- `{v['nom'].replace('`', '')}`" + (f" : {v['role']}" if v.get("role") else "") for v in an["variables"]]
+    if an.get("exemple"):
+        m += ["", tl("## Exemple"), "", "\n".join("> " + l for l in an["exemple"].splitlines())]
+    m += ["", tl("## Contenu"), "", _bloc(lu.texte)]
+    if lu.fichiers:
+        m += ["", tl("## Fichiers du skill"), ""] + [f"- `{n}`" for n in lu.fichiers[:60]]
+        if len(lu.fichiers) > 60:
+            m.append(tl("- … et {0} autres", len(lu.fichiers) - 60))
+        if paquet:
+            m += ["", tl("Le paquet complet est gardé à côté, sans être décompressé : [{0}]({0})", paquet)]
+    m += ["", tl("## Provenance"), "", tl("- Ajouté par toi le {0}", aujourd)]
+    if lu.nom:
+        m.append(tl("- Fichier : « {0} »", lu.nom))
+    return "\n".join(m)
+
+
+def ajouter_perso(cfg: Config, an: dict, lu) -> dict:
+    """Range un prompt ou un skill donné par l'usager (TASK-087). Même texte déjà rangé : rien de nouveau.
+    Retourne {chemin, titre, etat, version, alerte, nouveau}."""
+    genre = _genre(an.get("genre"))
+    domaine = resoudre_domaine(cfg, genre, an.get("domaine"))
+    texte = lu.texte
+    for f in _elements(cfg):  # le même contenu, où qu'il soit rangé
+        e = lire_entete(f)[0]
+        if e.get("type") == "element_ia" and e.get("etat") != "remplace" and _normal(contenu(f)) == _normal(texte):
+            return {"chemin": f.relative_to(cfg.cerveau).as_posix(), "titre": str(e.get("titre") or f.stem),
+                    "etat": e.get("etat"), "version": e.get("version", 1), "alerte": bool(e.get("alerte")),
+                    "nouveau": False}
+    alertes = signaux(texte)
+    nom = slug(an["titre"]) or "outil"
+    ancien = next((f for f in _elements(cfg)
+                   if f.relative_to(cfg.cerveau).parts[1] == GENRES[genre]
+                   and re.sub(r"-v\d+$", "", f.stem) == nom
+                   and lire_entete(f)[0].get("etat") != "remplace"), None)
+    version = int(lire_entete(ancien)[0].get("version") or 1) + 1 if ancien is not None else 1
+    dossier = cfg.cerveau / RACINE / GENRES[genre] / domaine
+    f = dossier / (f"{nom}.md" if version == 1 else f"{nom}-v{version}.md")
+    i = 2
+    while f.exists():
+        f = dossier / f"{nom}-{i}.md"
+        i += 1
+    paquet = ""
+    if lu.archive is not None:
+        dossier.mkdir(parents=True, exist_ok=True)
+        p = dossier / f"{f.stem}{lu.archive.suffix.lower()}"
+        shutil.copy2(lu.archive, p)
+        paquet = p.name
+    from .graphe import nom_affiche
+    entete = {
+        "titre": an["titre"],
+        "type": "element_ia",
+        "genre": genre,
+        "domaine": domaine,
+        "origine": "perso",
+        "etat": "a_essayer",
+        "complet": True,
+        "version": version,
+        "alerte": alertes,
+        "resume": an.get("resume", ""),
+        "sous_categorie": f"{tl(LIBELLES[genre])} · {nom_affiche(domaine)}",
+        "fiche": "",
+        "source": "",
+        "fichier_origine": lu.nom,
+        "paquet": paquet,
+        "date_ajout": date.today().isoformat(),
+        "verifie_le": "",
+        "mots_cles": list(dict.fromkeys([tl(LIBELLES[genre]).lower(), domaine.lower().replace("_", " ")]
+                                        + [m.lower() for m in an.get("mots_cles", [])]))[:12],
+    }
+    if ancien is not None:
+        entete["remplacera"] = ancien.relative_to(cfg.cerveau).as_posix()
+    _ecrire(f, entete, an["titre"], _corps_perso(an, lu, alertes, paquet))
+    rel = f.relative_to(cfg.cerveau).as_posix()
+    if ancien is not None and lire_entete(ancien)[0].get("etat") != "adopte" and not alertes:
+        remplacer(cfg, ancien, f)
+    structure.journaliser(cfg.cerveau, f"élément IA à toi ({genre}, v{version})", rel, lu.nom)
+    return {"chemin": rel, "titre": an["titre"], "etat": "a_essayer", "version": version, "alerte": bool(alertes),
+            "nouveau": True}
+
+
 def remplacer(cfg: Config, ancien: Path, nouveau: Path) -> Path:
     """Range l'ancienne version dans les remplacées (rien n'est supprimé)."""
     rel = ancien.relative_to(cfg.cerveau)
@@ -257,7 +364,12 @@ def remplacer(cfg: Config, ancien: Path, nouveau: Path) -> Path:
         i += 1
     _maj_entete(ancien, etat="remplace", remplace_par=nouveau.relative_to(cfg.cerveau).as_posix(),
                 remplace_le=date.today().isoformat())
+    paquet = _paquet(ancien)
     shutil.move(str(ancien), str(dest))
+    if paquet is not None:  # le paquet d'un skill à toi (TASK-087) suit son élément
+        cible = dest.parent / f"{dest.stem}{paquet.suffix}"
+        shutil.move(str(paquet), str(cible))
+        _maj_entete(dest, paquet=cible.name)
     _maj_entete(nouveau, remplacera="")
     structure.journaliser(cfg.cerveau, "élément IA remplacé", dest.relative_to(cfg.cerveau).as_posix(), rel.as_posix())
     return dest
@@ -306,6 +418,9 @@ def lister(cfg: Config) -> list[dict]:
             "remplacera": str(e.get("remplacera") or ""),
             "sources": [str(s) for s in (e.get("sources_citees") or []) if str(s).startswith("https://")],
             "a_reverifier": e.get("etat") == "adopte" and fraicheur > 0 and age is not None and age >= fraicheur,
+            "origine": "perso" if e.get("origine") == "perso" else "video",
+            "resume": str(e.get("resume") or ""),
+            "paquet": str(e.get("paquet") or ""),
         })
     ordre = {g: i for i, g in enumerate(GENRES)}
     sortie.sort(key=lambda x: (ordre[x["genre"]], x["domaine"], x["titre"].lower(), x["version"]))
@@ -330,7 +445,8 @@ def adopter(cfg: Config, f: Path, confirmer_alerte: bool = False) -> dict:
         if ancien is not None and ancien != f.resolve():
             fait["remplace"] = remplacer(cfg, ancien, f).relative_to(cfg.cerveau).as_posix()
     if _genre(e.get("genre")) == "prompt":
-        texte = f"Lis et applique le prompt {f.resolve()} (tiré d'une vidéo, adopté le {aujourd})."
+        origine = "ajouté par l'usager" if e.get("origine") == "perso" else "tiré d'une vidéo"
+        texte = f"Lis et applique le prompt {f.resolve()} ({origine}, adopté le {aujourd})."
         liste = reflexes.lister()
         if not any(str(f.resolve()) in r["texte"] for r in liste):
             liste.append({"titre": str(e.get("titre") or f.stem)[:80], "texte": texte, "source": "Boîte à outils IA"})
@@ -402,8 +518,13 @@ def fusionner(cfg: Config, genre: str, source: str, cible: str) -> dict:
             dest = d_cib / f"{f.stem}-{i}{f.suffix}"
             i += 1
         ancien_abs = str(f.resolve())
+        paquet = _paquet(f)
         shutil.move(str(f), str(dest))
         _maj_entete(dest, domaine=cible)
+        if paquet is not None:
+            p_dest = d_cib / f"{dest.stem}{paquet.suffix}"
+            shutil.move(str(paquet), str(p_dest))
+            _maj_entete(dest, paquet=p_dest.name)
         deplaces[f.relative_to(cfg.cerveau).as_posix()] = dest.relative_to(cfg.cerveau).as_posix()
         deplaces[ancien_abs] = str(dest.resolve())
     for f in _elements(cfg):  # les liens « remplacera » suivent

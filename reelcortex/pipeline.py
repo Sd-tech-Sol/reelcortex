@@ -20,7 +20,7 @@ from .langue import t
 from .liens import liens_dans_texte
 from .moteurs import ErreurMoteur, LimiteAtteinte, creer as creer_moteur, leger
 from .recherche import Index
-from . import documents, longs
+from . import documents, longs, outils_perso
 from .telechargement import EXTENSIONS_VIDEO, Video, telecharger, video_locale
 from .transcription import Transcription
 
@@ -191,6 +191,8 @@ def ramasser_entrees(cfg: Config, etat: Etat) -> int:
         for f in sorted(depot.iterdir()):
             if f.is_file() and (f.suffix.lower() in EXTENSIONS_VIDEO or documents.est_document(f)):
                 nouveaux += etat.ajouter(str(f.resolve()), "02_VIDEOS_DEPOSEES_ICI")
+    for f in outils_perso.deposes(cfg):  # prompts et skills déposés (TASK-087)
+        nouveaux += etat.ajouter(str(f.resolve()), "06_PROMPTS_ET_SKILLS_ICI")
     return nouveaux
 
 
@@ -219,6 +221,11 @@ def traiter_un(source: str, cfg: Config, moteur, index: Index,
 
 def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: ExitStack, prep_sem, ecriture) -> Path:
     est_local = not source.startswith("http")
+    if est_local and outils_perso.est_outil(cfg, source):  # un prompt ou un skill à toi (TASK-087)
+        if ecriture is not None:
+            progres(0, t("en attente de l'écriture (une fiche à la fois)"))
+            pile.enter_context(ecriture)
+        return outils_perso.ranger(cfg, moteur, Path(source), index, progres)
     prep = dossier_preparation(cfg, source)
     deja = _lire_preparation(prep)
     with tempfile.TemporaryDirectory(prefix="s2b_") as tmp:

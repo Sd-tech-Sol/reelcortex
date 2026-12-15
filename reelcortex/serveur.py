@@ -36,7 +36,7 @@ from .liens import liens_dans_chemin, liens_dans_texte, normaliser
 from .moteurs import creer as creer_moteur
 from .recherche import Index
 from . import categories as categories_mod, journal, projets, scenarios, skill_global, sous_categories as sous_mod
-from . import son as son_mod
+from . import outils_perso, son as son_mod
 from . import reseau_local
 from . import maj as maj_mod, systeme
 from . import langue as langue_mod
@@ -929,12 +929,29 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         trier = corps.get("trier", "auto") if corps.get("trier") in ("auto", "oui", "non") else "auto"
         return _ajouter(liens, "interface", bool(corps.get("lancer", True)), trier)
 
+    @app.post("/api/apprendre/outil", dependencies=[Depends(protection_csrf)])
+    async def api_apprendre_outil(request: Request):
+        """Un prompt ou un skill collé (TASK-087) : l'IA le range dans la boîte à outils avec son mode d'emploi."""
+        corps = await request.json()
+        try:
+            f = outils_perso.deposer_texte(C(), str(corps.get("texte", ""))[:outils_perso.MAX_TEXTE + 1],
+                                           str(corps.get("nom", ""))[:80])
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        return {"genre": "outil", **_ajouter([str(f.resolve())], "interface", bool(corps.get("lancer", True)))}
+
     @app.post("/api/apprendre/fichier", dependencies=[Depends(protection_csrf)])
     async def api_apprendre_fichier(request: Request, nom: str = Query(..., max_length=255),
-                                    lancer: bool = Query(True), trier: str = Query("auto", pattern="^(auto|oui|non)$")):
+                                    lancer: bool = Query(True), trier: str = Query("auto", pattern="^(auto|oui|non)$"),
+                                    outil: bool = Query(False)):
         c = C()
         ext = Path(nom).suffix.lower()
-        if ext in EXTENSIONS_VIDEO:
+        if ext in outils_perso.EXT_OUTIL and (outil or ext in outils_perso.EXT_TOUJOURS):
+            maxi = outils_perso.MAX_ARCHIVE if ext in outils_perso.EXT_ARCHIVE else outils_perso.MAX_FICHIER
+            outil = True
+        elif outil:
+            raise HTTPException(415, t("Un prompt ou un skill : fichier .md, .txt, .prompt, .mdc, .skill ou .zip."))
+        elif ext in EXTENSIONS_VIDEO:
             maxi = MAX_VIDEO
         elif ext in EXTENSIONS_DOCUMENT:
             maxi = MAX_DOCUMENT
@@ -956,6 +973,16 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                     fh.write(morceau)
             if taille == 0:
                 raise HTTPException(400, t("Fichier vide."))
+            if ext == ".zip" and not outil and taille <= outils_perso.MAX_ARCHIVE and outils_perso.zip_est_skill(tmp):
+                outil = True  # un paquet de skill (avec son SKILL.md), pas un export Messenger
+            if outil:
+                if ext in outils_perso.EXT_ARCHIVE and not outils_perso.zip_est_skill(tmp):
+                    raise HTTPException(400, t("Pas de SKILL.md dans ce paquet : ce n'est pas un skill."))
+                depot = c.cerveau / outils_perso.DEPOT
+                depot.mkdir(parents=True, exist_ok=True)
+                dest = _unique(depot, _nom_sur(nom))
+                shutil.move(str(tmp), str(dest))
+                return {"genre": "outil", **_ajouter([str(dest.resolve())], "interface", lancer)}
             if ext in EXTENSIONS_VIDEO or ext in EXTENSIONS_DOCUMENT:
                 depot = c.cerveau / structure.DEPOT_VIDEOS
                 depot.mkdir(parents=True, exist_ok=True)
@@ -1175,6 +1202,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                 e["conseil"] = travaux.conseil(e.get("erreur") or "")
             if not e["source"].startswith("http"):
                 e["affiche"] = Path(e["source"]).name  # jamais le chemin complet
+                if outils_perso.est_outil(c, e["source"]):  # prompt collé : son début, pas le nom interne (TASK-087)
+                    e["affiche"] = t("Prompt ou skill : {0}", re.sub(r"-[0-9a-f]{10}\.md$", "", e["affiche"]).replace("-", " "))
         return {"compte": etat.compte(), "ouvrier": ouvrier.statut, "elements": elements, "par_moteur": etat.par_moteur()}
 
     @app.post("/api/file/{action}", dependencies=[Depends(protection_csrf)])

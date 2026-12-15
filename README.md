@@ -54,6 +54,7 @@ hundreds of MB for a documentary), so a thousand notes fit in about 100 MB.
 | A link to a long video (YouTube, documentary, course, talk) | Same, in 480p at most after 20 minutes; a long transcript is read in parts, then one note is written from all of them, with more pictures | The link, the creator, the length, the publication date; sections with time markers like `[12:30]` |
 | A video file (MP4, AVI, MKV, MOV…) | Same, without downloading anything | The file name, its length and size, the date it was added |
 | A document (PDF, Word, OpenDocument) | Reads the text page by page and the pictures inside a PDF; a long document is read in parts | The file name, the number of pages, the date; markers like `[p. 4]` |
+| A prompt or a skill of your own (pasted text, `.md`, `.prompt`, a `SKILL.md`, a `.skill` package) | Your AI picks its type and domain in the AI toolbox (an existing one or a new one) and writes a short how-to; the text itself is never rewritten, installed or run | What it's for, when and how to use it, what to fill in first, an example, and the exact text |
 | A Messenger or Facebook export | Finds every video link inside and adds them to the queue | (each link becomes its own note) |
 | A folder you already have (Obsidian vault, notes, documents) | Links it as a read-only *lobe*: indexed and searchable, never moved or changed | (your files stay as they are) |
 

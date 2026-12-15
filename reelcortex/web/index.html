@@ -186,6 +186,7 @@
     <button class="fermer" data-fermer="panneau-apprendre" aria-label="Fermer">×</button>
     <h1>Apprendre</h1>
     <p class="resume">Colle des liens de vidéos, courtes ou longues (YouTube, Instagram, TikTok, Facebook…), ou glisse des vidéos (mp4, avi, mkv, mov…), des documents (PDF, Word, OpenDocument) et des exports Messenger. Le cerveau s'occupe du reste.</p>
+    <p class="astuce">Un prompt ou un skill à toi ? Colle-le ici (sans lien) ou glisse son fichier (.skill, .prompt) : l'IA le range dans ta boîte à outils avec un court mode d'emploi.</p>
     <div class="champ-depot" id="champ-depot">
       <textarea id="apprendre-liens" rows="4" placeholder="Colle un ou plusieurs liens ici, ou glisse des vidéos, des PDF ou un export dans ce rectangle…" aria-label="Liens de vidéos"></textarea>
       <div class="voile-depot" aria-hidden="true">Lâche ici pour apprendre</div>
@@ -193,7 +194,7 @@
     <div class="ligne-boutons">
       <button id="apprendre-envoyer" class="bouton petit vert">Apprendre ces liens</button>
       <label class="bouton petit" for="apprendre-fichiers">Choisir des vidéos, des documents ou un export…</label>
-      <input id="apprendre-fichiers" type="file" multiple hidden accept="video/*,.avi,.mkv,.pdf,.docx,.odt,.zip,.json,.html,.htm,.txt">
+      <input id="apprendre-fichiers" type="file" multiple hidden accept="video/*,.avi,.mkv,.pdf,.docx,.odt,.zip,.json,.html,.htm,.txt,.md,.prompt,.mdc,.skill">
     </div>
     <p class="astuce" data-windows hidden>Astuce : appuie sur <kbd>Windows</kbd> + <kbd>H</kbd> pour dicter au lieu de taper.</p>
 
@@ -295,6 +296,9 @@
     <details><summary>Boîte à outils IA : prompts, skills, plugins</summary>
       <ul><li>Une vidéo qui montre un prompt, un skill, un plugin, un mode d'agent ou un serveur MCP donne, en plus de sa fiche,
           la chose elle-même, rangée dans <code>98_BOITE_A_OUTILS_IA</code> par genre puis par domaine (dossiers créés au besoin).</li>
+        <li><b>Tes propres prompts et skills</b> : <b>＋ Ajouter un prompt ou un skill</b> dans la boîte à outils, un texte sans lien collé dans
+          Apprendre, ou un fichier .skill, .prompt (ou un .zip avec un SKILL.md) glissé sur la page. L'IA choisit le domaine (ou en crée un)
+          et écrit en haut à quoi il sert, quand et comment t'en servir, ce qu'il faut remplir. Le texte, lui, est gardé tel quel.</li>
         <li>Tout entre <b>à essayer</b>. Bouton <b>Boîte à outils</b> (la mallette) : lis, copie, puis <b>Adopter</b>. Un prompt adopté
           devient un réflexe.</li>
         <li>Rien n'est jamais installé ni exécuté par le programme. « Partiel » : la vidéo n'en montre qu'un bout.

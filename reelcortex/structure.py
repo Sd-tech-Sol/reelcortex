@@ -52,6 +52,9 @@ Ce fichier sert à Codex, Claude Code ou tout autre LLM qui travaille ici.
 - Liens : les coller dans `00_BOITE_DEPOT/01_LIENS_A_TRAITER.md`, puis `s2b traiter`.
 - Export Messenger/Facebook : `s2b importer "chemin\\vers\\export.zip"`, puis `s2b traiter`.
 - Fichiers vidéo : les déposer dans `00_BOITE_DEPOT/02_VIDEOS_DEPOSEES_ICI`, puis `s2b traiter`.
+- Prompts et skills à toi : les déposer dans `00_BOITE_DEPOT/06_PROMPTS_ET_SKILLS_ICI` (`.md`, `.txt`, `.prompt`,
+  `.skill`, `.zip` avec un `SKILL.md`), puis `s2b traiter` : l'IA les range dans `98_BOITE_A_OUTILS_IA`
+  avec un court mode d'emploi.
 
 ## 4. Règles
 
@@ -95,6 +98,7 @@ Tu sauvegardes des vidéos courtes qui t'apprennent quelque chose. Le programme 
 | `00_BOITE_DEPOT/01_LIENS_A_TRAITER.md` | Coller des liens |
 | `00_BOITE_DEPOT/02_VIDEOS_DEPOSEES_ICI` | Déposer des fichiers vidéo (plan B si un lien ne se télécharge pas) |
 | `00_BOITE_DEPOT/03_VIDEOS_TRAITEES` | Vidéos déposées déjà traitées : tu peux vider ce dossier |
+| `00_BOITE_DEPOT/06_PROMPTS_ET_SKILLS_ICI` | Déposer tes propres prompts et skills (rangés ensuite dans `07_PROMPTS_ET_SKILLS_RANGES`) |
 | `00_BOITE_DEPOT/JOURNAL_TRAITEMENT.md` | Historique de tout ce qui a été traité |
 | `00_BOITE_DEPOT/ECHECS_A_VERIFIER.md` | Vidéos qui n'ont pas pu être traitées, et pourquoi |
 | `01_...` à `99_AUTRE` | Les fiches, par catégorie |
@@ -131,6 +135,7 @@ def initialiser(cerveau: Path, categories: dict[str, str]) -> None:
     cerveau.mkdir(parents=True, exist_ok=True)
     (cerveau / DEPOT_VIDEOS).mkdir(parents=True, exist_ok=True)
     (cerveau / VIDEOS_TRAITEES).mkdir(parents=True, exist_ok=True)
+    (cerveau / BOITE / "06_PROMPTS_ET_SKILLS_ICI").mkdir(parents=True, exist_ok=True)
     (cerveau / "00_A_LIRE_EN_PREMIER").mkdir(exist_ok=True)
     for cat in categories:
         (cerveau / cat).mkdir(exist_ok=True)

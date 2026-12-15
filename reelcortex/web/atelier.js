@@ -341,6 +341,7 @@
     const champ = $('#apprendre-liens');
     const texte = champ.value.trim();
     if (!texte) { champ.focus(); return; }
+    if (!/https?:\/\//i.test(texte) && texte.length >= 40) { await rangerOutil(texte, champ); return; }  // TASK-087
     try {
       const d = await envoyer('/api/apprendre', { texte });
       champ.value = '';
@@ -349,12 +350,23 @@
       chargerFile();
     } catch (e) { toast(e.message, ROUGE); }
   }
-  async function envoyerFichiers(fichiers) {
+  // ---- prompts et skills à toi (TASK-087) : l'IA les range dans la boîte à outils, avec un mode d'emploi
+  async function rangerOutil(texte, champ) {
+    try {
+      const d = await envoyer('/api/apprendre/outil', { texte });
+      if (champ) champ.value = '';
+      toast(d.ajoutes ? _t('Prompt ou skill reçu : l’IA le range dans ta boîte à outils, avec son mode d’emploi.') : _t('Déjà dans ta boîte à outils ou dans la file.'), VERT, true);
+      chargerFile();
+      return true;
+    } catch (e) { toast(e.message, ROUGE); return false; }
+  }
+  async function envoyerFichiers(fichiers, outil = false) {
     for (const f of fichiers) {
       toast(_t("Envoi de {0}…", court(f.name, 40)));
       try {
-        const d = await envoyer(`/api/apprendre/fichier?nom=${encodeURIComponent(f.name)}`, undefined, f);
-        if (d.genre === 'video') toast(d.ajoutes ? _t("Vidéo ajoutée : {0}", court(f.name, 40)) : _t('Vidéo déjà dans la file.'), VERT);
+        const d = await envoyer(`/api/apprendre/fichier?nom=${encodeURIComponent(f.name)}${outil ? '&outil=1' : ''}`, undefined, f);
+        if (d.genre === 'outil') toast(d.ajoutes ? _t("Prompt ou skill reçu : {0}", court(f.name, 40)) : _t('Déjà dans ta boîte à outils ou dans la file.'), VERT);
+        else if (d.genre === 'video') toast(d.ajoutes ? _t("Vidéo ajoutée : {0}", court(f.name, 40)) : _t('Vidéo déjà dans la file.'), VERT);
         else if (d.genre === 'document') toast(d.ajoutes ? _t("Document ajouté : {0}", court(f.name, 40)) : _t('Document déjà dans la file.'), VERT);
         else if (d.tri) { toast(_t("{0} lien(s) trouvé(s) dans {1} : {2} au tri rapide{3}", d.trouves, court(f.name, 30), d.ajoutes, d.deja ? _t(", {0} déjà connus", d.deja) : ''), VERT, true); majCarteTri(); fenetreTri(); }
         else toast(_t("{0} lien(s) trouvé(s) dans {1}, {2} nouveau(x)", d.trouves, court(f.name, 30), d.ajoutes), VERT);
@@ -2788,7 +2800,7 @@
   async function fenetreBoite() {
     let d;
     try { d = await lire('/api/boite'); } catch (err) { toast(err.message, ROUGE); return; }
-    const blocs = [elt('p', 'resume', _t('Les prompts, skills, plugins, modes et serveurs MCP tirés de tes vidéos. Rien n’est installé ni exécuté : tout entre « à essayer », et tu adoptes ce qui te sert. Un prompt adopté devient un réflexe.'))];
+    const blocs = [elt('p', 'resume', _t('Les prompts, skills, plugins, modes et serveurs MCP tirés de tes vidéos ou ajoutés par toi. Rien n’est installé ni exécuté : tout entre « à essayer », et tu adoptes ce qui te sert. Un prompt adopté devient un réflexe.'))];
     const filtres = elt('div', 'ligne-boutons');
     const compte = (f) => d.elements.filter((x) => f === 'tout' || (f === 'reverifier' ? x.a_reverifier : x.etat === f)).length;
     [['tout', _t('Tout')], ['a_essayer', _t('À essayer')], ['adopte', _t('Adoptés')], ['reverifier', _t('À revérifier')]].forEach(([f, lib]) => {
@@ -2798,12 +2810,14 @@
     });
     blocs.push(filtres);
     const outils = elt('div', 'ligne-boutons');
+    const bAjout = elt('button', 'bouton principal petit', _t('＋ Ajouter un prompt ou un skill…')); bAjout.addEventListener('click', fenetreAjoutOutil);
+    outils.appendChild(bAjout);
     const bSkill = elt('button', 'bouton petit', _t('🧠 Skill pour tous mes projets…')); bSkill.addEventListener('click', fenetreSkill);
     const bMenage = elt('button', 'bouton petit', _t('🧹 Ménage du classement…')); bMenage.addEventListener('click', fenetreMenage);
     outils.append(bSkill, bMenage);
     blocs.push(outils);
     const liste = d.elements.filter((x) => filtreBoite === 'tout' || (filtreBoite === 'reverifier' ? x.a_reverifier : x.etat === filtreBoite));
-    if (!d.elements.length) blocs.push(elt('p', 'vide-liste', _t('Vide pour l’instant. Ajoute une vidéo qui montre un prompt, un skill ou un plugin : il apparaîtra ici.')));
+    if (!d.elements.length) blocs.push(elt('p', 'vide-liste', _t('Vide pour l’instant. Ajoute un prompt ou un skill à toi, ou une vidéo qui en montre un : il apparaîtra ici.')));
     else if (!liste.length) blocs.push(elt('p', 'vide-liste', _t('Rien dans ce filtre.')));
     let genre = null;
     liste.forEach((x) => {
@@ -2816,7 +2830,9 @@
       if (!x.complet) tete.appendChild(elt('span', 'etiquette douteux', _t('partiel')));
       if (x.alerte.length) tete.appendChild(elt('span', 'etiquette rejete', _t('⚠ alerte')));
       if (x.a_reverifier) tete.appendChild(elt('span', 'etiquette douteux', _t('à revérifier')));
+      if (x.origine === 'perso') tete.appendChild(elt('span', 'etiquette', _t('à toi')));
       carte.appendChild(tete);
+      if (x.resume) carte.appendChild(elt('p', 'petit-texte', x.resume));
       if (x.alerte.length) carte.appendChild(elt('p', 'resultat-test ko', _t("Signes de consigne piégée : {0}. Lis-le avant tout.", x.alerte.join('; '))));
       if (x.remplacera) carte.appendChild(elt('p', 'petit-texte', _t('Nouvelle version : l’adopter remplacera la version précédente (gardée dans les remplacées, jamais supprimée).')));
       const ligne = elt('div', 'ligne-boutons');
@@ -2852,10 +2868,32 @@
     });
     ouvrirFenetre(_t('Boîte à outils IA'), blocs);
   }
+  function fenetreAjoutOutil() {
+    const blocs = [elt('p', 'resume', _t('Colle un prompt ou un skill à toi (un SKILL.md, par exemple), ou choisis un fichier .md, .txt, .prompt, .skill ou .zip. L’IA choisit sa catégorie dans ta boîte à outils (ou en crée une) et écrit en haut à quoi il sert et comment t’en servir. Le texte est gardé tel quel, jamais installé ni exécuté.'))];
+    const zone = document.createElement('textarea'); zone.rows = 10; zone.className = 'champ-texte zone-outil';
+    zone.placeholder = _t('Colle ton prompt ou ton SKILL.md ici…'); zone.setAttribute('aria-label', _t('Prompt ou skill'));
+    blocs.push(zone);
+    const choix = document.createElement('input'); choix.type = 'file'; choix.multiple = true; choix.hidden = true;
+    choix.accept = '.md,.markdown,.txt,.prompt,.mdc,.skill,.zip';
+    choix.addEventListener('change', async () => { const fs = [...choix.files]; choix.value = ''; if (fs.length) { await envoyerFichiers(fs, true); fenetreBoite(); } });
+    const bFichier = elt('button', 'bouton petit', _t('Choisir des fichiers…')); bFichier.addEventListener('click', () => choix.click());
+    const retour = elt('button', 'bouton petit', _t('← Boîte à outils')); retour.addEventListener('click', fenetreBoite);
+    const ranger = elt('button', 'bouton principal', _t('Ranger dans ma boîte à outils'));
+    ranger.addEventListener('click', async () => {
+      if (!zone.value.trim()) { zone.focus(); return; }
+      ranger.disabled = true;
+      if (await rangerOutil(zone.value.trim(), zone)) fenetreBoite(); else ranger.disabled = false;
+    });
+    const ligne = elt('div', 'ligne-boutons fin'); ligne.append(retour, bFichier, choix, ranger);
+    blocs.push(ligne, elt('p', 'petit-texte', _t('Astuce : tu peux aussi coller un prompt dans « Apprendre », ou glisser un fichier .skill ou .prompt n’importe où sur la page.')));
+    ouvrirFenetre(_t('Ajouter un prompt ou un skill'), blocs);
+    zone.focus();
+  }
   async function lireElement(x) {
     let d;
     try { d = await lire(`/api/boite/element?chemin=${encodeURIComponent(x.chemin)}`); } catch (e) { toast(e.message, ROUGE); return; }
-    const blocs = [elt('p', 'petit-texte', _t('Texte tiré de la vidéo, affiché tel quel. Le programme ne l’exécute jamais.'))];
+    const blocs = [elt('p', 'petit-texte', x.origine === 'perso' ? _t('Texte que tu as donné, affiché tel quel. Le programme ne l’exécute jamais.') : _t('Texte tiré de la vidéo, affiché tel quel. Le programme ne l’exécute jamais.'))];
+    if (x.resume) blocs.push(elt('p', 'resume', x.resume));
     if (x.alerte.length) blocs.push(elt('p', 'resultat-test ko', `⚠ ${x.alerte.join('; ')}`));
     if (!x.complet) blocs.push(elt('p', 'resultat-test ko', _t('Partiel : la vidéo n’en montre qu’une partie.')));
     const zone = elt('pre', 'texte-document contenu-element', d.contenu);
@@ -2865,7 +2903,8 @@
     const ligne = elt('div', 'ligne-boutons fin');
     const retour = elt('button', 'bouton petit', _t('← Boîte à outils')); retour.addEventListener('click', fenetreBoite);
     const copier = elt('button', 'bouton petit', _t('Copier le texte')); copier.addEventListener('click', () => S().copierTexte(d.contenu));
-    ligne.append(retour, copier);
+    const emploi = elt('button', 'bouton petit', _t('Mode d’emploi')); emploi.addEventListener('click', () => { fermerFenetre(); S().ouvrirFiche(x.chemin); });
+    ligne.append(retour, copier, emploi);
     if (x.etat !== 'adopte') { const a = elt('button', 'bouton principal', _t('Adopter')); a.addEventListener('click', () => adopterElement(x)); ligne.appendChild(a); }
     blocs.push(ligne);
     ouvrirFenetre(x.titre, blocs);

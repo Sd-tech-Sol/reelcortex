@@ -1493,7 +1493,8 @@
   // Le type est écrit en français dans les fiches (recette, astuce…) : on l'affiche dans la langue de l'interface.
   function nomType(t) {
     const noms = { recette: _t('recette'), technique: _t('technique'), astuce: _t('astuce'), outil: _t('outil'),
-      information: _t('information'), info: _t('information'), divertissement: _t('divertissement'), tutoriel: _t('tutoriel') };
+      information: _t('information'), info: _t('information'), divertissement: _t('divertissement'), tutoriel: _t('tutoriel'),
+      element_ia: _t('Outil IA') };
     return noms[t] || t;
   }
 
