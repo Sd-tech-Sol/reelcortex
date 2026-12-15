@@ -36,7 +36,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     assert ordre == sorted(ordre) and 'src="/web/' not in html and 'href="/web/' not in html and "noindex" in html
     # La démo et ses deux galeries doivent refléter les fichiers sources, pas un ancien export.
     atlas_src = (RACINE / "reelcortex/web/atlas.js").read_text(encoding="utf-8")
-    for script in ("atlas.js", "braincraft.js", "monde.js", "style.css"):
+    for script in ("atlas.js", "cerveau3d.js", "monde.js", "style.css"):
         empreinte = sha256((demo / "web" / script).read_bytes()).hexdigest()[:12]
         assert f'web/{script}?v={empreinte}"' in html
     module_atlas = demo / "web/atlas_diorama.js"
@@ -49,6 +49,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
         v = sha256((demo / "web" / dep).read_bytes()).hexdigest()[:12]
         assert f"from './{dep}?v={v}'" in module_code
     assert (demo / "web/style.css").read_bytes() == (RACINE / "reelcortex/web/style.css").read_bytes()
+    assert (demo / "web/cerveau3d/cerveau.glb").is_file() and "'web/cerveau3d/'" in (demo / "web/cerveau3d.js").read_text(encoding="utf-8")
     for image in ("atlas.png", "atlas_system.png", "atlas_styles.png"):
         assert (sortie / "images" / image).read_bytes() == (RACINE / "docs/images" / image).read_bytes()
     donnees = (demo / "donnees.js").read_text(encoding="utf-8")

@@ -5,8 +5,8 @@
 # ReelCortex
 
 **The open-source second brain for what you watch and read.** ReelCortex turns the videos you save “for later”,
-short or long, and your documents into clear, searchable notes. It sorts them in a dashboard of everything you learned,
-with a 2D/3D knowledge graph and a space atlas one click away. Everything stays on your computer.
+short or long, and your documents into clear, searchable notes. It opens on a real 3D human brain, translucent like a jellyfish,
+where every point of light is a note, with a dashboard of everything you learned, a knowledge graph and a space atlas one click away. Everything stays on your computer.
 
 - **Short videos:** Instagram and Facebook Reels, TikToks, YouTube Shorts.
 - **Long videos:** YouTube videos, documentaries, courses, talks. The whole transcript is read, part by part.
@@ -31,7 +31,7 @@ offline. Powered by Whisper and the AI of your choice (Ollama on your own comput
 [FAQ](#faq) ·
 **English** · [Français](README.fr.md)
 
-![The ReelCortex home screen: sample notes sorted by topic, recent notes and type filters](docs/images/dashboard.png)
+![The ReelCortex home screen: a translucent 3D human brain where each point of light is a sample note, with options around it](docs/images/brain_home.png)
 
 </div>
 
@@ -90,12 +90,30 @@ Paste a link to a cooking Short. ReelCortex turns it into a note with ingredient
 to the video at the top. Later, search for “noodles” to find the recipe without replaying the video. A two-hour
 documentary or a 60-page PDF works the same way and gives one structured note, part by part.
 
-## Your notes, at a glance
+## Your brain, at a glance
 
-ReelCortex opens on **Notes**: what you learned, by topic and subcategory, with recent notes first and filters by
-type (recipes, techniques, tips, tools, facts). Switch between cards and an **A–Z index**, or search everything.
-**Graph** shows the same notes as a brain of neurons in 2D or 3D, and **Atlas** as stars and planets you can open as
-galleries. Your last choice between Notes and Graph is kept.
+ReelCortex opens on **Brain**: a real human brain in 3D, seen from the front, translucent and softly glowing. Each
+topic lives in its own region and each note is a point of light there. Names appear only when you hover; click a note
+to open it, or click a region to dive into it and list its notes. While videos are being learned, you see the
+activity travel live from region to region. Everything else is in the options around the brain: Learn, Notes,
+Toolbox, Graph, Atlas, linked brains, evolution, mutations, devices and settings.
+
+| | |
+|---|---|
+| ![Zoomed into one topic: its region glows and its notes are listed](docs/images/brain_zoom.png) | ![Live activity while a video is being learned](docs/images/brain_learning.png) |
+| **Dive into a topic.** Its region glows, the rest fades, its notes are listed. | **Learning, live.** The signal travels from the senses to memory, then to the topic's region. |
+
+Brain settings (Settings › Appearance): jellyfish, abyss or coral colors, light or rich detail, glow, gentle rotation,
+the opening animation (a single point of light, then the neurons swim to their regions and the brain forms), region
+names on hover or always, resting activity, following the music, and the options shown or hidden. The screensaver and
+the music work as before, on the 3D brain.
+
+**Notes** shows what you learned by topic and subcategory, with recent notes first and filters by type (recipes,
+techniques, tips, tools, facts). Switch between cards and an **A–Z index**, or search everything. **Graph** shows the
+same notes as a brain of neurons in 2D or 3D, and **Atlas** as stars and planets in the same underwater colors as the
+brain. Your last choice is kept.
+
+![The notes dashboard: sample notes sorted by topic, recent notes and type filters](docs/images/dashboard.png)
 
 ![A topic as an A–Z index](docs/images/dashboard_index.png)
 
@@ -122,14 +140,8 @@ galleries. Your last choice between Notes and Graph is kept.
 | **A recipe note.** Estimated quantities are marked ≈. | **The space atlas.** Your categories as stars, around your brain's central star. |
 | ![A category as a solar system](docs/images/atlas_system.png) | ![A planet opened as a gallery of notes](docs/images/atlas_gallery.png) |
 | **A category as a solar system.** Each planet is a subcategory. | **A planet's gallery.** Click a planet to see its notes, then open one in place. |
-| ![Landing on a planet: a landscape where each marker is a note](docs/images/atlas_landscape.png) | ![Optional Blocks style with the tree of knowledge](docs/images/atlas_planet.png) |
-| **Land on a planet.** Walk through a landscape where each marker is a note. | **Optional Blocks style.** The tree of knowledge opens portals to your other categories. |
-| ![50 sky styles for the atlas](docs/images/atlas_styles.png) | ![The opening: your brain as a far-away star](docs/images/opening.png) |
-| **50 sky styles.** Realistic, nebula, galaxy, constellation or brain, in 10 palettes. | **Optional opening.** Your brain as a far-away star (Appearance › Background). |
-| ![The kitchen world](docs/images/world_kitchen.png) | ![The forest world](docs/images/world_forest.png) |
-| **Kitchen world.** Stations unlock as you learn recipes. | **Forest.** Fire, shelter, water, knots: your outdoor skills. |
-| ![The server room world](docs/images/world_server_room.png) | ![The lab world](docs/images/world_lab.png) |
-| **Server room.** Your cybersecurity notes come alive. | **Lab.** AI and tech notes, each with its own station. |
+| ![Landing on a planet: a landscape where each marker is a note](docs/images/atlas_landscape.png) | ![Sky styles for the atlas](docs/images/atlas_styles.png) |
+| **Land on a planet.** Walk through a landscape where each marker is a note. | **60 sky styles.** Realistic, nebula, galaxy, constellation or brain, in 12 palettes (the brain's included). |
 | ![Appearance: ambiences, scenes, backgrounds, light](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
 | **50 ambiences × 97 scenes × 9 backgrounds.** Make the graph yours. *(Polar aurora × Spiral of stars, 2D)* | **Linked devices.** Pair a phone or another PC on your Wi-Fi. |
 | ![Settings](docs/images/settings.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
@@ -137,8 +149,10 @@ galleries. Your last choice between Notes and Graph is kept.
 
 ## Features
 
-- **Your notes at a glance.** The home screen sorts everything you learned by topic and subcategory, as cards or
-  an A–Z index, with recent notes first, filters by type and its own search. The graph and the atlas are one click away.
+- **A real 3D brain as home.** A translucent human brain where each topic has its region and each note is a point of
+  light. Hover for names, click to open a note or dive into a topic; live activity while videos are learned.
+- **Your notes at a glance.** The Notes view sorts everything you learned by topic and subcategory, as cards or
+  an A–Z index, with recent notes first, filters by type and its own search.
 - **Notes that fit the video.** *Recipes* get an ingredient list with quantities (estimated ones are marked **≈**).
   *Techniques* (a knot, a shelter, a repair) get numbered steps, each with its own picture. *Tips, tools and facts*
   get the key points, the exact commands and names, and a **“To verify”** box when a claim is doubtful.
@@ -146,9 +160,8 @@ galleries. Your last choice between Notes and Graph is kept.
   (“tarp” finds “shelter”), typical questions and the full text.
 - **A brain that grows.** It starts as a single cell and grows with every video: regions, synapses, growth stages, an
   evolution timeline, and new neurons appearing live while videos are processed.
-- **Worlds and atlas.** Each category gets a 3D room (kitchen, forest, server room, lab, workshop, garden…) and a
-  planet in the space atlas.
-- **Screensaver.** A full-screen brain that dances to the music playing on your computer.
+- **Space atlas.** Each category is a star and each subcategory a planet you can open as a gallery or land on.
+- **Screensaver.** The 3D brain, full screen, glowing with the music playing on your computer.
 - **Easy learning queue.** Paste links or drop video files, documents and Messenger exports anywhere on the page.
   Parallel lanes, quick sort, duplicate detection, clear error messages with a *Retry* button.
 - **Long videos and documents, read in full.** Past about 20 minutes of speech or a few pages of text, the content is
@@ -180,7 +193,7 @@ flowchart LR
     E --> F["Markdown note + WebP images"]
     F --> G[("Your brain folder")]
     G --> H["Search index"]
-    G --> I["3D brain · atlas · worlds"]
+    G --> I["3D brain · graph · atlas"]
 ```
 
 A downloaded video is deleted once the note is written (videos and documents you drop in are moved to a "processed"
@@ -351,7 +364,7 @@ in Settings.
 3. Click **+ Learn**, paste links (or drop video files or documents), and watch the queue: each video or document
    becomes a note in **Notes** (and a new neuron in the **Graph**).
 4. Browse **Notes** by topic or as an A–Z index, search, and click a note to read it. **Graph** and **Atlas** show the
-   same notes as a brain and as stars, planets and worlds.
+   same notes as a brain and as stars and planets.
 
 Just curious? `s2b demo` creates a brain with 60 synthetic notes to explore.
 
@@ -426,7 +439,7 @@ Details and the threat model: [SECURITY.md](SECURITY.md).
 
 | Feature | Windows | Linux | macOS | Phone |
 |---|---|---|---|---|
-| 3D/2D brain, atlas, worlds, search | ✅ | ✅ | ✅ | ✅ 2D by default, 3D if the device can |
+| 3D brain, graph, atlas, search | ✅ | ✅ | ✅ | ✅ 2D by default, 3D if the device can |
 | Add videos | ✅ | ✅ | ✅ | Share → sent to the paired computer |
 | AI engine (Claude Code, Codex, API, Ollama) | ✅ | ✅ | ✅ | Through the paired computer |
 | Screensaver dancing to the computer's sound | ✅ (WASAPI) | ✅ (PulseAudio/PipeWire) | Microphone or browser tab only, unless you add a tool such as BlackHole | Microphone only |
@@ -732,3 +745,8 @@ Changes are listed in the [CHANGELOG](CHANGELOG.md).
 ## License
 
 [MIT](LICENSE) © 2026 Sd-tech-Sol
+
+**Credits.** The 3D brain model comes from the [Human Reference Atlas](https://humanatlas.io/) (HuBMAP, 3D reference
+object library, VH Male brain, based on the Allen brain atlas), licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was simplified for the browser; the credit is also
+shown in the app's brain settings.

@@ -77,7 +77,9 @@
       g.beginPath(); g.moveTo(bord - 31, 105); g.lineTo(bord - 13, 105); g.stroke();
     }
     const tex = new T.CanvasTexture(c);
-    const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, sizeAttenuation: false }));
+    // TASK-088 : avec les ciels « Cerveau » (ceux qui suivent le cerveau 3D), les noms restent en retrait, comme dans le cerveau
+    const doux = window.S2BAtlasStyles && window.S2BAtlasStyles.actuel().famille === 'cerveau';
+    const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, sizeAttenuation: false, opacity: doux ? 0.68 : 1 }));
     s.userData.estNom = true; s.visible = nomsRendus();
     const h = sous ? 0.047 : 0.028; s.scale.set(h * c.width / c.height, h, 1); s.center.set(0.5, 1); s.renderOrder = 20;
     return s;
@@ -332,7 +334,7 @@
     const scene = new T.Scene(); scene.background = new T.Color('#03040a');
     const camera = new T.PerspectiveCamera(50, 1, 0.1, 6000);
     scene.add(new T.AmbientLight(0xffffff, 0.35));
-    // TASK-057 : le fond (ciel peint, étoiles, nuages lointains) suit le style choisi parmi 50 (🎨 dans l'Atlas, Apparence)
+    // TASK-057 : le fond (ciel peint, étoiles, nuages lointains) suit le style choisi parmi 60 (🎨 dans l'Atlas, Apparence)
     const ST = window.S2BAtlasStyles;
     let style = ST ? ST.actuel() : null, fondStyle = null, arretCiel = null;
     function poserFond() {
@@ -433,7 +435,7 @@
         }
       }
     };
-    // --- les 50 styles du ciel : une grille d'aperçus par famille; un clic l'applique tout de suite (et le garde)
+    // --- les 60 styles du ciel : une grille d'aperçus par famille; un clic l'applique tout de suite (et le garde)
     function montrerStyles() {
       if (!ST) return;
       let boite = z.querySelector('.atlas-styles');
@@ -1479,4 +1481,26 @@
     poser: (p) => { if (ouvert && ouvert.poser) ouvert.poser(p); },
     aller: (cat, nom, sol) => (ouvert && ouvert.aller ? ouvert.aller(cat, nom, sol) : false) };
   window.addEventListener('s2b-atlas', () => ouvrir());
+
+  // visiteur invité (TASK-043; repris de BrainCraft, retiré en TASK-088) : ?braincraft=1 → on arrive dans l'Atlas
+  // dès que le cerveau est chargé, avec un mot d'accueil. (Le nom du paramètre reste pour les liens déjà envoyés.)
+  if (new URLSearchParams(location.search).get('braincraft') === '1') {
+    addEventListener('s2b-graphe', () => {
+      setTimeout(() => {
+        // l'ouverture encore à l'écran plongera elle-même dans l'Atlas à la fin de son animation (revue 043)
+        if (window.S2BAtlas && !(window.S2BOuverture && window.S2BOuverture.ouverte())) window.S2BAtlas.ouvrir();
+        if (document.documentElement.hasAttribute('data-distant')) {
+          fetch('/api/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
+            if (window.S2B && window.S2B.toast) window.S2B.toast(_t('🪐 Bienvenue dans l’Atlas de {0} ! Choisis une étoile, puis une planète pour voir ses fiches.', i.appareil || ''), '#5dd39e');
+          }).catch(() => { /* */ });
+        }
+        try {
+          // Garder le sous-dossier de la démo et le choix de langue / monde.
+          const url = new URL(location.href);
+          url.searchParams.delete('braincraft');
+          history.replaceState(null, '', url.pathname + url.search + url.hash);
+        } catch { /* */ }
+      }, 400);
+    }, { once: true });
+  }
 })();

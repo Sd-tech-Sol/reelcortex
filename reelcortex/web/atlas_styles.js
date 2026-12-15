@@ -1,4 +1,4 @@
-/* Styles de l'Atlas (TASK-057) : 50 représentations du ciel au choix (5 familles × 10 palettes de nébuleuses).
+/* Styles de l'Atlas (TASK-057) : 60 représentations du ciel au choix (5 familles × 12 palettes de nébuleuses).
  * Chaque style est une recette de paramètres (pas de code) : intensité de la nébuleuse, bandes de poussière, bande
  * galactique, densité d'étoiles, liens, neurones, allure des astres et du centre. Le ciel est peint une fois par style
  * (bruit fractal 3D sur la sphère : sans couture ni pôles étirés), en petites tranches pour ne pas figer l'écran.
@@ -18,6 +18,9 @@
     { id: 'aurore', nom: 'Aurore', c: ['#3dffb0', '#8a5bff', '#c8fff0'], fond: '#02060a' },
     { id: 'abysse', nom: 'Abysse', c: ['#2050ff', '#00b8c9', '#a4bfff'], fond: '#01020a' },
     { id: 'braise', nom: 'Braise', c: ['#ff4a1f', '#ffae3d', '#ffe0c2'], fond: '#080202' },
+    // TASK-088 : les teintes du cerveau 3D (méduse, corail), pour que l'Atlas continue le même monde sous-marin
+    { id: 'meduse', nom: 'Méduse', c: ['#08405f', '#4a1c54', '#1f5a72'], fond: '#01050c' },
+    { id: 'corail', nom: 'Corail', c: ['#6e2e22', '#154a5c', '#6a4438'], fond: '#040206' },
   ];
   // liens : aucun | faibles (routes entre catégories, très discrètes) | routes | toutes (routes, fils vers le centre, synapses)
   // neurones : aucun | poussiere (points fins autour de chaque étoile) | nuee (points + synapses, comme l'ouverture)
@@ -34,7 +37,17 @@
     nom: `${f.nom} · ${p.nom}`, graine: 1 + i * 97 + j * 13, inclinaison: ((i * 3 + j * 7) % 10) / 10 * 1.2 - 0.6 })));
   const DEFAUT = 'reel-orion';
   const CLE = 's2b-atlas-style';
-  const actuel = () => { let id = DEFAUT; try { id = localStorage.getItem(CLE) || DEFAUT; } catch { /* */ } return STYLES.find((s) => s.id === id) || STYLES[0]; };
+  // Sans choix fait à la main, l'Atlas suit la couleur du cerveau 3D (méduse, abysse ou corail) : même eau, même lueur.
+  const SUIVI = { meduse: 'cerveau-meduse', abysse: 'cerveau-abysse', corail: 'cerveau-corail' };
+  const parDefaut = () => {
+    try {
+      const c3d = JSON.parse(localStorage.getItem('s2b-cerveau3d') || '{}');
+      const accueil = localStorage.getItem('s2b-accueil');
+      if (accueil === 'cerveau' || accueil === null) return SUIVI[c3d.couleur || 'meduse'] || DEFAUT;
+    } catch { /* */ }
+    return DEFAUT;
+  };
+  const actuel = () => { let id = null; try { id = localStorage.getItem(CLE); } catch { /* */ } id = id || parDefaut(); return STYLES.find((s) => s.id === id) || STYLES[0]; };
   const choisir = (id) => { try { localStorage.setItem(CLE, id); } catch { /* */ } window.dispatchEvent(new CustomEvent('s2b-atlas-style', { detail: { id } })); };
 
   // ------------------------------------------------------------ bruit fractal 3D (valeur, interpolation douce)

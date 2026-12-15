@@ -11,6 +11,12 @@ are always kept.
 
 ### Added
 
+- **A real 3D brain as the home screen.** ReelCortex now opens on a translucent human brain seen from the front, like a
+  jellyfish: each topic lives in its own region and each note is a point of light. Names appear on hover; click a note
+  to open it, or a region to dive into it and list its notes. Live activity travels through the brain while videos are
+  learned. Opening animation (a single point of light, then the neurons swim to their regions), music and screensaver
+  work on it. Settings: jellyfish, abyss or coral colors, detail, glow, rotation, region names, resting activity.
+  Brain model: Human Reference Atlas (HuBMAP), CC BY 4.0.
 - **Notes, the new home screen.** ReelCortex now opens on a dashboard of everything you learned: topics and
   subcategories on the side, recent notes first, filters by type (recipes, techniques, tips, tools, facts), cards or an
   A–Z index, and its own search across your notes and linked folders. A note opens in the usual side panel.
@@ -41,6 +47,11 @@ are always kept.
 - README, project page and their screenshots now lead with the Notes dashboard, and explain what ReelCortex takes
   (short and long videos, video files, documents, your other second brains) and how everything stays on your computer.
 - The AI is given only the name of a video file or document, never its full path on your computer.
+
+### Removed
+
+- **BrainCraft**, the block world. The Atlas keeps its galleries and landscapes, now in the brain's underwater colors
+  when no sky style was chosen (60 sky styles, two new palettes). Invitation links that open the Atlas still work.
 
 ## [0.9.0] - 2026-12-12
 

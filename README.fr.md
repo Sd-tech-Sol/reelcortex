@@ -5,8 +5,9 @@
 # ReelCortex
 
 **Le deuxième cerveau libre (open source) pour ce que tu regardes et ce que tu lis.** ReelCortex transforme les
-vidéos que tu gardes « pour plus tard », courtes ou longues, et tes documents en fiches claires et cherchables. Il les
-range dans un tableau de tout ce que tu as appris, avec un graphe de connaissances 2D/3D et un atlas spatial à un clic.
+vidéos que tu gardes « pour plus tard », courtes ou longues, et tes documents en fiches claires et cherchables. Il s’ouvre
+sur un vrai cerveau humain en 3D, translucide comme une méduse, où chaque point lumineux est une fiche, avec le tableau
+de tout ce que tu as appris, un graphe de connaissances et un atlas spatial à un clic.
 Tout reste sur ton ordi.
 
 - **Vidéos courtes :** Reels Instagram et Facebook, TikTok, Shorts YouTube.
@@ -33,7 +34,7 @@ ligne. Propulsé par Whisper et l'IA de ton choix (Ollama sur ton propre ordi, C
 [FAQ](#faq) ·
 [English](README.md) · **Français**
 
-![L’accueil de ReelCortex : des fiches fictives rangées par domaine, les récentes et les filtres par type](docs/images/dashboard.png)
+![L’accueil de ReelCortex : un cerveau humain 3D translucide où chaque point lumineux est une fiche fictive, avec les options autour](docs/images/brain_home.png)
 
 </div>
 
@@ -94,12 +95,30 @@ et le lien de la vidéo en haut. Plus tard, tape « nouilles » pour la retrouve
 documentaire de deux heures ou un PDF de 60 pages marche de la même façon et donne une seule fiche structurée, partie
 par partie.
 
-## Tes fiches, d’un coup d’œil
+## Ton cerveau, d’un coup d’œil
 
-ReelCortex s’ouvre sur **Fiches** : ce que tu as appris, par domaine et sous-catégorie, les récentes en premier, avec
-des filtres par type (recettes, techniques, astuces, outils, informations). Passe des cartes au **lexique A–Z**, ou
-cherche partout. **Graphe** montre les mêmes fiches en neurones, en 2D ou en 3D, et **Atlas** en étoiles et planètes
-qui s’ouvrent en galeries. Ton dernier choix entre Fiches et Graphe est gardé.
+ReelCortex s’ouvre sur **Cerveau** : un vrai cerveau humain en 3D, vu de face, translucide et doucement lumineux.
+Chaque domaine vit dans sa région et chaque fiche y est un point de lumière. Les noms n’apparaissent qu’au survol;
+clique une fiche pour l’ouvrir, ou une région pour y plonger et voir la liste de ses fiches. Pendant qu’une vidéo
+s’apprend, l’activité voyage en direct d’une région à l’autre. Tout le reste est dans les options autour du cerveau :
+Apprendre, Fiches, Boîte à outils, Graphe, Atlas, cerveaux reliés, évolution, mutations, appareils et réglages.
+
+| | |
+|---|---|
+| ![Plongée dans un domaine : sa région brille et ses fiches sont listées](docs/images/brain_zoom.png) | ![L’activité en direct pendant qu’une vidéo s’apprend](docs/images/brain_learning.png) |
+| **Plonge dans un domaine.** Sa région brille, le reste s’efface, ses fiches sont listées. | **L’apprentissage, en direct.** Le signal va des sens à la mémoire, puis à la région du domaine. |
+
+Réglages du cerveau (Réglages › Apparence) : couleurs méduse, abysse ou corail, détails légers ou riches, lueur,
+rotation douce, l’ouverture animée (un seul point lumineux, puis les neurones nagent vers leurs régions et le cerveau
+se forme), noms des régions au survol ou toujours, activité au repos, suivre la musique, options affichées ou cachées.
+La veille et la musique marchent comme avant, sur le cerveau 3D.
+
+**Fiches** montre ce que tu as appris par domaine et sous-catégorie, les récentes en premier, avec des filtres par type
+(recettes, techniques, astuces, outils, informations). Passe des cartes au **lexique A–Z**, ou cherche partout.
+**Graphe** montre les mêmes fiches en neurones, en 2D ou en 3D, et **Atlas** en étoiles et planètes, dans les mêmes
+couleurs sous-marines que le cerveau. Ton dernier choix est gardé.
+
+![Le tableau des fiches : des fiches fictives rangées par domaine, les récentes et les filtres par type](docs/images/dashboard.png)
 
 ![Un domaine en lexique A–Z](docs/images/dashboard_index.png)
 
@@ -127,14 +146,8 @@ Elles montrent l'interface en anglais; elle suit la langue de ton système.*
 | **Une fiche.** Les quantités estimées sont marquées ≈. | **L'Atlas spatial.** Tes catégories en étoiles, autour de l'étoile de ton cerveau. |
 | ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Une planète ouverte en galerie de fiches](docs/images/atlas_gallery.png) |
 | **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **La galerie d’une planète.** Clique une planète pour voir ses fiches, puis ouvre-en une sur place. |
-| ![Se poser sur une planète : un paysage où chaque repère est une fiche](docs/images/atlas_landscape.png) | ![Style Blocs facultatif, avec l'arbre de la connaissance](docs/images/atlas_planet.png) |
-| **Pose-toi sur une planète.** Marche dans un paysage où chaque repère est une fiche. | **Style Blocs (facultatif).** L’arbre de la connaissance ouvre des portails vers tes autres catégories. |
-| ![50 styles de ciel pour l'atlas](docs/images/atlas_styles.png) | ![L'ouverture : ton cerveau, une étoile au loin](docs/images/opening.png) |
-| **50 styles de ciel.** Réaliste, nébuleuse, galaxie, constellation ou cerveau, en 10 palettes. | **Ouverture facultative.** Ton cerveau, une étoile au loin (Apparence › Fond). |
-| ![Le monde cuisine](docs/images/world_kitchen.png) | ![Le monde Forêt](docs/images/world_forest.png) |
-| **Monde cuisine.** Les postes se débloquent au fil des recettes. | **Forêt.** Feu, abri, eau, nœuds : tes savoirs de plein air. |
-| ![La salle des serveurs](docs/images/world_server_room.png) | ![Le labo](docs/images/world_lab.png) |
-| **Salle des serveurs.** Tes fiches de cybersécurité prennent vie. | **Labo.** IA et techno, chaque fiche à son poste. |
+| ![Se poser sur une planète : un paysage où chaque repère est une fiche](docs/images/atlas_landscape.png) | ![Les styles de ciel de l'atlas](docs/images/atlas_styles.png) |
+| **Pose-toi sur une planète.** Marche dans un paysage où chaque repère est une fiche. | **60 styles de ciel.** Réaliste, nébuleuse, galaxie, constellation ou cerveau, en 12 palettes (dont celles du cerveau). |
 | ![Ambiances, scènes et fonds](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
 | **50 ambiances × 97 scènes × 9 fonds.** Un graphe à ton image. *(Aurore polaire × Spirale d’étoiles, 2D)* | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. |
 | ![Réglages](docs/images/settings.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
@@ -142,8 +155,11 @@ Elles montrent l'interface en anglais; elle suit la langue de ton système.*
 
 ## Fonctions
 
-- **Tes fiches d’un coup d’œil.** L’accueil range tout ce que tu as appris par domaine et sous-catégorie, en cartes ou
-  en lexique A–Z, les récentes d’abord, avec des filtres par type et sa propre recherche. Le graphe et l’atlas sont à un clic.
+- **Un vrai cerveau 3D comme accueil.** Un cerveau humain translucide où chaque domaine a sa région et chaque fiche
+  est un point de lumière. Survole pour les noms, clique pour ouvrir une fiche ou plonger dans un domaine; activité en
+  direct pendant l’apprentissage.
+- **Tes fiches d’un coup d’œil.** La vue Fiches range tout ce que tu as appris par domaine et sous-catégorie, en cartes
+  ou en lexique A–Z, les récentes d’abord, avec des filtres par type et sa propre recherche.
 - **Des fiches à l'image de la vidéo.** Les *recettes* ont leurs ingrédients avec quantités (celles estimées sont
   marquées **≈**). Les *techniques* (nœud, abri, réparation) ont des étapes numérotées, chacune avec son image. Les
   *astuces, outils et informations* ont l'essentiel, les commandes et noms exacts, et un encadré **« À vérifier »**
@@ -152,9 +168,8 @@ Elles montrent l'interface en anglais; elle suit la langue de ton système.*
   synonymes (« bâche » trouve « tarp »), questions types et texte complet.
 - **Un cerveau qui grandit.** Il commence par une cellule et grandit à chaque vidéo : régions, synapses, stades,
   ligne du temps de l'évolution, et neurones qui naissent en direct pendant le traitement.
-- **Mondes et atlas.** Chaque catégorie a sa pièce en 3D (cuisine, forêt, salle de serveurs, labo, atelier, jardin…)
-  et sa planète dans l'atlas spatial.
-- **Veille.** Un cerveau plein écran qui danse au son de la musique de ton ordi.
+- **Atlas spatial.** Chaque catégorie est une étoile et chaque sous-catégorie une planète à ouvrir en galerie ou où se poser.
+- **Veille.** Le cerveau 3D en plein écran, qui s’illumine au son de la musique de ton ordi.
 - **File d'apprentissage facile.** Colle des liens ou glisse des vidéos, des documents et des exports Messenger
   n'importe où sur la page. Voies parallèles, tri rapide, doublons détectés, messages d'erreur clairs avec un bouton
   *Réessayer*.
@@ -189,7 +204,7 @@ flowchart LR
     E --> F["Fiche Markdown + images WebP"]
     F --> G[("Dossier de ton cerveau")]
     G --> H["Index de recherche"]
-    G --> I["Cerveau 3D · atlas · mondes"]
+    G --> I["Cerveau 3D · graphe · atlas"]
 ```
 
 Une vidéo téléchargée est effacée une fois la fiche écrite (les vidéos et les documents déposés vont dans un dossier
@@ -365,7 +380,7 @@ ne sont jamais touchés**. La vérification se désactive dans les Réglages.
 3. Clique sur **+ Apprendre**, colle des liens (ou glisse des vidéos ou des documents) et regarde la file avancer :
    chaque vidéo ou document devient une fiche dans **Fiches** (et un nouveau neurone dans le **Graphe**).
 4. Parcours **Fiches** par domaine ou en lexique A–Z, cherche, et clique sur une fiche pour la lire. **Graphe** et
-   **Atlas** montrent les mêmes fiches en cerveau et en étoiles, planètes et mondes.
+   **Atlas** montrent les mêmes fiches en cerveau et en étoiles et planètes.
 
 Simple curiosité ? `s2b demo` crée un cerveau de 60 fiches synthétiques (en anglais) à explorer.
 
@@ -441,7 +456,7 @@ Détails et modèle de menace : [SECURITY.md](SECURITY.md) (en anglais).
 
 | Fonction | Windows | Linux | macOS | Téléphone |
 |---|---|---|---|---|
-| Cerveau 3D/2D, atlas, mondes, recherche | ✅ | ✅ | ✅ | ✅ 2D par défaut, 3D si l'appareil suit |
+| Cerveau 3D, graphe, atlas, recherche | ✅ | ✅ | ✅ | ✅ 2D par défaut, 3D si l'appareil suit |
 | Ajouter des vidéos | ✅ | ✅ | ✅ | Partager → envoyé à l'ordi jumelé |
 | Moteur IA (Claude Code, Codex, API, Ollama) | ✅ | ✅ | ✅ | Par l'ordi jumelé |
 | Veille au son de l'ordi | ✅ (WASAPI) | ✅ (PulseAudio/PipeWire) | Micro ou onglet seulement, sauf outil en plus (BlackHole) | Micro seulement |
@@ -759,3 +774,8 @@ Les changements sont listés dans le [CHANGELOG](CHANGELOG.md).
 ## Licence
 
 [MIT](LICENSE) © 2026 Sd-tech-Sol
+
+**Crédits.** Le modèle 3D du cerveau vient du [Human Reference Atlas](https://humanatlas.io/) (HuBMAP, bibliothèque
+d’objets de référence 3D, cerveau VH Male, d’après l’atlas du cerveau Allen), sous licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Il a été allégé pour le navigateur; le crédit est
+aussi affiché dans les réglages du cerveau de l’application.

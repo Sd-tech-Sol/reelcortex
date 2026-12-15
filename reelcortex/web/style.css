@@ -873,9 +873,8 @@ section.reglage[hidden] { display: none; }
 body.veille .atlas-navigation, .atlas-veille .atlas-navigation, .atlas-veille .atlas-console, .atlas-veille .atlas-aide, .atlas-veille .atlas-bulle, .atlas-veille .atlas-x { display: none !important; }
 body.veille .atlas-veille .atlas-canvas { cursor: none; }
 /* La visite traverse les mêmes mondes 3D, sans commandes de jeu ni étiquettes. */
-body.veille .bc-tete, body.veille .bc-aide, body.veille .bc-etiquettes, body.veille .bc-invite, body.veille .bc-panneau, body.veille .bc-fps,
 body.veille .monde-tete, body.veille .monde-cote, body.veille .monde-bandeau { display: none !important; }
-body.veille .bc-canvas, body.veille .monde-canvas { pointer-events: none; }
+body.veille .monde-canvas { pointer-events: none; }
 
 /* ---------- labo des mutations (TASK-033) */
 .labo { margin-top: 10px; padding: 10px 12px; border: 1px solid rgba(155, 123, 255, .35); border-radius: 12px; background: rgba(155, 123, 255, .06); }
@@ -895,63 +894,10 @@ pre.diff .d-plus { color: #6ee7a8; background: rgba(46, 160, 67, .14); display: 
 pre.diff .d-moins { color: #ff8a96; background: rgba(248, 81, 73, .14); display: inline-block; width: 100%; }
 pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-weight: 700; }
 
-/* BrainCraft (TASK-039) : le cerveau en monde à blocs */
-.bc-ecran { position: fixed; inset: 0; z-index: 35; background: #8ec9ff; color: #e8ecff; font-family: Inter, system-ui, sans-serif; overflow: hidden; }
-.bc-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
-.bc-tete { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
-.bc-tete > * { pointer-events: auto; }
-.bc-titre { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: baseline; padding: 9px 16px; border-radius: 14px; background: rgba(10, 13, 24, .72); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .1); }
-.bc-titre b { font-size: 16px; white-space: nowrap; }
-.bc-titre span { font-size: 13px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bc-aide { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 7px 14px; border-radius: 12px; font-size: 12px; background: rgba(10, 13, 24, .6); white-space: nowrap; pointer-events: none; }
 /* le livre visé (dedans) : E pour le lire, ou toucher l'étiquette; le compteur d'images par seconde */
-.bc-invite { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; max-width: min(640px, 86vw);
-  padding: 9px 16px 9px 9px; border-radius: 14px; background: rgba(10, 13, 24, .82); border: 1px solid rgba(255, 226, 122, .55); cursor: pointer;
-  font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); }
-.bc-invite b { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 7px; background: #ffe27a; color: #1d1a0c; font-weight: 800; }
-.bc-invite span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bc-invite[hidden] { display: none; }
 /* arbre de la connaissance (TASK-050) : fruits, portails et tunnel de lumière (« bc-tunnel » : « bc-portail » est l'étiquette des véhicules) */
-.bc-etiquette.bc-fruit { border-color: var(--fruit, #9b7bff); box-shadow: 0 0 14px color-mix(in srgb, var(--fruit, #9b7bff) 55%, transparent); }
-.bc-etiquette.bc-fruit { padding: 2px 8px; border-radius: 8px; opacity: .85; }
-.bc-etiquette.bc-fruit b { font-size: 11px; color: color-mix(in srgb, var(--fruit, #9b7bff) 55%, #fff); }
-.bc-etiquette.bc-fruit span { display: none; }  /* le nom seulement : moins de bruit autour de l'arbre */
-.bc-etiquette.bc-fruit:hover { opacity: 1; z-index: 2; }
-.bc-portail-choix { border-left: 4px solid var(--fruit, #9b7bff) !important; }
-.bc-tunnel { position: absolute; inset: 0; pointer-events: none; z-index: 5; mix-blend-mode: screen;
-  background: radial-gradient(circle at 50% 45%, #fff 0, var(--fruit, #9b7bff) 12%, transparent 46%),
-    repeating-conic-gradient(from 0deg at 50% 45%, color-mix(in srgb, var(--fruit, #9b7bff) 70%, transparent) 0 6deg, transparent 6deg 18deg);
-  animation: bc-aspire 1.3s cubic-bezier(.55, 0, .9, .4) forwards; }
 @keyframes bc-aspire { 0% { opacity: 0; transform: scale(.2) rotate(0); } 60% { opacity: .85; } 100% { opacity: 1; transform: scale(3.2) rotate(220deg); filter: brightness(2.2); } }
-.bc-tunnel.bc-tunnel-sortie { animation: bc-sortie 1.5s ease-out forwards; }
 @keyframes bc-sortie { 0% { opacity: 1; transform: scale(3) rotate(-120deg); filter: brightness(2.4); } 100% { opacity: 0; transform: scale(.6) rotate(0); } }
-@media (prefers-reduced-motion: reduce) { .bc-tunnel, .bc-tunnel.bc-tunnel-sortie { animation-duration: .4s; } }
-.bc-fps { position: absolute; left: 16px; bottom: 14px; padding: 3px 8px; border-radius: 8px; font: 600 11px/1.4 ui-monospace, monospace; background: rgba(10, 13, 24, .55); color: #cfd6ff; pointer-events: none; }
-.bc-fps:empty { display: none; }
-.bc-etiquettes { position: absolute; inset: 0; pointer-events: none; }
-.bc-etiquette { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; display: grid; justify-items: center; gap: 1px; padding: 5px 10px; border-radius: 10px;
-  font: inherit; color: #fff; background: rgba(10, 13, 24, .72); border: 1px solid rgba(255, 255, 255, .18); white-space: nowrap; }
-.bc-etiquette b { font-size: 13px; }
-.bc-etiquette span { font-size: 11px; opacity: .8; }
-.bc-etiquette:hover { border-color: var(--accent); }
-.bc-panneau { position: absolute; top: 70px; right: 14px; bottom: 14px; width: min(380px, 92vw); overflow-y: auto; padding: 16px; border-radius: 16px;
-  background: rgba(10, 13, 24, .86); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .12); }
-.bc-panneau[hidden] { display: none; }
-.bc-panneau .monde-fermer { position: sticky; top: 0; float: right; }
-.bc-panneau h3 { margin: 4px 0 2px; font-size: 18px; }
-.bc-genre { font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
-.bc-sous { margin: 0 0 10px; font-size: 13px; opacity: .8; }
-.bc-fiches { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
-.bc-fiches li { display: flex; gap: 8px; align-items: baseline; }
-.bc-fiches button { flex: 1; text-align: left; font: inherit; font-size: 13px; color: #e8ecff; background: rgba(255, 255, 255, .05); border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
-.bc-fiches button:hover { border-color: var(--accent); }
-.bc-date { font-size: 11px; opacity: .6; white-space: nowrap; }
-body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important; }
-@media (max-width: 760px) {
-  .bc-titre span { display: none; }
-  .bc-aide { display: none; }
-  .bc-panneau { top: auto; left: 10px; right: 10px; width: auto; height: 55vh; }
-}
 
 /* ---------- page d'ouverture (TASK-038) ---------- */
 .ouverture { position: fixed; inset: 0; z-index: 10000; background: radial-gradient(ellipse at center, #0b0b22 0%, #03030a 70%);
@@ -1004,23 +950,8 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .reglages-figures { margin: 10px 0; }
 .reglages-figures input[type=color] { margin-left: 8px; width: 38px; height: 26px; border: 0; background: none; vertical-align: middle; }
 /* destinations de BrainCraft (TASK-045) */
-.bc-etiquette.bc-portail { border-color: rgba(95, 240, 255, .55); }
-.bc-voile { position: absolute; inset: 0; background: #fff; opacity: 0; animation: bc-voile .6s ease forwards; pointer-events: none; z-index: 5; }
 @keyframes bc-voile { to { opacity: 1; } }
 /* chasse au trésor (TASK-046) */
-.bc-etiquette.bc-coffre { border-color: rgba(255, 210, 74, .6); }
-.bc-tresor-texte { white-space: pre-wrap; font-size: 15px; line-height: 1.5; background: rgba(255, 210, 74, .08); border-left: 3px solid #ffd24a; padding: 10px 12px; border-radius: 8px; }
-.bc-tresor-media { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: 10px; margin: 10px 0; background: #000; }
-.bc-carte { padding-left: 18px; display: flex; flex-direction: column; gap: 10px; }
-.bc-carte li { display: flex; flex-direction: column; gap: 3px; }
-.bc-carte li.trouve b { color: #7bd88f; } .bc-carte li.bloque { opacity: .6; }
-.bc-indice { font-style: italic; color: #ffe39a; } .bc-ou { font-size: 12px; opacity: .75; }
-.bc-form { display: flex; flex-direction: column; gap: 8px; }
-.bc-champ { display: flex; flex-direction: column; gap: 4px; font-size: 13px; opacity: .95; margin: 0; }
-.bc-champ input, .bc-champ textarea, .bc-champ select { font: inherit; font-size: 14px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; }
-.bc-pour { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.bc-case { font-size: 14px; display: flex; align-items: center; gap: 4px; }
-.monde-bouton.bc-vert { background: #2f9e64; border-color: #2f9e64; color: #fff; }
 /* mode autodidacte (TASK-042) */
 .auto-form { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .auto-sujet { border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
@@ -1046,31 +977,10 @@ body.plein-ecran .bc-tete, body.plein-ecran .bc-aide { display: none !important;
 .monde-fermer { white-space: nowrap; width: auto; min-width: 38px; padding-inline: 10px; }
 #panneau-fiche button { white-space: nowrap; }
 
-/* BrainCraft au téléphone (essai usager) : le nom du monde lisible, les boutons sur une deuxième ligne */
-@media (max-width: 700px) {
-  .bc-tete { flex-wrap: wrap; top: 8px; left: 8px; right: 8px; gap: 6px; }
-  .bc-titre { flex-basis: 100%; padding: 7px 12px; }
-  .bc-titre span { display: none; }
-  .bc-titre b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bc-fps { display: none; }
-}
 /* raccourcis d'Apparence (essai usager) : le titre visé arrive sous la barre des raccourcis, pas derrière */
 .dans-apparence h3.groupe { scroll-margin-top: 96px; }
 
-/* TASK-053 : chercher dans le monde à blocs; la fiche trouvée, mise en valeur dans le monde de la catégorie */
-.bc-cherche { position: relative; pointer-events: auto; flex: 0 1 240px; min-width: 150px; }
-.bc-cherche input { width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14);
-  background: rgba(10, 13, 24, .72); color: #e8ecff; font: 14px Inter, system-ui, sans-serif; backdrop-filter: blur(12px); outline: none; }
-.bc-cherche input:focus { border-color: var(--accent, #9b7bff); }
-.bc-resultats { position: absolute; top: 46px; left: 0; right: 0; min-width: 260px; margin: 0; padding: 6px; list-style: none; border-radius: 12px; z-index: 6;
-  background: rgba(10, 13, 24, .94); border: 1px solid rgba(255, 255, 255, .14); max-height: 50vh; overflow: auto; }
-.bc-resultats[hidden] { display: none; }
-.bc-resultats button { display: grid; width: 100%; text-align: left; gap: 2px; padding: 7px 9px; border: 0; border-radius: 8px; background: none; color: #e8ecff; font: 13px Inter, system-ui, sans-serif; cursor: pointer; }
-.bc-resultats button:hover, .bc-resultats button:focus-visible { background: rgba(255, 255, 255, .08); outline: none; }
-.bc-resultats small { color: #9aa3c7; font-size: 11px; }
-.bc-resultats .bc-rien { padding: 8px 10px; color: #9aa3c7; font-size: 13px; }
 .monde-fiche.cherchee { border-color: var(--accent, #9b7bff) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #9b7bff) 45%, transparent); }
-@media (max-width: 700px) { .bc-cherche { flex: 1 1 100%; order: 2; } }
 
 /* TASK-057 : les 50 styles du ciel de l'Atlas */
 .atlas-style-bouton { background: none; border: 0; color: inherit; font-size: 15px; cursor: pointer; padding: 2px 4px; border-radius: 6px; }

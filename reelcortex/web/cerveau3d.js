@@ -1,0 +1,904 @@
+/* Accueil « Cerveau » (TASK-088) : un vrai cerveau humain en 3D, vu de face, translucide et lumineux comme une
+ * méduse dans l'eau. Modèle anatomique du Human Reference Atlas (HuBMAP, d'après l'atlas du cerveau Allen,
+ * CC BY 4.0) : 282 structures nommées, allégé pour le navigateur (web/cerveau3d/).
+ * - chaque catégorie s'installe dans une région (groupe de circonvolutions), chaque fiche y est un neurone brillant;
+ *   les régions sans catégorie dorment et s'éveillent quand une nouvelle catégorie naît (le cerveau grandit);
+ * - l'apprentissage se voit en direct : l'option « Apprendre » → l'hippocampe (ce qui vient d'arriver) → les aires
+ *   qui perçoivent (voix : temporal, images : occipital, analyse : frontal) → la région du sujet de la nouvelle fiche;
+ * - survol : le nom de la région apparaît; clic : la caméra plonge dans la catégorie et ses fiches s'ouvrent d'un clic;
+ * - la musique (veille, bouton 🎵) fait vibrer les régions; `S2BCerveau3D.activite(n)` servira à une voix (Jarvis);
+ * - les autres vues (Fiches, Graphe, Atlas) et toutes les fonctions restent : les options autour y mènent.
+ * Réglages par navigateur (localStorage `s2b-cerveau3d`). Rien n'est envoyé nulle part. */
+(() => {
+  'use strict';
+  const _t = window._t || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => (a[i] != null ? a[i] : m)));
+  const S = () => window.S2B || {};
+  const elt = (tag, cls, texte) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texte != null) e.textContent = texte; return e; };
+  const L = window.CerveauLibs;
+  const glOk = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
+  if (!L || !L.THREE || !L.GLTFLoader || !glOk) { window.S2BCerveau3D = { disponible: false }; return; }
+  const T = L.THREE;
+
+  // ------------------------------------------------------------ réglages
+  const CLE = 's2b-cerveau3d';
+  const DEFAUT = { couleur: 'meduse', details: 'auto', lueur: true, rotation: true, ouverture: 'session', noms: 'survol',
+    musique: true, activite: 'normale', options: true };
+  const lireReglages = () => { try { return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; } catch { return { ...DEFAUT }; } };
+  let R = lireReglages();
+  const ecrireReglages = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch { /* */ } };
+
+  const COULEURS = {
+    meduse: { nom: _t('Méduse'), peau: '#5fd8ff', bord: '#a8f0ff', profond: '#ff5fd2', eau1: '#02101f', eau2: '#06305a', neige: '#9fe8ff',
+      sujets: ['#4fd8ff', '#b07bff', '#3cf0c8', '#ff6fd8', '#7f9bff', '#5ef08a', '#ffd166', '#ff8f6b', '#6fe3ff', '#d59bff', '#9ef0c8', '#ffb3e6'] },
+    abysse: { nom: _t('Abysse'), peau: '#8a7bff', bord: '#e0c8ff', profond: '#3cf0c8', eau1: '#05031a', eau2: '#1c0b4a', neige: '#d8c8ff',
+      sujets: ['#a98bff', '#ff7ac8', '#4fd8ff', '#ffd166', '#5ef0a8', '#ff9f6e', '#7fe0ff', '#f6a5ff', '#c2b5ff', '#ffa3d9', '#8ff0ff', '#ffe0a3'] },
+    corail: { nom: _t('Corail'), peau: '#ff9f7a', bord: '#ffe0c8', profond: '#5fe8ff', eau1: '#0a0610', eau2: '#3a1426', neige: '#ffd8c8',
+      sujets: ['#ffb36b', '#ff6f91', '#ffe066', '#9be15d', '#7fdcff', '#d59bff', '#ff8f6b', '#6ef0d0', '#ffc9a3', '#ff9fb8', '#fff0a3', '#bdf59b'] },
+  };
+  const th = () => COULEURS[R.couleur] || COULEURS.meduse;
+
+  // ------------------------------------------------------------ anatomie : quelles structures, quelles régions
+  const LOBES = {  // groupes de circonvolutions, dans l'ordre où on les voit de face
+    frontal_sup: /superior_frontal|frontal_pole|frontomarginal/,
+    frontal_moy: /middle_frontal/,
+    temporal: /superior_temporal|middle_temporal|temporal_pole|planum|heschl|transverse_temporal/,
+    frontal_inf: /inferior_frontal|frontal_operculum|orbital|rectus|rostral_gyrus|subcallosal/,
+    central: /precentral|postcentral|paracentral/,
+    temporal_inf: /inferior_temporal|fusiform|parahippocampal|perirhinal|ambiens/,
+    parietal: /supramarginal|angular|supraparietal|precuneus|parietal_operculum/,
+    occipital: /occipital|cuneus|lingual/,
+    insula: /insula|insular|limen/,
+    cingulaire: /cingul|paracingulate|isthmus/,
+  };
+  const ORDRE = Object.keys(LOBES).flatMap((k) => [`${k}_L`, `${k}_R`]);
+  const NOM_REGION = { frontal_sup: _t('lobe frontal (haut)'), frontal_moy: _t('lobe frontal (milieu)'), temporal: _t('lobe temporal'),
+    frontal_inf: _t('lobe frontal (bas)'), central: _t('aires centrales'), temporal_inf: _t('lobe temporal (bas)'), parietal: _t('lobe pariétal'),
+    occipital: _t('lobe occipital'), insula: _t('insula'), cingulaire: _t('cortex cingulaire') };
+  const COTE = { L: _t('gauche'), R: _t('droit') };
+  const PERCEPTION = { voix: ['temporal_L', 'temporal_R'], images: ['occipital_L', 'occipital_R'], analyse: ['frontal_sup_L', 'frontal_sup_R', 'frontal_moy_L', 'frontal_moy_R'] };
+  const CACHER = /white_matter|ventricle|canal|commissure|corpus_callosum|optic_radiation|optic_tract|olfactory_tract|mammillothalamic|stria/;
+  const MINUSCULE = /pallidus|accumbens|hypothal|claustrum|septal|fornix|habenul|geniculate|pulvinar|subthalamic|nigra|red_nucleus|zona_incerta|basal_forebrain|mammill|nucleus|nuclei|region|area|complex|olfactory|piriform|limen|gyrus_ambiens|central_nuclear/;
+  const PROFOND = /hippocamp|amygd|thalamus$|caudate|putamen/;
+  const CERVELET = /cerebell|vermis/;
+  const TRONC = /pons|medulla|midbrain|colliculus|peduncle|tegmentum|olive|pretectal|pineal|aqueduct/;
+  function classer(nom) {
+    const n = String(nom || '').replace(/^Allen_/, '').toLowerCase(), cote = /_l$/.test(n) ? 'L' : 'R';
+    if (CACHER.test(n)) return { genre: 'cache' };
+    if (CERVELET.test(n)) return { genre: 'cervelet', cote };
+    if (TRONC.test(n)) return { genre: 'tronc', cote };
+    if (/hippocamp/.test(n)) return { genre: 'hippocampe', cote };
+    if (MINUSCULE.test(n) && !/gyrus|gyri|lobule|pole/.test(n)) return { genre: 'cache' };
+    if (PROFOND.test(n)) return { genre: 'profond', cote };
+    for (const [lobe, re] of Object.entries(LOBES)) if (re.test(n)) return { genre: 'cortex', lobe, region: `${lobe}_${cote}`, cote };
+    return { genre: 'profond', cote };
+  }
+  const nomRegion = (r) => { const [lobe, c] = [r.replace(/_[LR]$/, ''), r.slice(-1)]; return `${NOM_REGION[lobe] || lobe} ${COTE[c] || ''}`.trim(); };
+
+  // ------------------------------------------------------------ hasard reproductible (une fiche garde sa place)
+  const hacher = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const hasard = (graine) => { let s = graine >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
+
+  // ------------------------------------------------------------ matières
+  const VERT = `
+    uniform float uTemps; uniform float uRespire;
+    varying vec3 vN; varying vec3 vV; varying vec3 vP;
+    void main() {
+      vec3 p = position + normal * (sin(uTemps * 1.1 + position.y * 9.0 + position.x * 5.0) * uRespire);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = (modelMatrix * vec4(p, 1.0)).xyz;
+      gl_Position = projectionMatrix * mv;
+    }`;
+  const FRAG = `
+    uniform vec3 uPeau; uniform vec3 uBord; uniform float uTemps; uniform float uEveil; uniform float uActif;
+    uniform float uAlpha; uniform float uChoisi; uniform float uVoile; uniform float uSon;
+    varying vec3 vN; varying vec3 vV; varying vec3 vP;
+    void main() {
+      float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+      float bord = pow(f, 2.4);
+      float ondes = 0.5 + 0.5 * sin(vP.y * 38.0 - uTemps * 1.6 + sin(vP.x * 21.0 + uTemps * 0.7) * 1.4);
+      float vie = uEveil * (0.55 + 0.45 * ondes) + uSon * 0.6;
+      vec3 c = mix(uPeau, uBord, bord * bord) * (0.06 + bord * 1.5) * (0.3 + vie) + uPeau * uActif * 0.55 + uBord * uChoisi * 0.45 * bord;
+      float a = (0.016 + bord * 0.3) * uAlpha * (0.35 + 0.65 * uEveil) + uActif * 0.12 + uChoisi * 0.06 + uSon * 0.05;
+      gl_FragColor = vec4(c * uVoile, a * uVoile);
+    }`;
+  const VERT_N = `
+    attribute float aTaille; attribute vec3 aCouleur; attribute float aPhase; attribute float aEtat; attribute float aDelai; attribute float aSujet;
+    uniform float uTemps; uniform float uEchelle; uniform float uRecherche; uniform float uIntro; uniform float uU;
+    uniform float uZoom; uniform float uSujetZoom; uniform float uSurvol;
+    varying vec3 vC; varying float vA; varying float vF;
+    void main() {
+      float t = clamp((uIntro - aDelai) / 1.6, 0.0, 1.0);
+      float e = 1.0 - pow(1.0 - t, 3.0);
+      vec3 nage = vec3(sin(aPhase * 23.0 + uTemps * 3.1), cos(aPhase * 17.0 + uTemps * 2.7), sin(aPhase * 11.0 + uTemps * 2.3)) * 0.11 * uU * sin(e * 3.14159);
+      float cloche = 1.0 + 0.12 * sin(uTemps * 6.0 + aPhase * 2.0) * (1.0 - e);
+      vec3 pos = mix(vec3(0.0), position * cloche, e) + nage;
+      vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+      float scint = 0.55 + 0.45 * sin(uTemps * (1.2 + aPhase * 2.0) + aPhase * 40.0);
+      bool fiche = aEtat > 0.5;
+      float vu = uRecherche > 0.5 ? (aEtat > 1.5 ? 1.7 : 0.16) : 1.0;
+      float zoomVu = uZoom > 0.5 ? (abs(aSujet - uSujetZoom) < 0.5 ? 1.25 : 0.1) : 1.0;
+      float survol = abs(aEtat - 3.0) < 0.5 ? 1.0 : 0.0;
+      vF = fiche ? 1.0 : 0.0;
+      vC = aCouleur; vA = scint * vu * zoomVu * (t < 0.02 ? 0.25 : 1.0) + survol;
+      float grand = (aEtat > 1.5 && uRecherche > 0.5 ? 1.8 : 1.0) * (uZoom > 0.5 && fiche && abs(aSujet - uSujetZoom) < 0.5 ? 1.7 : 1.0) * (1.0 + survol * 1.2);
+      gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint) * grand * (1.0 + (1.0 - e) * 0.8) / -mv.z;
+      gl_Position = projectionMatrix * mv;
+    }`;
+  const FRAG_N = `
+    varying vec3 vC; varying float vA; varying float vF;
+    void main() {
+      vec2 d = gl_PointCoord - 0.5; float r = length(d);
+      float g = smoothstep(0.5, 0.0, r); g *= g;
+      float coeur = smoothstep(0.12 + vF * 0.1, 0.0, r);
+      float k = 1.0 + vF * 0.9;  // une fiche brille plus fort que la poussière de structure
+      gl_FragColor = vec4(vC * g * vA * 0.9 * k + vec3(1.0) * coeur * vA * (0.7 + vF * 0.6), g * vA);
+    }`;
+  function matiere(peau, bord, opts = {}) {
+    return new T.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.FrontSide,
+      uniforms: { uTemps: { value: 0 }, uRespire: { value: opts.respire ?? 0.0006 }, uPeau: { value: new T.Color(peau) }, uBord: { value: new T.Color(bord) },
+        uEveil: { value: opts.eveil ?? 1 }, uActif: { value: 0 }, uAlpha: { value: opts.alpha ?? 1 }, uChoisi: { value: 0 }, uVoile: { value: 1 }, uSon: { value: 0 } },
+    });
+  }
+  const tache = (() => { // halo rond pour les impulsions
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c);
+  })();
+
+  // ------------------------------------------------------------ interface (options autour, survol, zoom, pied)
+  const NS = 'http://www.w3.org/2000/svg';
+  const ICONES = {
+    apprendre: '<path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/>',
+    fiches: '<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/>',
+    boite: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18M11 12v2h2v-2"/>',
+    graphe: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8 7l8 1M7 8l2 8M12 17l5-7"/>',
+    atlas: '<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-20 12 12)"/>',
+    lobes: '<circle cx="8" cy="9" r="4.5"/><circle cx="16" cy="15" r="4.5"/><path d="M11 12l2 1"/>',
+    evolution: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    mutations: '<path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8.5 7h7M8.5 17h7"/>',
+    appareils: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+    reglages: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  };
+  const clic = (sel) => () => { const b = document.querySelector(sel); if (b) b.click(); };
+  const OPTIONS = [
+    { cle: 'apprendre', nom: _t('Apprendre'), cote: -1, action: clic('#btn-apprendre'), badge: '#badge-file' },
+    { cle: 'fiches', nom: _t('Fiches'), cote: -1, action: () => window.S2BTableau && window.S2BTableau.ouvrir() },
+    { cle: 'boite', nom: _t('Boîte à outils'), cote: -1, action: clic('#btn-boite') },
+    { cle: 'graphe', nom: _t('Graphe'), cote: -1, action: () => window.S2BTableau && window.S2BTableau.fermer() },
+    { cle: 'atlas', nom: _t('Atlas'), cote: -1, action: () => plonger(() => window.S2BAtlas && window.S2BAtlas.ouvrir()), si: () => !!window.S2BAtlas },
+    { cle: 'lobes', nom: _t('Cerveaux reliés'), cote: 1, action: () => listeLobes() },
+    { cle: 'evolution', nom: _t('Évolution'), cote: 1, action: clic('#btn-evolution') },
+    { cle: 'mutations', nom: _t('Mutations'), cote: 1, action: clic('#btn-mutations'), badge: '#badge-mutations' },
+    { cle: 'appareils', nom: _t('Appareils'), cote: 1, action: clic('#btn-appareils') },
+    { cle: 'reglages', nom: _t('Réglages'), cote: 1, action: clic('#btn-reglages') },
+  ];
+  const racine = elt('section', 'c3d'); racine.id = 'cerveau3d'; racine.hidden = true;
+  racine.setAttribute('aria-label', _t('Ton cerveau en 3D : chaque point lumineux est une fiche'));
+  const scene3d = elt('div', 'c3d-scene');
+  const rayons = elt('div', 'c3d-rayons');
+  const circuits = document.createElementNS(NS, 'svg'); circuits.classList.add('c3d-circuits');
+  const options = elt('nav', 'c3d-options'); options.setAttribute('aria-label', _t('Ce que tu peux faire'));
+  const noms = elt('div', 'c3d-noms');
+  const survolBulle = elt('div', 'c3d-survol'); survolBulle.setAttribute('aria-live', 'polite');
+  const zoomTete = elt('div', 'c3d-zoom-tete'); const zoomRetour = elt('button', 'c3d-retour'); zoomRetour.type = 'button';
+  const zoomListe = elt('aside', 'c3d-zoom-liste');
+  const pied = elt('div', 'c3d-pied');
+  const lobesBoite = elt('div', 'c3d-lobes'); lobesBoite.hidden = true;
+  zoomTete.append(zoomRetour);
+  racine.append(scene3d, rayons, circuits, noms, options, survolBulle, zoomTete, zoomListe, lobesBoite, pied);
+  document.body.appendChild(racine);
+
+  const boutonsOptions = new Map();
+  function construireOptions() {
+    options.innerHTML = '';
+    OPTIONS.forEach((op) => {
+      if (op.si && !op.si()) return;
+      const b = elt('button', `c3d-option c3d-${op.cote < 0 ? 'gauche' : 'droite'}`); b.type = 'button'; b.dataset.cle = op.cle;
+      const rond = elt('span', 'c3d-rond'); rond.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[op.cle]}</svg>`;
+      const pastille = elt('b', 'c3d-pastille'); pastille.hidden = true; rond.appendChild(pastille);
+      b.append(rond, elt('span', 'c3d-option-nom', op.nom), elt('em', 'c3d-option-info'));
+      b.addEventListener('click', (e) => { e.stopPropagation(); impulsionOption(op.cle); op.action(); });
+      options.appendChild(b); boutonsOptions.set(op.cle, { b, op, pastille, info: b.querySelector('em') });
+    });
+    placerOptions();
+  }
+  // les pastilles (file d'attente, mutations) suivent celles de la barre
+  function suivrePastilles() {
+    boutonsOptions.forEach(({ op, pastille }) => {
+      const src = op.badge && document.querySelector(op.badge);
+      if (!src) return;
+      const cache = src.hidden || !src.textContent.trim();
+      if (pastille.hidden !== cache) pastille.hidden = cache;
+      if (pastille.textContent !== src.textContent) pastille.textContent = src.textContent;
+    });
+  }
+  function placerOptions() {
+    const W = innerWidth, H = innerHeight, petit = W < 760;
+    racine.classList.toggle('c3d-petit', petit);
+    circuits.innerHTML = '';
+    if (petit) return;  // téléphone : les options forment une barre en bas
+    const cotes = { '-1': [], 1: [] };
+    boutonsOptions.forEach((x) => cotes[x.op.cote].push(x));
+    for (const [cote, liste] of Object.entries(cotes)) {
+      const c = Number(cote), n = liste.length;
+      liste.forEach((x, i) => {
+        const y = H * (0.2 + (i + 0.5) * (0.66 / Math.max(1, n))), xx = c < 0 ? Math.max(70, W * 0.075) : Math.min(W - 70, W * 0.925);
+        x.b.style.left = `${xx}px`; x.b.style.top = `${y}px`;
+        x.ancre = [xx - c * 37, y - 6];
+        // circuit : à l'horizontale vers le cerveau, puis en biais jusqu'à son bord
+        const bordX = W / 2 + c * Math.min(W * 0.2, H * 0.36), cible = [bordX, H * 0.5 + (y - H * 0.53) * 0.62];
+        const coude = [cible[0] + c * Math.abs(cible[1] - x.ancre[1]) * 0.9, x.ancre[1]];
+        const entre = (coude[0] - x.ancre[0]) * -c > 0;
+        const pts = entre ? [x.ancre, coude, cible] : [x.ancre, cible];
+        const pl = document.createElementNS(NS, 'polyline'); pl.setAttribute('points', pts.map((p) => p.join(',')).join(' '));
+        const pt = document.createElementNS(NS, 'circle'); pt.setAttribute('cx', cible[0]); pt.setAttribute('cy', cible[1]); pt.setAttribute('r', '2.5');
+        circuits.append(pl, pt); x.trace = pl;
+      });
+    }
+  }
+  // un point lumineux court le long du circuit d'une option (clic, ou ce qui arrive par elle)
+  function impulsionOption(cle) {
+    const x = boutonsOptions.get(cle); if (!x || !x.trace || racine.hidden) return;
+    const L2 = x.trace.getTotalLength(); const pt = document.createElementNS(NS, 'circle'); pt.setAttribute('r', '5'); pt.classList.add('c3d-etincelle');
+    circuits.appendChild(pt); const t0 = performance.now();
+    const pas = (t) => { const f = Math.min(1, (t - t0) / 650), q = x.trace.getPointAtLength(L2 * f); pt.setAttribute('cx', q.x); pt.setAttribute('cy', q.y); if (f < 1) requestAnimationFrame(pas); else pt.remove(); };
+    requestAnimationFrame(pas);
+  }
+  function listeLobes() {
+    if (!lobesBoite.hidden) { lobesBoite.hidden = true; return; }
+    const d = (S().donnees && S().donnees()) || {};
+    const lobes = d.lobes || [];
+    lobesBoite.innerHTML = '';
+    lobesBoite.append(elt('h3', '', _t('Cerveaux reliés')));
+    if (!lobes.length) lobesBoite.append(elt('p', '', _t('Aucun pour l’instant. Relie un dossier que tu as déjà (notes, coffre Obsidian, documents) dans Réglages › Cerveaux.')));
+    lobes.forEach((l) => {
+      const b = elt('button', 'c3d-lobe'); b.type = 'button';
+      b.append(elt('i'), elt('span', '', l.nom || l.id), elt('em', '', String(l.docs || l.documents || '')));
+      b.querySelector('i').style.background = (S().couleurLobe && S().couleurLobe(l)) || th().peau;
+      b.addEventListener('click', () => { lobesBoite.hidden = true; if (S().choisirVue) S().choisirVue(l.id); if (window.S2BTableau) window.S2BTableau.fermer(); });
+      lobesBoite.append(b);
+    });
+    const reg = elt('button', 'c3d-lien', _t('Relier un autre dossier…')); reg.type = 'button';
+    reg.addEventListener('click', () => { lobesBoite.hidden = true; clic('#btn-reglages')(); });
+    lobesBoite.append(reg);
+    lobesBoite.hidden = false;
+  }
+  document.addEventListener('pointerdown', (e) => { if (!lobesBoite.hidden && !lobesBoite.contains(e.target) && !e.target.closest('[data-cle="lobes"]')) lobesBoite.hidden = true; });
+
+  // ------------------------------------------------------------ état
+  const E = {
+    ouvert: false, pret: false, chargement: null, rendu: null, scene: null, camera: null, controles: null, composeur: null, bloom: null,
+    cerveau: null, U: 1, regions: {}, actifs: [], surfaces: [], neurones: null, matN: null, attEtat: null, dendrites: null, liens: null, faisceaux: [],
+    fl: null, tetes: [], point: null, neige: null, pos: [], fiches: [], ficheIndex: new Map(), regionDe: new Map(), categories: [],
+    temps: 0, derniere: 0, debutIntro: 0, vol: null, zoom: null, survolRegion: null, survolFiche: -1, recherche: null, travail: null,
+    mesures: [], qualite: null, donnees: null, signature: '', activite: 0, raf: 0, visible: true,
+  };
+  // recul de la caméra : tout le cerveau tient dans l'écran, en hauteur comme en largeur (téléphone debout compris)
+  const regarder = () => { const a = innerWidth / Math.max(1, innerHeight), t = Math.tan(T.MathUtils.degToRad(16));
+    return [0, 0.2, Math.max(innerWidth < 760 ? 3.9 : 3.35, 0.9 / (t * a))]; };
+
+  // ------------------------------------------------------------ construction de la scène (une seule fois)
+  function niveauDetails() {
+    if (R.details !== 'auto') return R.details;
+    if (E.qualite) return E.qualite;
+    const faible = (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 || matchMedia('(pointer: coarse)').matches;
+    return faible ? 'leger' : 'normal';
+  }
+  async function construireScene() {
+    if (E.chargement) return E.chargement;
+    E.chargement = (async () => {
+      const t = th(), detail = niveauDetails();
+      const rendu = new T.WebGLRenderer({ antialias: detail !== 'leger', alpha: false, powerPreference: 'high-performance' });
+      rendu.setPixelRatio(Math.min(detail === 'leger' ? 1.25 : 2, devicePixelRatio || 1));
+      rendu.setSize(innerWidth, innerHeight);
+      rendu.toneMapping = T.ACESFilmicToneMapping; rendu.toneMappingExposure = 0.22;
+      scene3d.appendChild(rendu.domElement);
+      const scene = new T.Scene();
+      const camera = new T.PerspectiveCamera(32, innerWidth / innerHeight, 0.01, 100);
+      const controles = new L.OrbitControls(camera, rendu.domElement);
+      Object.assign(controles, { enableDamping: true, enablePan: false, minDistance: 1.1, maxDistance: 9, rotateSpeed: 0.6, zoomSpeed: 0.7 });
+      const composeur = new L.EffectComposer(rendu);
+      composeur.addPass(new L.RenderPass(scene, camera));
+      const bloom = new L.UnrealBloomPass(new T.Vector2(innerWidth, innerHeight), 0.38, 0.5, 0.32);
+      composeur.addPass(bloom); composeur.addPass(new L.OutputPass());
+      Object.assign(E, { rendu, scene, camera, controles, composeur, bloom });
+      eau();
+      const gltf = await new L.GLTFLoader().loadAsync('/web/cerveau3d/' + (detail === 'leger' ? 'cerveau-leger' : 'cerveau') + '.glb');  // « '/web/ » : la démo en ligne le rend relatif
+      const modele = gltf.scene;
+      const boite = new T.Box3().setFromObject(modele), taille = new T.Vector3(), centre = new T.Vector3();
+      boite.getSize(taille); boite.getCenter(centre);
+      E.U = Math.max(taille.x, taille.y, taille.z); E.echelle = 1.6 / E.U;
+      const cerveau = new T.Group(); cerveau.add(modele); modele.position.sub(centre);
+      scene.add(cerveau); E.cerveau = cerveau; E.modele = modele;
+      cerveau.scale.setScalar(E.echelle); cerveau.updateMatrixWorld(true);
+      E.regions = {}; E.actifs = []; E.surfaces = [];
+      modele.traverse((m) => {
+        if (!m.isMesh) return;
+        const c = classer(m.name);
+        if (c.genre === 'cache') { m.visible = false; return; }
+        const mat = matiere(t.peau, t.bord, { alpha: c.genre === 'cortex' ? 1 : c.genre === 'hippocampe' ? 3.2 : c.genre === 'profond' ? 1.6 : 0.8 });
+        m.material = mat; m.userData.genre = c.genre; m.userData.region = c.region || c.genre; E.actifs.push(mat);
+        if (c.genre === 'cortex' || c.genre === 'hippocampe') (E.regions[m.userData.region] ||= { nom: m.userData.region, meshes: [], categories: [] }).meshes.push(m);
+        if (c.genre === 'cortex') E.surfaces.push(m);
+      });
+      Object.values(E.regions).forEach((r) => { const b = new T.Box3(); r.meshes.forEach((m) => b.expandByObject(m)); r.centre = b.getCenter(new T.Vector3()); r.local = cerveau.worldToLocal(r.centre.clone()); });
+      // le point lumineux du début (l'ouverture)
+      E.point = new T.Sprite(new T.SpriteMaterial({ map: tache, color: new T.Color(t.bord), blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+      E.point.scale.setScalar(0.16 * E.U); cerveau.add(E.point);
+      camera.position.set(...regarder()); controles.target.set(0, 0, 0); controles.update();
+      brancherSouris();
+      E.pret = true;
+    })();
+    return E.chargement;
+  }
+  function eau() {  // fond (l'eau, plus claire en haut) et neige marine
+    const t = th(), c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d');
+    const g = x.createRadialGradient(256, 190, 10, 256, 230, 420); g.addColorStop(0, t.eau2); g.addColorStop(1, t.eau1);
+    x.fillStyle = g; x.fillRect(0, 0, 512, 512); const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+    if (E.scene.background && E.scene.background.dispose) E.scene.background.dispose();
+    E.scene.background = tex;
+    if (E.neige) { E.scene.remove(E.neige); E.neige.geometry.dispose(); }
+    const n = niveauDetails() === 'leger' ? 400 : 900, p = [], rnd = hasard(5);
+    for (let i = 0; i < n; i++) p.push((rnd() - 0.5) * 6, (rnd() - 0.5) * 4, (rnd() - 0.5) * 4 - 0.5);
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+    E.neige = new T.Points(geo, new T.PointsMaterial({ color: t.neige, size: 0.012, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false }));
+    E.scene.add(E.neige);
+    document.documentElement.style.setProperty('--c3d-eau1', t.eau1); document.documentElement.style.setProperty('--c3d-eau2', t.eau2);
+    document.documentElement.style.setProperty('--c3d-peau', t.peau); document.documentElement.style.setProperty('--c3d-bord', t.bord);
+  }
+
+  // ------------------------------------------------------------ les données : catégories → régions, fiches → neurones
+  function lier(d) {
+    if (!E.pret || !d) return;
+    E.donnees = d;
+    const t = th(), regionsD = (d.regions || []).filter((r) => !r.lobe);
+    const sig = JSON.stringify([R.couleur, niveauDetails(), regionsD.map((r) => [r.nom, r.fiches]), (d.neurones || []).length, (d.synapses || []).length]);
+    if (sig === E.signature) return;
+    E.signature = sig;
+    E.categories = regionsD.map((r, k) => ({ nom: r.nom, libelle: r.libelle || r.nom, couleur: t.sujets[k % t.sujets.length], couleurApp: r.couleur, fiches: r.fiches || 0, region: ORDRE[k % ORDRE.length], k }));
+    E.regionDe = new Map(E.categories.map((c) => [c.nom, c]));
+    Object.values(E.regions).forEach((r) => { r.categories = []; });
+    E.categories.forEach((c) => E.regions[c.region] && E.regions[c.region].categories.push(c));
+    // la peau : une région habitée prend la couleur de sa catégorie; les autres dorment
+    const stade = (d.stade && d.stade.niveau) || 0, maturite = Math.min(1, 0.25 + stade * 0.19);
+    E.maturite = maturite;
+    E.modele.traverse((m) => {
+      if (!m.isMesh || !m.visible) return;
+      const u = m.material.uniforms, g = m.userData.genre;
+      if (g === 'cortex') {
+        const c = (E.regions[m.userData.region] || {}).categories?.[0];
+        u.uPeau.value.set(c ? c.couleur : t.peau); u.uBord.value.set(t.bord);
+        u.uEveil.value = c ? Math.min(1, 0.45 + c.fiches / 18) : 0.22 + 0.25 * maturite;
+      } else if (g === 'hippocampe' || g === 'profond') { u.uPeau.value.set(t.profond); u.uBord.value.set(t.bord); u.uEveil.value = g === 'hippocampe' ? 0.9 : 0.4; }
+      else { u.uPeau.value.set(t.peau); u.uBord.value.set(t.bord); u.uEveil.value = g === 'cervelet' ? 0.2 + 0.5 * maturite : 0.3; }
+    });
+    E.cerveau.scale.setScalar(E.echelle * (0.84 + 0.16 * maturite)); E.cerveau.updateMatrixWorld(true);
+    construireNeurones(d, maturite);
+  }
+  function surfacePoint(m, rnd, out) {  // un point au hasard sur la surface d'une circonvolution (un peu sous la peau)
+    const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, I = g.index;
+    const nt = I ? I.count / 3 : P.count / 3, tri = Math.floor(rnd() * nt);
+    const a = I ? I.getX(tri * 3) : tri * 3, b = I ? I.getX(tri * 3 + 1) : tri * 3 + 1, c = I ? I.getX(tri * 3 + 2) : tri * 3 + 2;
+    let r1 = rnd(), r2 = rnd(); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+    const v = new T.Vector3().fromBufferAttribute(P, a), w = new T.Vector3().fromBufferAttribute(P, b), u = new T.Vector3().fromBufferAttribute(P, c);
+    v.multiplyScalar(1 - r1 - r2).addScaledVector(w, r1).addScaledVector(u, r2);
+    const n = new T.Vector3().fromBufferAttribute(N, a);
+    v.addScaledVector(n, -(0.002 + rnd() * 0.007) * E.U / Math.max(1e-6, m.matrixWorld.getMaxScaleOnAxis() / E.echelle));
+    m.localToWorld(v); E.cerveau.worldToLocal(v); out.push(v.x, v.y, v.z);
+  }
+  function construireNeurones(d, maturite) {
+    ['neurones', 'dendrites', 'liens', 'fl'].forEach((k) => { if (E[k]) { E.cerveau.remove(E[k]); E[k].geometry.dispose(); E[k].material.dispose(); E[k] = null; } });
+    const t = th(), det = niveauDetails(), facteur = { leger: 0.45, normal: 0.75, riche: 1.1 }[det] || 0.75;
+    const pos = [], coul = [], tailles = [], phases = [], etats = [], delais = [], sujets = [];
+    const parRegion = new Map(); E.surfaces.forEach((m) => { const r = m.userData.region; (parRegion.get(r) || parRegion.set(r, []).get(r)).push(m); });
+    const aires = E.surfaces.map((m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3);
+    const total = aires.reduce((a, b) => a + b, 0) || 1;
+    const blanc = new T.Color('#ffffff');
+    // 1. les neurones de structure (le tissu) : plus nombreux dans un cerveau mûr
+    const nStruct = Math.round((700 + 5200 * maturite) * facteur), rnd = hasard(7);
+    E.surfaces.forEach((m, k) => {
+      const n = Math.round(nStruct * aires[k] / total), reg = E.regions[m.userData.region], cat = reg && reg.categories[0];
+      const col = new T.Color(cat ? cat.couleur : t.neige).multiplyScalar(cat ? 0.75 : 0.45);
+      for (let i = 0; i < n; i++) {
+        surfacePoint(m, rnd, pos); coul.push(col.r, col.g, col.b); tailles.push(2.2 + rnd() * 2.4); phases.push(rnd()); etats.push(0);
+        sujets.push(cat ? cat.k : -1); delais.push((cat ? (cat.k % 10) * 0.26 : 2.4) + rnd() * 1.1);
+      }
+    });
+    // 2. une fiche = un neurone brillant, toujours au même endroit dans la région de sa catégorie
+    E.fiches = []; E.ficheIndex = new Map();
+    (d.neurones || []).forEach((f) => {
+      const cat = E.regionDe.get(f.categorie); if (!cat) return;
+      const meshes = parRegion.get(cat.region); if (!meshes || !meshes.length) return;
+      const r2 = hasard(hacher(f.id)), m = meshes[Math.floor(r2() * meshes.length)];
+      surfacePoint(m, r2, pos);
+      const c = new T.Color(cat.couleur).lerp(blanc, 0.25); coul.push(c.r, c.g, c.b);
+      tailles.push(f.type === 'element_ia' ? 26 : 30); phases.push(r2()); etats.push(1); sujets.push(cat.k);
+      delais.push((cat.k % 10) * 0.26 + r2() * 1.1);
+      const i = pos.length / 3 - 1; E.fiches.push({ i, id: f.id, titre: f.titre, cat }); E.ficheIndex.set(f.id, i);
+    });
+    E.pos = pos;
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aCouleur', new T.Float32BufferAttribute(coul, 3));
+    geo.setAttribute('aTaille', new T.Float32BufferAttribute(tailles, 1));
+    geo.setAttribute('aPhase', new T.Float32BufferAttribute(phases, 1));
+    E.attEtat = new T.Float32BufferAttribute(etats, 1); geo.setAttribute('aEtat', E.attEtat);
+    geo.setAttribute('aDelai', new T.Float32BufferAttribute(delais, 1));
+    geo.setAttribute('aSujet', new T.Float32BufferAttribute(sujets, 1));
+    const ancien = E.matN && E.matN.uniforms;
+    E.matN = new T.ShaderMaterial({ vertexShader: VERT_N, fragmentShader: FRAG_N, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      uniforms: { uTemps: { value: 0 }, uEchelle: { value: E.rendu.getPixelRatio() * 2.2 }, uRecherche: { value: 0 }, uIntro: { value: ancien ? ancien.uIntro.value : 99 },
+        uU: { value: E.U }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 } } });
+    E.neurones = new T.Points(geo, E.matN); E.neurones.frustumCulled = false; E.cerveau.add(E.neurones);
+    // 3. dendrites : chaque neurone se lie à ses voisins (plus de liens autour des fiches)
+    const lignes = [], lc = [], cel = 0.05 * E.U, grille = new Map();
+    const cle = (x, y, z) => `${Math.floor(x / cel)},${Math.floor(y / cel)},${Math.floor(z / cel)}`;
+    const N = pos.length / 3;
+    for (let i = 0; i < N; i++) { const k = cle(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); (grille.get(k) || grille.set(k, []).get(k)).push(i); }
+    const densite = (0.22 + 0.45 * maturite) * facteur, rd = hasard(11);
+    for (let i = 0; i < N; i++) {
+      const fiche = etats[i] > 0.5;
+      if (rd() > densite * (fiche ? 1.6 : 0.5)) continue;
+      const rayon = (fiche ? 0.05 : 0.026) * E.U, max = fiche ? 5 : 2, x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      const cx = Math.floor(x / cel), cy = Math.floor(y / cel), cz = Math.floor(z / cel), voisins = [];
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+        (grille.get(`${cx + a},${cy + b},${cz + c}`) || []).forEach((j) => { if (j !== i && Math.hypot(pos[j * 3] - x, pos[j * 3 + 1] - y, pos[j * 3 + 2] - z) < rayon) voisins.push(j); });
+      }
+      for (let k = 0; k < Math.min(max, voisins.length); k++) {
+        const j = voisins[Math.floor(rd() * voisins.length)], f = fiche ? 0.55 : 0.22;
+        lignes.push(x, y, z, pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2]);
+        lc.push(coul[i * 3] * f, coul[i * 3 + 1] * f, coul[i * 3 + 2] * f, coul[j * 3] * f, coul[j * 3 + 1] * f, coul[j * 3 + 2] * f);
+      }
+    }
+    E.dendrites = lignesAdditives(lignes, lc, 0.55); E.cerveau.add(E.dendrites);
+    // 4. les vrais liens entre fiches (mots en commun) : des courbes fines par l'intérieur
+    const ll = [], llc = [];
+    (d.synapses || []).slice(0, 1500).forEach((s) => {
+      const a = E.ficheIndex.get(s.source && s.source.id ? s.source.id : s.source), b = E.ficheIndex.get(s.target && s.target.id ? s.target.id : s.target);
+      if (a == null || b == null) return;
+      const A = new T.Vector3(pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2]), B = new T.Vector3(pos[b * 3], pos[b * 3 + 1], pos[b * 3 + 2]);
+      const mil = A.clone().add(B).multiplyScalar(0.5 * 0.7), c = new T.QuadraticBezierCurve3(A, mil, B).getPoints(10);
+      for (let k = 0; k < c.length - 1; k++) { ll.push(c[k].x, c[k].y, c[k].z, c[k + 1].x, c[k + 1].y, c[k + 1].z); llc.push(coul[a * 3] * 0.35, coul[a * 3 + 1] * 0.35, coul[a * 3 + 2] * 0.35, coul[b * 3] * 0.35, coul[b * 3 + 1] * 0.35, coul[b * 3 + 2] * 0.35); }
+    });
+    E.liens = lignesAdditives(ll, llc, 0.8); E.cerveau.add(E.liens);
+    // 5. faisceaux entre catégories (ce que parcourent les impulsions)
+    E.faisceaux = [];
+    const habitees = [...new Set(E.categories.map((c) => c.region))].map((r) => E.regions[r]).filter(Boolean);
+    const fp = [], fc = [];
+    habitees.forEach((a, i) => habitees.slice(i + 1).forEach((b) => {
+      const c = courbe(a.local, b.local); E.faisceaux.push({ a, b, c });
+      const pts = c.getPoints(30), ca = new T.Color(a.categories[0].couleur), cb = new T.Color(b.categories[0].couleur);
+      for (let k = 0; k < pts.length - 1; k++) {
+        fp.push(pts[k].x, pts[k].y, pts[k].z, pts[k + 1].x, pts[k + 1].y, pts[k + 1].z);
+        const x = ca.clone().lerp(cb, k / 30).multiplyScalar(0.12 * maturite), y = ca.clone().lerp(cb, (k + 1) / 30).multiplyScalar(0.12 * maturite);
+        fc.push(x.r, x.g, x.b, y.r, y.g, y.b);
+      }
+    }));
+    E.fl = lignesAdditives(fp, fc, 1); E.cerveau.add(E.fl);
+    if (E.recherche) appliquerRecherche(E.recherche);
+    majNoms(true); majPied();
+  }
+  function lignesAdditives(p, c, opacite) {
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    const l = new T.LineSegments(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: opacite, blending: T.AdditiveBlending, depthWrite: false }));
+    l.userData.opacite = opacite; l.frustumCulled = false; return l;
+  }
+  function courbe(a, b) { const m = a.clone().add(b).multiplyScalar(0.5 * 0.35); return new T.CatmullRomCurve3([a, a.clone().lerp(m, 0.55), m, b.clone().lerp(m, 0.55), b]); }
+
+  // ------------------------------------------------------------ impulsions et éveil des régions
+  function impulsion(c, couleur, duree = 1.5, fin) {
+    if (!E.pret) return;
+    const mat = new T.SpriteMaterial({ map: tache, color: couleur, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 });
+    const sp = new T.Sprite(mat); sp.scale.setScalar(0.1 * E.U); E.cerveau.add(sp);
+    const traine = [];
+    for (let k = 0; k < 12; k++) { const t2 = new T.Sprite(mat.clone()); t2.scale.setScalar(0.07 * E.U * (1 - k / 13)); t2.material.opacity = 0.7 * (1 - k / 12); E.cerveau.add(t2); traine.push(t2); }
+    E.tetes.push({ sp, traine, c, t: 0, duree, fin });
+    if (E.tetes.length > 40) finir(E.tetes.shift());
+  }
+  function finir(h) { E.cerveau.remove(h.sp); h.sp.material.dispose(); h.traine.forEach((x) => { E.cerveau.remove(x); x.material.dispose(); }); }
+  function allumer(region, force = 1) { (E.regions[region]?.meshes || []).forEach((m) => { const u = m.material.uniforms.uActif; u.value = Math.max(u.value, force * 1.6); }); }
+  const inverse = (c) => new T.CatmullRomCurve3(c.points.slice().reverse());
+  function entre(regA, regB, couleur, duree = 1.4, fin) {
+    const a = E.regions[regA], b = E.regions[regB]; if (!a || !b) return;
+    impulsion(courbe(a.local, b.local), new T.Color(couleur || th().bord), duree, () => { allumer(regB, 0.9); fin && fin(); });
+  }
+  const regionsCategorie = (nom) => { const c = E.regionDe.get(nom); return c ? c.region : null; };
+  // ce qui se passe dans la file d'attente (travaux.py → /api/evenements → s2b-travail)
+  window.addEventListener('s2b-travail', (ev) => {
+    const e = ev.detail || {}; if (!E.pret) return;
+    const opt = boutonsOptions.get('apprendre');
+    if (e.type === 'debut' || e.type === 'element') {
+      E.travail = { source: e.source, texte: _t('préparation'), etape: 0 };
+      if (opt) opt.b.classList.add('vivant');
+      impulsionOption('apprendre'); setTimeout(() => allumer('hippocampe', 1.1), 600);
+    } else if (e.type === 'etape') {
+      E.travail = { ...(E.travail || {}), etape: e.etape, texte: e.texte || '' };
+      const h = 'hippocampe', c = th();
+      if (e.etape === 1) { impulsionOption('apprendre'); setTimeout(() => allumer(h, 1), 600); }
+      else if (e.etape === 2) PERCEPTION.voix.forEach((r, i) => setTimeout(() => entre(r, h, c.profond), i * 300));
+      else if (e.etape === 3) PERCEPTION.images.forEach((r, i) => setTimeout(() => entre(r, h, c.profond), i * 300));
+      else if (e.etape === 4) PERCEPTION.analyse.forEach((r, i) => setTimeout(() => { entre(h, r, c.bord); setTimeout(() => entre(r, h, c.profond), 900); }, i * 260));
+      else if (e.etape === 5) allumer(h, 1.4);
+    } else if (e.type === 'reussi') {
+      const cat = String(e.fiche || '').split('/')[0], reg = regionsCategorie(cat), info = E.regionDe.get(cat);
+      if (reg) entre('hippocampe', reg, info.couleur, 1.4, () => {
+        E.faisceaux.filter((f) => f.a.nom === reg || f.b.nom === reg).slice(0, 3).forEach((f, i) => setTimeout(() => {
+          const autre = f.a.nom === reg ? f.b : f.a; impulsion(f.a.nom === reg ? f.c : inverse(f.c), new T.Color(info.couleur), 1.5, () => allumer(autre.nom, 0.7));
+        }, i * 260));
+      });
+      E.travail = null;
+    } else if (e.type === 'fin' || e.type === 'echec' || e.type === 'hors_sujet') {
+      if (e.type === 'fin' && opt) opt.b.classList.remove('vivant');
+      if (e.type !== 'fin') E.travail = null;
+      if (e.type === 'fin') E.travail = null;
+    }
+    majPied();
+  });
+
+  // ------------------------------------------------------------ souris : survol, clic, zoom
+  const ray = new T.Raycaster();
+  function viser(x, y) {
+    const r = E.rendu.domElement.getBoundingClientRect();
+    ray.setFromCamera(new T.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), E.camera);
+    ray.params.Points.threshold = 0.022 * (E.zoom ? 0.55 : 1);  // en unités du monde (le cerveau fait 1,6)
+    let fiche = -1;
+    if (E.neurones) {
+      const touches = ray.intersectObject(E.neurones, false).filter((h) => E.attEtat.array[h.index] > 0.5 && (!E.zoom || Math.abs(E.neurones.geometry.attributes.aSujet.array[h.index] - E.zoom.k) < 0.5));
+      if (touches.length) fiche = touches[0].index;
+    }
+    const meshes = Object.values(E.regions).flatMap((g) => g.meshes);
+    const h = ray.intersectObjects(meshes, false)[0];
+    return { fiche, region: h ? h.object.userData.region : null };
+  }
+  function brancherSouris() {
+    const can = E.rendu.domElement;
+    let bas = null;
+    can.addEventListener('pointermove', (e) => {
+      if (document.body.classList.contains('veille')) return;
+      const v = viser(e.clientX, e.clientY); survoler(v, e.clientX, e.clientY);
+    });
+    can.addEventListener('pointerleave', () => survoler({ fiche: -1, region: null }));
+    can.addEventListener('pointerdown', (e) => { bas = [e.clientX, e.clientY]; });
+    can.addEventListener('pointerup', (e) => {
+      if (!bas || Math.hypot(e.clientX - bas[0], e.clientY - bas[1]) > 6) return;  // c'était une rotation
+      if (document.body.classList.contains('veille')) return;
+      const v = viser(e.clientX, e.clientY);
+      if (v.fiche >= 0) { const f = E.fiches.find((x) => x.i === v.fiche); if (f && S().ouvrirFiche) S().ouvrirFiche(f.id); return; }
+      const c = v.region && (E.regions[v.region] || {}).categories?.[0];
+      if (c && (!E.zoom || E.zoom.region !== v.region)) zoomer(c);
+      else if (!v.region && E.zoom) zoomer(null);
+    });
+    can.addEventListener('dblclick', () => { if (E.zoom) zoomer(null); });
+  }
+  function survoler(v, x, y) {
+    const a = E.attEtat && E.attEtat.array;
+    if (a && E.survolFiche >= 0 && a[E.survolFiche] === 3) a[E.survolFiche] = E.recherche && E.rechercheIds && E.rechercheIds.has(E.survolFiche) ? 2 : 1;
+    E.survolFiche = v.fiche;
+    if (a && v.fiche >= 0) a[v.fiche] = 3;
+    if (a) E.attEtat.needsUpdate = true;
+    const reg = v.region && E.regions[v.region], cats = reg ? reg.categories : [];
+    E.survolRegion = cats.length ? v.region : null;
+    if (!E.zoom) Object.values(E.regions).forEach((r) => r.meshes.forEach((m) => { m.material.uniforms.uChoisi.value = r.nom === E.survolRegion ? 0.7 : 0; }));
+    E.rendu.domElement.style.cursor = v.fiche >= 0 || (cats.length && !E.zoom) ? 'pointer' : '';
+    if (v.fiche >= 0) {
+      const f = E.fiches.find((z) => z.i === v.fiche);
+      survolBulle.style.setProperty('--c', f ? f.cat.couleur : th().bord);
+      survolBulle.innerHTML = ''; survolBulle.append(elt('b', '', f ? f.titre : ''), elt('small', '', _t('clique pour ouvrir la fiche')));
+    } else if (cats.length && !E.zoom) {
+      const c = cats[0];
+      survolBulle.style.setProperty('--c', c.couleur);
+      survolBulle.innerHTML = '';
+      survolBulle.append(elt('b', '', cats.map((z) => z.libelle).join(' · ')), elt('small', '', _t('{0} fiches · {1} · clique pour entrer', cats.reduce((s, z) => s + z.fiches, 0), nomRegion(v.region))));
+    } else { survolBulle.classList.remove('vu'); return; }
+    if (x != null) { survolBulle.style.left = `${x}px`; survolBulle.style.top = `${y}px`; }
+    survolBulle.classList.add('vu');
+  }
+  function zoomer(cat) {
+    const r = cat && E.regions[cat.region];
+    E.zoom = r ? { region: cat.region, k: cat.k, cat } : null;
+    Object.values(E.regions).forEach((x) => x.meshes.forEach((m) => { const u = m.material.uniforms; u.uAlpha.value = r && x !== r ? 0.12 : 1; u.uChoisi.value = r && x === r ? 0.6 : 0; }));
+    E.matN.uniforms.uZoom.value = r ? 1 : 0; E.matN.uniforms.uSujetZoom.value = r ? cat.k : -9;
+    if (E.dendrites) E.dendrites.material.opacity = r ? 0.22 : E.dendrites.userData.opacite;
+    let cible = new T.Vector3();
+    if (r) {
+      E.cerveau.rotation.y = 0; E.cerveau.updateMatrixWorld(true);
+      const avant = E.fiches.filter((f) => f.cat.k === cat.k).map((f) => E.cerveau.localToWorld(new T.Vector3(E.pos[f.i * 3], E.pos[f.i * 3 + 1], E.pos[f.i * 3 + 2]))).sort((a, b) => b.z - a.z).slice(0, 8);
+      if (!avant.length) avant.push(r.centre.clone());
+      avant.forEach((v3) => cible.add(v3)); cible.multiplyScalar(1 / avant.length);
+    }
+    const dir = r ? new T.Vector3(cible.x * 0.6, cible.y * 0.4 + 0.1, 1).normalize() : null;
+    E.vol = { t: 0, duree: 1.6, de: E.camera.position.clone(), vers: r ? cible.clone().addScaledVector(dir, 2.1) : new T.Vector3(...regarder()), cibleDe: E.controles.target.clone(), cibleVers: r ? cible : new T.Vector3() };
+    survolBulle.classList.remove('vu');
+    racine.classList.toggle('c3d-zoom', !!r);
+    if (r) {
+      zoomRetour.innerHTML = ''; zoomRetour.style.setProperty('--c', cat.couleur);
+      zoomRetour.append(document.createTextNode(_t('← Tout le cerveau')), elt('b', '', ` · ${cat.libelle} · ${_t('{0} fiches', cat.fiches)}`));
+      remplirListe(cat);
+    }
+  }
+  zoomRetour.addEventListener('click', () => zoomer(null));
+  function remplirListe(cat) {
+    zoomListe.innerHTML = '';
+    const d = E.donnees || {};
+    const liste = (d.neurones || []).filter((f) => f.categorie === cat.nom).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    zoomListe.style.setProperty('--c', cat.couleur);
+    zoomListe.append(elt('h3', '', cat.libelle), elt('p', '', _t('{0} fiches · {1}', liste.length, nomRegion(cat.region))));
+    const ul = elt('ul');
+    liste.slice(0, 60).forEach((f) => {
+      const li = elt('li'); const b = elt('button', '', f.titre); b.type = 'button';
+      b.addEventListener('click', () => S().ouvrirFiche && S().ouvrirFiche(f.id));
+      b.addEventListener('mouseenter', () => { const i = E.ficheIndex.get(f.id); if (i != null) survoler({ fiche: i, region: null }); });
+      li.append(b); ul.append(li);
+    });
+    if (liste.length > 60) { const plus = elt('button', 'c3d-lien', _t('Voir les {0} fiches', liste.length)); plus.type = 'button'; plus.addEventListener('click', () => window.S2BTableau && window.S2BTableau.ouvrir()); ul.append(plus); }
+    zoomListe.append(ul);
+  }
+
+  // ------------------------------------------------------------ recherche (la recherche de la barre allume les fiches)
+  let minuterieRecherche = 0;
+  const champ = document.getElementById('recherche');
+  if (champ) champ.addEventListener('input', () => {
+    clearTimeout(minuterieRecherche);
+    const q = champ.value.trim();
+    minuterieRecherche = setTimeout(async () => {
+      if (!q) { appliquerRecherche(null); return; }
+      try { const r = await (await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=60`, { cache: 'no-store' })).json(); appliquerRecherche((r.resultats || r.fiches || []).map((x) => x.chemin || x.id)); } catch { /* */ }
+    }, 260);
+  });
+  function appliquerRecherche(ids) {
+    E.recherche = ids && ids.length ? ids : null;
+    if (!E.attEtat) return;
+    const a = E.attEtat.array; E.rechercheIds = new Set();
+    E.fiches.forEach((f) => { const vu = E.recherche && E.recherche.includes(f.id); a[f.i] = vu ? 2 : 1; if (vu) E.rechercheIds.add(f.i); });
+    E.attEtat.needsUpdate = true; E.matN.uniforms.uRecherche.value = E.recherche ? 1 : 0;
+    const cats = new Set(E.fiches.filter((f) => E.rechercheIds.has(f.i)).map((f) => f.cat.region));
+    Object.values(E.regions).forEach((r) => r.meshes.forEach((m) => { m.material.uniforms.uAlpha.value = E.recherche && !cats.has(r.nom) ? 0.35 : (E.zoom && E.zoom.region !== r.nom ? 0.12 : 1); }));
+    majPied();
+  }
+
+  // ------------------------------------------------------------ noms toujours visibles (réglage) et pied
+  function majNoms(refaire) {
+    if (R.noms !== 'toujours' || !E.pret || racine.hidden) { noms.innerHTML = ''; return; }
+    if (refaire || noms.children.length !== E.categories.length) {
+      noms.innerHTML = '';
+      E.categories.forEach((c) => { const e = elt('div', 'c3d-nom'); e.style.setProperty('--c', c.couleur); e.textContent = c.libelle; noms.appendChild(e); });
+    }
+    E.categories.forEach((c, i) => {
+      const r = E.regions[c.region], e = noms.children[i]; if (!r || !e) return;
+      const p = r.local.clone(); E.cerveau.localToWorld(p); p.project(E.camera);
+      e.style.left = `${(p.x + 1) / 2 * innerWidth}px`; e.style.top = `${(1 - p.y) / 2 * innerHeight}px`;
+    });
+  }
+  function majPied() {
+    const d = E.donnees || {}, n = (d.neurones || []).length, k = E.categories.length;
+    pied.innerHTML = '';
+    const pouls = elt('i', 'c3d-pouls');
+    if (E.travail) {
+      pied.classList.add('actif');
+      pied.append(pouls, elt('b', '', _t('En train d’apprendre')), document.createTextNode(` · ${E.travail.texte || ''}`));
+    } else if (E.recherche) {
+      pied.classList.remove('actif');
+      pied.append(elt('b', '', _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
+    } else {
+      pied.classList.remove('actif');
+      pied.append(pouls, document.createTextNode(_t('Ton cerveau : ')), elt('b', '', _t('{0} fiches', n)), document.createTextNode(` · ${k > 1 ? _t('{0} sujets', k) : _t('{0} sujet', k)}`));
+      if (d.stade && d.stade.nom) pied.append(document.createTextNode(` · ${d.stade.nom}`));
+    }
+    boutonsOptions.get('fiches')?.info && (boutonsOptions.get('fiches').info.textContent = n ? String(n) : '');
+  }
+
+  // ------------------------------------------------------------ ouverture (point lumineux → neurones → cerveau)
+  function doitOuvrir() {
+    if (R.ouverture === 'jamais' || new URLSearchParams(location.search).get('ouverture') === '0') return false;
+    if (R.ouverture === 'toujours') return true;
+    try { if (sessionStorage.getItem('s2b-c3d-ouvert')) return false; sessionStorage.setItem('s2b-c3d-ouvert', '1'); } catch { /* */ }
+    return true;
+  }
+  function lancerOuverture(apres = 0.7) {
+    E.debutIntro = (E.tempsIntro || 0) + apres; E.intro = true;
+    if (E.matN) E.matN.uniforms.uIntro.value = 0;
+  }
+
+  // ------------------------------------------------------------ musique et voix
+  // S2B.audio() : ce que la musique fait (veille.js); activite(n) : un niveau de 0 à 1 (ex. une voix qui parle).
+  let activiteExterne = 0, activiteDate = 0;
+  function audio() {
+    const a = R.musique && S().audio ? S().audio() : null;
+    return a && a.actif ? a : null;
+  }
+
+  // ------------------------------------------------------------ la boucle
+  function image(now) {
+    E.raf = 0;
+    if (!E.ouvert || !E.pret || document.hidden) return;
+    if (document.body.classList.contains('atlas-ouvert')) return;  // l'Atlas couvre tout : on ne dessine plus dessous
+    const brut = Math.max(0, (now - (E.derniere || now)) / 1000); E.derniere = now;
+    const dt = Math.min(0.05, brut); E.temps += dt;
+    E.tempsIntro = (E.tempsIntro || 0) + Math.min(0.25, brut);  // l'ouverture garde sa durée même sur une machine lente
+    const t = E.temps;
+    E.actifs.forEach((m) => { m.uniforms.uTemps.value = t; m.uniforms.uActif.value *= Math.pow(0.25, dt); });
+    if (E.matN) E.matN.uniforms.uTemps.value = t;
+    // ouverture
+    if (E.intro && E.matN) {
+      const ti = E.tempsIntro - E.debutIntro; E.matN.uniforms.uIntro.value = Math.max(0, ti);
+      const voile = T.MathUtils.smoothstep(ti, 2.6, 5.2);
+      E.actifs.forEach((m) => { m.uniforms.uVoile.value = voile; });
+      [E.dendrites, E.liens].forEach((x) => x && (x.material.opacity = x.userData.opacite * T.MathUtils.smoothstep(ti, 3.6, 5.6)));
+      if (E.fl) E.fl.material.opacity = T.MathUtils.smoothstep(ti, 4, 6);
+      E.point.material.opacity = ti < 0 ? 0.75 + 0.25 * Math.sin(t * 5) : Math.max(0, 1 - ti / 1.4);
+      E.point.scale.setScalar(E.U * (ti < 0 ? 0.16 + 0.03 * Math.sin(t * 4) : 0.16 + ti * 0.25));
+      if (ti > 7) { E.intro = false; E.point.material.opacity = 0; E.matN.uniforms.uIntro.value = 99; E.actifs.forEach((m) => { m.uniforms.uVoile.value = 1; }); }
+    }
+    // musique : chaque région suit sa bande de notes, les basses font battre le cerveau
+    const a = audio(), vivace = { calme: 0.5, normale: 1, vive: 1.8 }[R.activite] || 1;
+    const voix = performance.now() - activiteDate < 400 ? activiteExterne : 0;
+    let battement = voix * 0.6;
+    if (a) {
+      const bandes = a.bandes || [];
+      E.categories.forEach((c, i) => (E.regions[c.region]?.meshes || []).forEach((m) => { m.material.uniforms.uSon.value = (bandes[i % 12] || 0) * 0.9; }));
+      battement = Math.max(battement, (a.basse || 0) * 0.5 + (a.coup || 0) * 0.5);
+      if ((a.coup || 0) > 0.8 && Math.random() < 0.5) aleatoire();
+    } else if (voix) E.actifs.forEach((m) => { m.uniforms.uSon.value = voix * 0.5; });
+    else E.actifs.forEach((m) => { if (m.uniforms.uSon.value) m.uniforms.uSon.value *= 0.9; });
+    if (E.bloom) E.bloom.strength = 0.38 + battement * 0.5;
+    if (E.cerveau && !E.intro) E.cerveau.scale.setScalar(E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 + battement * 0.025));
+    // caméra
+    if (E.vol) {
+      // les vols de caméra aussi gardent leur durée sur une machine lente
+      E.vol.t = Math.min(1, E.vol.t + Math.min(0.25, brut) / E.vol.duree); const k = E.vol.t * E.vol.t * (3 - 2 * E.vol.t);
+      E.camera.position.lerpVectors(E.vol.de, E.vol.vers, k); E.controles.target.lerpVectors(E.vol.cibleDe, E.vol.cibleVers, k);
+      if (E.vol.t >= 1) E.vol = null;
+    }
+    const veille = document.body.classList.contains('veille');
+    if ((R.rotation || veille) && !E.zoom && !E.vol) E.cerveau.rotation.y = Math.sin(t * (veille ? 0.22 : 0.3)) * (veille ? 0.9 : 0.34);
+    if (E.neige) { E.neige.position.y = (t * 0.02) % 0.4; E.neige.rotation.y = t * 0.01; }
+    // impulsions en route
+    for (let k = E.tetes.length - 1; k >= 0; k--) {
+      const h = E.tetes[k]; h.t += dt / h.duree;
+      if (h.t >= 1) { finir(h); E.tetes.splice(k, 1); h.fin && h.fin(); continue; }
+      h.sp.position.copy(h.c.getPoint(h.t));
+      h.traine.forEach((x, j) => x.position.copy(h.c.getPoint(Math.max(0, h.t - (j + 1) * 0.012))));
+    }
+    // activité de repos : des faisceaux s'allument au hasard (plus dans un cerveau mûr, jamais pendant un zoom)
+    if (!E.zoom && !E.intro && E.faisceaux.length && Math.random() < dt * (0.2 + 1.1 * (E.maturite || 0.5)) * vivace * (veille ? 1.5 : 1)) aleatoire();
+    E.controles.update();
+    if (R.lueur && E.qualite !== 'leger') E.composeur.render(); else E.rendu.render(E.scene, E.camera);
+    majNoms(false);
+    mesurer(dt);
+    E.raf = requestAnimationFrame(image);
+  }
+  function aleatoire() {
+    const f = E.faisceaux[Math.floor(Math.random() * E.faisceaux.length)]; if (!f) return;
+    const sens = Math.random() < 0.5;
+    impulsion(sens ? f.c : inverse(f.c), new T.Color((sens ? f.b : f.a).categories[0].couleur), 1.8, () => allumer(sens ? f.b.nom : f.a.nom, 0.5));
+  }
+  // qualité automatique : si l'ordi peine (moins de ~25 images/s), on retire la lueur puis on allège
+  function mesurer(dt) {
+    if (R.details !== 'auto' || E.intro || !dt) return;
+    E.mesures.push(dt); if (E.mesures.length < 120) return;
+    const moy = E.mesures.reduce((a, b) => a + b, 0) / E.mesures.length; E.mesures = [];
+    if (moy > 0.04 && E.qualite !== 'leger') { E.qualite = 'leger'; E.signature = ''; lier(E.donnees); }
+  }
+  function relancer() { if (!E.raf && E.ouvert && E.pret) { E.derniere = performance.now(); E.raf = requestAnimationFrame(image); } }
+  document.addEventListener('visibilitychange', relancer);
+
+  // ------------------------------------------------------------ ouvrir, fermer
+  async function ouvrir() {
+    racine.hidden = false; document.body.classList.add('cerveau3d-ouvert'); E.ouvert = true;
+    if (S().pauserRendu) S().pauserRendu(true, 'cerveau3d');
+    construireOptions(); suivrePastilles();
+    const premiere = !E.pret;
+    try { await construireScene(); } catch (err) {
+      console.error('cerveau 3D', err); fermer(); if (window.S2BTableau) window.S2BTableau.ouvrir(); return;
+    }
+    if (premiere && doitOuvrir()) lancerOuverture(0.6);
+    lier(E.donnees || (S().donnees && S().donnees()));
+    redimensionner(); relancer(); majPied();
+  }
+  function fermer() {
+    racine.hidden = true; document.body.classList.remove('cerveau3d-ouvert', 'c3d-zoom'); E.ouvert = false;
+    if (S().pauserRendu) S().pauserRendu(false, 'cerveau3d');
+    survolBulle.classList.remove('vu'); lobesBoite.hidden = true;
+  }
+  function redimensionner() {
+    if (!E.rendu) return;
+    E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix();
+    E.rendu.setSize(innerWidth, innerHeight); E.composeur.setSize(innerWidth, innerHeight);
+    if (!E.zoom && !E.vol) E.vol = { t: 0, duree: 0.6, de: E.camera.position.clone(), vers: new T.Vector3(...regarder()), cibleDe: E.controles.target.clone(), cibleVers: new T.Vector3() };
+    placerOptions();
+  }
+  addEventListener('resize', () => { if (E.ouvert) redimensionner(); });
+  window.addEventListener('s2b-atlas-catalogue', (e) => { E.donnees = e.detail; if (E.pret) lier(e.detail); });
+  const MULTI_ECRANS = new URLSearchParams(location.search).has('ecran');
+  // la veille montre le cerveau 3D (un seul écran) : les options s'effacent, il tourne plus large
+  new MutationObserver(() => {
+    const veille = document.body.classList.contains('veille');
+    if (racine.classList.contains('c3d-veille') !== veille) racine.classList.toggle('c3d-veille', veille);
+    if (E.ouvert && S().pauserRendu) S().pauserRendu(true, 'cerveau3d');
+    if (veille && E.zoom) zoomer(null);
+    // veille sur plusieurs écrans : le graphe sait voyager d'une fenêtre à l'autre, il reprend la main le temps de la veille
+    if (veille && MULTI_ECRANS && E.ouvert) { E.repliVeille = true; fermer(); return; }
+    if (!veille && E.repliVeille) { E.repliVeille = false; ouvrir(); return; }
+    if (!document.body.classList.contains('atlas-ouvert')) { racine.classList.remove('c3d-plonge'); relancer(); }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // seulement les pastilles de la barre (jamais tout le document : nos propres changements relanceraient l'observateur)
+  const obsPastilles = new MutationObserver(suivrePastilles);
+  ['#badge-file', '#badge-mutations'].forEach((sel) => { const b = document.querySelector(sel); if (b) obsPastilles.observe(b, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true }); });
+  addEventListener('keydown', (e) => {
+    if (!E.ouvert || e.key !== 'Escape' || document.querySelector('.panneau.ouvert')) return;
+    if (E.zoom) { e.preventDefault(); zoomer(null); }
+  });
+
+  // passage du cerveau à l'Atlas : on plonge dans la lueur, puis l'Atlas prend la place (même eau, même couleur)
+  function plonger(ensuite) {
+    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!E.ouvert || !E.pret || doux) { ensuite(); return; }
+    if (E.zoom) zoomer(null);
+    const de = E.camera.position.clone();
+    E.vol = { t: 0, duree: 0.7, de, vers: de.clone().multiplyScalar(0.45), cibleDe: E.controles.target.clone(), cibleVers: new T.Vector3() };
+    racine.classList.add('c3d-plonge');
+    setTimeout(() => { ensuite(); setTimeout(() => { E.camera.position.copy(de); racine.classList.remove('c3d-plonge'); }, 400); }, 560);
+  }
+
+  function regler(cle, valeur) {
+    R = { ...R, [cle]: valeur }; ecrireReglages();
+    if (!E.pret) return;
+    if (cle === 'couleur') { eau(); E.signature = ''; lier(E.donnees); }
+    if (cle === 'details') { E.qualite = null; E.signature = ''; lier(E.donnees); }
+    if (cle === 'noms') majNoms(true);
+    if (cle === 'options') racine.classList.toggle('c3d-sans-options', !valeur);
+  }
+  racine.classList.toggle('c3d-sans-options', !R.options);
+
+  // ------------------------------------------------------------ réglages (Apparence › Cerveau 3D)
+  function remplirReglages() {
+    const z = document.getElementById('c3d-reglages'); if (!z) return;
+    z.innerHTML = ''; z.className = 'c3d-reglages';
+    z.append(elt('h3', '', _t('🧠 Cerveau 3D (accueil)')));
+    const ligne = (titre, cle, choix, apres) => {
+      const l = elt('div', 'c3d-ligne'), g = elt('span', 'c3d-choix');
+      l.append(elt('span', '', titre), g);
+      choix.forEach(([v, lib, teinte]) => {
+        const b = elt('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(R[cle] === v));
+        if (teinte) { const t2 = elt('i', 'c3d-teinte'); t2.style.background = teinte; t2.style.color = teinte; b.append(t2); }
+        b.append(document.createTextNode(lib));
+        b.addEventListener('click', () => { regler(cle, v); if (apres) apres(v); remplirReglages(); });
+        g.append(b);
+      });
+      z.append(l); return l;
+    };
+    const accueil = (() => { try { return localStorage.getItem('s2b-accueil') || 'cerveau'; } catch { return 'cerveau'; } })();
+    const lA = elt('div', 'c3d-ligne'), gA = elt('span', 'c3d-choix'); lA.append(elt('span', '', _t('Écran d’accueil')), gA);
+    [['cerveau', _t('Cerveau 3D')], ['tableau', _t('Fiches')], ['graphe', _t('Graphe')]].forEach(([v, lib]) => {
+      const b = elt('button', '', lib); b.type = 'button'; b.setAttribute('aria-pressed', String(accueil === v));
+      b.addEventListener('click', () => { try { localStorage.setItem('s2b-accueil', v); } catch { /* */ } remplirReglages(); });
+      gA.append(b);
+    });
+    z.append(lA);
+    ligne(_t('Couleurs'), 'couleur', Object.entries(COULEURS).map(([k, c]) => [k, c.nom, c.peau]));
+    ligne(_t('Détails'), 'details', [['auto', _t('Auto')], ['leger', _t('Léger')], ['normal', _t('Normal')], ['riche', _t('Riche')]]);
+    ligne(_t('Lueur'), 'lueur', [[true, _t('Oui')], [false, _t('Non (plus rapide)')]]);
+    ligne(_t('Rotation douce'), 'rotation', [[true, _t('Oui')], [false, _t('Non')]]);
+    const o = ligne(_t('Ouverture animée'), 'ouverture', [['session', _t('Au lancement')], ['toujours', _t('Chaque fois')], ['jamais', _t('Jamais')]]);
+    const rej = elt('button', 'c3d-lien', _t('▶ Revoir')); rej.type = 'button';
+    rej.addEventListener('click', () => { if (window.S2BTableau && window.S2BTableau.cerveau) window.S2BTableau.cerveau(); window.S2BCerveau3D.rejouerOuverture(); });
+    o.append(rej);
+    ligne(_t('Noms des régions'), 'noms', [['survol', _t('Au survol')], ['toujours', _t('Toujours')]]);
+    ligne(_t('Activité au repos'), 'activite', [['calme', _t('Calme')], ['normale', _t('Normale')], ['vive', _t('Vive')]]);
+    ligne(_t('Suivre la musique'), 'musique', [[true, _t('Oui')], [false, _t('Non')]]);
+    ligne(_t('Options autour'), 'options', [[true, _t('Affichées')], [false, _t('Cachées')]]);
+    z.append(elt('p', 'c3d-note', _t('Modèle du cerveau : Human Reference Atlas (HuBMAP), d’après l’atlas du cerveau Allen — licence CC BY 4.0.')));
+  }
+  window.addEventListener('s2b-panneau', (e) => { if (e.detail && e.detail.id === 'panneau-apparence' && e.detail.ouvert) remplirReglages(); });
+  remplirReglages();
+
+  window.S2BCerveau3D = {
+    disponible: true, ouvrir, fermer, ouvert: () => E.ouvert, reglages: () => ({ ...R }), regler, couleurs: () => COULEURS,
+    rejouerOuverture: () => { if (E.pret) { lancerOuverture(0.3); relancer(); } },
+    // une voix (Jarvis, plus tard) ou autre chose qui parle : 0 à 1, à appeler en continu pendant qu'elle parle
+    activite: (n) => { activiteExterne = Math.max(0, Math.min(1, Number(n) || 0)); activiteDate = performance.now(); },
+    zoomer: (nom) => { const c = E.regionDe.get(nom); if (c) zoomer(c); },
+    _etat: () => E,
+  };
+})();

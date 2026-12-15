@@ -1,0 +1,134 @@
+/* Accueil « Cerveau » (TASK-088) : la scène 3D et ce qui flotte autour (options, nom au survol, zoom, pied). */
+:root { --c3d-eau1: #02101f; --c3d-eau2: #06305a; --c3d-peau: #5fd8ff; --c3d-bord: #a8f0ff; }
+.c3d { position: fixed; inset: 0; z-index: 4; overflow: hidden; color: #e8f3ff;
+  background: radial-gradient(ellipse 80% 70% at 50% 38%, var(--c3d-eau2), var(--c3d-eau1) 72%); }
+.c3d[hidden] { display: none; }
+.c3d-scene, .c3d-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.c3d-scene canvas { touch-action: none; outline: none; }
+/* rayons de lumière qui descendent dans l'eau, très doux */
+.c3d-rayons { position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: screen;
+  background: repeating-linear-gradient(100deg, transparent 0 60px, rgba(160, 230, 255, .03) 60px 95px, transparent 95px 170px);
+  mask-image: linear-gradient(to bottom, #000, transparent 70%); animation: c3d-ondule 14s ease-in-out infinite alternate; }
+@keyframes c3d-ondule { to { transform: translateX(-60px) skewX(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .c3d-rayons { animation: none; } }
+
+/* circuits des options */
+.c3d-circuits { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.c3d-circuits polyline { fill: none; stroke: var(--c3d-peau); stroke-opacity: .28; stroke-width: 1.2; }
+.c3d-circuits circle { fill: var(--c3d-bord); fill-opacity: .75; }
+.c3d-circuits .c3d-etincelle { fill: #fff; fill-opacity: 1; filter: drop-shadow(0 0 7px var(--c3d-bord)) drop-shadow(0 0 14px var(--c3d-peau)); }
+
+/* options autour du cerveau */
+.c3d-option { position: absolute; width: 124px; margin: -40px 0 0 -62px; display: flex; flex-direction: column; align-items: center; gap: 7px;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; z-index: 2; }
+.c3d-rond { position: relative; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c3d-bord) 16%, transparent), color-mix(in srgb, var(--c3d-eau1) 78%, transparent) 70%);
+  border: 1.5px solid color-mix(in srgb, var(--c3d-bord) 50%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--c3d-peau) 32%, transparent), inset 0 0 14px color-mix(in srgb, var(--c3d-peau) 22%, transparent);
+  transition: transform .25s, box-shadow .25s, border-color .25s; }
+.c3d-rond svg { width: 30px; height: 30px; stroke: var(--c3d-bord); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c3d-bord) 80%, transparent)); }
+.c3d-option:hover .c3d-rond, .c3d-option:focus-visible .c3d-rond { transform: scale(1.07); border-color: #fff;
+  box-shadow: 0 0 30px color-mix(in srgb, var(--c3d-bord) 70%, transparent), inset 0 0 18px color-mix(in srgb, var(--c3d-bord) 40%, transparent); }
+.c3d-option:focus-visible { outline: none; }
+.c3d-option.vivant .c3d-rond { animation: c3d-vivant 1.6s ease-in-out infinite; border-color: #fff; }
+@keyframes c3d-vivant { 50% { box-shadow: 0 0 40px color-mix(in srgb, var(--c3d-bord) 90%, transparent), inset 0 0 22px color-mix(in srgb, var(--c3d-bord) 55%, transparent); } }
+.c3d-option-nom { font-size: 13px; text-shadow: 0 0 8px #000, 0 0 2px #000; }
+.c3d-option-info { font-style: normal; font-size: 11.5px; color: var(--c3d-bord); margin-top: -5px; min-height: 1px; }
+.c3d-pastille { position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; font-size: 11px; line-height: 20px;
+  background: #fff; color: #04121f; box-shadow: 0 0 10px var(--c3d-bord); }
+.c3d-sans-options .c3d-options, .c3d-sans-options .c3d-circuits { display: none; }
+
+/* nom qui apparaît au survol (rien n'est écrit sur le cerveau sinon) */
+.c3d-survol { position: fixed; z-index: 6; pointer-events: none; transform: translate(16px, -50%); max-width: 320px; opacity: 0; transition: opacity .2s;
+  color: color-mix(in srgb, var(--c, #a8f0ff) 40%, #fff); text-shadow: 0 0 12px var(--c, #a8f0ff), 0 0 2px #000; }
+.c3d-survol.vu { opacity: 1; }
+.c3d-survol b { display: block; font-size: 13.5px; font-weight: 600; letter-spacing: .2px; }
+.c3d-survol small { display: block; font-size: 11.5px; opacity: .75; margin-top: 2px; }
+.c3d-noms { position: absolute; inset: 0; pointer-events: none; }
+.c3d-nom { position: absolute; transform: translate(-50%, -50%); font-size: 11.5px; letter-spacing: .4px; white-space: nowrap; opacity: .72;
+  color: color-mix(in srgb, var(--c) 55%, #fff); text-shadow: 0 0 10px var(--c), 0 0 2px rgba(0, 0, 0, .8); }
+.c3d-zoom .c3d-noms { display: none; }
+
+/* plongée dans une catégorie */
+.c3d-zoom-tete { position: absolute; top: 88px; left: 50%; transform: translateX(-50%); z-index: 3; opacity: 0; pointer-events: none; transition: opacity .5s; }
+.c3d-zoom .c3d-zoom-tete { opacity: 1; pointer-events: auto; }
+.c3d-retour { padding: 8px 16px; border-radius: 999px; font: inherit; font-size: 13px; color: #e8f3ff; cursor: pointer;
+  background: rgba(4, 18, 36, .55); border: 1px solid rgba(160, 230, 255, .18); backdrop-filter: blur(12px); }
+.c3d-retour b { color: var(--c); font-weight: 600; }
+.c3d-retour:hover { border-color: var(--c); }
+.c3d-zoom-liste { position: absolute; right: 168px; top: 140px; bottom: 90px; width: 300px; z-index: 3; overflow-y: auto; padding: 16px 16px 20px;
+  border-radius: 18px; background: rgba(4, 18, 36, .5); border: 1px solid rgba(160, 230, 255, .12); backdrop-filter: blur(14px);
+  opacity: 0; transform: translateX(16px); pointer-events: none; transition: opacity .6s .5s, transform .6s .5s; }
+.c3d-zoom .c3d-zoom-liste { opacity: 1; transform: none; pointer-events: auto; }
+.c3d-zoom-liste h3 { margin: 0 0 2px; font-size: 16px; color: var(--c); }
+.c3d-zoom-liste p { margin: 0 0 10px; font-size: 12px; color: #9fb4cc; }
+.c3d-zoom-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.c3d-zoom-liste li button { width: 100%; text-align: left; padding: 8px 11px; border-radius: 10px; border: 1px solid transparent; font: inherit; font-size: 13px;
+  color: #eaf6ff; background: rgba(160, 230, 255, .05); cursor: pointer; }
+.c3d-zoom-liste li button:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); }
+.c3d-lien { margin-top: 8px; border: 0; background: none; color: var(--c3d-bord); font: inherit; font-size: 12.5px; cursor: pointer; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+
+/* cerveaux reliés : une petite liste au-dessus de l'option */
+.c3d-lobes { position: absolute; right: 168px; top: 160px; z-index: 5; width: 290px; padding: 14px 16px; border-radius: 16px;
+  background: rgba(4, 18, 36, .72); border: 1px solid rgba(160, 230, 255, .16); backdrop-filter: blur(14px); }
+.c3d-lobes h3 { margin: 0 0 8px; font-size: 14px; } .c3d-lobes p { margin: 0 0 8px; font-size: 12.5px; color: #9fb4cc; }
+.c3d-lobe { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 9px; margin: 3px 0; border-radius: 9px; border: 1px solid transparent;
+  background: rgba(160, 230, 255, .05); color: #eaf6ff; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.c3d-lobe:hover { border-color: rgba(160, 230, 255, .4); }
+.c3d-lobe i { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 8px currentColor; }
+.c3d-lobe em { margin-left: auto; font-style: normal; font-size: 11.5px; color: #9fb4cc; }
+
+/* pied : ce que fait le cerveau */
+.c3d-pied { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  max-width: calc(100vw - 40px); overflow: hidden; text-overflow: ellipsis; padding: 9px 18px; border-radius: 999px; font-size: 13px; color: #9fb4cc;
+  background: rgba(4, 18, 36, .5); border: 1px solid rgba(160, 230, 255, .12); backdrop-filter: blur(12px); }
+.c3d-pied b { color: #e8f3ff; font-weight: 600; }
+.c3d-pouls { width: 9px; height: 9px; border-radius: 50%; background: var(--c3d-bord); box-shadow: 0 0 10px var(--c3d-bord); display: inline-block; margin-right: 6px; }
+.c3d-pied.actif .c3d-pouls { animation: c3d-pouls 1s ease-in-out infinite; }
+@keyframes c3d-pouls { 50% { transform: scale(1.6); opacity: .6; } }
+
+/* la barre du haut, par-dessus l'eau : verre sombre; ce que les options font déjà est caché */
+body.cerveau3d-ouvert .barre { --verre: rgba(4, 18, 36, .5); }
+body.cerveau3d-ouvert .statut, body.cerveau3d-ouvert .legende, body.cerveau3d-ouvert #vide, body.cerveau3d-ouvert #focus-puce,
+body.cerveau3d-ouvert #ariane, body.cerveau3d-ouvert #fond-decor { display: none !important; }
+body.cerveau3d-ouvert :is(#btn-apprendre, #btn-boite, #btn-evolution, #btn-mutations, #btn-atlas, #btn-appareils, #btn-reglages,
+  #btn-vitesse, #btn-2d3d, #btn-noms, #btn-effets, #btn-lumiere, #btn-centrer) { display: none !important; }
+body.cerveau3d-ouvert .barre .actions .sep { display: none; }
+
+/* veille : seulement le cerveau, plus large; rien d'autre */
+.c3d-veille .c3d-options, .c3d-veille .c3d-circuits, .c3d-veille .c3d-pied, .c3d-veille .c3d-survol, .c3d-veille .c3d-noms,
+.c3d-veille .c3d-zoom-tete, .c3d-veille .c3d-zoom-liste, .c3d-veille .c3d-lobes { display: none !important; }
+body.veille.cerveau3d-ouvert #graphe { visibility: hidden; }
+
+/* écrans moyens : options plus serrées; téléphone : une barre d'options en bas */
+@media (max-width: 1100px) { .c3d-option { width: 100px; margin-left: -50px; } .c3d-rond { width: 56px; height: 56px; } .c3d-rond svg { width: 26px; height: 26px; }
+  .c3d-zoom-liste, .c3d-lobes { right: 130px; width: 260px; } }
+.c3d-petit .c3d-options { position: absolute; left: 0; right: 64px; bottom: 0; display: flex; gap: 4px; overflow-x: auto; padding: 10px 10px calc(10px + env(safe-area-inset-bottom));  /* right 64px : place du bouton plein écran */
+  background: linear-gradient(to top, rgba(2, 10, 20, .85), transparent); scrollbar-width: none; }
+.c3d-petit .c3d-option { position: static; margin: 0; width: 72px; flex: none; }
+.c3d-petit .c3d-rond { width: 48px; height: 48px; } .c3d-petit .c3d-rond svg { width: 22px; height: 22px; }
+.c3d-petit .c3d-option-nom { font-size: 11px; text-align: center; }
+.c3d-petit .c3d-option-info { display: none; }
+.c3d-petit .c3d-pied { bottom: auto; top: 76px; font-size: 12px; }
+.c3d-petit .c3d-zoom-liste { left: 12px; right: 12px; width: auto; top: auto; bottom: 96px; max-height: 40vh; }
+.c3d-petit .c3d-zoom-tete { top: 112px; }
+.c3d-petit .c3d-lobes { left: 12px; right: 12px; width: auto; top: auto; bottom: 96px; }
+
+/* réglages du cerveau (dans Apparence) */
+.c3d-reglages { display: grid; gap: 10px; margin: 4px 0 18px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--bord);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c3d-peau) 9%, transparent), transparent 60%); }
+.c3d-reglages h3 { margin: 0; font-size: 15px; }
+.c3d-reglages .c3d-ligne { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; }
+.c3d-reglages .c3d-ligne > span { min-width: 150px; color: var(--texte-doux); }
+.c3d-choix { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.c3d-choix button { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--bord); background: transparent; color: var(--texte); font: inherit; font-size: 12.5px; cursor: pointer; }
+.c3d-choix button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.c3d-teinte { width: 14px; height: 14px; border-radius: 50%; display: inline-block; vertical-align: -2px; margin-right: 5px; box-shadow: 0 0 6px currentColor; }
+.c3d-reglages .c3d-note { font-size: 12px; color: var(--texte-doux); margin: 0; }
+
+/* passage vers l'Atlas : la scène s'illumine et se fond, l'Atlas apparaît dans la même eau */
+.c3d .c3d-scene { transition: opacity .55s ease, filter .55s ease; }
+.c3d.c3d-plonge .c3d-scene { opacity: 0; filter: brightness(2.2) blur(8px); }
+.c3d.c3d-plonge .c3d-options, .c3d.c3d-plonge .c3d-circuits, .c3d.c3d-plonge .c3d-pied { opacity: 0; transition: opacity .3s ease; }
+@media (prefers-reduced-motion: reduce) { .c3d .c3d-scene { transition: none; } }

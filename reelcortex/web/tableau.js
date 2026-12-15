@@ -12,7 +12,10 @@
   const lire = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
   const params = new URLSearchParams(location.search);
-  const accueil = () => (params.get('vue') === 'graphe' || params.get('vue') === 'tableau' ? params.get('vue') : lire(CLE, 'tableau'));
+  // TASK-088 : le cerveau 3D devient l'accueil (une seule fois : ensuite le dernier choix est retenu)
+  if (!lire('s2b-accueil-v5', '')) { ecrire(CLE, 'cerveau'); ecrire('s2b-accueil-v5', '1'); }
+  const VUES = ['cerveau', 'tableau', 'graphe'];
+  const accueil = () => (VUES.includes(params.get('vue')) ? params.get('vue') : (VUES.includes(lire(CLE, 'cerveau')) ? lire(CLE, 'cerveau') : 'cerveau'));
   window.S2BAccueil = accueil;  // lu par la page d'ouverture
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -80,11 +83,12 @@
 
   // les trois vues principales, dans la barre du haut
   const vues = elt('div', 'vues-principales'); vues.setAttribute('role', 'group'); vues.setAttribute('aria-label', _t('Vue'));
-  const vFiches = bouton('vue-principale', _t('Fiches')), vGraphe = bouton('vue-principale', _t('Graphe')), vAtlas = bouton('vue-principale', _t('Atlas'));
+  const vCerveau = bouton('vue-principale', _t('Cerveau')), vFiches = bouton('vue-principale', _t('Fiches')), vGraphe = bouton('vue-principale', _t('Graphe')), vAtlas = bouton('vue-principale', _t('Atlas'));
+  vCerveau.title = _t('Ton cerveau en 3D : clique une région pour y entrer');
   vFiches.title = _t('Tableau de bord : tes fiches classées, cherchables, en cartes ou en lexique');
   vGraphe.title = _t('Le cerveau en neurones (2D ou 3D)');
   vAtlas.title = _t('Atlas spatial : tes domaines en étoiles et planètes');
-  vues.append(vFiches, vGraphe, vAtlas);
+  vues.append(vCerveau, vFiches, vGraphe, vAtlas);
 
   function installer() {
     document.body.append(racine);
@@ -344,8 +348,11 @@
   // ------------------------------------------------------------ ouvrir, fermer, vues
   function majVues() {
     const atlas = document.body.classList.contains('atlas-ouvert');
-    vFiches.setAttribute('aria-pressed', String(etat.ouvert && !atlas));
-    vGraphe.setAttribute('aria-pressed', String(!etat.ouvert && !atlas));
+    const c3d = !!(window.S2BCerveau3D && window.S2BCerveau3D.ouvert && window.S2BCerveau3D.ouvert());
+    vCerveau.setAttribute('aria-pressed', String(c3d && !atlas));
+    vCerveau.hidden = !(window.S2BCerveau3D && window.S2BCerveau3D.disponible);
+    vFiches.setAttribute('aria-pressed', String(etat.ouvert && !atlas && !c3d));
+    vGraphe.setAttribute('aria-pressed', String(!etat.ouvert && !atlas && !c3d));
     vAtlas.setAttribute('aria-pressed', String(atlas));
     vAtlas.hidden = !window.S2BAtlas;
   }
@@ -363,8 +370,14 @@
     etat.ouvert = false; racine.hidden = true; document.body.classList.remove('tableau-ouvert'); pause(false); majVues();
   }
   const fermerAtlas = () => { if (window.S2BAtlas && window.S2BAtlas.ouvert && window.S2BAtlas.ouvert()) window.S2BAtlas.fermer(); };
-  function montrerTableau() { ecrire(CLE, 'tableau'); ouvrir(); fermerAtlas(); }
-  function montrerGraphe() { ecrire(CLE, 'graphe'); fermer(); fermerAtlas(); }
+  const c3d = () => (window.S2BCerveau3D && window.S2BCerveau3D.disponible ? window.S2BCerveau3D : null);
+  function montrerTableau() { ecrire(CLE, 'tableau'); if (c3d()) c3d().fermer(); ouvrir(); fermerAtlas(); }
+  function montrerGraphe() { ecrire(CLE, 'graphe'); if (c3d()) c3d().fermer(); fermer(); fermerAtlas(); }
+  function montrerCerveau() {
+    if (!c3d()) { montrerTableau(); return; }
+    ecrire(CLE, 'cerveau'); fermer(); fermerAtlas(); c3d().ouvrir().then(majVues); majVues();
+  }
+  vCerveau.addEventListener('click', montrerCerveau);
   vFiches.addEventListener('click', montrerTableau);
   vGraphe.addEventListener('click', montrerGraphe);
   vAtlas.addEventListener('click', () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); });
@@ -388,10 +401,17 @@
   const ouv = window.S2BOuverture;
   if (ouv && ouv.loin) {
     const loin = ouv.loin;
-    ouv.loin = () => (accueil() === 'tableau' ? montrerTableau() : loin());
+    ouv.loin = () => (accueil() === 'cerveau' ? montrerCerveau() : accueil() === 'tableau' ? montrerTableau() : loin());
   }
 
-  window.S2BTableau = { ouvrir: montrerTableau, fermer: montrerGraphe, ouvert: () => etat.ouvert, choisir, _etat: () => etat };
+  window.S2BTableau = { ouvrir: montrerTableau, fermer: montrerGraphe, cerveau: montrerCerveau, ouvert: () => etat.ouvert, choisir, _etat: () => etat };
   installer();
-  if (accueil() === 'tableau' && params.get('braincraft') !== '1') ouvrir(); else majVues();
+  if (params.get('braincraft') === '1') majVues();
+  else if (accueil() === 'tableau') ouvrir();
+  else if (accueil() === 'cerveau') {  // le cerveau 3D (cerveau3d.js) se charge juste après ce fichier
+    ouvrir();
+    const go = () => (c3d() ? montrerCerveau() : majVues());
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else setTimeout(go, 0);
+  }
+  else majVues();
 })();

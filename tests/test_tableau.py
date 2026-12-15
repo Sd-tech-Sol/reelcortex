@@ -39,7 +39,7 @@ def test_trois_vues_et_le_dernier_choix_retenu():
     js = (WEB / "tableau.js").read_text(encoding="utf-8")
     for texte in ("_t('Fiches')", "_t('Graphe')", "_t('Atlas')", "_t('Cartes')", "_t('Lexique A–Z')"):
         assert texte in js
-    assert "const CLE = 's2b-accueil'" in js and "lire(CLE, 'tableau')" in js
+    assert "const CLE = 's2b-accueil'" in js and "lire(CLE, 'cerveau')" in js  # TASK-088 : le cerveau 3D par défaut
     assert "ecrire(CLE, 'graphe')" in js and "ecrire(CLE, 'tableau')" in js
 
 

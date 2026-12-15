@@ -11,4 +11,4 @@ Licences : `THIRD_PARTY_NOTICES.txt` (texte complet de chaque paquet inclus : MI
 | marked | 18.3.0 |
 | dompurify | 3.5.0 |
 
-SHA-256 de `cerveau-libs.js` : `cf8fb50bcc78a50e7e301f0cc210ac9b716a8bca8877eb951c4bea1c719be66b`
+SHA-256 de `cerveau-libs.js` : `e4df2e10bf192394005b77ae6d5e81e44f2175c3a74fa78dee3ff6c12f03af5e`

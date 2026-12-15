@@ -8,7 +8,7 @@
   'use strict';
   const CLE = 's2b-ouverture';
   // Quand le tableau de bord est l'accueil (TASK-085), la présentation ne joue au lancement que si on l'a cochée.
-  const accueilTableau = () => { try { const p = new URLSearchParams(location.search).get('vue'); return (p || localStorage.getItem('s2b-accueil') || 'tableau') === 'tableau'; } catch { return true; } };
+  const accueilTableau = () => { try { const p = new URLSearchParams(location.search).get('vue'); return (p || localStorage.getItem('s2b-accueil') || 'cerveau') !== 'graphe'; } catch { return true; } };  // tableau ou cerveau 3D (qui a sa propre ouverture)
   const active = () => { try { const v = localStorage.getItem(CLE); return v ? v !== 'non' : !accueilTableau(); } catch { return true; } };
   const regler = (oui) => { try { localStorage.setItem(CLE, oui ? 'oui' : 'non'); } catch { /* */ } };
   // loin() : revenir à la page de présentation (vue de loin, étoile centrale), sans rejouer l'animation ni recharger

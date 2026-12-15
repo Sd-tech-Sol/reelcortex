@@ -70,4 +70,4 @@ s2b-app = "reelcortex.app:main"
 include = ["reelcortex*"]
 
 [tool.setuptools.package-data]
-reelcortex = ["web/*", "web/vendor/*", "langues/*.json"]
+reelcortex = ["web/*", "web/vendor/*", "web/cerveau3d/*", "langues/*.json"]
