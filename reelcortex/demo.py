@@ -389,7 +389,7 @@ def creer(racine: Path, aujourd_hui: date | None = None, images: bool = True) ->
         lignes += [corps.strip(), ""]
         if verifier:
             lignes += ["> [!warning] To verify", f"> {verifier}", ""]
-        lignes += ["---", "", f"Source: [{AUTEUR}]({entete['source']})", ""]
+        lignes += ["---", "", f"Source: {AUTEUR} · {entete['duree_s']} s", "", f"Link: <{entete['source']}>", ""]
         (racine / cat).mkdir(parents=True, exist_ok=True)
         (racine / cat / f"{nom}.md").write_text("\n".join(lignes), encoding="utf-8")
     Index(cfg.interne / "index.sqlite").reconstruire(racine)

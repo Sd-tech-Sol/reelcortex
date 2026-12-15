@@ -135,6 +135,9 @@ def ecrire(cerveau: Path, analyse: dict, video: Video, trans: Transcription, ima
         "source": source if source.startswith("http") else Path(source).name,
         "auteur": video.auteur,
         "duree_s": round(video.duree or 0),
+        **({"date_publication": video.date_publication} if video.date_publication else {}),
+        **({"pages": int(video.extra["pages"])} if (video.extra or {}).get("pages") else {}),
+        **({"taille_octets": _taille(video.chemin)} if not source.startswith("http") and _taille(video.chemin) else {}),
         "date_ajout": date.today().isoformat(),
     }
     lignes = ["---"] + [f"{k}: {_yaml(v)}" for k, v in entete.items()] + ["---", "", f"# {titre}", ""]
@@ -148,14 +151,58 @@ def ecrire(cerveau: Path, analyse: dict, video: Video, trans: Transcription, ima
     if analyse.get("fiabilite"):
         lignes += [t("> [!warning] À vérifier", _code=code), f"> {str(analyse['fiabilite']).strip()}", ""]
     lignes += ["---", ""]
-    src = entete["source"]
-    lignes.append(t("Source : [{0}]({1})", video.auteur or t("vidéo originale", _code=code), src, _code=code)
-                  if src.startswith("http") else t("Source : fichier vidéo « {0} »", Path(src).name, _code=code))
-    if trans.texte:
+    lignes += ligne_source(entete, code)
+    if trans.texte and not (video.extra or {}).get("document"):  # un document reste à sa place : pas recopié ici
         lignes += ["", t("<details><summary>Transcription de la vidéo</summary>", _code=code), "", trans.texte, "", "</details>"]
     chemin = dossier_cat / f"{nom}.md"
     chemin.write_text("\n".join(lignes) + "\n", encoding="utf-8")
     return chemin
+
+
+def _taille(chemin) -> int:
+    try:
+        return Path(chemin).stat().st_size if chemin and Path(chemin).is_file() else 0
+    except OSError:
+        return 0
+
+
+def duree_lisible(s: float) -> str:
+    s = round(s or 0)
+    if s <= 0:
+        return ""
+    h, m, sec = s // 3600, s // 60 % 60, s % 60
+    return f"{h} h {m:02d} min" if h else (f"{m} min {sec:02d} s" if m else f"{sec} s")
+
+
+def taille_lisible(n: int, code: str | None = None) -> str:
+    if not n:
+        return ""
+    unites = (t("o", _code=code), t("Ko", _code=code), t("Mo", _code=code), t("Go", _code=code))
+    for i, unite in enumerate(unites):
+        if n < 1024 or i == len(unites) - 1:
+            return f"{n:.0f} {unite}" if i == 0 else f"{n:.1f} {unite}".replace(".0 ", " ")
+        n /= 1024
+    return ""
+
+
+def ligne_source(entete: dict, code: str | None = None) -> list[str]:
+    """Bas de fiche : d'où vient la fiche, avec le lien en clair (TASK-086). Pour un fichier : nom, durée, poids."""
+    src = str(entete.get("source") or "")
+    if not src:
+        return []
+    pages = int(entete.get("pages") or 0)
+    details = [x for x in (duree_lisible(entete.get("duree_s") or 0),
+                           (t("{0} pages", pages, _code=code) if pages > 1 else t("1 page", _code=code)) if pages else "",
+                           t("publiée le {0}", entete["date_publication"], _code=code) if entete.get("date_publication") else "",
+                           taille_lisible(int(entete.get("taille_octets") or 0), code)) if x]
+    if src.startswith("http"):
+        auteur = str(entete.get("auteur") or "") or t("vidéo originale", _code=code)
+        lignes = [t("Source : {0}", auteur, _code=code) + (" · " + " · ".join(details) if details else ""),
+                  "", t("Lien : <{0}>", src, _code=code)]
+    else:
+        lignes = [t("Source : fichier « {0} »", Path(src).name, _code=code) + (" · " + " · ".join(details) if details else "")
+                  + " · " + t("ajouté le {0}", entete.get("date_ajout") or date.today().isoformat(), _code=code)]
+    return lignes
 
 
 def lire_entete(chemin: Path) -> tuple[dict, str]:

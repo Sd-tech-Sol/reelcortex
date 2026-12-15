@@ -20,7 +20,7 @@ LIT_JS = re.compile(r"""\b_t\(\s*('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")""")
 # Mots passés à _tp / pluriel : singulier et pluriel (ajout d'un « s »)
 MOTS_PLURIEL = ["fiche", "document", "sous-catégorie", "nouveauté", "région", "étoile", "planète", "astéroïde",
                 "nébuleuse", "façon", "élément", "catégorie", "vidéo", "lien", "dossier", "écran", "poste", "neurone",
-                "synapse", "sous-dossier"]
+                "synapse", "sous-dossier", "recette", "technique", "astuce", "outil", "information", "domaine"]
 ESC = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", "'": "'", '"': '"', "`": "`", "$": "$"}
 
 

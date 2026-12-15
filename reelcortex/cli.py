@@ -13,6 +13,7 @@ from .config import Config, cerveau_par_defaut, memoriser_cerveau
 from .fiches import lire_entete
 from .langue import t
 from .liens import liens_dans_chemin, liens_dans_texte, normaliser
+from .documents import EXTENSIONS_DOCUMENT
 from .telechargement import EXTENSIONS_VIDEO
 
 
@@ -57,14 +58,14 @@ def cmd_ajouter(args) -> None:
     n = 0
     for el in args.elements:
         p = Path(el)
-        if p.exists() and p.is_file() and p.suffix.lower() in EXTENSIONS_VIDEO:
+        if p.exists() and p.is_file() and (p.suffix.lower() in EXTENSIONS_VIDEO or p.suffix.lower() in EXTENSIONS_DOCUMENT):
             n += etat.ajouter(str(p.resolve()), "ajout manuel")
         elif el.startswith("http"):
             liens = liens_dans_texte(el) or [normaliser(el)]
             for u in liens:
                 n += etat.ajouter(u, "ajout manuel")
         else:
-            print(t("Ignoré (ni lien ni fichier vidéo) : {0}", el))
+            print(t("Ignoré (ni lien, ni vidéo, ni document) : {0}", el))
     print(t("{0} élément(s) ajouté(s). Lance  s2b traiter", n))
 
 

@@ -4,17 +4,25 @@
 
 # ReelCortex
 
-**The open-source second brain for short videos.** ReelCortex turns the Instagram Reels, TikToks and YouTube
-Shorts you save “for later” into searchable Markdown notes, shown as an interactive 2D or 3D knowledge graph.
+**The open-source second brain for what you watch and read.** ReelCortex turns the videos you save “for later”,
+short or long, and your documents into clear, searchable notes. It sorts them in a dashboard of everything you learned,
+with a 2D/3D knowledge graph and a space atlas one click away. Everything stays on your computer.
 
-Recipes with quantities, step-by-step techniques with pictures, tips with the exact commands: no need to watch the
-video again. Local-first, private, Obsidian-friendly, powered by Whisper and the AI of your choice (Ollama, Claude,
-Codex).
+- **Short videos:** Instagram and Facebook Reels, TikToks, YouTube Shorts.
+- **Long videos:** YouTube videos, documentaries, courses, talks. The whole transcript is read, part by part.
+- **Video files you already have:** MP4, AVI, MKV, MOV, WebM, WMV and more.
+- **Documents:** PDF, Word (`.docx`) and OpenDocument (`.odt`), read page by page with their useful pictures.
+- **Your other second brains:** link an Obsidian vault or any folder of notes and documents. It is read in place,
+  never changed, and searched together with the rest.
+
+Recipes with quantities, steps with their pictures, key points with the exact names and commands, and the link to
+the original source in every note. Local-first and private: plain Markdown files you own, readable and searchable
+offline. Powered by Whisper and the AI of your choice (Ollama on your own computer, Claude or Codex).
 
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-9b7bff.svg)](LICENSE)
 
-**[▶ Open the interactive Atlas demo](https://sd-tech-sol.github.io/reelcortex/atlas-immersive.html)** (read-only, nothing to install) · [Open the 2D graph directly](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en)
+**[▶ Try the live demo](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en)** (read-only, nothing to install) · [Guided tour of the Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersive.html)
 
 [Website](https://sd-tech-sol.github.io/reelcortex/) ·
 [Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/) ·
@@ -23,7 +31,7 @@ Codex).
 [FAQ](#faq) ·
 **English** · [Français](README.fr.md)
 
-![Crystal Infinity: a ReelCortex graph with 180 sample notes, in 2D](docs/images/brain_2d.png)
+![The ReelCortex home screen: sample notes sorted by topic, recent notes and type filters](docs/images/dashboard.png)
 
 </div>
 
@@ -33,21 +41,69 @@ Codex).
 
 ## Why
 
-You send yourself a recipe, a camping knot, a security trick or a new AI tool “for later”… and never find it again.
-ReelCortex watches those videos for you, writes a clean note for each one, files it in the right place and
-deletes the video. A note usually weighs under 200 KB instead of 5–30 MB, so a thousand videos fit in about 100 MB.
+You save a recipe, a camping knot, a security trick, a two-hour documentary, a course or a PDF “for later”… and never
+find it again. ReelCortex watches and reads them for you, writes one clear note for each, files it in the right place
+and lets you find it in seconds. A note usually weighs under 200 KB instead of 5–30 MB for a short video (or
+hundreds of MB for a documentary), so a thousand notes fit in about 100 MB.
 
-Everything stays on your computer as plain Markdown files with small WebP images: readable in any editor, in
-[Obsidian](https://obsidian.md), on your phone, or by an AI coding agent.
+## What you can give it
 
+| You give it | What ReelCortex does | What the note keeps |
+|---|---|---|
+| A link to a short video (Reel, TikTok, Short) | Downloads it for a moment, transcribes the speech on your computer, picks keyframes, has your AI write the note | The link in plain sight, the creator, the length |
+| A link to a long video (YouTube, documentary, course, talk) | Same, in 480p at most after 20 minutes; a long transcript is read in parts, then one note is written from all of them, with more pictures | The link, the creator, the length, the publication date; sections with time markers like `[12:30]` |
+| A video file (MP4, AVI, MKV, MOV…) | Same, without downloading anything | The file name, its length and size, the date it was added |
+| A document (PDF, Word, OpenDocument) | Reads the text page by page and the pictures inside a PDF; a long document is read in parts | The file name, the number of pages, the date; markers like `[p. 4]` |
+| A Messenger or Facebook export | Finds every video link inside and adds them to the queue | (each link becomes its own note) |
+| A folder you already have (Obsidian vault, notes, documents) | Links it as a read-only *lobe*: indexed and searchable, never moved or changed | (your files stay as they are) |
+
+## Everything stays on your computer
+
+- **Your notes are plain files in a folder you choose.** Markdown with small WebP pictures, one folder per topic. Open
+  them in any editor or in [Obsidian](https://obsidian.md), back them up by copying the folder, sync them however you
+  like. Uninstalling ReelCortex leaves them where they are.
+- **Reading, searching and browsing work offline.** The app runs on your own computer (`127.0.0.1`); the dashboard,
+  the search, the graph and the atlas need no Internet.
+- **Learning can be fully local too.** Speech is transcribed on your computer by Whisper. With the free
+  [Ollama](https://ollama.com) engine, the note is written on your computer as well: drop in video files or PDFs and
+  nothing leaves the machine. A link needs the Internet only to download its video; Claude and Codex are online
+  services you choose to use.
+- **No account, no server of ours, no telemetry.** On its own, the app only checks for updates once a day (you can
+  turn it off) and, when a video suggests a tool, reads that repository or package without running it. The full list
+  is in the [FAQ](#faq).
+- **Your phone and your guests reach your brain only if you turn linked devices on**, over your home Wi-Fi after
+  pairing (or through Tailscale if you set it up yourself). Your computer serves everything; nothing is copied to a
+  cloud.
+
+## Your other second brains
+
+Already keep notes somewhere? In Settings › Brains, link any folder as a *lobe*: an Obsidian vault, a folder of
+Markdown or text notes, PDFs, Word documents, e-mails (`.eml`) or web pages. ReelCortex reads it **in place**: nothing
+is moved, renamed or changed, and new files are picked up automatically. Its documents are searched together with
+your video notes, listed under *Linked brains* in Notes, and shown in the graph. Unlinking only removes the index;
+your folder stays untouched.
 
 ## From a link to a note
 
-Paste a link to a cooking Short. ReelCortex turns it into a note with ingredients, quantities and steps. Later, search for “noodles” to find the recipe without replaying the video.
+Paste a link to a cooking Short. ReelCortex turns it into a note with ingredients, quantities and steps, and the link
+to the video at the top. Later, search for “noodles” to find the recipe without replaying the video. A two-hour
+documentary or a 60-page PDF works the same way and gives one structured note, part by part.
 
-## From orbit to a note
+## Your notes, at a glance
 
-In the Atlas, use **Navigation** to pick a category and subcategory. Click the planet to open its illustrated gallery, then pick a poster to read the full note in place. Close it to return where you left off. Navigation starts collapsed.
+ReelCortex opens on **Notes**: what you learned, by topic and subcategory, with recent notes first and filters by
+type (recipes, techniques, tips, tools, facts). Switch between cards and an **A–Z index**, or search everything.
+**Graph** shows the same notes as a brain of neurons in 2D or 3D, and **Atlas** as stars and planets you can open as
+galleries. Your last choice between Notes and Graph is kept.
+
+![A topic as an A–Z index](docs/images/dashboard_index.png)
+
+<details>
+<summary>See it in motion: notes, a recipe, the A–Z index, a search, the graph and the atlas (no audio)</summary>
+
+![The notes dashboard, a recipe note, the A–Z index, a search, the 2D graph and the atlas](docs/images/demo.webp)
+
+</details>
 
 ## Graph gallery
 
@@ -55,36 +111,33 @@ In the Atlas, use **Navigation** to pick a category and subcategory. Click the p
 
 *Captured in ReelCortex with sample notes. No mock graphics.*
 
-<details>
-<summary>See the graphs in motion and a recipe note open (no audio)</summary>
-
-![A 2D graph, a recipe note and the 3D graph](docs/images/demo.webp)
-
-</details>
-
 | | |
 |---|---|
 | ![Spiral of Stars in Synthwave](docs/images/brain_2d_spiral.webp) | ![Star Tree in Northern Lights](docs/images/brain_2d_aurora.webp) |
 | **Spiral of Stars × Synthwave.** Diamond notes on a nebula background. | **Star Tree × Northern Lights.** Ring-shaped notes on glowing branches. |
-| ![Nebula in 3D](docs/images/brain_3d.png) | ![A note with ingredients, quantities and steps](docs/images/note.png) |
-| **3D.** Explore the same brain in depth. | **A recipe note.** Estimated quantities are marked ≈. |
-| ![The space atlas: one star per category](docs/images/atlas.png) | |
-| **The space atlas.** Your categories as stars in a deep sky, around your brain's central star. | |
-| ![A category as a solar system](docs/images/atlas_system.png) | ![Land on a planet: a block world with the tree of knowledge](docs/images/atlas_planet.png) |
-| **A category as a solar system.** Each planet is a subcategory. | **Optional Blocks style.** The tree of knowledge opens portals to your other categories. |
-| ![The opening: your brain as a far-away star](docs/images/opening.png) | ![50 sky styles for the atlas](docs/images/atlas_styles.png) |
-| **The opening.** Your brain as a far-away star: click or zoom in to dive into the atlas. | **50 sky styles.** Realistic, nebula, galaxy, constellation or brain, in 10 palettes. |
+| ![Crystal Infinity in 2D](docs/images/brain_2d.png) | ![Nebula in 3D](docs/images/brain_3d.png) |
+| **Crystal Infinity, 2D.** 180 sample notes in five regions. | **3D.** Explore the same brain in depth. |
+| ![A note with ingredients, quantities and steps](docs/images/note.png) | ![The space atlas: one star per category](docs/images/atlas.png) |
+| **A recipe note.** Estimated quantities are marked ≈. | **The space atlas.** Your categories as stars, around your brain's central star. |
+| ![A category as a solar system](docs/images/atlas_system.png) | ![A planet opened as a gallery of notes](docs/images/atlas_gallery.png) |
+| **A category as a solar system.** Each planet is a subcategory. | **A planet's gallery.** Click a planet to see its notes, then open one in place. |
+| ![Landing on a planet: a landscape where each marker is a note](docs/images/atlas_landscape.png) | ![Optional Blocks style with the tree of knowledge](docs/images/atlas_planet.png) |
+| **Land on a planet.** Walk through a landscape where each marker is a note. | **Optional Blocks style.** The tree of knowledge opens portals to your other categories. |
+| ![50 sky styles for the atlas](docs/images/atlas_styles.png) | ![The opening: your brain as a far-away star](docs/images/opening.png) |
+| **50 sky styles.** Realistic, nebula, galaxy, constellation or brain, in 10 palettes. | **Optional opening.** Your brain as a far-away star (Appearance › Background). |
 | ![The kitchen world](docs/images/world_kitchen.png) | ![The forest world](docs/images/world_forest.png) |
 | **Kitchen world.** Stations unlock as you learn recipes. | **Forest.** Fire, shelter, water, knots: your outdoor skills. |
 | ![The server room world](docs/images/world_server_room.png) | ![The lab world](docs/images/world_lab.png) |
 | **Server room.** Your cybersecurity notes come alive. | **Lab.** AI and tech notes, each with its own station. |
 | ![Appearance: ambiences, scenes, backgrounds, light](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
-| **50 ambiences × 97 scenes.** Make the brain yours. *(Polar aurora × Spiral of stars, 2D)* | **Linked devices.** Pair a phone or another PC on your Wi-Fi. *(Cyberpunk × Skyline)* |
+| **50 ambiences × 97 scenes × 9 backgrounds.** Make the graph yours. *(Polar aurora × Spiral of stars, 2D)* | **Linked devices.** Pair a phone or another PC on your Wi-Fi. |
 | ![Settings](docs/images/settings.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
-| **Settings.** AI engine, language, updates. *(Gold and black × Crystals)* | **Phone companion.** Browse your brain, send videos from your phone. |
+| **Settings.** AI engine, language, updates. | **Phone companion.** Browse and search your notes, send videos from your phone. |
 
 ## Features
 
+- **Your notes at a glance.** The home screen sorts everything you learned by topic and subcategory, as cards or
+  an A–Z index, with recent notes first, filters by type and its own search. The graph and the atlas are one click away.
 - **Notes that fit the video.** *Recipes* get an ingredient list with quantities (estimated ones are marked **≈**).
   *Techniques* (a knot, a shelter, a repair) get numbered steps, each with its own picture. *Tips, tools and facts*
   get the key points, the exact commands and names, and a **“To verify”** box when a claim is doubtful.
@@ -95,9 +148,13 @@ In the Atlas, use **Navigation** to pick a category and subcategory. Click the p
 - **Worlds and atlas.** Each category gets a 3D room (kitchen, forest, server room, lab, workshop, garden…) and a
   planet in the space atlas.
 - **Screensaver.** A full-screen brain that dances to the music playing on your computer.
-- **Easy learning queue.** Paste links or drop video files and Messenger exports anywhere on the page. Parallel lanes,
-  quick sort, duplicate detection, clear error messages with a *Retry* button.
-- **Linked brains.** Show another brain or folder as a read-only *lobe* of yours.
+- **Easy learning queue.** Paste links or drop video files, documents and Messenger exports anywhere on the page.
+  Parallel lanes, quick sort, duplicate detection, clear error messages with a *Retry* button.
+- **Long videos and documents, read in full.** Past about 20 minutes of speech or a few pages of text, the content is
+  read part by part and one note is written from all the parts, with time or page markers.
+- **The source, always.** Every note shows where it comes from: the video's link in plain sight, or the file's name,
+  length, size and date.
+- **Linked brains.** Show another brain, an Obsidian vault or any folder as a read-only *lobe* of yours.
 - **Phone companion.** Pair your phone with a QR code on your home network.
 - **Choose your AI.** Claude Code, Codex, the Anthropic API, or a 100% local Ollama model.
 - **Self-improvement, safely.** When a video shows a useful tool or idea, the brain can suggest a *mutation*. Linked
@@ -113,6 +170,8 @@ In the Atlas, use **Navigation** to pick a category and subcategory. Click the p
 ```mermaid
 flowchart LR
     A["Video link or file"] --> B["yt-dlp<br/>temporary download"]
+    P["PDF, Word, OpenDocument"] --> Q["Text page by page<br/>+ pictures inside"]
+    Q --> E
     B --> C["Whisper<br/>speech → text, on your computer"]
     B --> D["Keyframes<br/>1 per second, duplicates removed"]
     C --> E["AI engine of your choice<br/>Claude Code · Codex · API · Ollama"]
@@ -123,9 +182,11 @@ flowchart LR
     G --> I["3D brain · atlas · worlds"]
 ```
 
-A downloaded video is deleted once the note is written (videos you drop in are moved to a "processed" folder). A note
-made from a link keeps that link and, when the platform provides it, the creator's name; a note made from a video file
-keeps the file's name as its source.
+A downloaded video is deleted once the note is written (videos and documents you drop in are moved to a "processed"
+folder). A note made from a link shows that link in plain sight and, when the platform provides it, the creator's name;
+a note made from a file shows the file's name, its length or number of pages, its size and the date it was added. When a
+transcript or a document is too long to be read at once, the AI first takes reading notes on each part, then writes
+the note from all of them.
 
 ## Install
 
@@ -286,9 +347,10 @@ in Settings.
    one-line command, your browser opens on `http://127.0.0.1:8765`.
 2. The first time, a short assistant asks where to keep your brain and which AI engine to use (with a **Test the
    chosen engine** button).
-3. Click **+ Learn**, paste links (or drop video files), and watch the queue: each video becomes a note and a new
-   neuron.
-4. Search from the top bar, click a neuron to read its note, explore the atlas and the worlds.
+3. Click **+ Learn**, paste links (or drop video files or documents), and watch the queue: each video or document
+   becomes a note in **Notes** (and a new neuron in the **Graph**).
+4. Browse **Notes** by topic or as an A–Z index, search, and click a note to read it. **Graph** and **Atlas** show the
+   same notes as a brain and as stars, planets and worlds.
 
 Just curious? `s2b demo` creates a brain with 60 synthetic notes to explore.
 
@@ -390,14 +452,35 @@ app, please [open an issue](https://github.com/Sd-tech-Sol/reelcortex/issues).
 <details>
 <summary><b>What exactly happens to a video?</b></summary>
 
-1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads it to a temporary folder (720p at most).
+1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads it to a temporary folder (720p at most, 480p for a video
+   longer than 20 minutes).
 2. Whisper turns the speech into text **on your computer**. It detects the language by itself.
-3. About one picture per second is taken, near-duplicates are removed, and up to 16 are kept for the AI.
+3. About one picture per second is taken (fewer on long videos), near-duplicates are removed, and up to 16 are kept
+   for the AI (one every 3 minutes or so on a long video, up to 32).
 4. Your AI engine receives the transcript, the title, author, description and link, those pictures and your list
-   of categories. It returns the note.
-5. The note is saved as a Markdown file in the right category folder, with up to 8 pictures (WebP, 480 px wide).
-   If no category fits, the AI creates one (you can turn that off).
+   of categories. It returns the note. A transcript longer than about 20 minutes of speech is first read in parts:
+   the AI takes reading notes on each, then writes the note from all of them.
+5. The note is saved as a Markdown file in the right category folder, with up to 8 pictures (12 for a long video or
+   a document; WebP, 480 px wide). If no category fits, the AI creates one (you can turn that off).
 6. The temporary download is deleted.
+</details>
+
+<details>
+<summary><b>And a PDF or a Word document?</b></summary>
+
+Drop it on the page (or in the drop box folder). ReelCortex reads its text page by page and, for a PDF, the pictures
+it contains (diagrams, photos; tiny icons and repeated logos are skipped), all on your computer. Your AI engine
+receives that text, with `[p. N]` page markers, and up to 16 of those pictures, and writes one note (in parts when the
+document is long). The document is not copied into the note: one you drop on the page is moved to the processed
+folder afterwards, like a video, and the note says which file and how many pages it came from. A scanned PDF without real text cannot be read yet.
+</details>
+
+<details>
+<summary><b>Does each note keep the link to its video?</b></summary>
+
+Yes. The link appears in plain sight at the top of the note in the app and at the bottom of the Markdown file, with
+the creator, the length and the publication date when the platform provides them. For a file you gave, the note
+shows its name, its length or number of pages, its size and the date it was added.
 </details>
 
 <details>
@@ -419,7 +502,8 @@ Not with us: there is no ReelCortex account and no ReelCortex server. You only n
 <summary><b>Which platforms can I learn from?</b></summary>
 
 Anything [yt-dlp](https://github.com/yt-dlp/yt-dlp) can download for your account: Facebook and Instagram reels,
-YouTube Shorts, TikTok… You can also drop video files you already have. Platforms change often: when downloads start
+YouTube Shorts and full YouTube videos, TikTok, Vimeo… short or long. You can also drop video files you already have
+(MP4, AVI, MKV, MOV, WebM…) and documents (PDF, Word, OpenDocument). Platforms change often: when downloads start
 failing, update the downloader with `s2b update` (or update the app).
 </details>
 
@@ -437,7 +521,8 @@ between 48 and 71 seconds). Ollama on a computer without a graphics card is slow
 <summary><b>What leaves my computer?</b></summary>
 
 - **To the AI engine you chose:** for each video, the transcript, title, author, description, link, up to 16
-  pictures and your category names. With Ollama, this stays on your computer.
+  pictures (32 for a long video) and your category names; for a document, its text, its name and up to 16 of its
+  pictures. With Ollama, this stays on your computer.
 - **To the video platforms:** the download itself, and the video's details and thumbnail for the quick sort.
 - **To GitHub:** the update check, at most once a day. It only asks for the latest release. You can turn it off in
   Settings.
@@ -452,7 +537,7 @@ telemetry and no analytics. The interface loads nothing from the Internet.
 <details>
 <summary><b>Can it run completely offline?</b></summary>
 
-Yes, for video files you drop in, with the Ollama engine: after the speech model (about 480 MB) and your Ollama
+Yes, for video files and documents you drop in, with the Ollama engine: after the speech model (about 480 MB) and your Ollama
 model are downloaded once, a note can be written with no Internet connection. Links obviously need the Internet to
 download the video.
 </details>

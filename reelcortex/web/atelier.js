@@ -355,6 +355,7 @@
       try {
         const d = await envoyer(`/api/apprendre/fichier?nom=${encodeURIComponent(f.name)}`, undefined, f);
         if (d.genre === 'video') toast(d.ajoutes ? _t("Vidéo ajoutée : {0}", court(f.name, 40)) : _t('Vidéo déjà dans la file.'), VERT);
+        else if (d.genre === 'document') toast(d.ajoutes ? _t("Document ajouté : {0}", court(f.name, 40)) : _t('Document déjà dans la file.'), VERT);
         else if (d.tri) { toast(_t("{0} lien(s) trouvé(s) dans {1} : {2} au tri rapide{3}", d.trouves, court(f.name, 30), d.ajoutes, d.deja ? _t(", {0} déjà connus", d.deja) : ''), VERT, true); majCarteTri(); fenetreTri(); }
         else toast(_t("{0} lien(s) trouvé(s) dans {1}, {2} nouveau(x)", d.trouves, court(f.name, 30), d.ajoutes), VERT);
       } catch (e) { toast(`${court(f.name, 30)} : ${e.message}`, ROUGE); }

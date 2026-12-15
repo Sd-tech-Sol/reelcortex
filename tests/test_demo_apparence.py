@@ -28,7 +28,7 @@ function charger(demo, fond, scene, ouverture=null, migree=null, ambiance='cosmo
           body:{prepend(){}}, documentElement:{classList:{toggle(){}},dataset:{theme:'sombre'}}},
         innerWidth:1280, innerHeight:720, requestAnimationFrame(){return 1;}, matchMedia:()=>({matches:false}),
         getComputedStyle:()=>({getPropertyValue:()=>''}),
-        localStorage:{getItem:k=>ls.get(k)??null,setItem:(k,v)=>{if(lectureSeule)throw Error('read-only');ls.set(k,v);}},
+        localStorage:{getItem:k=>ls.get(k)??null,setItem:(k,v)=>{if(lectureSeule)throw Error('read-only');ls.set(k,v);},removeItem:k=>{ls.set(k,null);}},
         fetch:()=>{}, navigator:{}, URL, URLSearchParams, HTMLImageElement:class {},
         MutationObserver:class { observe(){} }
     };
@@ -46,10 +46,13 @@ function charger(demo, fond, scene, ouverture=null, migree=null, ambiance='cosmo
     return {ls,f:env.S2BFonds, s:env.S2BScenes, actif, traces};
 }
 const saved=charger(true,'mandala','rosace','non');
-assert.equal(saved.ls.get('s2b-ouverture'),'oui');
-assert.equal(saved.ls.get('s2b-demo-ouverture-v2'),'1');
+// TASK-085 : la démo arrive sur le tableau de bord; la présentation n'est plus imposée
+assert.equal(saved.ls.get('s2b-ouverture'),'non');
+assert.equal(saved.ls.get('s2b-demo-accueil-v3'),'1');
 assert.equal(charger(true,'etoiles','infini_cristal','non','1').ls.get('s2b-ouverture'),'non');
-assert.equal(charger(true,'etoiles','infini_cristal').ls.get('s2b-ouverture'),'oui');
+assert.equal(charger(true,'etoiles','infini_cristal').ls.get('s2b-ouverture') ?? null,null);
+assert.equal(charger(true,'etoiles','infini_cristal','oui','1').ls.get('s2b-ouverture') ?? null,null);
+assert.equal(charger(true,'etoiles','infini_cristal','oui',null).ls.get('s2b-ouverture'),'oui');
 assert.equal(saved.ls.get('s2b-fond'),'etoiles');
 assert.equal(saved.ls.get('s2b-scene'),'infini_cristal');
 assert.equal(saved.ls.get('s2b-noms'),'1');

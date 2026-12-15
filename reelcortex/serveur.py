@@ -42,6 +42,7 @@ from . import maj as maj_mod, systeme
 from . import langue as langue_mod
 from .langue import t
 from . import mondes as mondes_mod
+from .documents import EXTENSIONS_DOCUMENT
 from .telechargement import EXTENSIONS_VIDEO
 
 WEB = Path(__file__).parent / "web"
@@ -50,7 +51,8 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; "
        "frame-ancestors 'none'")
 EXT_EXPORTS = {".zip", ".json", ".html", ".htm", ".txt", ".md", ".csv"}
-MAX_VIDEO = 2 * 1024 ** 3      # 2 Go
+MAX_VIDEO = 8 * 1024 ** 3      # 8 Go (un long documentaire en AVI peut être gros)
+MAX_DOCUMENT = 500 * 1024 ** 2  # 500 Mo (PDF, Word, OpenDocument)
 MAX_EXPORT = 1024 ** 3         # 1 Go (un export Messenger complet peut être gros)
 MAX_TEXTE = 200_000
 
@@ -934,11 +936,13 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         ext = Path(nom).suffix.lower()
         if ext in EXTENSIONS_VIDEO:
             maxi = MAX_VIDEO
+        elif ext in EXTENSIONS_DOCUMENT:
+            maxi = MAX_DOCUMENT
         elif ext in EXT_EXPORTS:
             maxi = MAX_EXPORT
         else:
-            raise HTTPException(415, t("Type de fichier non pris en charge : dépose une vidéo (mp4, mov…) "
-                                       "ou un export Messenger (zip, json, html)."))
+            raise HTTPException(415, t("Type de fichier non pris en charge : dépose une vidéo (mp4, avi, mkv, mov…), "
+                                       "un document (pdf, docx, odt) ou un export Messenger (zip, json, html)."))
         attente = c.interne / "televersements"
         attente.mkdir(parents=True, exist_ok=True)
         tmp = _fichier_temporaire(attente, ext)
@@ -952,12 +956,13 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                     fh.write(morceau)
             if taille == 0:
                 raise HTTPException(400, t("Fichier vide."))
-            if ext in EXTENSIONS_VIDEO:
+            if ext in EXTENSIONS_VIDEO or ext in EXTENSIONS_DOCUMENT:
                 depot = c.cerveau / structure.DEPOT_VIDEOS
                 depot.mkdir(parents=True, exist_ok=True)
                 dest = _unique(depot, _nom_sur(nom))
                 shutil.move(str(tmp), str(dest))
-                return {"genre": "video", **_ajouter([str(dest.resolve())], "interface", lancer)}
+                return {"genre": "document" if ext in EXTENSIONS_DOCUMENT else "video",
+                        **_ajouter([str(dest.resolve())], "interface", lancer)}
             try:
                 liens = liens_dans_chemin(tmp)
             except Exception:

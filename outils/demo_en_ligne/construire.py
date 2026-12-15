@@ -141,6 +141,9 @@ def construire(site: Path, sortie: Path) -> dict:
 
     if site.resolve() != sortie.resolve():
         shutil.copytree(site, sortie, dirs_exist_ok=True)
+    # Dans l'atelier, les captures de la page vivent dans docs/images (l'export public les copie dans site/images).
+    if not (sortie / "images").exists() and (RACINE / "docs" / "images").is_dir():
+        shutil.copytree(RACINE / "docs" / "images", sortie / "images")
     _versionner_accueil_atlas(sortie)
     # Certains navigateurs demandent encore favicon.ico à la racine.
     shutil.copyfile(demo_dir / "web" / "logo.ico", sortie / "favicon.ico")

@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from .langue import t
 
-EXTENSIONS_VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp"}
+EXTENSIONS_VIDEO = {".mp4", ".mov", ".mkv", ".webm", ".m4v", ".avi", ".3gp", ".wmv", ".flv", ".mpg", ".mpeg", ".ts", ".m2ts", ".ogv"}
+LONGUE = 20 * 60  # secondes : au-delà, une vidéo est téléchargée en 480p au plus (TASK-086)
 
 
 @dataclass
@@ -89,7 +90,12 @@ def telecharger(url: str, dossier: Path, conf_video: dict) -> Video:
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=True)
+            info = ydl.extract_info(url, download=False)
+            # vidéo longue (documentaire, cours) : la voix et quelques images suffisent, 480p garde le disque léger
+            if float((info or {}).get("duration") or 0) > LONGUE and h > 480:
+                ydl.params["format"] = "best[height<=480][ext=mp4]/best[height<=480]/bv*[height<=480]+ba/b"
+                ydl.format_selector = ydl.build_format_selector(ydl.params["format"])
+            info = ydl.process_ie_result(info, download=True)
     except Exception as e:
         msg = str(e)
         conseil = ""

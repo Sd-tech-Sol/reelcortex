@@ -16,12 +16,11 @@
     if (localStorage.getItem('s2b-2d') === null) localStorage.setItem('s2b-2d', '1');
     const scene = localStorage.getItem('s2b-scene');
     if (scene === null) localStorage.setItem('s2b-scene', 'infini_cristal');
-    // L’ancienne démo imposait « non » à la première visite. Rétablir une fois la présentation
-    // comme dans l’application, puis respecter les choix explicites faits après cette migration.
-    if (localStorage.getItem('s2b-demo-ouverture-v2') !== '1') {
-      const ouverture = localStorage.getItem('s2b-ouverture');
-      if (ouverture === null || ouverture === 'non') localStorage.setItem('s2b-ouverture', 'oui');
-      localStorage.setItem('s2b-demo-ouverture-v2', '1');
+    // TASK-085 : la démo arrive sur le tableau de bord, comme l’application; la présentation n’est plus imposée.
+    // La migration précédente avait écrit « oui » d’office : on la retire une seule fois, les choix faits ensuite restent.
+    if (localStorage.getItem('s2b-demo-accueil-v3') !== '1') {
+      if (localStorage.getItem('s2b-demo-ouverture-v2') === '1' && localStorage.getItem('s2b-ouverture') === 'oui') localStorage.removeItem('s2b-ouverture');
+      localStorage.setItem('s2b-demo-accueil-v3', '1');
     }
   } catch { /* mode privé */ }
   const MSG = FR ? 'Démo en lecture seule : installe ReelCortex pour le faire avec ton propre cerveau.'

@@ -410,6 +410,9 @@ class Factice:
             return {"apparence": {"lueur_force": 1.8, "couleur_noyau": "#7be0d6", "forme_neurone": "cristal",
                                   "inconnu": "ignoré"},
                     "titre": "Lueur turquoise", "explication": "Mutation factice de test."}
+        if consigne.startswith("Tu lis la partie"):  # lecture d'un long contenu, partie par partie (TASK-086)
+            n = re.search(r"la partie (\d+) sur (\d+)", consigne)
+            return {"titre_partie": f"partie factice {n.group(1)}", "notes": f"- notes factices de la partie {n.group(1)} sur {n.group(2)}"}
         titre = re.search(r"- Titre : (.*)", consigne).group(1)
         cat = re.search(r"^   - (\d+_\S+) :", consigne, re.M).group(1)
         choix = images[:3]

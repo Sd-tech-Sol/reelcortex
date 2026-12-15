@@ -4,17 +4,27 @@
 
 # ReelCortex
 
-**Le deuxième cerveau libre (open source) pour les vidéos courtes.** ReelCortex transforme les Reels Instagram,
-TikTok et Shorts YouTube que tu gardes « pour plus tard » en fiches Markdown cherchables, affichées dans un graphe
-de connaissances interactif en 2D ou en 3D.
+**Le deuxième cerveau libre (open source) pour ce que tu regardes et ce que tu lis.** ReelCortex transforme les
+vidéos que tu gardes « pour plus tard », courtes ou longues, et tes documents en fiches claires et cherchables. Il les
+range dans un tableau de tout ce que tu as appris, avec un graphe de connaissances 2D/3D et un atlas spatial à un clic.
+Tout reste sur ton ordi.
 
-Recettes avec quantités, techniques pas à pas avec images, astuces avec les commandes exactes : plus besoin de revoir
-la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et l'IA de ton choix (Ollama, Claude, Codex).
+- **Vidéos courtes :** Reels Instagram et Facebook, TikTok, Shorts YouTube.
+- **Vidéos longues :** vidéos YouTube, documentaires, cours, conférences. Toute la transcription est lue, partie par
+  partie.
+- **Fichiers vidéo que tu as déjà :** MP4, AVI, MKV, MOV, WebM, WMV et plus.
+- **Documents :** PDF, Word (`.docx`) et OpenDocument (`.odt`), lus page par page avec leurs images utiles.
+- **Tes autres seconds cerveaux :** relie un coffre Obsidian ou n'importe quel dossier de notes et de documents. Il
+  est lu sur place, jamais modifié, et cherché avec tout le reste.
+
+Recettes avec quantités, étapes avec leurs images, points clés avec les noms et les commandes exacts, et le lien de la
+source d'origine dans chaque fiche. Local d'abord et privé : des fichiers Markdown à toi, lisibles et cherchables hors
+ligne. Propulsé par Whisper et l'IA de ton choix (Ollama sur ton propre ordi, Claude ou Codex).
 
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
 [![Licence : MIT](https://img.shields.io/badge/licence-MIT-9b7bff.svg)](LICENSE)
 
-**[▶ Ouvre la démo interactive Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersif.html)** (lecture seule, rien à installer) · [Ouvrir le graphe 2D directement](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)
+**[▶ Essaie la démo en direct](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)** (lecture seule, rien à installer) · [Visite guidée de l’Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersif.html)
 
 [Site](https://sd-tech-sol.github.io/reelcortex/?lang=fr) ·
 [Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/) ·
@@ -23,7 +33,7 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 [FAQ](#faq) ·
 [English](README.md) · **Français**
 
-![Infini de cristal : un graphe ReelCortex de 180 fiches fictives, en 2D](docs/images/brain_2d.png)
+![L’accueil de ReelCortex : des fiches fictives rangées par domaine, les récentes et les filtres par type](docs/images/dashboard.png)
 
 </div>
 
@@ -33,61 +43,106 @@ la vidéo. Local d'abord, privé, compatible Obsidian, propulsé par Whisper et 
 
 ## Pourquoi
 
-Tu t'envoies une recette, un nœud de camping, un truc de sécurité informatique ou un nouvel outil d'IA « pour plus
-tard »… et tu ne le retrouves jamais. ReelCortex regarde ces vidéos pour toi, écrit une fiche claire pour chacune,
-la range au bon endroit et efface la vidéo. Une fiche pèse en général moins de 200 Ko au lieu de 5 à 30 Mo : mille
-vidéos tiennent dans environ 100 Mo.
+Tu gardes une recette, un nœud de camping, un truc de sécurité informatique, un documentaire de deux heures, un cours
+ou un PDF « pour plus tard »… et tu ne le retrouves jamais. ReelCortex les regarde et les lit pour toi, écrit une fiche
+claire pour chacun, la range au bon endroit et te la fait retrouver en quelques secondes. Une fiche pèse en général
+moins de 200 Ko au lieu de 5 à 30 Mo pour une vidéo courte (ou des centaines de Mo pour un documentaire) : mille fiches
+tiennent dans environ 100 Mo.
 
-Tout reste sur ton ordi, en fichiers Markdown avec de petites images WebP : lisibles dans n'importe quel éditeur,
-dans [Obsidian](https://obsidian.md), sur ton téléphone ou par un agent IA de programmation.
+## Ce que tu peux lui donner
 
+| Tu lui donnes | Ce que fait ReelCortex | Ce que la fiche garde |
+|---|---|---|
+| Un lien de vidéo courte (Reel, TikTok, Short) | La télécharge un moment, transcrit la voix sur ton ordi, choisit des images clés, fait écrire la fiche par ton IA | Le lien bien visible, le créateur, la durée |
+| Un lien de vidéo longue (YouTube, documentaire, cours, conférence) | Pareil, en 480p au plus après 20 minutes; une longue transcription est lue par parties, puis une seule fiche est écrite à partir de toutes, avec plus d'images | Le lien, le créateur, la durée, la date de publication; des sections avec des repères comme `[12:30]` |
+| Un fichier vidéo (MP4, AVI, MKV, MOV…) | Pareil, sans rien télécharger | Le nom du fichier, sa durée et son poids, la date d'ajout |
+| Un document (PDF, Word, OpenDocument) | Lit le texte page par page et les images contenues dans un PDF; un long document est lu par parties | Le nom du fichier, le nombre de pages, la date; des repères comme `[p. 4]` |
+| Un export Messenger ou Facebook | Trouve tous les liens de vidéo qu'il contient et les met dans la file | (chaque lien devient sa propre fiche) |
+| Un dossier que tu as déjà (coffre Obsidian, notes, documents) | Le relie comme *lobe* en lecture seule : indexé et cherchable, jamais déplacé ni modifié | (tes fichiers restent tels quels) |
+
+## Tout reste sur ton ordi
+
+- **Tes fiches sont de simples fichiers, dans un dossier que tu choisis.** Du Markdown avec de petites images WebP, un
+  dossier par domaine. Ouvre-les dans n'importe quel éditeur ou dans [Obsidian](https://obsidian.md), sauvegarde-les en
+  copiant le dossier, synchronise-les comme tu veux. Désinstaller ReelCortex les laisse où elles sont.
+- **Lire, chercher et parcourir marchent hors ligne.** L'application tourne sur ton propre ordi (`127.0.0.1`); le
+  tableau, la recherche, le graphe et l'atlas n'ont pas besoin d'Internet.
+- **Apprendre peut aussi être 100 % local.** La voix est transcrite sur ton ordi par Whisper. Avec le moteur gratuit
+  [Ollama](https://ollama.com), la fiche est écrite sur ton ordi aussi : dépose des fichiers vidéo ou des PDF et rien ne
+  sort de la machine. Un lien a besoin d'Internet seulement pour télécharger sa vidéo; Claude et Codex sont des services
+  en ligne que tu choisis d'utiliser.
+- **Pas de compte, pas de serveur à nous, pas de télémétrie.** De lui-même, le programme cherche seulement une mise à
+  jour une fois par jour (tu peux l'éteindre) et, quand une vidéo propose un outil, lit ce dépôt ou ce paquet sans
+  jamais l'exécuter. La liste complète est dans la [FAQ](#faq).
+- **Ton téléphone et tes invités n'accèdent à ton cerveau que si tu actives les appareils reliés**, sur le Wi-Fi de
+  la maison après jumelage (ou par Tailscale si tu le mets en place toi-même). C'est ton ordi qui sert tout; rien n'est
+  copié dans un nuage.
+
+## Tes autres seconds cerveaux
+
+Tu gardes déjà des notes ailleurs ? Dans Réglages › Cerveaux, relie n'importe quel dossier comme *lobe* : un coffre
+Obsidian, un dossier de notes Markdown ou texte, des PDF, des documents Word, des courriels (`.eml`) ou des pages web.
+ReelCortex le lit **sur place** : rien n'est déplacé, renommé ni modifié, et les nouveaux fichiers sont repris tout
+seuls. Ses documents sont cherchés avec tes fiches vidéo, listés sous *Cerveaux reliés* dans Fiches et montrés dans le
+graphe. Délier retire seulement l'index : ton dossier reste intact.
 
 ## Du lien à la fiche
 
-Colle le lien d’un Short de cuisine. ReelCortex en fait une fiche avec les ingrédients, les quantités et les étapes. Plus tard, tape « nouilles » pour la retrouver au lieu de revoir la vidéo.
+Colle le lien d’un Short de cuisine. ReelCortex en fait une fiche avec les ingrédients, les quantités et les étapes,
+et le lien de la vidéo en haut. Plus tard, tape « nouilles » pour la retrouver au lieu de revoir la vidéo. Un
+documentaire de deux heures ou un PDF de 60 pages marche de la même façon et donne une seule fiche structurée, partie
+par partie.
 
-## De l’orbite à la fiche
+## Tes fiches, d’un coup d’œil
 
-Dans l’Atlas, ouvre **Navigation** pour choisir une catégorie et une sous-catégorie. Clique ensuite sur la planète pour ouvrir sa galerie illustrée. Une fiche s’ouvre au centre, et la fermer te ramène au même endroit. La navigation reste repliée par défaut.
+ReelCortex s’ouvre sur **Fiches** : ce que tu as appris, par domaine et sous-catégorie, les récentes en premier, avec
+des filtres par type (recettes, techniques, astuces, outils, informations). Passe des cartes au **lexique A–Z**, ou
+cherche partout. **Graphe** montre les mêmes fiches en neurones, en 2D ou en 3D, et **Atlas** en étoiles et planètes
+qui s’ouvrent en galeries. Ton dernier choix entre Fiches et Graphe est gardé.
+
+![Un domaine en lexique A–Z](docs/images/dashboard_index.png)
+
+<details>
+<summary>Voir en mouvement : les fiches, une recette, le lexique, une recherche, le graphe et l’atlas (sans son)</summary>
+
+![Le tableau des fiches, une recette, le lexique A–Z, une recherche, le graphe 2D et l’atlas](docs/images/demo.webp)
+
+</details>
 
 ## Les graphes, en images
 
 ![Infini de cristal, Spirale d’étoiles et Arbre d’étoiles en 2D](docs/images/looks.png)
 
-*Captures réelles de l’interface sur un cerveau de démonstration. Aucun rendu généré en dehors de ReelCortex.*
-
-<details>
-<summary>Voir les graphes en mouvement et ouvrir une fiche (sans son)</summary>
-
-![Le graphe en 2D, une fiche de recette et le graphe en 3D](docs/images/demo.webp)
-
-</details>
-
-*Les captures montrent l'interface en anglais; elle suit la langue de ton système.*
+*Captures réelles de l’interface sur un cerveau de démonstration. Aucun rendu généré en dehors de ReelCortex.
+Elles montrent l'interface en anglais; elle suit la langue de ton système.*
 
 | | |
 |---|---|
 | ![Spirale d’étoiles en Synthwave](docs/images/brain_2d_spiral.webp) | ![Arbre d’étoiles en Aurore boréale](docs/images/brain_2d_aurora.webp) |
 | **Spirale d’étoiles × Synthwave.** Des diamants sur un fond de nébuleuse. | **Arbre d’étoiles × Aurore boréale.** Des anneaux sur des branches lumineuses. |
-| ![Nébuleuse en 3D](docs/images/brain_3d.png) | ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) |
-| **3D.** Explore le même cerveau en profondeur. | **Une fiche.** Les quantités estimées sont marquées ≈. |
-| ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) | |
-| **L'Atlas spatial.** Tes catégories en étoiles dans un ciel profond, autour de l'étoile de ton cerveau. | |
-| ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Pose-toi sur une planète : un monde à blocs avec l'arbre de la connaissance](docs/images/atlas_planet.png) |
-| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **Style Blocs (facultatif).** L’arbre de la connaissance ouvre des portails vers tes autres catégories. |
-| ![L'ouverture : ton cerveau, une étoile au loin](docs/images/opening.png) | ![50 styles de ciel pour l'atlas](docs/images/atlas_styles.png) |
-| **L'ouverture.** Ton cerveau, une étoile au loin : clique ou zoome pour plonger dans l'atlas. | **50 styles de ciel.** Réaliste, nébuleuse, galaxie, constellation ou cerveau, en 10 palettes. |
+| ![Infini de cristal en 2D](docs/images/brain_2d.png) | ![Nébuleuse en 3D](docs/images/brain_3d.png) |
+| **Infini de cristal, 2D.** 180 fiches fictives en cinq régions. | **3D.** Explore le même cerveau en profondeur. |
+| ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) |
+| **Une fiche.** Les quantités estimées sont marquées ≈. | **L'Atlas spatial.** Tes catégories en étoiles, autour de l'étoile de ton cerveau. |
+| ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Une planète ouverte en galerie de fiches](docs/images/atlas_gallery.png) |
+| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **La galerie d’une planète.** Clique une planète pour voir ses fiches, puis ouvre-en une sur place. |
+| ![Se poser sur une planète : un paysage où chaque repère est une fiche](docs/images/atlas_landscape.png) | ![Style Blocs facultatif, avec l'arbre de la connaissance](docs/images/atlas_planet.png) |
+| **Pose-toi sur une planète.** Marche dans un paysage où chaque repère est une fiche. | **Style Blocs (facultatif).** L’arbre de la connaissance ouvre des portails vers tes autres catégories. |
+| ![50 styles de ciel pour l'atlas](docs/images/atlas_styles.png) | ![L'ouverture : ton cerveau, une étoile au loin](docs/images/opening.png) |
+| **50 styles de ciel.** Réaliste, nébuleuse, galaxie, constellation ou cerveau, en 10 palettes. | **Ouverture facultative.** Ton cerveau, une étoile au loin (Apparence › Fond). |
 | ![Le monde cuisine](docs/images/world_kitchen.png) | ![Le monde Forêt](docs/images/world_forest.png) |
 | **Monde cuisine.** Les postes se débloquent au fil des recettes. | **Forêt.** Feu, abri, eau, nœuds : tes savoirs de plein air. |
 | ![La salle des serveurs](docs/images/world_server_room.png) | ![Le labo](docs/images/world_lab.png) |
 | **Salle des serveurs.** Tes fiches de cybersécurité prennent vie. | **Labo.** IA et techno, chaque fiche à son poste. |
-| ![Ambiances et scènes](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
-| **50 ambiances × 97 scènes.** Un cerveau à ton image. *(Aurore polaire × Spirale d’étoiles, 2D)* | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. *(Cyberpunk × Ligne d’horizon)* |
+| ![Ambiances, scènes et fonds](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
+| **50 ambiances × 97 scènes × 9 fonds.** Un graphe à ton image. *(Aurore polaire × Spirale d’étoiles, 2D)* | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. |
 | ![Réglages](docs/images/settings.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
-| **Réglages.** Moteur d'IA, langue, mises à jour. *(Or et noir × Cristaux)* | **Compagnon téléphone.** Parcours ton cerveau, envoie des vidéos depuis ton téléphone. |
+| **Réglages.** Moteur d'IA, langue, mises à jour. | **Compagnon téléphone.** Parcours et cherche tes fiches, envoie des vidéos depuis ton téléphone. |
 
 ## Fonctions
 
+- **Tes fiches d’un coup d’œil.** L’accueil range tout ce que tu as appris par domaine et sous-catégorie, en cartes ou
+  en lexique A–Z, les récentes d’abord, avec des filtres par type et sa propre recherche. Le graphe et l’atlas sont à un clic.
 - **Des fiches à l'image de la vidéo.** Les *recettes* ont leurs ingrédients avec quantités (celles estimées sont
   marquées **≈**). Les *techniques* (nœud, abri, réparation) ont des étapes numérotées, chacune avec son image. Les
   *astuces, outils et informations* ont l'essentiel, les commandes et noms exacts, et un encadré **« À vérifier »**
@@ -99,9 +154,16 @@ Dans l’Atlas, ouvre **Navigation** pour choisir une catégorie et une sous-cat
 - **Mondes et atlas.** Chaque catégorie a sa pièce en 3D (cuisine, forêt, salle de serveurs, labo, atelier, jardin…)
   et sa planète dans l'atlas spatial.
 - **Veille.** Un cerveau plein écran qui danse au son de la musique de ton ordi.
-- **File d'apprentissage facile.** Colle des liens ou glisse des vidéos et des exports Messenger n'importe où sur la
-  page. Voies parallèles, tri rapide, doublons détectés, messages d'erreur clairs avec un bouton *Réessayer*.
-- **Cerveaux reliés.** Affiche un autre cerveau ou un dossier comme *lobe* du tien, en lecture seule.
+- **File d'apprentissage facile.** Colle des liens ou glisse des vidéos, des documents et des exports Messenger
+  n'importe où sur la page. Voies parallèles, tri rapide, doublons détectés, messages d'erreur clairs avec un bouton
+  *Réessayer*.
+- **Vidéos longues et documents, lus au complet.** Au-delà d'environ 20 minutes de parole ou de quelques pages de
+  texte, le contenu est lu partie par partie et une seule fiche est écrite à partir de toutes, avec des repères de
+  temps ou de page.
+- **La source, toujours.** Chaque fiche montre d'où elle vient : le lien de la vidéo bien visible, ou le nom, la
+  durée, le poids et la date du fichier.
+- **Cerveaux reliés.** Affiche un autre cerveau, un coffre Obsidian ou n'importe quel dossier comme *lobe* du tien,
+  en lecture seule.
 - **Compagnon téléphone.** Jumelle ton téléphone par code QR sur le réseau de la maison.
 - **Ton IA, ton choix.** Claude Code, Codex, l'API Anthropic ou un modèle Ollama 100 % local.
 - **S'améliorer, en sécurité.** Quand une vidéo montre un outil ou une idée utile, le cerveau peut proposer une
@@ -117,6 +179,8 @@ Dans l’Atlas, ouvre **Navigation** pour choisir une catégorie et une sous-cat
 ```mermaid
 flowchart LR
     A["Lien ou fichier vidéo"] --> B["yt-dlp<br/>téléchargement temporaire"]
+    P["PDF, Word, OpenDocument"] --> Q["Texte page par page<br/>+ images contenues"]
+    Q --> E
     B --> C["Whisper<br/>voix → texte, sur ton ordi"]
     B --> D["Images clés<br/>1 par seconde, doublons retirés"]
     C --> E["Moteur IA de ton choix<br/>Claude Code · Codex · API · Ollama"]
@@ -127,9 +191,11 @@ flowchart LR
     G --> I["Cerveau 3D · atlas · mondes"]
 ```
 
-Une vidéo téléchargée est effacée une fois la fiche écrite (les vidéos déposées vont dans un dossier « traitées »).
-Une fiche faite à partir d'un lien garde ce lien et, quand la plateforme le donne, le nom du créateur; une fiche faite
-à partir d'un fichier vidéo garde le nom du fichier comme source.
+Une vidéo téléchargée est effacée une fois la fiche écrite (les vidéos et les documents déposés vont dans un dossier
+« traitées »). Une fiche faite à partir d'un lien montre ce lien en clair et, quand la plateforme le donne, le nom du
+créateur; une fiche faite à partir d'un fichier montre son nom, sa durée ou son nombre de pages, son poids et sa date
+d'ajout. Quand une transcription ou un document est trop long pour être lu d'un coup, l'IA prend d'abord des notes de
+lecture sur chaque partie, puis écrit la fiche à partir de toutes.
 
 ## Installation
 
@@ -295,9 +361,10 @@ ne sont jamais touchés**. La vérification se désactive dans les Réglages.
    s'ouvrir); installé avec la commande en une ligne, ton navigateur s'ouvre sur `http://127.0.0.1:8765`.
 2. La première fois, un petit assistant te demande où ranger ton cerveau et quel moteur IA utiliser (avec un bouton
    **Tester le moteur choisi**).
-3. Clique sur **+ Apprendre**, colle des liens (ou glisse des vidéos) et regarde la file avancer : chaque vidéo
-   devient une fiche et un nouveau neurone.
-4. Cherche depuis la barre du haut, clique sur un neurone pour lire sa fiche, explore l'atlas et les mondes.
+3. Clique sur **+ Apprendre**, colle des liens (ou glisse des vidéos ou des documents) et regarde la file avancer :
+   chaque vidéo ou document devient une fiche dans **Fiches** (et un nouveau neurone dans le **Graphe**).
+4. Parcours **Fiches** par domaine ou en lexique A–Z, cherche, et clique sur une fiche pour la lire. **Graphe** et
+   **Atlas** montrent les mêmes fiches en cerveau et en étoiles, planètes et mondes.
 
 Simple curiosité ? `s2b demo` crée un cerveau de 60 fiches synthétiques (en anglais) à explorer.
 
@@ -400,15 +467,36 @@ l'application, [ouvre un ticket](https://github.com/Sd-tech-Sol/reelcortex/issue
 <details>
 <summary><b>Qu'arrive-t-il exactement à une vidéo ?</b></summary>
 
-1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) la télécharge dans un dossier temporaire (720p au plus).
+1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) la télécharge dans un dossier temporaire (720p au plus, 480p pour une
+   vidéo de plus de 20 minutes).
 2. Whisper transforme la parole en texte **sur ton ordinateur**. Il reconnaît la langue tout seul.
-3. Environ une image par seconde est prise, les quasi-doublons sont retirés, et jusqu'à 16 images sont gardées pour
-   l'IA.
+3. Environ une image par seconde est prise (moins sur une vidéo longue), les quasi-doublons sont retirés, et jusqu'à
+   16 images sont gardées pour l'IA (environ une toutes les 3 minutes sur une vidéo longue, jusqu'à 32).
 4. Ton moteur d'IA reçoit la transcription, le titre, l'auteur, la description et le lien, ces images et la liste de
-   tes catégories. Il renvoie la fiche.
-5. La fiche est enregistrée en Markdown dans le bon dossier de catégorie, avec jusqu'à 8 images (WebP, 480 px de
-   large). Si aucune catégorie ne convient, l'IA en crée une (tu peux l'en empêcher).
+   tes catégories. Il renvoie la fiche. Une transcription de plus d'environ 20 minutes de parole est d'abord lue par
+   parties : l'IA prend des notes de lecture sur chacune, puis écrit la fiche à partir de toutes.
+5. La fiche est enregistrée en Markdown dans le bon dossier de catégorie, avec jusqu'à 8 images (12 pour une vidéo
+   longue ou un document; WebP, 480 px de large). Si aucune catégorie ne convient, l'IA en crée une (tu peux l'en empêcher).
 6. Le téléchargement temporaire est effacé.
+</details>
+
+<details>
+<summary><b>Et un PDF ou un document Word ?</b></summary>
+
+Glisse-le sur la page (ou dans le dossier de dépôt). ReelCortex lit son texte page par page et, pour un PDF, les
+images qu'il contient (schémas, photos; les petites icônes et les logos répétés sont ignorés), tout sur ton ordi. Ton
+moteur d'IA reçoit ce texte, avec des repères de page `[p. N]`, et jusqu'à 16 de ces images, et écrit une seule fiche
+(par parties quand le document est long). Le document n'est pas recopié dans la fiche : celui que tu glisses sur la
+page est ensuite rangé dans le dossier des traités, comme une vidéo, et la fiche dit de quel fichier et de combien de
+pages elle vient. Un PDF numérisé sans vrai texte ne peut pas encore être lu.
+</details>
+
+<details>
+<summary><b>Chaque fiche garde-t-elle le lien de sa vidéo ?</b></summary>
+
+Oui. Le lien apparaît en clair en haut de la fiche dans l'application et en bas du fichier Markdown, avec le créateur,
+la durée et la date de publication quand la plateforme les donne. Pour un fichier que tu as donné, la fiche montre son
+nom, sa durée ou son nombre de pages, son poids et sa date d'ajout.
 </details>
 
 <details>
@@ -430,7 +518,8 @@ demande (rien pour Ollama) et, pour les vidéos privées, être connecté à la 
 <summary><b>De quelles plateformes peut-on apprendre ?</b></summary>
 
 Tout ce que [yt-dlp](https://github.com/yt-dlp/yt-dlp) peut télécharger pour ton compte : reels Facebook et
-Instagram, YouTube Shorts, TikTok… Tu peux aussi déposer des fichiers vidéo que tu as déjà. Les plateformes changent
+Instagram, Shorts et vidéos YouTube complètes, TikTok, Vimeo… courtes ou longues. Tu peux aussi déposer des fichiers
+vidéo que tu as déjà (MP4, AVI, MKV, MOV, WebM…) et des documents (PDF, Word, OpenDocument). Les plateformes changent
 souvent : quand les téléchargements échouent, mets à jour le téléchargeur avec `s2b maj` (ou mets l'application à
 jour).
 </details>
@@ -449,7 +538,8 @@ Claude Code et Codex en parallèle, les 218 dernières vraies vidéos ont donné
 <summary><b>Qu'est-ce qui sort de mon ordinateur ?</b></summary>
 
 - **Vers le moteur d'IA que tu as choisi :** pour chaque vidéo, la transcription, le titre, l'auteur, la
-  description, le lien, jusqu'à 16 images et les noms de tes catégories. Avec Ollama, tout reste sur ton ordinateur.
+  description, le lien, jusqu'à 16 images (32 pour une vidéo longue) et les noms de tes catégories; pour un document,
+  son texte, son nom et jusqu'à 16 de ses images. Avec Ollama, tout reste sur ton ordinateur.
 - **Vers les plateformes vidéo :** le téléchargement lui-même, et les informations et la miniature de la vidéo pour
   le tri rapide.
 - **Vers GitHub :** la recherche de mise à jour, au plus une fois par jour. Elle demande seulement la dernière
@@ -467,7 +557,7 @@ rien d'Internet.
 <details>
 <summary><b>Peut-il fonctionner complètement hors ligne ?</b></summary>
 
-Oui, pour les fichiers vidéo que tu déposes, avec le moteur Ollama : une fois le modèle de voix (environ 480 Mo) et
+Oui, pour les fichiers vidéo et les documents que tu déposes, avec le moteur Ollama : une fois le modèle de voix (environ 480 Mo) et
 ton modèle Ollama téléchargés, une fiche peut s'écrire sans connexion Internet. Les liens, eux, ont évidemment besoin
 d'Internet pour télécharger la vidéo.
 </details>

@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>ReelCortex: open-source second brain for Reels, TikTok and YouTube Shorts</title>
-  <meta name="description" content="ReelCortex is a free, open-source, local-first app that turns the Instagram Reels, TikToks and YouTube Shorts you save into searchable Markdown notes and an interactive 2D or 3D knowledge graph. Whisper + Ollama, Claude or Codex. Windows, macOS, Linux, with a phone companion.">
-  <meta name="keywords" content="second brain, short video to notes, TikTok to notes, Instagram Reels to notes, YouTube Shorts summarizer, knowledge graph, personal knowledge management, PKM, Obsidian, Markdown, Whisper, Ollama, local-first, open source">
+  <title>ReelCortex: open-source, local-first second brain for videos and documents</title>
+  <meta name="description" content="ReelCortex is a free, open-source, local-first app that turns the videos you save, short or long (Reels, TikToks, YouTube Shorts, full YouTube videos, documentaries, courses, video files), and your PDFs and Word documents into searchable Markdown notes: a dashboard of what you learned, a 2D or 3D knowledge graph and a space atlas. Link your Obsidian vault or other folders too. Whisper + Ollama, Claude or Codex. Windows, macOS, Linux, with a phone companion.">
+  <meta name="keywords" content="second brain, video to notes, YouTube to notes, documentary summary, PDF to notes, short video to notes, TikTok to notes, Instagram Reels to notes, YouTube Shorts summarizer, knowledge graph, personal knowledge management, PKM, Obsidian, Markdown, Whisper, Ollama, local-first, open source">
   <meta name="theme-color" content="#04060c">
   <meta property="og:site_name" content="ReelCortex">
-  <meta property="og:title" content="ReelCortex: your saved short videos, as a searchable second brain">
-  <meta property="og:description" content="Open-source and local-first: Reels, TikToks and Shorts become searchable notes in an interactive 2D or 3D knowledge graph.">
+  <meta property="og:title" content="ReelCortex: the videos and documents you save, as a searchable second brain">
+  <meta property="og:description" content="Open-source and local-first: short and long videos, video files and PDFs become searchable notes, on your own computer.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sd-tech-sol.github.io/reelcortex/">
   <meta property="og:image" content="https://sd-tech-sol.github.io/reelcortex/images/social_preview.png">
@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://sd-tech-sol.github.io/reelcortex/images/social_preview.png">
   <link rel="alternate" hreflang="en" href="https://sd-tech-sol.github.io/reelcortex/">
   <link rel="alternate" hreflang="fr" href="https://sd-tech-sol.github.io/reelcortex/?lang=fr">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ReelCortex","applicationCategory":"ProductivityApplication","operatingSystem":"Windows, macOS, Linux","description":"Open-source, local-first second brain for short videos: turns Instagram Reels, TikToks and YouTube Shorts into searchable Markdown notes shown as a 2D or 3D knowledge graph.","url":"https://sd-tech-sol.github.io/reelcortex/","downloadUrl":"https://github.com/Sd-tech-Sol/reelcortex/releases/latest","codeRepository":"https://github.com/Sd-tech-Sol/reelcortex","license":"https://opensource.org/licenses/MIT","inLanguage":["en","fr"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://sd-tech-sol.github.io/reelcortex/images/social_preview.png"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"ReelCortex","applicationCategory":"ProductivityApplication","operatingSystem":"Windows, macOS, Linux","description":"Open-source, local-first second brain for videos and documents: turns short and long videos (Reels, TikToks, Shorts, YouTube, documentaries, courses, video files) and PDFs into searchable Markdown notes, with a dashboard, a 2D or 3D knowledge graph and a space atlas.","url":"https://sd-tech-sol.github.io/reelcortex/","downloadUrl":"https://github.com/Sd-tech-Sol/reelcortex/releases/latest","codeRepository":"https://github.com/Sd-tech-Sol/reelcortex","license":"https://opensource.org/licenses/MIT","inLanguage":["en","fr"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://sd-tech-sol.github.io/reelcortex/images/social_preview.png"}</script>
   <link rel="canonical" href="https://sd-tech-sol.github.io/reelcortex/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -59,10 +59,10 @@
     <section class="heros" aria-labelledby="titre-heros">
       <canvas id="cerveau" aria-hidden="true"></canvas>
       <div class="heros-texte">
-        <h1 id="titre-heros" data-i18n="hero.title">Every video you saved for later, finally remembered.</h1>
-        <p class="chapeau" data-i18n="hero.lead">ReelCortex watches the reels, Shorts and TikToks you send yourself, writes a small note for each one, and files it in a glowing brain you can search. Recipes keep their quantities, techniques keep their steps, tips keep the exact commands.</p>
+        <h1 id="titre-heros" data-i18n="hero.title">Everything you saved for later, finally remembered.</h1>
+        <p class="chapeau" data-i18n="hero.lead">ReelCortex watches the videos you keep, from a 20-second reel to a two-hour documentary, and reads your PDFs. It writes one clear note for each, with the link to its source, and files it in a brain you can search, on your own computer. Recipes keep their quantities, techniques their steps, courses their key points.</p>
         <div class="actions">
-          <a class="bouton principal" href="atlas-immersive.html" id="lien-demo" data-i18n="hero.demo">Try the interactive demo</a>
+          <a class="bouton principal" href="demo/?lang=en" id="lien-demo" data-i18n="hero.demo">Try the live demo</a>
           <a class="bouton" href="tutorials/" data-tutorials-link data-i18n="hero.tutorials">Watch tutorials</a>
           <a class="bouton" href="#install" data-i18n="hero.install">Install for free</a>
           <a class="bouton" href="https://github.com/Sd-tech-Sol/reelcortex" data-i18n="hero.source">View the source code</a>
@@ -73,14 +73,14 @@
     </section>
 
     <section id="features" class="bloc" aria-labelledby="titre-fonctions">
-      <h2 id="titre-fonctions" data-i18n="features.title">A note for every video, and a brain that grows</h2>
-      <p class="intro" data-i18n="features.intro">A downloaded video is deleted once the note is written. A note usually weighs under 200 KB, so a thousand videos fit in about 100 MB, as plain Markdown files you own.</p>
+      <h2 id="titre-fonctions" data-i18n="features.title">A note for every video and document, and a brain that grows</h2>
+      <p class="intro" data-i18n="features.intro">A downloaded video is deleted once the note is written. A note usually weighs under 200 KB, so a thousand notes fit in about 100 MB, as plain Markdown files you own, readable and searchable offline.</p>
       <ul class="fonctions">
         <li class="r-cuisine"><h3 data-i18n="f1.t">Notes shaped like the video</h3><p data-i18n="f1.d">Recipes get ingredients with quantities (estimates are marked ≈). Techniques get numbered steps, each with its picture. Tips get the key points and a “to verify” box when a claim is doubtful.</p></li>
         <li class="r-camping"><h3 data-i18n="f2.t">Search that understands you</h3><p data-i18n="f2.d">Ignores accents and plurals, and looks through titles, keywords, synonyms and typical questions: “tarp” finds your shelter notes.</p></li>
-        <li class="r-ia"><h3 data-i18n="f3.t">A brain you can watch grow</h3><p data-i18n="f3.d">It starts as one cell. Each note is a neuron, categories become regions, related notes connect. New neurons appear live while videos are processed.</p></li>
-        <li class="r-securite"><h3 data-i18n="f4.t">Worlds and a space atlas</h3><p data-i18n="f4.d">Each category gets its own 3D room, a kitchen, a forest, a server room, whose stations unlock as you learn. The atlas shows them as planets.</p></li>
-        <li class="r-ciel"><h3 data-i18n="f5.t">A screensaver that dances</h3><p data-i18n="f5.d">Your brain, full screen, pulsing to the music playing on your computer.</p></li>
+        <li class="r-ia"><h3 data-i18n="f3.t">Everything you learned, at a glance</h3><p data-i18n="f3.d">The home screen sorts your notes by topic and subcategory, as cards or an A–Z index, with its own search. One click away, the same notes become a glowing brain that grows with every video.</p></li>
+        <li class="r-securite"><h3 data-i18n="f4.t">Any length, any file, and documents</h3><p data-i18n="f4.d">Reels and Shorts, full YouTube videos, documentaries and courses, MP4 or AVI files, PDFs and Word documents. Long ones are read in full, part by part, with time or page markers.</p></li>
+        <li class="r-ciel"><h3 data-i18n="f5.t">Your other second brains, and all local</h3><p data-i18n="f5.d">Link an Obsidian vault or any folder of notes: it is read in place, never changed, and searched with the rest. Everything runs and stays on your computer.</p></li>
         <li class="r-bricolage"><h3 data-i18n="f6.t">Improves itself, safely</h3><p data-i18n="f6.d">When a video shows a useful tool, the brain suggests a change. An immune system checks linked code first; in the lab, your AI agent codes the change in a copy and the tests run in an isolated container before you decide. Nothing is installed without you.</p></li>
       </ul>
     </section>
@@ -88,10 +88,10 @@
     <section id="how" class="bloc" aria-labelledby="titre-comment">
       <h2 id="titre-comment" data-i18n="how.title">From a link to a note in four steps</h2>
       <ol class="etapes">
-        <li><h3 data-i18n="s1.t">Drop a link</h3><p data-i18n="s1.d">Paste links, drop video files, or import your Messenger export. The queue does the rest.</p></li>
-        <li><h3 data-i18n="s2.t">Listen and look</h3><p data-i18n="s2.d">Whisper turns speech into text on your computer. Keyframes are picked, one per second, duplicates removed.</p></li>
+        <li><h3 data-i18n="s1.t">Drop a link</h3><p data-i18n="s1.d">Paste links, drop video files or documents, or import your Messenger export. The queue does the rest.</p></li>
+        <li><h3 data-i18n="s2.t">Listen and look</h3><p data-i18n="s2.d">Whisper turns speech into text on your computer; a document is read page by page. Keyframes and pictures are picked, duplicates removed.</p></li>
         <li><h3 data-i18n="s3.t">Write the note</h3><p data-i18n="s3.d">The AI engine you chose writes a typed note and picks the images. A downloaded video is then deleted; a video file you dropped in is moved to a “processed” folder, and a file added from elsewhere stays where it is.</p></li>
-        <li><h3 data-i18n="s4.t">Grow the brain</h3><p data-i18n="s4.d">The note is filed in its category, indexed for search, and a new neuron lights up.</p></li>
+        <li><h3 data-i18n="s4.t">Grow the brain</h3><p data-i18n="s4.d">The note is filed in its category, indexed for search, and shows up first among your recent notes.</p></li>
       </ol>
     </section>
 
@@ -104,20 +104,23 @@
     <section id="screenshots" class="bloc" aria-labelledby="titre-captures">
       <h2 id="titre-captures" data-i18n="shots.title">See it</h2>
       <div class="galerie">
-        <figure class="g-grand"><button type="button" class="agrandir"><img src="images/demo.webp" alt="Screen capture of three 2D graphs, a recipe note and a brief 3D view" data-i18n-alt="shots.a1" width="840" height="560" loading="lazy"></button><figcaption data-i18n="shots.c1">The graph: see your notes as shapes in 2D, then explore them in 3D.</figcaption></figure>
-        <figure class="g-telephone"><button type="button" class="agrandir"><img src="images/phone.png" alt="The phone companion showing the brain in 2D" data-i18n-alt="shots.a5" width="780" height="1688" loading="lazy"></button><figcaption data-i18n="shots.c5">On your phone.</figcaption></figure>
+        <figure class="g-grand"><button type="button" class="agrandir"><img src="images/demo.webp" alt="Screen capture of the notes dashboard, a recipe note, the A–Z index, a search, the 2D graph and the atlas" data-i18n-alt="shots.a1" width="880" height="550" loading="lazy"></button><figcaption data-i18n="shots.c1">Your notes, then the same notes as a graph and an atlas.</figcaption></figure>
+        <figure class="g-telephone"><button type="button" class="agrandir"><img src="images/phone.png" alt="The phone companion showing the notes dashboard" data-i18n-alt="shots.a5" width="780" height="1688" loading="lazy"></button><figcaption data-i18n="shots.c5">On your phone.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/dashboard.png" alt="The notes dashboard: topics, recent notes and type filters" data-i18n-alt="shots.a15" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c15">Home: everything you learned, by topic.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/dashboard_index.png" alt="A topic as an A–Z index of notes" data-i18n-alt="shots.a16" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c16">A topic as an A–Z index.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/note.png" alt="A note with ingredients, quantities and steps" data-i18n-alt="shots.a7" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c7">A note: quantities, steps, source.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/brain_2d.png" alt="Crystal Infinity in the Glacier ambience, in 2D" data-i18n-alt="shots.a6" width="1504" height="940" loading="lazy"></button><figcaption data-i18n="shots.c6">2D: Crystal Infinity × Glacier.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/atlas.png" alt="The space atlas: one star per category in a deep sky" data-i18n-alt="shots.a2" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c2">The atlas: your categories as stars.</figcaption></figure>
-        <figure><button type="button" class="agrandir"><img src="images/world_kitchen.png" alt="The kitchen world, where cooking notes unlock stations" data-i18n-alt="shots.a3" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c3">The kitchen world for your recipes.</figcaption></figure>
-        <figure><button type="button" class="agrandir"><img src="images/settings.png" alt="Settings: AI engine, language, linked devices and updates" data-i18n-alt="shots.a4" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c4">Settings: AI engine, language, devices.</figcaption></figure>
-        <figure><button type="button" class="agrandir"><img src="images/brain_2d.png" alt="Crystal Infinity in the Glacier ambience, in 2D" data-i18n-alt="shots.a6" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c6">2D: Crystal Infinity × Glacier.</figcaption></figure>
-        <figure><button type="button" class="agrandir"><img src="images/note.png" alt="A note with ingredients, quantities and steps" data-i18n-alt="shots.a7" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c7">A note: quantities, steps, source.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/atlas_gallery.png" alt="A planet of the atlas opened as a gallery of notes" data-i18n-alt="shots.a9" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c9">A planet opens as a gallery of notes.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/atlas_system.png" alt="A category shown as a solar system of subcategories" data-i18n-alt="shots.a8" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c8">A category as a solar system.</figcaption></figure>
-        <figure><button type="button" class="agrandir"><img src="images/atlas_planet.png" alt="A block world with the tree of knowledge, reached by landing on a planet" data-i18n-alt="shots.a9" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c9">Atlas: the Blocks style is optional.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/atlas_landscape.png" alt="Landing on a planet: a landscape where each marker is a note" data-i18n-alt="shots.a17" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c17">Land on a planet and walk to your notes.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/world_kitchen.png" alt="The kitchen world, where cooking notes unlock stations" data-i18n-alt="shots.a3" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c3">The kitchen world for your recipes.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/world_forest.png" alt="The forest world for outdoor skills" data-i18n-alt="shots.a10" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c10">Forest: fire, shelter, water, knots.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/world_server_room.png" alt="The server room world for cybersecurity notes" data-i18n-alt="shots.a11" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c11">Server room for your security notes.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/world_lab.png" alt="The lab world for AI and tech notes" data-i18n-alt="shots.a12" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c12">The lab for AI and tech.</figcaption></figure>
-        <figure><button type="button" class="agrandir"><img src="images/appearance.png" alt="Ambiences and scenes to restyle the brain" data-i18n-alt="shots.a13" width="1280" height="720" loading="lazy"></button><figcaption data-i18n="shots.c13">50+ ambiences and scenes.</figcaption></figure>
-        <figure><button type="button" class="agrandir"><img src="images/devices.png" alt="Linked devices: pair a phone or another computer" data-i18n-alt="shots.a14" width="1600" height="960" loading="lazy"></button><figcaption data-i18n="shots.c14">Linked devices on your Wi-Fi.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/appearance.png" alt="Ambiences, scenes and backgrounds to restyle the graph" data-i18n-alt="shots.a13" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c13">50 ambiences, 97 scenes, 9 backgrounds.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/settings.png" alt="Settings: AI engine, language, linked devices and updates" data-i18n-alt="shots.a4" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c4">Settings: AI engine, language, devices.</figcaption></figure>
+        <figure><button type="button" class="agrandir"><img src="images/devices.png" alt="Linked devices: pair a phone or another computer" data-i18n-alt="shots.a14" width="1440" height="900" loading="lazy"></button><figcaption data-i18n="shots.c14">Linked devices on your Wi-Fi.</figcaption></figure>
       </div>
     </section>
 
@@ -176,7 +179,7 @@
         </ol>
         <p class="petit" data-i18n="phones.note">Off by default, limited to your local network and to devices you paired. You can revoke a device at any time.</p>
       </div>
-      <figure class="cadre-telephone"><img src="images/phone.png" alt="The brain on a phone" data-i18n-alt="phones.alt" width="780" height="1688" loading="lazy"></figure>
+      <figure class="cadre-telephone"><img src="images/phone.png" alt="Your notes on a phone" data-i18n-alt="phones.alt" width="780" height="1688" loading="lazy"></figure>
     </section>
 
     <section id="engines" class="bloc" aria-labelledby="titre-moteurs">

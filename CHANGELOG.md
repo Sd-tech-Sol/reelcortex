@@ -9,6 +9,34 @@ are always kept.
 
 ## [Unreleased]
 
+### Added
+
+- **Notes, the new home screen.** ReelCortex now opens on a dashboard of everything you learned: topics and
+  subcategories on the side, recent notes first, filters by type (recipes, techniques, tips, tools, facts), cards or an
+  A–Z index, and its own search across your notes and linked folders. A note opens in the usual side panel.
+- **Long videos, read in full.** Full YouTube videos, documentaries, courses and talks: a transcript longer than about
+  20 minutes of speech is read part by part (the AI takes reading notes on each part, then writes one note from all of
+  them, with time markers). Long videos get more pictures (up to 32 for the AI, 12 in the note) and are downloaded in
+  480p at most after 20 minutes. More video files are accepted (WMV, FLV, MPEG, TS…) and files up to 8 GB can be
+  dropped on the page.
+- **Documents.** Drop a PDF, a Word (`.docx`) or an OpenDocument (`.odt`) file: its text is read page by page, the
+  useful pictures of a PDF are kept, and it becomes one note like a video (in parts when it is long).
+- **The source, always visible.** Every note shows the video's link in plain sight at the top of the note panel and at
+  the bottom of the Markdown file, with the creator, length and publication date; for a file you gave, its name,
+  length or pages, size and the date it was added.
+- Three views in the top bar: **Notes**, **Graph** and **Atlas**. Your last choice between Notes and Graph is kept for
+  next time. On a phone, the topics scroll in a row above the notes.
+
+### Changed
+
+- The animated opening no longer plays at every launch when Notes is the home screen; turn it on in Appearance ›
+  Background, or make the Graph your home screen to keep it as before. The live demo also lands on Notes.
+- The graph's own buttons (speed, music, 2D/3D, labels, effects, light, recenter, screensaver) only show in the Graph
+  view; the round Atlas button is replaced by the Atlas tab.
+- README, project page and their screenshots now lead with the Notes dashboard, and explain what ReelCortex takes
+  (short and long videos, video files, documents, your other second brains) and how everything stays on your computer.
+- The AI is given only the name of a video file or document, never its full path on your computer.
+
 ## [0.9.0] - 2026-12-12
 
 ### Added

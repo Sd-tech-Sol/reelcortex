@@ -7,7 +7,9 @@
 (() => {
   'use strict';
   const CLE = 's2b-ouverture';
-  const active = () => { try { return localStorage.getItem(CLE) !== 'non'; } catch { return true; } };
+  // Quand le tableau de bord est l'accueil (TASK-085), la présentation ne joue au lancement que si on l'a cochée.
+  const accueilTableau = () => { try { const p = new URLSearchParams(location.search).get('vue'); return (p || localStorage.getItem('s2b-accueil') || 'tableau') === 'tableau'; } catch { return true; } };
+  const active = () => { try { const v = localStorage.getItem(CLE); return v ? v !== 'non' : !accueilTableau(); } catch { return true; } };
   const regler = (oui) => { try { localStorage.setItem(CLE, oui ? 'oui' : 'non'); } catch { /* */ } };
   // loin() : revenir à la page de présentation (vue de loin, étoile centrale), sans rejouer l'animation ni recharger
   // Elle se rejoue à chaque ouverture de la page, F5 compris (demande de OWNER). Seuls les rechargements faits par

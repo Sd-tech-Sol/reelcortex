@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/web/style.css">
   <link rel="stylesheet" href="/web/telephone.css">
   <link rel="stylesheet" href="/web/atlas_galerie.css">
+  <link rel="stylesheet" href="/web/tableau.css">
 </head>
 <body>
   <div id="ariane" class="focus-puce ariane" hidden></div>
@@ -125,7 +126,7 @@
 
   <div id="vide" class="vide" hidden>
     <div class="cellule-texte">Je ne suis encore qu'une cellule.</div>
-    <div class="sous">Donne-moi des vidéos à apprendre : clique sur <b>+ Apprendre</b>,<br>colle un lien ou glisse une vidéo n'importe où sur la page.</div>
+    <div class="sous">Donne-moi des vidéos ou des documents à apprendre : clique sur <b>+ Apprendre</b>,<br>colle un lien ou glisse une vidéo ou un PDF n'importe où sur la page.</div>
   </div>
 
   <aside id="panneau-resultats" class="panneau droite" aria-hidden="true">
@@ -184,16 +185,15 @@
   <aside id="panneau-apprendre" class="panneau gauche" aria-hidden="true">
     <button class="fermer" data-fermer="panneau-apprendre" aria-label="Fermer">×</button>
     <h1>Apprendre</h1>
-    <p class="resume">Colle des liens de vidéos (Facebook, Instagram, TikTok, YouTube…) ou glisse des vidéos et des
-      exports Messenger. Le cerveau s'occupe du reste.</p>
+    <p class="resume">Colle des liens de vidéos, courtes ou longues (YouTube, Instagram, TikTok, Facebook…), ou glisse des vidéos (mp4, avi, mkv, mov…), des documents (PDF, Word, OpenDocument) et des exports Messenger. Le cerveau s'occupe du reste.</p>
     <div class="champ-depot" id="champ-depot">
-      <textarea id="apprendre-liens" rows="4" placeholder="Colle un ou plusieurs liens ici, ou glisse des vidéos ou un export dans ce rectangle…" aria-label="Liens de vidéos"></textarea>
+      <textarea id="apprendre-liens" rows="4" placeholder="Colle un ou plusieurs liens ici, ou glisse des vidéos, des PDF ou un export dans ce rectangle…" aria-label="Liens de vidéos"></textarea>
       <div class="voile-depot" aria-hidden="true">Lâche ici pour apprendre</div>
     </div>
     <div class="ligne-boutons">
       <button id="apprendre-envoyer" class="bouton petit vert">Apprendre ces liens</button>
-      <label class="bouton petit" for="apprendre-fichiers">Choisir des vidéos ou un export…</label>
-      <input id="apprendre-fichiers" type="file" multiple hidden accept="video/*,.zip,.json,.html,.htm,.txt">
+      <label class="bouton petit" for="apprendre-fichiers">Choisir des vidéos, des documents ou un export…</label>
+      <input id="apprendre-fichiers" type="file" multiple hidden accept="video/*,.avi,.mkv,.pdf,.docx,.odt,.zip,.json,.html,.htm,.txt">
     </div>
     <p class="astuce" data-windows hidden>Astuce : appuie sur <kbd>Windows</kbd> + <kbd>H</kbd> pour dicter au lieu de taper.</p>
 
@@ -239,12 +239,14 @@
       peux chercher, sans avoir à revoir les vidéos. Tout reste sur ton ordi.</p>
     <details open><summary>Apprendre une vidéo</summary>
       <ol><li>Clique sur <b>+ Apprendre</b>.</li>
-        <li>Colle un ou plusieurs liens (Facebook, Instagram, TikTok, YouTube…), ou glisse une vidéo n'importe où sur la page.
-          Un export Messenger (zip ou json) marche aussi : tous les liens qu'il contient sont ajoutés.</li>
+        <li>Colle un ou plusieurs liens (YouTube, Instagram, TikTok, Facebook…), ou glisse une vidéo ou un document (PDF, Word) n'importe où sur la page. Une vidéo longue (documentaire, cours) ou un long PDF est lu au complet, partie par partie.</li>
+        <li>Un export Messenger (zip ou json) marche aussi : tous les liens qu'il contient sont ajoutés.</li>
         <li>La file d'attente avance toute seule : téléchargement, voix transcrite, images clés, analyse par l'IA, fiche.</li>
-        <li>Un nouveau neurone s'allume. Clique dessus pour lire la fiche.</li></ol></details>
+        <li>La nouvelle fiche apparaît dans Fiches, en tête des récentes, et un neurone s'allume dans le Graphe. Clique dessus pour la lire.</li></ol></details>
     <details><summary>Lire, chercher, s'y retrouver</summary>
-      <ul><li><b>Survole</b> un neurone : aperçu avec image. <b>Clique</b> : la fiche s'ouvre à droite.</li>
+      <ul><li><b>Fiches</b> (en haut à gauche) : tout ce que tu as appris, par domaine et sous-catégorie, en cartes ou en lexique de A à Z, avec sa propre recherche.</li>
+        <li><b>Graphe</b> et <b>Atlas</b> montrent les mêmes fiches en neurones ou en étoiles et planètes. Ton dernier choix entre Fiches et Graphe est gardé pour la prochaine ouverture.</li>
+        <li><b>Survole</b> un neurone : aperçu avec image. <b>Clique</b> : la fiche s'ouvre à droite.</li>
         <li><b>Ouvrir le dossier</b> (dans une fiche) : ouvre l'explorateur sur le fichier.</li>
         <li><b>Chercher</b> en haut : « nœud bâche », « recette poulet »… Les accents et les pluriels ne comptent pas.
           La recherche fouille aussi tes autres cerveaux reliés. <kbd>Entrée</kbd> (ou un clic sur « 11 trouvés ») montre
@@ -386,6 +388,7 @@
   <script src="/web/monde.js"></script>
   <script src="/web/braincraft.js"></script>
   <script src="/web/veille.js"></script>
+  <script src="/web/tableau.js"></script>
   <script src="/web/maj.js"></script>
 </body>
 </html>

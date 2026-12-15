@@ -42,3 +42,6 @@ outils/exe/icone.png
 verification.json
 
 _site/
+
+# Réglages, résultats et fiches synthétiques du lanceur indépendant
+.atlas-local/

@@ -20,6 +20,7 @@ from .langue import t
 from .liens import liens_dans_texte
 from .moteurs import ErreurMoteur, LimiteAtteinte, creer as creer_moteur, leger
 from .recherche import Index
+from . import documents, longs
 from .telechargement import EXTENSIONS_VIDEO, Video, telecharger, video_locale
 from .transcription import Transcription
 
@@ -105,8 +106,12 @@ def dossier_preparation(cfg: Config, source: str) -> Path:
 def _garder_preparation(prep: Path, video: Video, trans: Transcription, imgs: list, est_local: bool) -> None:
     """L'IA n'a pas pu lire cette vidéo : on garde ce qui est déjà fait pour ne pas le refaire au prochain essai."""
     try:
+        lu = prep / "lecture.md"  # notes de lecture d'un long contenu : longues à refaire, on les garde
+        lecture = lu.read_text(encoding="utf-8") if lu.exists() else ""
         shutil.rmtree(prep, ignore_errors=True)
         (prep / "travail").mkdir(parents=True)
+        if lecture:
+            lu.write_text(lecture, encoding="utf-8")
         for im in imgs:
             shutil.copy2(im.chemin, prep / "travail" / im.chemin.name)
         if est_local:
@@ -132,14 +137,17 @@ def _lire_preparation(prep: Path):
         d = json.loads(f.read_text(encoding="utf-8"))
         v = d["video"]
         chemin = Path(v["chemin"]) if d.get("local") else prep / v["chemin"]
-        imgs = [images.ImageCle(prep / "travail" / nom, float(sec)) for nom, sec in d["images"]]
+        doc = bool((v.get("extra") or {}).get("document"))
+        imgs = [documents.ImagePage(prep / "travail" / nom, float(sec), page=int(sec)) if doc
+                else images.ImageCle(prep / "travail" / nom, float(sec)) for nom, sec in d["images"]]
         if not chemin.exists() or not all(im.chemin.exists() for im in imgs):
             return None
         video = Video(chemin=chemin, **{k: v.get(k) or ("" if k != "duree" else 0.0) for k in
                                         ("titre", "description", "auteur", "duree", "url", "date_publication")},
                       extra=v.get("extra") or {})
         tr = d["transcription"]
-        trans = Transcription(texte=tr["texte"], langue=tr["langue"], segments=[tuple(x) for x in tr["segments"]])
+        trans = (documents.TexteDocument if doc else Transcription)(texte=tr["texte"], langue=tr["langue"],
+                                                                   segments=[tuple(x) for x in tr["segments"]])
         return video, trans, imgs
     except Exception:
         return None
@@ -181,7 +189,7 @@ def ramasser_entrees(cfg: Config, etat: Etat) -> int:
     depot = cfg.cerveau / structure.DEPOT_VIDEOS
     if depot.exists():
         for f in sorted(depot.iterdir()):
-            if f.is_file() and f.suffix.lower() in EXTENSIONS_VIDEO:
+            if f.is_file() and (f.suffix.lower() in EXTENSIONS_VIDEO or documents.est_document(f)):
                 nouveaux += etat.ajouter(str(f.resolve()), "02_VIDEOS_DEPOSEES_ICI")
     return nouveaux
 
@@ -227,27 +235,51 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
                 progres(0, t("en attente d'une place pour préparer (téléchargement, voix, images)"))
             with (prep_sem if prep_sem is not None else nullcontext()):
                 progres(1, t("téléchargement") if not est_local else t("lecture du fichier"))
-                if est_local:
+                if est_local and documents.est_document(source):  # PDF, Word, OpenDocument (TASK-086)
                     chemin = Path(source)
                     if not chemin.exists():
-                        raise RuntimeError(t("Le fichier vidéo n'existe plus."))
-                    video = video_locale(chemin)
+                        raise RuntimeError(t("Le fichier n'existe plus."))
+                    progres(2, t("lecture du document (texte et images)"))
+                    video, trans, imgs = documents.lire(chemin, travail, int(cfg["images"]["max_analyse"]))
                 else:
-                    video = telecharger(source, tmp / "dl", cfg["video"])
+                    if est_local:
+                        chemin = Path(source)
+                        if not chemin.exists():
+                            raise RuntimeError(t("Le fichier vidéo n'existe plus."))
+                        video = video_locale(chemin)
+                    else:
+                        video = telecharger(source, tmp / "dl", cfg["video"])
 
-                progres(2, t("transcription de la voix"))
-                trans = transcription.transcrire(video.chemin, cfg["transcription"])
+                    progres(2, t("transcription de la voix") + (t(" (vidéo longue : ça peut prendre un moment)")
+                                                                if (video.duree or 0) > 20 * 60 else ""))
+                    trans = transcription.transcrire(video.chemin, cfg["transcription"])
 
-                progres(3, t("images clés"))
-                imgs = images.extraire(video.chemin, travail, video.duree, int(cfg["images"]["max_analyse"]))
+                    progres(3, t("images clés"))
+                    imgs = images.extraire(video.chemin, travail, video.duree,
+                                           longs.images_pour(video.duree, int(cfg["images"]["max_analyse"])))
 
-        progres(4, t("analyse par l'IA ({0} images, {1} mots)", len(imgs), len(trans.texte.split())))
-        texte = consigne.construire(video, trans, imgs, cfg.categories, cfg["general"]["langue_fiches"],
-                                    int(cfg["images"]["max_fiche"]),
-                                    bool(cfg["general"].get("creer_categories", True)),
-                                    str(cfg["general"].get("region", "")),
-                                    boite.tous_les_domaines(cfg), sous_categories.existantes(cfg))
+        doc = bool((video.extra or {}).get("document"))
+        max_fiche = int(cfg["images"]["max_fiche"]) + (4 if doc or (video.duree or 0) > 20 * 60 else 0)
         try:
+            lecture = ""
+            if longs.est_long(trans.horodatee()):  # documentaire, cours, long PDF : lu au complet, par parties
+                deja_lu = prep / "lecture.md"
+                if deja_lu.exists():
+                    lecture = deja_lu.read_text(encoding="utf-8")
+                else:
+                    lecture = longs.lire_par_parties(
+                        moteur, travail, trans.horodatee().splitlines(), genre=t("document") if doc else t("vidéo"),
+                        titre=video.titre, langue=cfg["general"]["langue_fiches"],
+                        repere="[p. N]" if doc else "[mm:ss]", progres=progres)
+                    try:
+                        deja_lu.parent.mkdir(parents=True, exist_ok=True); deja_lu.write_text(lecture, encoding="utf-8")
+                    except OSError:
+                        pass
+            progres(4, t("analyse par l'IA ({0} images, {1} mots)", len(imgs), len(trans.texte.split())))
+            texte = consigne.construire(video, trans, imgs, cfg.categories, cfg["general"]["langue_fiches"],
+                                        max_fiche, bool(cfg["general"].get("creer_categories", True)),
+                                        str(cfg["general"].get("region", "")),
+                                        boite.tous_les_domaines(cfg), sous_categories.existantes(cfg), lecture=lecture)
             analyse = moteur.analyser(travail, texte, imgs)
         except ErreurMoteur as e:
             if not deja:
@@ -284,7 +316,8 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
                 structure.journaliser(cfg.cerveau, "nouvelle catégorie", "", cat)
 
             progres(5, t("écriture de la fiche"))
-            fiche = fiches.ecrire(cfg.cerveau, analyse, video, trans, imgs, cfg.categories, cfg["images"], source,
+            fiche = fiches.ecrire(cfg.cerveau, analyse, video, trans, imgs, cfg.categories,
+                                 {**cfg["images"], "max_fiche": max_fiche}, source,
                                  langue=cfg["general"].get("langue_fiches"))
             if verdict and verdict["decision"] in ("complement", "meilleure"):
                 ancienne = cfg.cerveau / verdict["fiche"]

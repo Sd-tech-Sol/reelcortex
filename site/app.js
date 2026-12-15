@@ -23,7 +23,7 @@
       el.href = fr ? 'tutorials/fr/' : 'tutorials/';
     });
     var demo = document.getElementById('lien-demo');
-    if (demo) demo.href = fr ? 'atlas-immersif.html' : 'atlas-immersive.html';
+    if (demo) demo.href = fr ? 'demo/?lang=fr' : 'demo/?lang=en';
     document.querySelectorAll('[data-i18n]').forEach(function (el) {
       var orig = memoriser(el, 'html');
       var t = FR.textes[el.dataset.i18n];

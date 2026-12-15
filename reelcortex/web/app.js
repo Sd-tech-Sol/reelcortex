@@ -1515,6 +1515,7 @@
     $('#btn-ouvrir-document').hidden = true;
     $('#btn-copier-chemin').hidden = true;
     $('#fiche-resume').textContent = e.resume || '';
+    afficherSource(e);
     const html = L.DOMPurify.sanitize(L.marked.parse(retirerEntete(d.markdown, e.resume)), {
       FORBID_TAGS: ['style', 'form', 'input', 'iframe', 'object', 'embed', 'svg', 'math'],
       FORBID_ATTR: ['style'],
@@ -1537,6 +1538,38 @@
     basculerPanneau('panneau-fiche', true);
     majNavResultats();
     return true;
+  }
+
+  // d'où vient la fiche (TASK-086) : le lien de la vidéo en clair, ou le fichier reçu (nom, durée, poids, date)
+  function dureeTexte(s) {
+    s = Math.round(+s || 0); if (s <= 0) return '';
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+    return h ? `${h} h ${String(m).padStart(2, '0')} min` : m ? `${m} min ${String(x).padStart(2, '0')} s` : `${x} s`;
+  }
+  function tailleTexte(n) {
+    n = +n || 0; if (!n) return '';
+    const u = [_t('o'), _t('Ko'), _t('Mo'), _t('Go')]; let i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return `${i ? n.toFixed(1).replace(/\.0$/, '') : n} ${u[i]}`;
+  }
+  function afficherSource(e) {
+    let z = $('#fiche-source');
+    if (!z) { z = elt('div', 'fiche-source'); z.id = 'fiche-source'; $('#fiche-resume').after(z); }
+    z.replaceChildren();
+    const src = String(e.source || '');
+    z.hidden = !src;
+    if (!src) return;
+    const details = [dureeTexte(e.duree_s), e.date_publication ? _t('publiée le {0}', e.date_publication) : '', tailleTexte(e.taille_octets)].filter(Boolean);
+    if (/^https?:\/\//i.test(src)) {
+      z.append(elt('span', 'fiche-source-genre', _t('Vidéo d’origine')));
+      const a = elt('a', 'fiche-source-lien', src.replace(/^https?:\/\/(www\.)?/i, ''));
+      a.href = src; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = src;
+      z.append(a);
+      if (e.auteur) details.unshift(String(e.auteur));
+    } else {
+      z.append(elt('span', 'fiche-source-genre', _t('Fichier')), elt('span', 'fiche-source-lien', src));
+      if (e.date_ajout) details.push(_t('ajouté le {0}', e.date_ajout));
+    }
+    if (details.length) z.append(elt('span', 'fiche-source-details', details.join(' · ')));
   }
 
   // sous-catégorie de la fiche ouverte : une étiquette qu'on change ici (rien n'est déplacé)
@@ -2597,7 +2630,8 @@
       etat.graphe = creerGraphe2D();
     }
     // la présentation joue par-dessus : le graphe ne se dessine pas dessous (l'animation reste fluide); il reprend à sa fin
-    if (document.getElementById('ouverture')) { etat.pauses.add('ouverture'); try { etat.graphe.pauseAnimation(); } catch { /* */ } }
+    if (document.getElementById('ouverture')) etat.pauses.add('ouverture');
+    if (etat.pauses.size) { try { etat.graphe.pauseAnimation(); } catch { /* */ } }  // présentation ou tableau de bord par-dessus (TASK-085)
     appliquerVitesse(etat.vitesse);
     requestAnimationFrame(animer);
     rafraichir().then(() => {

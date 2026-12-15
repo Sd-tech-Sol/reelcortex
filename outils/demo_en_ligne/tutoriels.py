@@ -3,19 +3,19 @@ from pathlib import Path
 import argparse, hashlib, html, json, re, shutil, zipfile
 
 PUBLIC = 'https://sd-tech-sol.github.io/reelcortex/'
-DOWNLOAD = 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v1/ReelCortex-Tutoriels.zip'
+DOWNLOAD = 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels.zip'
 COURSE = (
     ('start','Start here','Pour commencer','Install later or follow the workflow right now.','Commence par un exemple ou découvre l’installation.', (
         (1,'From a link to a note','Du lien à la fiche'), (2,'Sort videos quickly','Trier rapidement les vidéos'),
-        (3,'Open a note and its images','Ouvrir une fiche et ses images'), (4,'Get started on Windows','Premiers pas sous Windows'),
+        (3,'Browse your notes and open one','Parcourir tes fiches et en ouvrir une'), (4,'Get started on Windows','Premiers pas sous Windows'),
         (5,'Manage the learning queue','Gérer la file d’apprentissage'))),
     ('graph','Explore and customize the graph','Explorer et personnaliser le graphe','Find your way around, organize your notes and make the graph yours.','Repère-toi, organise tes fiches et personnalise le graphe.', (
         (6,'Navigate the 2D graph','Naviguer dans le graphe 2D'), (7,'Navigate the 3D graph','Naviguer dans le graphe 3D'),
         (8,'Organize notes and categories','Organiser les fiches et les catégories'), (9,'Find a saved note','Retrouver une fiche'),
         (10,'Change the look','Changer le style'), (11,'Shapes and links','Formes des neurones et liens'),
         (12,'Use the full-screen screensaver','Utiliser la veille plein écran'), (13,'Make the graph react to sound','Faire réagir le graphe au son'))),
-    ('worlds','Atlas and BrainCraft','Atlas et BrainCraft','See the same notes as stars, planets and explorable worlds.','Retrouve tes fiches parmi les étoiles, les planètes et les mondes.',(
-        (14,'Explore the Atlas','Explorer l’Atlas'),(15,'Explore a BrainCraft world','Explorer un monde BrainCraft'))),
+    ('worlds','Atlas and landscapes','Atlas et paysages','See the same notes as stars, planets and explorable worlds.','Retrouve tes fiches parmi les étoiles, les planètes et les mondes.',(
+        (14,'Explore the Atlas','Explorer l’Atlas'),(15,'Land on a planet','Se poser sur une planète'))),
     ('workflow','Use ReelCortex every day','Utiliser ReelCortex au quotidien','Fix an import, pair a phone or organize local Markdown files.','Corrige un import, jumelle ton téléphone ou organise tes fichiers Markdown.',(
         (16,'Fix input errors and avoid duplicates','Corriger les erreurs et éviter les doublons'),(17,'Pair and use a phone','Jumeler et utiliser un téléphone'),
         (18,'Local Markdown and lobes','Markdown local et lobes'))),
