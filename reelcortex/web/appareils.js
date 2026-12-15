@@ -81,7 +81,7 @@
       if (!info.pret) return;  // premier lancement : le choix du dossier passe avant
       const e = await lire('/api/appareils');
       if ((e.jumeles || []).length || (e.distants || []).length) return;
-      if (document.querySelector('.panneau.ouvert') || document.body.classList.contains('monde-ouvert')) return;
+      if (document.querySelector('.panneau.ouvert')) return;
       ouvrirAppareils(true);
     } catch { /* serveur pas prêt : pas de proposition cette fois */ }
   }

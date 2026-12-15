@@ -775,9 +775,9 @@
       const postesMd = md ? Object.fromEntries(md.postes.map((p) => [p.id, p])) : {};
       const objetParDefaut = md && md.postes.length ? md.postes[0].objet : null;
       const objetDuMonde = (f, i) => {
-        if (!md || !window.S2BMonde || !window.S2BMonde.objet || i >= 90) return null;  // au-delà de 90 : constructions simples (léger)
+        if (!md || !window.S2BAtlasObjets || i >= 90) return null;  // au-delà de 90 : constructions simples (léger)
         const p = postesMd[md.classement && md.classement[f.id]];
-        return window.S2BMonde.objet(p ? p.objet : objetParDefaut, md.decor.accent);
+        return window.S2BAtlasObjets.objet(p ? p.objet : objetParDefaut, md.decor.accent);
       };
       const S = 0.6 + R * 0.1, up = new T.Vector3(0, 1, 0), n = liste.length;
       // Borner le nombre de repères 3D, sans masquer de fiches dans la pièce.
@@ -886,27 +886,7 @@
       }
     }
 
-    // ------------------------------------------------ niveau 4 : au sol, en 3D (BrainCraft de la planète, TASK-049)
-    async function descendre3D(lieu, visite) {  // lieu : la planète (par défaut) ou toute une catégorie { region, nom, liste }
-      const p = lieu || etat.planete; if (!p) return false;
-      if (!window.S2BBrainCraft?.ouvrirSol) { if (!visite) vueSol(); return false; }
-      etat.enBas = true; bulle.hidden = true;
-      let ok = false;
-      try {
-        ok = await window.S2BBrainCraft.ouvrirSol({
-          titre: p.nom, categorie: p.region && !p.region.lobe ? p.region.nom : null, couleur: p.region && p.region.couleur,
-          chemin: lieu || !p.region ? null : [libelleCat(p.region), p.nom],  // où l'on est : catégorie › planète
-          fiches: p.liste, ouvrirFiche: ouvrirN, visite,
-          retour: () => { if (ouvert !== etat) return; etat.enBas = false; z.hidden = false; taille(); etat.transition = performance.now(); if (lieu) vueSysteme(p.region); else vuePlanete(p.region, p.nom, p.liste); },
-        });
-      } catch { /* sans WebGL, rester en orbite pendant la veille */ }
-      if (ouvert !== etat || visite?.signal.aborted) return false;
-      if (ok && etat.enBas) z.hidden = true;
-      else { etat.enBas = false; if (!visite) vueSol(); }
-      return !!ok;
-    }
-
-    // ------------------------------------------------ secours manuel sans BrainCraft
+    // ------------------------------------------------ niveau 4 : au sol, en 2D (TASK-088 : plus de BrainCraft)
     const sol2d = elt('canvas', 'atlas-sol'); sol2d.hidden = true; z.insertBefore(sol2d, navigation);
     const ctx = sol2d.getContext('2d');
     const tampon = document.createElement('canvas'); tampon.width = BAS_L; tampon.height = BAS_H; const tc = tampon.getContext('2d');
@@ -1203,7 +1183,7 @@
     function boucle(t) {
       if (ouvert !== etat) return;
       if (document.hidden || etat.masque || window.S2BAtlasLecture?.actif() || (etat.diorama && !etat.veille)) { tPrec = t; requestAnimationFrame(boucle); return; }  // graphe en veille
-      // Même lorsque BrainCraft dessine, la veille garde le contrôle du retour en orbite.
+      // Même lorsque le diorama dessine, la veille garde le contrôle du retour en orbite.
       if (etat.veille?.tour) voyager(t);
       if (etat.enBas || etat.galerie) { tPrec = t; requestAnimationFrame(boucle); return; }
       const s = (t - t0) / 1000, dt = Math.min(0.1, (t - tPrec) / 1000); tPrec = t;
@@ -1250,23 +1230,9 @@
     function arreterVisite3D() {
       const v = etat.visite3D; if (!v) return;
       etat.visite3D = null; v.abort();
-      window.S2BBrainCraft?.fermerVisite?.(v.signal);
       etat.enBas = false; z.hidden = !!etat.masque; taille();
     }
     etat.arreterVisite3D = arreterVisite3D;
-    function visiterEnVeille(tr) {
-      if (!etat.planete?.liste.length || etat.visite3D || etat.echecVisite === etat.planete) return;
-      const v = new AbortController();
-      v.mode = 'braincraft';
-      etat.visite3D = v;
-      const abreger = () => { if (!v.signal.aborted && tr) tr.fin = Math.min(tr.fin, performance.now() + 5500); };
-      descendre3D(null, {
-        signal: v.signal,
-        vue: () => etat.veille?.vue,
-        arrivee: () => { if (!v.signal.aborted && tr) tr.fin = performance.now() + 11000; },
-        inaccessible: abreger,
-      }).then((ok) => { if (!ok && !v.signal.aborted) { etat.echecVisite = etat.planete; arreterVisite3D(); if (tr) tr.fin = performance.now() + 2500; } });
-    }
     function visiterDioramaEnVeille(tr, debut = Date.now()) {
       const p = etat.planete;
       if (!p?.liste.length || etat.visite3D || etat.echecVisite === p || etat.chargeDiorama) return;
@@ -1470,7 +1436,6 @@
     if (e.cielRT) e.cielRT.dispose();
     e.renderer.dispose(); try { e.renderer.forceContextLoss(); } catch { /* */ } e.z.remove(); document.body.classList.remove('atlas-ouvert');
     if (window.S2B && window.S2B.pauserRendu) window.S2B.pauserRendu(false, 'atlas');
-    if (e.enBas && window.S2BBrainCraft) window.S2BBrainCraft.fermer();
   }
 
   window.S2BAtlas = { ouvrir, fermer, ouvert: () => !!ouvert, _etat: () => ouvert, ecran: (nom) => (ouvert ? ouvert.ecran(nom) : null), niveau: () => ouvert && ouvert.niveau,

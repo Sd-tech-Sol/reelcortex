@@ -527,14 +527,13 @@ def catalogue(cfg: Config, categories: list[str]) -> dict:
     return {"types": [{"id": k, "nom": tl(v["nom"]), "icone": v["icone"]} for k, v in TYPES.items()],
             "tenues": TENUES, "noms_tenues": {k: tl(v) for k, v in NOMS_TENUES.items()}, "objets": OBJETS, "gestes": GESTES,
             "categories": [{"categorie": c, "type": (reg.get(c) or {}).get("type") or type_auto(c), "auto": "type" not in (reg.get(c) or {}),
-                            "batiment": ((reg.get(c) or {}).get("recette") or {}).get("batiment") if (reg.get(c) or {}).get("type") == "ia" else None,
                             "proposition": _proposition_valide((reg.get(c) or {}).get("proposition"))}
                            for c in categories]}
 
 
 # ------------------------------------------------------------------ l'IA propose un monde (tu décides)
-CONSIGNE = """Tu conçois une petite pièce 3D (un « monde ») qui illustre une catégorie de fiches de connaissances,
-et le bâtiment de cette catégorie dans BrainCraft (le cerveau en monde à blocs). Tu suis la charte de l'application.
+CONSIGNE = """Tu conçois une petite pièce 3D (un « monde ») qui illustre une catégorie de fiches de connaissances
+(ses objets décorent la planète de la catégorie dans l'Atlas). Tu suis la charte de l'application.
 Catégorie : « {categorie} ». Quelques fiches de cette catégorie :
 {fiches}
 
@@ -544,7 +543,6 @@ CHARTE DES MONDES
 Réponds UNIQUEMENT en JSON, sans texte autour, avec ce format exact :
 {{"nom": "nom court du lieu (ex. Cuisine du chef)", "icone": "un seul emoji",
  "base": un de {types}, "dehors": true si le lieu est à l'extérieur, sinon false,
- "batiment": {{"genre": un genre de bâtiment BrainCraft, "mur": un matériau, "toit": un matériau, "coin": un matériau}},
  "tenue": une de {tenues}, "nom_perso": "nom court du personnage",
  "decor": {{"sol": "#rrggbb", "murs": "#rrggbb", "accent": "#rrggbb"}},
  "perso": {{"haut": "#rrggbb", "bas": "#rrggbb", "chapeau": "#rrggbb"}},
@@ -560,7 +558,7 @@ def _ligne(x: dict) -> str:
 
 def valider_recette(rep: dict, textes: list[str] | None = None) -> dict:
     """Garde seulement ce que le moteur sait dessiner, selon la charte (TASK-047) : lieu cohérent (dedans/dehors),
-    geste permis pour l'objet, mots-clés présents dans les fiches, bâtiment BrainCraft du catalogue. Refuse une
+    geste permis pour l'objet, mots-clés présents dans les fiches. Refuse une
     réponse inutilisable. Les corrections faites sont gardées (« corrections ») pour que l'usager les voie."""
     if not isinstance(rep, dict):
         raise ValueError(tl("Réponse de l'IA illisible."))
@@ -588,7 +586,7 @@ def valider_recette(rep: dict, textes: list[str] | None = None) -> dict:
         raise ValueError(tl("L'IA n'a pas proposé assez de postes. Réessaie plus tard."))
     icone = str(rep.get("icone") or "✨")[:2]
     return {"nom": _texte(rep.get("nom"), 40) or tl("Monde sur mesure"), "icone": icone,
-            "base": base, "dehors": dehors, "batiment": charte.batiment(rep.get("batiment")), "corrections": corrections[:20],
+            "base": base, "dehors": dehors, "corrections": corrections[:20],
             "tenue": rep.get("tenue") if rep.get("tenue") in TENUES else None,
             "nom_perso": _texte(rep.get("nom_perso"), 30) or None,
             "decor": _couleurs(rep.get("decor"), ("sol", "murs", "accent")),

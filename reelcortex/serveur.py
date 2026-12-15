@@ -1680,9 +1680,6 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return await asyncio.to_thread(diagnostic.analyser, dossier)
 
     reseau_local.brancher(app, lambda: S["cfg"], protection_csrf)  # Appareils reliés (TASK-030), désactivé par défaut
-    from . import tresors as tresors_mod
-
-    tresors_mod.brancher_local(app, C, protection_csrf)  # chasse au trésor (TASK-046)
     app.mount("/web", StaticFiles(directory=WEB), name="web")
     return app
 

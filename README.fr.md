@@ -107,6 +107,8 @@ Apprendre, Fiches, Boîte à outils, Graphe, Atlas, cerveaux reliés, évolution
 |---|---|
 | ![Plongée dans un domaine : sa région brille et ses fiches sont listées](docs/images/brain_zoom.png) | ![L’activité en direct pendant qu’une vidéo s’apprend](docs/images/brain_learning.png) |
 | **Plonge dans un domaine.** Sa région brille, le reste s’efface, ses fiches sont listées. | **L’apprentissage, en direct.** Le signal va des sens à la mémoire, puis à la région du domaine. |
+| ![L’ouverture : un point lumineux, puis les neurones nagent vers leurs régions](docs/images/brain_opening.png) | ![Réglages du cerveau : couleurs, détails, lueur, rotation, ouverture, noms, activité, musique](docs/images/brain_settings.png) |
+| **L’ouverture.** Un seul point lumineux, puis les neurones nagent vers leurs régions et le cerveau se forme. | **Réglages du cerveau.** Méduse, abysse ou corail, détails, lueur, rotation, noms, activité, musique. |
 
 Réglages du cerveau (Réglages › Apparence) : couleurs méduse, abysse ou corail, détails légers ou riches, lueur,
 rotation douce, l’ouverture animée (un seul point lumineux, puis les neurones nagent vers leurs régions et le cerveau
@@ -123,9 +125,9 @@ couleurs sous-marines que le cerveau. Ton dernier choix est gardé.
 ![Un domaine en lexique A–Z](docs/images/dashboard_index.png)
 
 <details>
-<summary>Voir en mouvement : les fiches, une recette, le lexique, une recherche, le graphe et l’atlas (sans son)</summary>
+<summary>Voir en mouvement : l’ouverture, une fiche au survol, un domaine de près, les fiches, une recette et l’atlas (sans son)</summary>
 
-![Le tableau des fiches, une recette, le lexique A–Z, une recherche, le graphe 2D et l’atlas](docs/images/demo.webp)
+![Le cerveau 3D qui se forme à partir d’un point lumineux, une fiche au survol, un domaine de près, le tableau des fiches, une recette et l’atlas](docs/images/demo.webp)
 
 </details>
 

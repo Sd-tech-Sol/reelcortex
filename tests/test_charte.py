@@ -7,7 +7,7 @@ def test_catalogue_complet_et_guide_genere():
     assert set(mondes.OBJETS) == set(charte.OBJETS_INFO)
     assert all(g in mondes.GESTES for _, gestes, _ in charte.OBJETS_INFO.values() for g in gestes)
     g = charte.guide(mondes.OBJETS)
-    assert all(o in g for o in mondes.OBJETS) and "RÈGLES" in g and "BrainCraft" in g
+    assert all(o in g for o in mondes.OBJETS) and "RÈGLES" in g and "BrainCraft" not in g  # monde à blocs retiré (TASK-088)
 
 
 def test_nos_mondes_respectent_la_charte():
@@ -19,7 +19,6 @@ def test_nos_mondes_respectent_la_charte():
 
 def test_proposition_de_l_ia_corrigee():
     rep = {"nom": "Camp", "base": "foret", "dehors": True,
-           "batiment": {"genre": "camping", "mur": "rondin", "toit": "or_massif", "coin": "neon"},
            "postes": [
                {"nom": "Eau", "objet": "evier", "geste": "laver", "action": "x", "mots": ["eau", "filtre"]},
                {"nom": "Bureau", "objet": "bureau_ecrans", "geste": "taper", "action": "x", "mots": ["carte"]},
@@ -32,7 +31,7 @@ def test_proposition_de_l_ia_corrigee():
     assert objets["Bureau"][0] == "souche_carte"
     assert objets["Feu"] == ("feu_camp", "remuer")  # geste permis
     assert "Fantôme" not in objets  # mots-clés absents des fiches
-    assert r["batiment"] == {"genre": "camping", "mur": "rondin", "coin": "neon"} and r["dehors"] is True
+    assert "batiment" not in r and r["dehors"] is True
     assert r["corrections"]
 
 

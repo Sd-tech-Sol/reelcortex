@@ -32,7 +32,7 @@ const C=postesDiorama('02_CAMPING_OUTDOORS',[{titre:'Nœud de hauban'}],b);
 assert.ok(C.some(x=>x.id==='abri'&&x.fiches.length));
 assert.ok(C.every(x=>x.id!=='noeuds-peche'));
 assert.equal(modePaysage('absent'),'paysage');
-assert.equal(modePaysage('blocs'),'blocs');
+assert.equal(modePaysage('blocs'),'paysage');  // style Blocs retiré (TASK-088)
 const v=entreePaysage();
 for(let i=0;i<200;i++)deplacer(v,1,1,.05,SOL_PAYSAGE);
 assert.equal(v.x,SOL_PAYSAGE.xmax);assert.equal(v.z,SOL_PAYSAGE.zmin);

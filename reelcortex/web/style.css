@@ -650,40 +650,8 @@ body.plongee-flash .voile-plongee { animation: eclot .7s ease-out forwards;
 .ligne-sous { grid-template-columns: 1fr auto auto auto; }
 
 /* ---------- évolution d'une catégorie (camp de bushcraft) ---------- */
-.evo-ecran { position: fixed; inset: 0; z-index: 30; background: #05070d; }
-.evo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.evo-tete { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 14px; align-items: center; padding: 10px 14px;
-  border-radius: 14px; background: var(--verre); backdrop-filter: blur(12px); border: 1px solid var(--bord); }
-.evo-tete b { font-size: 16px; }
-.evo-niveau { color: var(--texte-doux); font-size: 13px; flex: 1; }
-.evo-fermer { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--bord); background: transparent; color: var(--texte); cursor: pointer; font-size: 16px; }
-.evo-cote { position: absolute; top: 76px; right: 14px; bottom: 84px; width: min(340px, 40vw); overflow: auto; padding: 12px 14px;
-  border-radius: 14px; background: var(--verre); backdrop-filter: blur(12px); border: 1px solid var(--bord); }
-.evo-aide { font-size: 12.5px; color: var(--texte-doux); margin: 0 0 8px; }
-.evo-etapes { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-.evo-etapes li { display: grid; grid-template-columns: 24px 1fr; column-gap: 6px; padding: 7px 8px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
-.evo-etapes li:hover { border-color: var(--bord); background: rgba(155, 123, 255, .08); }
-.evo-etapes li.a-venir { opacity: .55; }
-.evo-coche { grid-row: 1 / span 2; font-size: 14px; }
-.evo-etapes li.fait .evo-coche { color: #5dd39e; }
-.evo-action { font-size: 12px; color: var(--texte-doux); }
-.evo-detail h4 { margin: 12px 0 6px; font-size: 13.5px; }
-.evo-detail ul { margin: 0; padding-left: 18px; font-size: 12.5px; }
-.evo-detail li { cursor: pointer; padding: 2px 0; }
-.evo-detail li:hover { color: var(--accent); text-decoration: underline; }
-.evo-bas { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; gap: 12px; align-items: center; padding: 10px 14px;
-  border-radius: 14px; background: var(--verre); backdrop-filter: blur(12px); border: 1px solid var(--bord); }
-.evo-barre { flex: 0 0 160px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
-.evo-barre div { height: 100%; width: 0; background: linear-gradient(90deg, #f2994a, #f2c94c); }
-.evo-date { font-size: 13.5px; }
-.evo-sous-titre { margin: 14px 0 6px; font-size: 13px; }
-.evo-facon-bloc { margin: 6px 0 10px; }
-.evo-facon-bloc > b { font-size: 12.5px; color: #f2c94c; }
-.evo-bulle { position: fixed; z-index: 31; pointer-events: none; padding: 6px 10px; border-radius: 9px; font-size: 12.5px; background: var(--verre); border: 1px solid var(--bord); }
-@media (max-width: 760px) { .evo-cote { top: auto; bottom: 84px; height: 34vh; width: auto; left: 14px; } }
 .ligne-file .tete .source { flex: 1; min-width: 0; }
 .ligne-file .tete .puce-moteur { flex: none; }
-[data-theme="clair"] .evo-facon-bloc > b { color: #a8650f; }
 
 /* ambiances */
 .filtres-ambiances { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
@@ -818,63 +786,9 @@ body.recherche-ouverte #btn-chercher { border-color: var(--accent); color: var(-
 section.reglage[hidden] { display: none; }
 .choix-moteur[data-aide] { cursor: help; }
 
-/* ---------- mondes par catégorie (TASK-026) ---------- */
-.monde-ecran { position: fixed; inset: 0; z-index: 35; background: #05070d; color: #e8ecff; font-family: Inter, system-ui, sans-serif; }
-.monde-ouvert #panneau-fiche { z-index: 45; }
-.monde-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
-.monde-tete { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
-.monde-tete > * { pointer-events: auto; }
-.monde-titre { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 9px 16px; border-radius: 14px; background: rgba(10, 13, 24, .72); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .1); }
-.monde-icone { font-size: 22px; }
-.monde-titre b { font-size: 16px; white-space: nowrap; }
-.monde-niveau { font-size: 12.5px; color: rgba(232, 236, 255, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.monde-bouton, .monde-fermer { height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(10, 13, 24, .72); color: #e8ecff;
-  backdrop-filter: blur(12px); cursor: pointer; font: 600 13px Inter, system-ui, sans-serif; }
-.monde-bouton:hover, .monde-fermer:hover { border-color: var(--accent); }
-.monde-bouton.actif { border-color: var(--accent); color: var(--accent); }
-.monde-bouton.vert { border-color: rgba(93, 211, 158, .6); color: #8ff0c4; }
-.monde-fermer { width: 40px; padding: 0; }
-.monde-cote { position: absolute; top: 70px; right: 14px; bottom: 14px; width: min(360px, 42vw); overflow-y: auto; padding: 14px; border-radius: 16px;
-  background: rgba(10, 13, 24, .74); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .1); }
-.monde-postes { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
-.monde-postes li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
-.monde-postes li:hover { background: rgba(255, 255, 255, .06); }
-.monde-postes li.choisi { border-color: var(--accent); background: rgba(255, 255, 255, .06); }
-.monde-postes li.a-venir { opacity: .55; }
-.monde-coche { text-align: center; }
-.monde-nb { font-size: 12px; color: rgba(232, 236, 255, .6); }
-.monde-detail h4, .monde-perso h4 { margin: 6px 0 8px; font-size: 15px; }
-.monde-action { font-size: 13px; color: rgba(232, 236, 255, .82); margin: 0 0 10px; line-height: 1.45; }
-.monde-vide { font-size: 12.5px; color: rgba(232, 236, 255, .55); line-height: 1.45; }
-.monde-fiche { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 4px; border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); color: #e8ecff; cursor: pointer; font-size: 13px; }
-.monde-fiche:hover { border-color: var(--accent); }
-.monde-fiche small { color: rgba(232, 236, 255, .5); white-space: nowrap; }
-.monde-champ { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; margin: 7px 0; font-size: 13px; }
-.monde-champ select, .monde-champ input[type="text"] { width: 100%; }
-.monde-champ input[type="color"] { width: 46px; height: 28px; border: 0; background: none; padding: 0; cursor: pointer; }
-.monde-groupe { margin: 14px 0 4px; font: 700 11.5px Inter, sans-serif; letter-spacing: .6px; text-transform: uppercase; color: rgba(232, 236, 255, .55); }
-.monde-actions, .monde-ia { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.monde-ia .monde-action, .monde-ia .monde-vide { flex-basis: 100%; }
-.monde-souhait { flex-basis: 100%; box-sizing: border-box; resize: vertical; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.05); color: inherit; font: 13px/1.4 Inter, system-ui, sans-serif; }
-@media (max-width: 760px) { .monde-cote { top: auto; height: 42vh; width: auto; left: 14px; } .monde-niveau { display: none; } }
-.monde-bandeau { position: absolute; left: 50%; bottom: 22px; transform: translateX(calc(-50% - 190px)); max-width: min(640px, 60vw); padding: 10px 18px; border-radius: 14px;
-  background: rgba(10, 13, 24, .8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, .14); display: flex; gap: 12px; align-items: baseline; font-size: 14px;
-  animation: monde-bandeau .4s ease-out; }
-.monde-bandeau[hidden] { display: none; }
-.monde-bandeau b { color: var(--accent); white-space: nowrap; }
-@keyframes monde-bandeau { from { opacity: 0; transform: translate(calc(-50% - 190px), 8px); } }
-@media (max-width: 900px) { .monde-bandeau { transform: translateX(-50%); bottom: calc(42vh + 26px); } }
-.monde-facons { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
-.monde-facon { display: inline-flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: transparent; color: #e8ecff; cursor: pointer; font-size: 12.5px; }
-.monde-facon b { font-size: 11px; color: rgba(232, 236, 255, .6); }
-.monde-facon:hover, .monde-facon.actif { border-color: var(--accent); background: rgba(255, 255, 255, .06); }
 /* atlas en écran de veille : seulement l'espace, aucun panneau */
 body.veille .atlas-navigation, .atlas-veille .atlas-navigation, .atlas-veille .atlas-console, .atlas-veille .atlas-aide, .atlas-veille .atlas-bulle, .atlas-veille .atlas-x { display: none !important; }
 body.veille .atlas-veille .atlas-canvas { cursor: none; }
-/* La visite traverse les mêmes mondes 3D, sans commandes de jeu ni étiquettes. */
-body.veille .monde-tete, body.veille .monde-cote, body.veille .monde-bandeau { display: none !important; }
-body.veille .monde-canvas { pointer-events: none; }
 
 /* ---------- labo des mutations (TASK-033) */
 .labo { margin-top: 10px; padding: 10px 12px; border: 1px solid rgba(155, 123, 255, .35); border-radius: 12px; background: rgba(155, 123, 255, .06); }
@@ -960,9 +874,6 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 .auto-prop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--bord); }
 .auto-prop a { flex: 1; min-width: 160px; color: inherit; }
 
-/* TASK-051 : les coins de la forêt (ancien camp de bushcraft), dans la liste du monde Forêt */
-.monde-postes li.monde-groupe-liste { cursor: default; pointer-events: none; margin-top: 10px; padding: 6px 4px 2px; font-size: 12px; font-weight: 700;
-  color: rgba(232, 236, 255, .7); background: none; border: 0; }
 
 /* Atlas au téléphone (essai usager) : le chemin en haut, la console repliée en bas, l'aide pour le doigt */
 @media (max-width: 700px) {
@@ -974,13 +885,11 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
   .atlas-aide { bottom: 8px; max-width: calc(100% - 16px); white-space: normal; text-align: center; }
 }
 /* boutons qui ne débordent pas (essai usager : « Go out », « Ouvrir le dossier ») */
-.monde-fermer { white-space: nowrap; width: auto; min-width: 38px; padding-inline: 10px; }
 #panneau-fiche button { white-space: nowrap; }
 
 /* raccourcis d'Apparence (essai usager) : le titre visé arrive sous la barre des raccourcis, pas derrière */
 .dans-apparence h3.groupe { scroll-margin-top: 96px; }
 
-.monde-fiche.cherchee { border-color: var(--accent, #9b7bff) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #9b7bff) 45%, transparent); }
 
 /* TASK-057 : les 50 styles du ciel de l'Atlas */
 .atlas-style-bouton { background: none; border: 0; color: inherit; font-size: 15px; cursor: pointer; padding: 2px 4px; border-radius: 6px; }

@@ -1,7 +1,7 @@
 /* L'Atlas se pose dans un paysage. Les deux rendus utilisent la même carte. */
 export const SOL_PAYSAGE=Object.freeze({xmin:-8.9,xmax:8.9,zmin:-8.45,zmax:7.15,y:1.68});
 export const entreePaysage=()=>({x:.5,z:6.7,lacet:0,site:-.055});
-export function modePaysage(v) { return v==='blocs' ? 'blocs' : 'paysage'; }
+export function modePaysage() { return 'paysage'; }  // TASK-088 : plus de style « Blocs » (la partie Minecraft est retirée)
 export function ordreSousCategories(liste) {
   return [...liste].sort((a,b)=>(b[1]?.length||0)-(a[1]?.length||0)||String(a[0]).localeCompare(String(b[0]),'fr'));
 }

@@ -19,8 +19,8 @@
     { id: 'abysse', nom: 'Abysse', c: ['#2050ff', '#00b8c9', '#a4bfff'], fond: '#01020a' },
     { id: 'braise', nom: 'Braise', c: ['#ff4a1f', '#ffae3d', '#ffe0c2'], fond: '#080202' },
     // TASK-088 : les teintes du cerveau 3D (méduse, corail), pour que l'Atlas continue le même monde sous-marin
-    { id: 'meduse', nom: 'Méduse', c: ['#08405f', '#4a1c54', '#1f5a72'], fond: '#01050c' },
-    { id: 'corail', nom: 'Corail', c: ['#6e2e22', '#154a5c', '#6a4438'], fond: '#040206' },
+    { id: 'meduse', nom: 'Méduse', c: ['#0e6a9a', '#6a2a78', '#2a7894'], fond: '#01050c' },
+    { id: 'corail', nom: 'Corail', c: ['#9a432f', '#1b6076', '#7a4c40'], fond: '#040206' },
   ];
   // liens : aucun | faibles (routes entre catégories, très discrètes) | routes | toutes (routes, fils vers le centre, synapses)
   // neurones : aucun | poussiere (points fins autour de chaque étoile) | nuee (points + synapses, comme l'ouverture)
@@ -42,10 +42,9 @@
   const parDefaut = () => {
     try {
       const c3d = JSON.parse(localStorage.getItem('s2b-cerveau3d') || '{}');
-      const accueil = localStorage.getItem('s2b-accueil');
-      if (accueil === 'cerveau' || accueil === null) return SUIVI[c3d.couleur || 'meduse'] || DEFAUT;
+      return SUIVI[c3d.couleur || 'meduse'] || DEFAUT;
     } catch { /* */ }
-    return DEFAUT;
+    return SUIVI.meduse;
   };
   const actuel = () => { let id = null; try { id = localStorage.getItem(CLE); } catch { /* */ } id = id || parDefaut(); return STYLES.find((s) => s.id === id) || STYLES[0]; };
   const choisir = (id) => { try { localStorage.setItem(CLE, id); } catch { /* */ } window.dispatchEvent(new CustomEvent('s2b-atlas-style', { detail: { id } })); };
@@ -191,6 +190,8 @@
       aurore: _t('Aurore'),
       abysse: _t('Abysse'),
       braise: _t('Braise'),
+      meduse: _t('Méduse'),
+      corail: _t('Corail'),
       reel: _t('Réaliste'),
       nebuleuse: _t('Nébuleuse'),
       galaxie: _t('Galaxie'),

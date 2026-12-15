@@ -298,7 +298,7 @@ ACCUEILS = ("cerveau", "braincraft")
 
 def creer_invitation(nom: str, droits: dict | None = None, heures: int = 72, accueil: str = "cerveau") -> tuple[str, dict]:
     """Lien personnel à usage unique. Le secret n'est rendu qu'une fois; seule son empreinte est gardée.
-    `accueil` : où le visiteur arrive (le cerveau, ou directement BrainCraft, le monde à blocs — TASK-043)."""
+    `accueil` : où le visiteur arrive (le cerveau, ou directement l’Atlas — TASK-043; valeur « braincraft » gardée pour les liens déjà envoyés)."""
     if heures not in DUREES_INVITATION:
         raise ValueError("durée invalide")
     if accueil not in ACCUEILS:

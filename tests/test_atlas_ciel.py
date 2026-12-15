@@ -9,8 +9,13 @@ def lire(nom):
 
 
 def test_braincraft_retire():
-    """TASK-088 : OWNER ne veut plus le monde à blocs; l'Atlas garde son sol simple (vueSol)."""
-    assert not (WEB / "braincraft.js").exists()
+    """TASK-088 : OWNER ne veut plus « la partie Minecraft » : monde à blocs, pièces des mondes, camp, trésors."""
+    for f in ("braincraft.js", "monde.js", "evolution_camp.js"):
+        assert not (WEB / f).exists(), f
+    assert not (WEB.parent / "tresors.py").exists()
+    assert "S2BBrainCraft" not in lire("atlas.js") and "S2BMonde" not in lire("atlas.js")
+    assert "window.S2BAtlasObjets = {" in lire("atlas_objets.js")  # l'Atlas garde ses petits objets sur les planètes
+    assert ".monde-" not in lire("style.css") and ".evo-" not in lire("style.css")
     assert "braincraft.js" not in lire("index.html") and 'id="btn-braincraft"' not in lire("index.html")
     assert ".bc-" not in lire("style.css")
     assert "function vueSol()" in lire("atlas.js")
@@ -18,33 +23,19 @@ def test_braincraft_retire():
 
 def test_atlas_descend_en_3d_et_attend_sans_se_dessiner():
     js = lire("atlas.js")
-    assert "async function descendre3D(lieu, visite)" in js and "S2BBrainCraft.ouvrirSol" in js
     assert "if (etat.enBas || etat.galerie) { tPrec = t; requestAnimationFrame(boucle); return; }" in js
     tour = js.split("function voyager(t)", 1)[1].split("etat.partage =", 1)[0]
     assert "visiterDioramaEnVeille(tr)" in tour and "vueSol()" not in tour
     assert "pauserRendu(true, 'atlas')" in js and "pauserRendu(false, 'atlas')" in js
 
 
-def test_camp_fondu_dans_le_monde_foret():
-    """TASK-051 : plus d'écran « camp de bushcraft » à part; ses coins viennent dans la liste du monde Forêt."""
-    m = lire("monde.js")
-    assert "s2b-evolution" not in m and "🏕️ Le camp" not in m
-    assert "/api/evolution_categorie" in m and "Coins de la forêt" in m
-    assert "if (etat.rejeu) finRejeu();" in m  # choisir un poste arrête le « Rejouer » automatique
-    from reelcortex import scenarios
-    assert "peche" not in {v[0] for v in scenarios.VARIANTES["camping"]}
-
-
 def test_retours_essai_usager():
     """TASK-052 : les problèmes relevés par l'essai usager (docs/reviews/ESSAI-USAGER-2026-12-09.md)."""
-    atlas, monde, app, ouv = lire("atlas.js"), lire("monde.js"), lire("app.js"), lire("ouverture.js")
+    atlas, app, ouv = lire("atlas.js"), lire("app.js"), lire("ouverture.js")
     assert "if (!w || !h) return;" in atlas  # Atlas noir après une redimension pendant qu'il est caché
-    assert "cote.querySelector('.monde-perso')" in monde  # Échap dans Personnaliser : on reste dans le monde
     assert "'recherche-ouverte'" in app and "e.defaultPrevented" in app  # Échap dans la recherche : on reste dans le graphe
-    assert "plein-ecran" in monde and "plein-ecran" in atlas  # Échap : d'abord le plein écran
+    assert "plein-ecran" in atlas  # Échap : d'abord le plein écran
     assert "history.replaceState" in ouv  # ?ouverture=1 ne rejoue pas à chaque rechargement (2D/3D, langue)
-    assert "fa.fiches || []).filter((c) => gardees.has(c))" in monde  # les façons comptées pour la planète
-    assert "if (!deja) rejouer();" in monde and "etat.visite = true; bVisite" not in monde  # rien ne bouge tout seul
     assert "ev.pointerType === 'touch' ? 14 : 3" in atlas and "v.type === 'planete' && etat.niveau === 'systeme'" in atlas
 
 

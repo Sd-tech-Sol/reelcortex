@@ -36,7 +36,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
     assert ordre == sorted(ordre) and 'src="/web/' not in html and 'href="/web/' not in html and "noindex" in html
     # La démo et ses deux galeries doivent refléter les fichiers sources, pas un ancien export.
     atlas_src = (RACINE / "reelcortex/web/atlas.js").read_text(encoding="utf-8")
-    for script in ("atlas.js", "cerveau3d.js", "monde.js", "style.css"):
+    for script in ("atlas.js", "cerveau3d.js", "atlas_objets.js", "style.css"):
         empreinte = sha256((demo / "web" / script).read_bytes()).hexdigest()[:12]
         assert f'web/{script}?v={empreinte}"' in html
     module_atlas = demo / "web/atlas_diorama.js"

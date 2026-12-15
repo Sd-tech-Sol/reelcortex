@@ -50,8 +50,10 @@ are always kept.
 
 ### Removed
 
-- **BrainCraft**, the block world. The Atlas keeps its galleries and landscapes, now in the brain's underwater colors
-  when no sky style was chosen (60 sky styles, two new palettes). Invitation links that open the Atlas still work.
+- **The block-world parts**: BrainCraft, the category rooms (kitchen, forest, server room, lab…) with their character,
+  the bushcraft camp, the treasure hunt and the Blocks style of planet landscapes. The Atlas keeps its galleries,
+  landscapes and planet objects, now in the brain's underwater colors when no sky style was chosen (60 sky styles, two
+  new palettes). Invitation links that open the Atlas still work.
 
 ## [0.9.0] - 2026-12-12
 

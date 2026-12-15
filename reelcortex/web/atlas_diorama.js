@@ -138,7 +138,7 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
   const fermer = elt('button', 'atlas-diorama-fermer', _t('Retour en orbite')); fermer.type = 'button';
   const outils=elt('div','atlas-paysage-outils');
   const rendu=elt('select','atlas-paysage-select'); rendu.setAttribute('aria-label',_t('Style du monde'));
-  rendu.add(new Option(_t('Paysage'),'paysage')); rendu.add(new Option(_t('Blocs (style Minecraft)'),'blocs')); rendu.value=style;
+  rendu.add(new Option(_t('Paysage'),'paysage')); rendu.value=style;  // un seul style depuis TASK-088 : le choix n'est plus montré
   if (sousCategories.length>1 && changerSousCategorie) {
     const sections=elt('select','atlas-paysage-select'); sections.setAttribute('aria-label',_t('Sous-catégorie'));
     for(const nom of sousCategories) sections.add(new Option(nom,nom));
@@ -146,7 +146,7 @@ export function ouvrirAtelier({ T, t: _t, planete, ouvrirFiche, retour = () => {
     sections.addEventListener('change',() => changerSousCategorie(sections.value));
     outils.append(sections);
   }
-  outils.append(rendu,fermer);
+  outils.append(fermer);
   haut.append(contexte,outils);
   const info = elt('div', 'atlas-diorama-info'); info.setAttribute('aria-live', 'polite');
   const titre = elt('h2', '', planete.nom || planete.region?.libelle || _t('Paysage')); titre.id = 'titre-atlas-diorama';

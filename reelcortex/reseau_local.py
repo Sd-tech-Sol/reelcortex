@@ -927,45 +927,6 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
             raise HTTPException(404, "Fichier introuvable")
         return Response(f.read_bytes(), media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
 
-    # -------------------------------------------------------------- jumelé : SA carte au trésor (TASK-046)
-    from . import tresors
-
-    def _acces(request: Request) -> str:
-        return request.state.appareil["id"]
-
-    @lan.get("/api/tresors/carte")
-    def api_tresors_carte(request: Request):
-        d = droits(request)
-        return {"tresors": tresors.carte(C().cerveau, _acces(request), lambda c: appareils.categorie_permise(d, c))}
-
-    @lan.post("/api/tresors/{ident}/ouvrir")
-    def api_tresors_ouvrir(ident: str, request: Request):
-        d = droits(request)
-        try:
-            r = tresors.ouvrir(C().cerveau, ident[:12], _acces(request), request.state.appareil["nom"],
-                               lambda c: appareils.categorie_permise(d, c))
-        except KeyError:
-            raise HTTPException(404, "Trésor introuvable")
-        except PermissionError as e:
-            raise HTTPException(409, t(str(e)))
-        if r["premier"]:
-            appareils.journaliser("tresor_trouve", getattr(request.state, "ip", "?"), f"{request.state.appareil['nom']} : {r['titre']}")
-        return r
-
-    @lan.get("/api/tresors/{ident}/media")
-    def api_tresors_media(ident: str, request: Request):
-        from fastapi.responses import FileResponse
-
-        c = C()
-        # seulement un trésor de CETTE personne, déjà trouvé par elle
-        e = next((x for x in tresors.carte(c.cerveau, _acces(request), lambda k: appareils.categorie_permise(droits(request), k))
-                  if x["id"] == ident and x["trouve"]), None)
-        t_ = next((x for x in tresors.lire(c.cerveau) if x["id"] == ident), None) if e else None
-        f = tresors.fichier_media(c.cerveau, t_) if t_ else None
-        if not f:
-            raise HTTPException(404, "Média introuvable")
-        return FileResponse(f, media_type=tresors.TYPES_MIME[f.suffix.lower()], headers={"Cache-Control": "no-store"})
-
     lan.mount("/web", StaticFiles(directory=WEB), name="web")
     return lan
 

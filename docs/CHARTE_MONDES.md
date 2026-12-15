@@ -13,7 +13,6 @@ RÈGLES (obligatoires) :
 - Couleurs en #rrggbb, lisibles (sol, murs, accent; haut, bas, chapeau du personnage).
 - Aucune marque, aucun personnage, nom, logo ou élément d'un jeu, d'un film ou d'une œuvre existants.
 - Noms et actions dans la langue de l'usager; mots-clés dans la langue des fiches.
-- Le bâtiment BrainCraft suit le sujet : un genre de la liste et des matériaux de la liste.
 OBJETS (nom — lieu — gestes permis — ce que c'est) :
 - plan_travail — dedans — couper, dresser, inspecter — plan de travail de cuisine avec planche et couteau
 - cuisiniere — dedans — remuer, inspecter — cuisinière avec poêle et marmite
@@ -60,6 +59,4 @@ OBJETS (nom — lieu — gestes permis — ce que c'est) :
 - arbre_fruitier — dehors — couper, inspecter — arbre fruitier avec panier
 - carre_potager — dehors — arroser, inspecter — carré potager surélevé avec légumes et arrosoir
 GESTES : couper (couper ou émincer); remuer (remuer, attiser); enfourner (enfourner); laver (laver, rincer); ouvrir (ouvrir une porte ou un couvercle); dresser (disposer avec soin); soulever (soulever une charge); courir (courir); etirer (s'étirer); tirer (se hisser à une barre); balancer (balancer un poids, retourner); boire (boire); frapper (frapper); taper (taper au clavier); inspecter (examiner); brancher (brancher, réparer à genoux); lire (lire); ecrire (écrire); arroser (arroser); marteler (marteler, fendre); presenter (présenter, montrer); peindre (peindre); chanter (chanter); compter (compter); puiser (s'accroupir pour puiser de l'eau); pecher (pêcher à la ligne); nouer (faire un nœud)
-BÂTIMENTS BrainCraft (genre — style) : peche (cabane de pêche sur pilotis); camping (cabane en rondins, feu, tente, lac); cuisine (maison de briques, cheminée, potager); cyber (tour de pierre et néons); labo (labo de verre); arene (arène de sport); serre (serre de jardin); atelier (atelier en planches); maison (maison)
-MATÉRIAUX BrainCraft : planches, planches_sombres, rondin, brique, pierre, pierre_taillee, verre, tuile, laine, sable, gravier, neige, neon, lanterne, terre
 ```

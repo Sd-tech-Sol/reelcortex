@@ -267,7 +267,7 @@
   function tick(t) {
     boucle = 0;
     if (!toileFond || toileFond.hidden) return;
-    const cache = document.hidden || document.body.classList.contains('monde-ouvert');
+    const cache = document.hidden;
     if (!cache && t - dernier > 33) { dernier = t; dessiner(t - depart); }
     if (peutAnimer() && !legers()) boucle = requestAnimationFrame(tick);
   }

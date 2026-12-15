@@ -65,13 +65,6 @@ GESTES_INFO: dict[str, str] = {
     "compter": "compter", "puiser": "s'accroupir pour puiser de l'eau", "pecher": "pêcher à la ligne",
     "nouer": "faire un nœud",
 }
-# BrainCraft : matériaux (blocs) et genres de bâtiments que le monde à blocs sait construire
-BLOCS = ("planches", "planches_sombres", "rondin", "brique", "pierre", "pierre_taillee", "verre", "tuile", "laine",
-         "sable", "gravier", "neige", "neon", "lanterne", "terre")
-GENRES_BATIMENT = {"peche": "cabane de pêche sur pilotis", "camping": "cabane en rondins, feu, tente, lac",
-                   "cuisine": "maison de briques, cheminée, potager", "cyber": "tour de pierre et néons",
-                   "labo": "labo de verre", "arene": "arène de sport", "serre": "serre de jardin",
-                   "atelier": "atelier en planches", "maison": "maison"}
 REGLES = [
     "Un monde « dehors » (forêt, jardin, plage, montagne) n'utilise aucun objet « dedans » (pas d'évier, de frigo, "
     "de bureau à écrans); un monde « dedans » n'utilise aucun objet « dehors » (pas de feu de camp, de ruisseau).",
@@ -80,7 +73,6 @@ REGLES = [
     "Couleurs en #rrggbb, lisibles (sol, murs, accent; haut, bas, chapeau du personnage).",
     "Aucune marque, aucun personnage, nom, logo ou élément d'un jeu, d'un film ou d'une œuvre existants.",
     "Noms et actions dans la langue de l'usager; mots-clés dans la langue des fiches.",
-    "Le bâtiment BrainCraft suit le sujet : un genre de la liste et des matériaux de la liste.",
 ]
 
 
@@ -99,8 +91,6 @@ def guide(objets: list[str] | None = None) -> str:
     l.append("OBJETS (nom — lieu — gestes permis — ce que c'est) :")
     l += [f"- {o} — {OBJETS_INFO[o][0]} — {', '.join(OBJETS_INFO[o][1])} — {OBJETS_INFO[o][2]}" for o in objets if o in OBJETS_INFO]
     l.append("GESTES : " + "; ".join(f"{g} ({d})" for g, d in GESTES_INFO.items()))
-    l.append("BÂTIMENTS BrainCraft (genre — style) : " + "; ".join(f"{g} ({d})" for g, d in GENRES_BATIMENT.items()))
-    l.append("MATÉRIAUX BrainCraft : " + ", ".join(BLOCS))
     return "\n".join(l)
 
 
@@ -141,19 +131,6 @@ def mots_presents(mots: list[str], textes: list[str]) -> list[str]:
         return mots
     corps = " ".join(_plat(t) for t in textes)
     return [m for m in mots if re.search(r"(?<![a-z])" + re.escape(_plat(m)), corps)]
-
-
-def batiment(rep) -> dict | None:
-    """La partie BrainCraft d'une recette, bornée au catalogue."""
-    if not isinstance(rep, dict):
-        return None
-    out = {}
-    if rep.get("genre") in GENRES_BATIMENT:
-        out["genre"] = rep["genre"]
-    for k in ("mur", "toit", "coin", "sol"):
-        if rep.get(k) in BLOCS:
-            out[k] = rep[k]
-    return out or None
 
 
 if __name__ == "__main__":  # python -m reelcortex.charte : régénère docs/CHARTE_MONDES.md

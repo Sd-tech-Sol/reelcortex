@@ -102,6 +102,8 @@ Toolbox, Graph, Atlas, linked brains, evolution, mutations, devices and settings
 |---|---|
 | ![Zoomed into one topic: its region glows and its notes are listed](docs/images/brain_zoom.png) | ![Live activity while a video is being learned](docs/images/brain_learning.png) |
 | **Dive into a topic.** Its region glows, the rest fades, its notes are listed. | **Learning, live.** The signal travels from the senses to memory, then to the topic's region. |
+| ![The opening: a point of light, then the neurons swim to their regions](docs/images/brain_opening.png) | ![Brain settings: colors, detail, glow, rotation, opening, names, activity, music](docs/images/brain_settings.png) |
+| **The opening.** One point of light, then the neurons swim to their regions and the brain forms. | **Brain settings.** Jellyfish, abyss or coral, detail, glow, rotation, names, activity, music. |
 
 Brain settings (Settings › Appearance): jellyfish, abyss or coral colors, light or rich detail, glow, gentle rotation,
 the opening animation (a single point of light, then the neurons swim to their regions and the brain forms), region
@@ -118,9 +120,9 @@ brain. Your last choice is kept.
 ![A topic as an A–Z index](docs/images/dashboard_index.png)
 
 <details>
-<summary>See it in motion: notes, a recipe, the A–Z index, a search, the graph and the atlas (no audio)</summary>
+<summary>See it in motion: the opening, a note on hover, a topic up close, the notes, a recipe and the atlas (no audio)</summary>
 
-![The notes dashboard, a recipe note, the A–Z index, a search, the 2D graph and the atlas](docs/images/demo.webp)
+![The 3D brain forming from a point of light, a note on hover, a topic up close, the notes dashboard, a recipe and the atlas](docs/images/demo.webp)
 
 </details>
 

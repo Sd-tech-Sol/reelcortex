@@ -1461,7 +1461,7 @@
       if (etat.dans && !document.querySelector('.panneau.ouvert') && $('#fenetre').hidden) { sortir(); return; }
       if (!etat.dans && etat.vueRetour && !document.querySelector('.panneau.ouvert') && $('#fenetre').hidden) { revenirDuLobe(); return; }
       const rienDOuvert = !document.querySelector('.panneau.ouvert, #panneau-fiche.ouvert') && $('#fenetre').hidden && !document.getElementById('ouverture')
-        && !['atlas-ouvert', 'monde-ouvert', 'braincraft-ouvert', 'veille', 'recherche-ouverte', 'plein-ecran'].some((c) => document.body.classList.contains(c)) && !document.querySelector('.evo-ecran')
+        && !['atlas-ouvert', 'cerveau3d-ouvert', 'veille', 'recherche-ouverte', 'plein-ecran'].some((c) => document.body.classList.contains(c))
         && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) && !e.defaultPrevented;  // la recherche se ferme d'abord
       if (rienDOuvert && window.S2BOuverture && window.S2BOuverture.loin) { window.S2BOuverture.loin(); return; }  // tout en haut : la présentation
       document.querySelectorAll('.panneau.ouvert').forEach((p) => basculerPanneau(p.id, false));
@@ -2528,7 +2528,7 @@
     couleurRegion: (c) => couleurRegion(c), couleurLobe: (l) => couleurLobe(l), vue: () => etat.vue, palettes: () => PALETTES,
     scenes: () => SCENES, scene: () => etat.scene, choisirScene,
     luminosite: () => etat.luminosite, appliquerLuminosite, effets: () => etat.effets, choisirEffets, noms: () => etat.noms, choisirNoms, mode3d: () => etat.mode3d, basculer2D3D,
-    // le cerveau caché derrière un écran plein (veille, atlas, braincraft…) ne se dessine plus; chaque écran a sa raison
+    // le cerveau caché derrière un écran plein (veille, atlas, cerveau 3D…) ne se dessine plus; chaque écran a sa raison
     pauserRendu: (v, raison = 'veille') => {
       if (v) etat.pauses.add(raison); else etat.pauses.delete(raison);
       const G = etat.graphe; if (!G) return;
