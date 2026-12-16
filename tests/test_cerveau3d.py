@@ -201,6 +201,7 @@ def test_fenetres_centrees_sur_mesure():
     assert "window.S2BEcrins.fiches()" in c3d and "E2().plus(plusBoite)" in c3d
     assert "eveil: (cle) => eveilOption(cle)," in c3d and "const REGION_OPTION = { apprendre: 'hippocampe'" in c3d
     assert "(1 - 0.1 * E.reculV)" in c3d  # le cerveau recule dans la scène (pas de cadre qui rétrécit)
+    assert "im.src = `/api/image?chemin=${encodeURIComponent(f.image)}`" in js  # l'aperçu passe par le serveur
     assert "document.body.appendChild(plusBoite)" in c3d  # « Plus » passe au-dessus du voile
 
 
