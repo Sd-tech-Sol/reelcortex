@@ -75,7 +75,7 @@ html[data-distant] .bouton-lien-distant { display: inline-flex; }
 body.plein-ecran .bouton-plein { display: block; opacity: .55; }
 body.plein-ecran .barre, body.plein-ecran .statut, body.plein-ecran .legende, body.plein-ecran #ariane,
 body.plein-ecran .monde-tete, body.plein-ecran .monde-cote, body.plein-ecran .monde-bandeau { display: none !important; }
-body.veille .bouton-plein, body.monde-ouvert:not(.plein-ecran) .bouton-plein { display: none !important; }
+body.veille .bouton-plein { display: none !important; }
 .monde-etroit { display: none; }
 .appareils-demarrage { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent, #9b7bff);
   background: rgba(155, 123, 255, .08); }

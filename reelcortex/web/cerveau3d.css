@@ -177,3 +177,11 @@ body.cerveau3d-ouvert :is(#btn-nouveau, #btn-projets, #btn-agent, #btn-apparence
 .c3d-petit .c3d-principale .c3d-rond { width: 54px; height: 54px; }
 .c3d-petit .c3d-fete { top: 70px; max-width: calc(100vw - 32px); }
 @media (prefers-reduced-motion: reduce) { .c3d-attente, .c3d-fete { animation: none; } }
+/* thème clair : la scène du cerveau reste dans l'eau sombre, et la barre du haut garde ses couleurs sombres pour rester
+   lisible par-dessus (les panneaux, eux, suivent le thème choisi) */
+body.cerveau3d-ouvert { background: #02060d; }
+body.cerveau3d-ouvert .barre { --fond: #04060c; --texte: #e8ebf5; --texte-doux: #9aa3bd; --verre: rgba(4, 18, 36, .5);
+  --bord: rgba(140, 200, 255, .18); --accent: #7fd6ff; color: var(--texte); color-scheme: dark; }
+/* téléphone : 5 options en bas (Apprendre, Fiches, Boîte, Réglages, Plus), assez grandes pour le pouce */
+.c3d-petit .c3d-option[data-cle="evolution"], .c3d-petit .c3d-option[data-cle="mutations"] { display: none; }
+.c3d-petit .c3d-option { width: 62px; }

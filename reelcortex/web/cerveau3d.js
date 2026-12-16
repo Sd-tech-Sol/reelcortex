@@ -182,6 +182,10 @@
   ];
   // « Plus » : par petits groupes (Miller), chaque entrée avec sa phrase d'aide
   const PLUS = [
+    // sur téléphone, la barre du bas garde 5 options (Fitts : de grandes cibles); Évolution et Mutations passent ici
+    [_t('Suivi'), [
+      ['evolution', _t('Évolution'), _t('ce qu’il a appris, jour après jour'), clic('#btn-evolution'), 'petit'],
+      ['mutations', _t('Mutations'), _t('ses idées pour s’améliorer'), clic('#btn-mutations'), 'petit']]],
     [_t('Ton cerveau'), [
       ['lobes', _t('Cerveaux reliés'), _t('tes autres dossiers de notes'), () => listeLobes()],
       ['appareils', _t('Appareils'), _t('ton téléphone, tes autres ordis'), clic('#btn-appareils')],
@@ -224,7 +228,7 @@
       const rond = elt('span', 'c3d-rond'); rond.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[op.cle]}</svg>`;
       const pastille = elt('b', 'c3d-pastille'); pastille.hidden = true; rond.appendChild(pastille);
       b.append(rond, elt('span', 'c3d-option-nom', op.nom), elt('em', 'c3d-option-info'));
-      b.addEventListener('click', (e) => { e.stopPropagation(); impulsionOption(op.cle); op.action(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (op.cle !== 'plus') fermerPlus(); impulsionOption(op.cle); op.action(); });
       options.appendChild(b); boutonsOptions.set(op.cle, { b, op, pastille, info: b.querySelector('em') });
     });
     placerOptions();
@@ -276,10 +280,12 @@
     if (!plusBoite.hidden) { fermerPlus(); return; }
     lobesBoite.hidden = true;
     plusBoite.innerHTML = '';
+    const petit = racine.classList.contains('c3d-petit');
     PLUS.forEach(([titre, entrees]) => {
+      const visibles = entrees.filter(([cle, , , , seul]) => !(cle === 'atlas' && !window.S2BAtlas) && (seul !== 'petit' || petit));
+      if (!visibles.length) return;
       plusBoite.append(elt('h4', '', titre));
-      entrees.forEach(([cle, nom, aide, fn]) => {
-        if (cle === 'atlas' && !window.S2BAtlas) return;
+      visibles.forEach(([cle, nom, aide, fn]) => {
         const b = elt('button', 'c3d-plus-item'); b.type = 'button'; b.setAttribute('role', 'menuitem');
         b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[cle] || ICONES.plus}</svg>`;
         const txt = elt('span'); txt.append(elt('b', '', nom), elt('small', '', aide)); b.append(txt);

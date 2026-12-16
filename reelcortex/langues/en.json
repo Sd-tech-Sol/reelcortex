@@ -3377,5 +3377,8 @@
  "✨ Nouvelle fiche apprise": "✨ New note learned",
  "✨ Nouvelle fiche dans {0}": "✨ New note in {0}",
  "🧠 Séance finie : 1 nouvelle fiche": "🧠 Session done: 1 new note",
- "🧠 Séance finie : {0} nouvelles fiches": "🧠 Session done: {0} new notes"
+ "🧠 Séance finie : {0} nouvelles fiches": "🧠 Session done: {0} new notes",
+ "Suivi": "Progress",
+ "ce qu’il a appris, jour après jour": "what it learned, day by day",
+ "ses idées pour s’améliorer": "its ideas to improve itself"
 }
