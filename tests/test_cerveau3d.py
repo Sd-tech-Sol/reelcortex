@@ -150,18 +150,62 @@ def test_musique_sans_eblouir():
     js = lire("cerveau3d.js")
     assert "+ battement * 0.12;" in js and "+ battement * 0.5;" not in js  # la lueur de la musique plafonnée
     assert "const lisser = (ancien, cible)" in js and "* 0.32 * force" in js  # pas d'éclairs d'une image à l'autre
-    assert "t - (E.derniereEtincelle || 0) > 0.45" in js  # étincelles espacées (elles sont fines maintenant)
+    assert "t - (E.derniereEtincelle || 0) > 0.9" in js  # un courant de temps en temps, pas à chaque coup
 
 
-def test_electrons_fins_plutot_que_boules():
-    """OWNER : plus de « boules de lumière » colorées qui se promènent, mais « de petites neurones d'électrons »,
-    et des pulsations plus fines (neurone par neurone, pas une région entière)."""
+def test_circuits_electriques_plutot_que_boules():
+    """OWNER : ni « boules de lumière » ni « petits spermatozoïdes », mais « les circuits électriques qui se promènent
+    dans le cerveau quand il y a de l'activité » : des pistes coudées qui s'allument au passage d'un front."""
     js = lire("cerveau3d.js")
-    corps = js.split("function impulsion(")[1].split("function finir(")[0]
-    assert "map: etincelle" in corps and "map: tache" not in corps  # un cœur net, plus de grosse tache floue
-    assert "0.1 * E.U" not in corps and "0.02 * E.U" in corps  # 5 fois plus petit qu'avant
-    assert "lerp(new T.Color('#ffffff'), 0.55)" in corps  # presque blanc, à peine teinté par le sujet
-    assert "uniform float uBandes[12];" in js and "uBandes: { value: new Array(12).fill(0) }" in js
-    assert "pow(0.5 + 0.5 * sin(uTemps * (9.0 + aPhase * 14.0)" in js  # chaque neurone a son scintillement rapide
+    assert "new T.Sprite(" not in js.split("function impulsion(")[1].split("function allumer(")[0]  # plus de sprite qui voyage
+    assert "map: etincelle" not in js and "E.tetes" not in js
+    assert "function circuit(region" in js and "function eclair(c" in js and "function piste(a, b" in js
+    assert "E.circuits[r.nom] = { V, voisins }" in js  # un réseau de points sous la peau de chaque région
+    assert "circuit(region, c ? c.couleur : th().bord" in js  # une région qui s'éveille s'allume en circuit
+    # le trait est un ruban de largeur fixe à l'écran, jamais de division par zéro (un NaN noircit l'image)
+    assert "float l = length(d); vec2 dir = l > 1e-5 ? d / l : vec2(1.0, 0.0);" in js
+    assert "if (d < 0.0 || d > 2.6) discard;" in js  # pas encore atteint, ou éteint
+    assert "addUpdateRange(" in js  # seul ce qui change repart vers la carte graphique
     allumer = js.split("function allumer(")[1].split("\n  }")[0]
-    assert "force * 0.35" in allumer and "force * 1.6" not in allumer  # plus de région qui s'allume en boule
+    assert "force * 0.25" in allumer and "force * 1.6" not in allumer  # plus de région qui s'allume en boule
+
+
+def test_battement_de_coeur_visible():
+    """OWNER : « comme un battement de cœur qui suit le beat, mais on le voit pas assez » : un mouvement en deux temps."""
+    js = lire("cerveau3d.js")
+    assert "{ t0: t, a: 1 }, { t0: t + 0.17, a: 0.45 }" in js  # boum-boum
+    assert "1 + pouls * 0.045" in js and "(1 + battement * 0.012)" not in js  # 4,5 % au lieu de 1,2 % en continu
+    assert "coup > (E.coupAvant || 0) + 0.15" in js  # sur le moment du coup, pas tant qu'il dure
+
+
+def test_fenetres_centrees_sur_mesure():
+    """OWNER : chaque option ouvre une fenêtre superposée centrée, personnalisée, aussi belle que le cerveau."""
+    html = lire("index.html")
+    assert html.index("/web/cerveau3d.js") < html.index("/web/cerveau3d_ecrins.js")
+    assert html.index("/web/cerveau3d.css") < html.index("/web/cerveau3d_ecrins.css")
+    js, css = lire("cerveau3d_ecrins.js"), lire("cerveau3d_ecrins.css")
+    for cle in ("apprendre", "fiches", "boite", "evolution", "mutations", "reglages", "plus"):
+        assert f"\n    {cle}: '<" in js, cle  # chaque option a son emblème
+        assert re.search(rf"\n    {cle}: {{ teinte: '#[0-9a-f]{{6}}', titre: _t\(", js), cle  # sa lueur, son titre, sa phrase
+    for id_ in ("panneau-apprendre", "panneau-evolution", "panneau-mutations", "panneau-reglages", "panneau-fiche"):
+        assert f"'{id_}'" in js  # les panneaux d'avant, présentés au centre (rien n'est recréé)
+    # « une transition qui part du cerveau… une fenêtre presque plein écran, centrée, qu'on voit le cerveau derrière »
+    assert "@keyframes ecrin-holo" in css and "@keyframes ecrin-replie" in css  # elle sort du cerveau, elle y rentre
+    assert "translate(var(--bx, 0px), var(--by, 0px)) scale(.02, .004)" in css  # un point dans la région de l'option
+    assert "--ecrin-l: min(1400px, calc(100vw - 2 * (max(70px, 7.5vw) + 84px)))" in css  # presque tout l'écran, options libres
+    assert "backdrop-filter: blur(5px)" in css and "rgba(4, 11, 21, .7)" in css  # une vitre qu'on voit à travers
+    assert "racine.insertBefore(voile, racine.querySelector('.c3d-options'))" in js  # on change d'option sans fermer
+    assert "C3D().eveil ? C3D().eveil(cle) : null" in js and "C3D().reculer(" in js
+    assert "@media (prefers-reduced-motion: reduce)" in css and "@media (max-width: 760px)" in css
+    c3d = lire("cerveau3d.js")
+    assert "window.S2BEcrins.fiches()" in c3d and "E2().plus(plusBoite)" in c3d
+    assert "eveil: (cle) => eveilOption(cle)," in c3d and "const REGION_OPTION = { apprendre: 'hippocampe'" in c3d
+    assert "(1 - 0.1 * E.reculV)" in c3d  # le cerveau recule dans la scène (pas de cadre qui rétrécit)
+    assert "document.body.appendChild(plusBoite)" in c3d  # « Plus » passe au-dessus du voile
+
+
+def test_theme_clair_hors_du_cerveau():
+    """Le cerveau est toujours la nuit : le bouton du thème n'y est pas (il ne ferait rien); le thème clair reste
+    pour le tableau des fiches et le graphe."""
+    css = lire("cerveau3d.css")
+    assert "body.cerveau3d-ouvert #btn-theme { display: none !important; }" in css

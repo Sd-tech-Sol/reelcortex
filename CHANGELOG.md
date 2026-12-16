@@ -43,6 +43,13 @@ are always kept.
 
 ### Changed
 
+- **Every brain option opens a holographic window.** Learn, Notes, Toolbox, Evolution, Mutations, Settings and More
+  now open in an almost full-screen window that comes out of the brain: the option's region lights up, a line of light
+  runs to the centre and unfolds into a see-through screen, while the brain steps back and stays visible behind it.
+  Clicking another option folds the window back into the brain and opens the next one. Each window has its own glowing
+  emblem, colour, short sentence and live figures. Notes opens a gallery with search and topic filters; the full table is one click
+  away. All the existing buttons and features stay the same, and outside the brain the panels keep their place.
+
 - **The graph and the atlas step back.** They stay one click away, behind ⋯ in the tabs and More around the brain.
 
 - The animated opening no longer plays at every launch when Notes is the home screen; turn it on in Appearance ›
@@ -64,9 +71,14 @@ are always kept.
 
 - **Flashes during the brain's opening.** A rare invalid value in the glow could turn a whole frame black; the
   opening is also smoother (neurons fade in, the point of light breathes slowly).
-- **Music no longer dazzles, and activity is finer.** Following the music, the brain now twinkles neuron by neuron
-  instead of lighting whole regions, with smoothed, capped glow. Learning and resting activity travel as tiny,
-  almost white electron sparks along the bundles, in place of the large coloured light balls.
+- **Music no longer dazzles.** Following the music, the brain now twinkles neuron by neuron instead of lighting
+  whole regions, with smoothed, capped glow, and it beats like a heart (two pulses on each beat) instead of a faint,
+  constant swell.
+- **Activity looks like electric circuits.** Learning and resting activity light up angled circuit traces that branch
+  across each region, and currents run along the bundles, in place of the large coloured light balls.
+- **Light theme on the brain.** The brain home is always shown at night (a glowing, translucent brain vanishes on a
+  light background), so the theme button is hidden there instead of doing nothing; the light theme still applies to
+  the notes table, the graph and the Atlas.
 
 ## [0.9.0] - 2026-12-12
 

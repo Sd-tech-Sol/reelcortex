@@ -140,6 +140,35 @@
       float k = 1.0 + vF * 0.9;  // une fiche brille plus fort que la poussière de structure
       gl_FragColor = vec4(vC * g * vA * 0.9 * k + vec3(1.0) * coeur * vA * (0.7 + vF * 0.6), g * vA);
     }`;
+  // le courant : des traces fines qui s'allument au passage du front (aArrive = l'instant où le front atteint ce point)
+  // un trait du courant = un ruban de 2 triangles tourné vers la caméra, de largeur fixe à l'écran (les lignes WebGL
+  // font 1 pixel : trop fin pour se voir). aArrive = l'instant où le front atteint ce bout du trait.
+  const VERT_C = `
+    attribute vec3 aA; attribute vec3 aB; attribute vec2 aCote; attribute float aArrive; attribute vec3 aCouleur; attribute float aForce;
+    uniform vec2 uRes; uniform float uLarg;
+    varying float vArr; varying vec3 vC; varying float vF; varying float vLat;
+    void main() {
+      vec4 pa = projectionMatrix * modelViewMatrix * vec4(aA, 1.0), pb = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
+      vec4 p = aCote.x < 0.5 ? pa : pb;
+      vec2 sa = pa.xy / max(pa.w, 1e-4), sb = pb.xy / max(pb.w, 1e-4), d = (sb - sa) * uRes;
+      float l = length(d); vec2 dir = l > 1e-5 ? d / l : vec2(1.0, 0.0);  // jamais de division par zéro (NaN → image noire)
+      p.xy += vec2(-dir.y, dir.x) * aCote.y * 2.0 * uLarg / uRes * p.w;  // uLarg = demi-largeur en pixels
+      vArr = aArrive; vC = aCouleur; vF = aForce; vLat = aCote.y; gl_Position = p;
+    }`;
+  const FRAG_C = `
+    uniform float uTemps; varying float vArr; varying vec3 vC; varying float vF; varying float vLat;
+    void main() {
+      float d = uTemps - vArr;
+      if (d < 0.0 || d > 2.6) discard;                       // pas encore atteint, ou éteint
+      float front = exp(-d * 7.0);                          // le front : un trait blanc qui court
+      float reste = exp(-d * 1.35) * 0.62;                   // la piste reste allumée un instant, puis s'éteint
+      float gresil = 0.85 + 0.15 * sin(uTemps * 57.0 + vArr * 431.0);  // un léger grésillement électrique
+      float bord = 1.0 - smoothstep(0.0, 1.0, abs(vLat)); bord *= bord;   // cœur net, bords doux
+      vec3 c = mix(vC, vec3(1.0), front * 0.7 + (1.0 - abs(vLat)) * 0.15);
+      // plus fort que 1 : la lueur (bloom) fait briller la piste au-dessus de la peau, sans l'élargir
+      float I = clamp((front * 2.6 + reste * 1.1) * gresil * vF * bord, 0.0, 3.0);
+      gl_FragColor = vec4(c * I, 1.0);
+    }`;
   function matiere(peau, bord, opts = {}) {
     return new T.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.FrontSide,
@@ -147,11 +176,6 @@
         uEveil: { value: opts.eveil ?? 1 }, uActif: { value: 0 }, uAlpha: { value: opts.alpha ?? 1 }, uChoisi: { value: 0 }, uVoile: { value: 1 }, uSon: { value: 0 } },
     });
   }
-  const etincelle = (() => { // l'électron : un cœur net et un halo très court
-    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
-    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.9)'); g.addColorStop(0.42, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c);
-  })();
   const tache = (() => { // halo rond (le point lumineux de l'ouverture)
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -178,12 +202,13 @@
     reglages: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   };
   const clic = (sel) => () => { const b = document.querySelector(sel); if (b) b.click(); };
+  const E2 = () => window.S2BEcrins || {};  // les fenêtres centrées (cerveau3d_ecrins.js)
   const OPTIONS = [
     // TASK-088 · lois d'interface : 7 options au plus (Miller), Apprendre ressort (Von Restorff), le reste est rangé
     // dans « Plus » (Hick); Graphe et Atlas restent accessibles sans être mis de l'avant (demande d'OWNER)
     { cle: 'apprendre', nom: _t('Apprendre'), cote: -1, action: clic('#btn-apprendre'), badge: '#badge-file', principale: true },
-    { cle: 'fiches', nom: _t('Fiches'), cote: -1, action: () => window.S2BTableau && window.S2BTableau.ouvrir() },
-    { cle: 'boite', nom: _t('Boîte à outils'), cote: -1, action: clic('#btn-boite') },
+    { cle: 'fiches', nom: _t('Fiches'), cote: -1, action: () => (window.S2BEcrins ? window.S2BEcrins.fiches() : window.S2BTableau && window.S2BTableau.ouvrir()) },
+    { cle: 'boite', nom: _t('Boîte à outils'), cote: -1, action: () => { E2().atelier && E2().atelier('boite'); clic('#btn-boite')(); } },
     { cle: 'evolution', nom: _t('Évolution'), cote: 1, action: clic('#btn-evolution') },
     { cle: 'mutations', nom: _t('Mutations'), cote: 1, action: clic('#btn-mutations'), badge: '#badge-mutations' },
     { cle: 'reglages', nom: _t('Réglages'), cote: 1, action: clic('#btn-reglages') },
@@ -224,8 +249,9 @@
   const fete = elt('button', 'c3d-fete'); fete.type = 'button'; fete.hidden = true;
   const attente = elt('div', 'c3d-attente'); attente.setAttribute('aria-hidden', 'true');  // réponse immédiate (Doherty)
   zoomTete.append(zoomRetour);
-  racine.append(scene3d, attente, rayons, circuits, noms, options, survolBulle, zoomTete, zoomListe, lobesBoite, plusBoite, fete, pied);
+  racine.append(scene3d, attente, rayons, circuits, noms, options, survolBulle, zoomTete, zoomListe, lobesBoite, fete, pied);
   document.body.appendChild(racine);
+  document.body.appendChild(plusBoite);  // hors du cerveau : la vitre « Plus » passe au-dessus du voile
 
   const boutonsOptions = new Map();
   function construireOptions() {
@@ -237,7 +263,7 @@
       const rond = elt('span', 'c3d-rond'); rond.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[op.cle]}</svg>`;
       const pastille = elt('b', 'c3d-pastille'); pastille.hidden = true; rond.appendChild(pastille);
       b.append(rond, elt('span', 'c3d-option-nom', op.nom), elt('em', 'c3d-option-info'));
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (op.cle !== 'plus') fermerPlus(); impulsionOption(op.cle); op.action(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (op.cle !== 'plus') fermerPlus(); impulsionOption(op.cle); if (E2().depuis && E2().depuis(op.cle, b)) return; op.action(); });
       options.appendChild(b); boutonsOptions.set(op.cle, { b, op, pastille, info: b.querySelector('em') });
     });
     placerOptions();
@@ -284,7 +310,7 @@
     const pas = (t) => { const f = Math.min(1, (t - t0) / 650), q = x.trace.getPointAtLength(L2 * f); pt.setAttribute('cx', q.x); pt.setAttribute('cy', q.y); if (f < 1) requestAnimationFrame(pas); else pt.remove(); };
     requestAnimationFrame(pas);
   }
-  function fermerPlus() { plusBoite.hidden = true; boutonsOptions.get('plus')?.b.setAttribute('aria-expanded', 'false'); }
+  function fermerPlus() { plusBoite.hidden = true; boutonsOptions.get('plus')?.b.setAttribute('aria-expanded', 'false'); E2().majVoile && E2().majVoile(); }
   function menuPlus() {
     if (!plusBoite.hidden) { fermerPlus(); return; }
     lobesBoite.hidden = true;
@@ -293,16 +319,21 @@
     PLUS.forEach(([titre, entrees]) => {
       const visibles = entrees.filter(([cle, , , , seul]) => !(cle === 'atlas' && !window.S2BAtlas) && (seul !== 'petit' || petit));
       if (!visibles.length) return;
-      plusBoite.append(elt('h4', '', titre));
+      const groupe = elt('div', 'c3d-plus-groupe'); groupe.setAttribute('role', 'group'); groupe.append(elt('h4', '', titre)); plusBoite.append(groupe);
       visibles.forEach(([cle, nom, aide, fn]) => {
         const b = elt('button', 'c3d-plus-item'); b.type = 'button'; b.setAttribute('role', 'menuitem');
         b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[cle] || ICONES.plus}</svg>`;
         const txt = elt('span'); txt.append(elt('b', '', nom), elt('small', '', aide)); b.append(txt);
-        b.addEventListener('click', (e) => { e.stopPropagation(); fermerPlus(); fn(); });
-        plusBoite.append(b);
+        b.addEventListener('click', (e) => {
+          e.stopPropagation(); fermerPlus(); E2().depuis && E2().depuis(cle, boutonsOptions.get('plus')?.b);
+          if (['nouveau', 'projets', 'journal'].includes(cle) && E2().atelier) E2().atelier(cle);
+          fn();
+        });
+        groupe.append(b);
       });
     });
     plusBoite.hidden = false;
+    if (E2().plus) E2().plus(plusBoite);
     boutonsOptions.get('plus')?.b.setAttribute('aria-expanded', 'true');
     plusBoite.querySelector('button')?.focus({ preventScroll: true });
   }
@@ -333,7 +364,7 @@
     eclats: [],  // éclats fins par sujet (arrivée d'un électron), 0..1, qui s'éteignent
     ouvert: false, pret: false, chargement: null, rendu: null, scene: null, camera: null, controles: null, composeur: null, bloom: null,
     cerveau: null, U: 1, regions: {}, actifs: [], surfaces: [], neurones: null, matN: null, attEtat: null, dendrites: null, liens: null, faisceaux: [],
-    fl: null, tetes: [], point: null, neige: null, pos: [], fiches: [], ficheIndex: new Map(), regionDe: new Map(), categories: [],
+    fl: null, point: null, neige: null, pos: [], fiches: [], ficheIndex: new Map(), regionDe: new Map(), categories: [],
     temps: 0, derniere: 0, debutIntro: 0, vol: null, zoom: null, survolRegion: null, survolFiche: -1, recherche: null, travail: null,
     mesures: [], qualite: null, donnees: null, signature: '', activite: 0, raf: 0, visible: true,
   };
@@ -539,9 +570,111 @@
       }
     }));
     E.fl = lignesAdditives(fp, fc, 1); E.cerveau.add(E.fl);
+    preparerCircuits(facteur);
     if (E.recherche) appliquerRecherche(E.recherche);
     majNoms(true); majPied();
   }
+  // ------------------------------------------------------------ circuits électriques (TASK-088, OWNER : « les circuits
+  // électriques qui se promènent dans le cerveau quand il y a de l'activité »). Chaque région a un petit réseau de
+  // points sous sa peau, reliés à leurs plus proches voisins; une activité fait courir un front qui se ramifie dans ce
+  // réseau en traces coudées, comme un circuit imprimé qui s'allume, puis s'éteint.
+  const MAX_SEG = 7000;
+  function preparerCircuits(facteur) {
+    if (E.courant) { E.cerveau.remove(E.courant); E.courant.geometry.dispose(); E.courant.material.dispose(); }
+    const g = new T.BufferGeometry(), V = MAX_SEG * 6;
+    const att = (nom, n, plein) => { const a = new T.BufferAttribute(new Float32Array(V * n), n); if (plein != null) a.array.fill(plein); a.setUsage(T.DynamicDrawUsage); g.setAttribute(nom, a); };
+    att('position', 3, 0); att('aA', 3); att('aB', 3); att('aArrive', 1, -1e4); att('aCouleur', 3); att('aForce', 1);
+    const cote = new Float32Array(V * 2), motif = [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]];
+    for (let i = 0; i < MAX_SEG; i++) motif.forEach(([x, y], k) => { cote[(i * 6 + k) * 2] = x; cote[(i * 6 + k) * 2 + 1] = y; });
+    g.setAttribute('aCote', new T.BufferAttribute(cote, 2));
+    const pr = E.rendu.getPixelRatio();
+    const m = new T.ShaderMaterial({ vertexShader: VERT_C, fragmentShader: FRAG_C, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+      uniforms: { uTemps: { value: E.temps || 0 }, uRes: { value: new T.Vector2(innerWidth * pr, innerHeight * pr) }, uLarg: { value: 1.1 * pr } } });
+    E.courant = new T.Mesh(g, m); E.courant.frustumCulled = false; E.cerveau.add(E.courant); E.curseur = 0; E.sale = null;
+    // le réseau de chaque région : ~140 points (moins en détails légers), chacun lié à ses 4 plus proches voisins
+    E.circuits = {};
+    Object.values(E.regions).forEach((r, k) => {
+      const rnd = hasard(31 + k), pts = [], n = Math.round(300 * Math.max(0.6, facteur));
+      for (let i = 0; i < n; i++) surfacePoint(r.meshes[Math.floor(rnd() * r.meshes.length)], rnd, pts);
+      const V = []; for (let i = 0; i < pts.length; i += 3) V.push(new T.Vector3(pts[i], pts[i + 1], pts[i + 2]));
+      const proches = V.map((a, i) => V.map((b, j) => [j, a.distanceToSquared(b)]).filter(([j]) => j !== i).sort((x, y) => x[1] - y[1]).slice(0, 5));
+      // pas de longues pistes à travers la région : on garde les voisins à moins de 2,2 fois la distance habituelle
+      const med = proches.map((v) => v[0][1]).sort((x, y) => x - y)[Math.floor(proches.length / 2)] || 0;
+      const voisins = proches.map((v) => v.filter(([, d]) => d < med * 4.8).map(([j]) => j));
+      E.circuits[r.nom] = { V, voisins };
+    });
+  }
+  function trace(a, b, ta, tb, couleur, force) {  // un trait du courant, allumé de ta (en a) à tb (en b)
+    const i = E.curseur; E.curseur = (i + 1) % MAX_SEG;
+    const g = E.courant.geometry.attributes;
+    for (let k = 0; k < 6; k++) {
+      const v = i * 6 + k, bout = g.aCote.array[v * 2] > 0.5;
+      g.aA.array.set([a.x, a.y, a.z], v * 3); g.aB.array.set([b.x, b.y, b.z], v * 3);
+      g.position.array.set(bout ? [b.x, b.y, b.z] : [a.x, a.y, a.z], v * 3);
+      g.aArrive.array[v] = bout ? tb : ta; g.aCouleur.array.set([couleur.r, couleur.g, couleur.b], v * 3); g.aForce.array[v] = force;
+    }
+    // la partie du tampon à renvoyer à la carte graphique (seulement ce qui a changé)
+    if (!E.sale) E.sale = { de: i, a: i }; else if (i < E.sale.de) E.sale = { de: 0, a: MAX_SEG - 1 }; else E.sale.a = Math.max(E.sale.a, i);
+  }
+  // une piste coudée de a à b (deux traits, un angle) : l'allure d'un circuit plutôt que d'une ligne droite
+  function piste(a, b, ta, tb, couleur, force) {
+    if (Math.random() < 0.3) { trace(a, b, ta, tb, couleur, force); return; }
+    const axe = Math.floor(Math.random() * 3), coude = a.clone(); coude.setComponent(axe, b.getComponent(axe));
+    const l1 = a.distanceTo(coude), l2 = coude.distanceTo(b), tm = ta + (tb - ta) * l1 / Math.max(1e-9, l1 + l2);
+    trace(a, coude, ta, tm, couleur, force); trace(coude, b, tm, tb, couleur, force);
+  }
+  // un circuit qui s'allume dans une région : un front part de quelques points et se ramifie de voisin en voisin
+  function circuit(region, couleur, force = 1, retard = 0, sources = 2) {
+    const C = E.circuits && E.circuits[region]; if (!C || !E.courant) return;
+    const col = new T.Color(couleur).lerp(new T.Color('#ffffff'), 0.3), vitesse = 0.42 * E.U, t0 = E.temps + retard;
+    const vus = new Set(), file = [];
+    for (let s = 0; s < sources; s++) { const i = Math.floor(Math.random() * C.V.length); if (!vus.has(i)) { vus.add(i); file.push([i, t0 + s * 0.08, 0]); } }
+    let n = 0; const max = Math.round(120 + 110 * force), profMax = 12 + Math.round(force * 6);
+    while (file.length && n < max) {
+      const [i, t, prof] = file.shift(); if (prof >= profMax) continue;
+      const libres = C.voisins[i].filter((j) => !vus.has(j)); if (!libres.length) continue;
+      const branches = prof < 3 ? 2 : (Math.random() < 0.3 ? 2 : 1);
+      for (let b = 0; b < Math.min(branches, libres.length); b++) {
+        const j = libres.splice(Math.floor(Math.random() * libres.length), 1)[0]; vus.add(j);
+        const tb = t + C.V[i].distanceTo(C.V[j]) / vitesse;
+        piste(C.V[i], C.V[j], t, tb, col, Math.min(1, force) * (1 - 0.6 * prof / profMax)); n++;
+        file.push([j, tb, prof + 1]);
+      }
+    }
+  }
+  // un courant qui file d'une région à l'autre le long d'un faisceau : un trait qui zigzague un peu, avec des épines
+  function eclair(c, couleur, duree, force = 1) {
+    if (!E.courant) return;
+    const col = new T.Color(couleur).lerp(new T.Color('#ffffff'), 0.4), n = 40, t0 = E.temps, amp = 0.008 * E.U;
+    for (let brin = 0; brin < 2; brin++) {
+      let prec = c.getPoint(0);
+      for (let k = 1; k <= n; k++) {
+        const u = k / n, p = c.getPoint(u), cloche = Math.sin(Math.PI * u);
+        if (k < n) p.add(new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(amp * 2 * cloche * (brin ? 1.6 : 1)));
+        const ta = t0 + duree * (k - 1) / n, tb = t0 + duree * u;
+        trace(prec, p, ta, tb, col, force * (brin ? 0.35 : 0.85));
+        if (!brin && k % 7 === 3 && Math.random() < 0.6) {  // une épine : une petite branche qui part et meurt
+          const e = p.clone().add(new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(amp * 4));
+          trace(p, e, tb, tb + 0.06, col, force * 0.5);
+        }
+        prec = p;
+      }
+    }
+  }
+  // chaque option a sa région : la vitre de l'option sort de là
+  const REGION_OPTION = { apprendre: 'hippocampe', fiches: 'temporal_L', boite: 'frontal_moy_L', evolution: 'parietal_R',
+    mutations: 'cingulaire_R', reglages: 'central_R', plus: 'occipital_R', apparence: 'occipital_L', fiche: 'temporal_R',
+    journal: 'frontal_inf_R', projets: 'frontal_sup_L', nouveau: 'insula_L', lobes: 'parietal_L', appareils: 'central_L' };
+  function eveilOption(cle) {
+    if (!E.pret || !E.ouvert) return null;
+    const nom = REGION_OPTION[cle] || 'hippocampe', r = E.regions[nom] || E.regions.hippocampe; if (!r) return null;
+    const couleur = { apprendre: '#f2c94c', fiches: '#6fe3ff', boite: '#b69cff', evolution: '#6ee7a8', mutations: '#ff8fd0', reglages: '#9fb4ff' }[cle] || th().bord;
+    circuit(r.nom, couleur, 1.4, 0, 3);
+    if (r.nom !== 'hippocampe' && E.regions.hippocampe) eclair(courbe(E.regions.hippocampe.local, r.local), couleur, 0.45, 1);
+    const q = r.local.clone(); E.cerveau.localToWorld(q); q.project(E.camera);
+    return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight };
+  }
+  function plusTard(delai, fn) { (E.minuteries ||= []).push({ t: E.temps + delai, fn }); }
   function lignesAdditives(p, c, opacite) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     const l = new T.LineSegments(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: opacite, blending: T.AdditiveBlending, depthWrite: false }));
@@ -550,26 +683,18 @@
   function courbe(a, b) { const m = a.clone().add(b).multiplyScalar(0.5 * 0.35); return new T.CatmullRomCurve3([a, a.clone().lerp(m, 0.55), m, b.clone().lerp(m, 0.55), b]); }
 
   // ------------------------------------------------------------ impulsions et éveil des régions
-  // OWNER : plus de « boules de lumière » qui se promènent; à la place, « de petites neurones d'électrons » : une grappe
-  // de 3 étincelles fines, presque blanches, chacune sur sa trajectoire légèrement décalée, avec une courte traîne
+  // OWNER (16 déc.) : ni boules de lumière ni « petits spermatozoïdes » : des circuits électriques. Une impulsion est un
+  // courant qui file le long d'un faisceau; à l'arrivée (fin), la région d'arrivée s'allume en circuit.
   function impulsion(c, couleur, duree = 1.5, fin) {
     if (!E.pret) return;
-    const teinte = couleur.clone().lerp(new T.Color('#ffffff'), 0.55);
-    for (let n = 0; n < 3; n++) {
-      const mat = new T.SpriteMaterial({ map: etincelle, color: teinte, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 });
-      const sp = new T.Sprite(mat); sp.scale.setScalar(0.02 * E.U); E.cerveau.add(sp);
-      const traine = [];
-      for (let k = 0; k < 7; k++) { const t2 = new T.Sprite(mat.clone()); t2.scale.setScalar(0.013 * E.U * (1 - k / 8)); t2.material.opacity = 0.55 * (1 - k / 7); E.cerveau.add(t2); traine.push(t2); }
-      const decal = new T.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(0.05 * E.U);
-      E.tetes.push({ sp, traine, c, t: -n * 0.07, duree: duree * (0.85 + Math.random() * 0.3), fin: n === 0 ? fin : null, decal, onde: Math.random() * 6.28 });
-    }
-    while (E.tetes.length > 90) finir(E.tetes.shift());
+    eclair(c, couleur, duree);
+    if (fin) plusTard(duree, fin);
   }
-  function finir(h) { E.cerveau.remove(h.sp); h.sp.material.dispose(); h.traine.forEach((x) => { E.cerveau.remove(x); x.material.dispose(); }); }
   function allumer(region, force = 1) {
     // la région ne s'allume plus en grosse tache : à peine un voile, et ce sont ses neurones qui scintillent finement
-    (E.regions[region]?.meshes || []).forEach((m) => { const u = m.material.uniforms.uActif; u.value = Math.max(u.value, force * 0.35); });
-    const c = E.categories.find((x) => x.region === region); if (c) E.eclats[c.k % 12] = Math.max(E.eclats[c.k % 12] || 0, Math.min(1, force));
+    (E.regions[region]?.meshes || []).forEach((m) => { const u = m.material.uniforms.uActif; u.value = Math.max(u.value, force * 0.25); });
+    const c = E.categories.find((x) => x.region === region); if (c) E.eclats[c.k % 12] = Math.max(E.eclats[c.k % 12] || 0, Math.min(1, force * 0.7));
+    circuit(region, c ? c.couleur : th().bord, Math.min(1.4, force), 0, force > 1 ? 3 : 2);
   }
   const inverse = (c) => new T.CatmullRomCurve3(c.points.slice().reverse());
   function entre(regA, regB, couleur, duree = 1.4, fin) {
@@ -843,8 +968,14 @@
         (E.regions[c.region]?.meshes || []).forEach((m) => { m.material.uniforms.uSon.value = v * 0.3; });
       });
       cibleBat = Math.max(cibleBat, ((a.basse || 0) * 0.6 + (a.coup || 0) * 0.4) * force);
-      // sur les coups : de petits électrons (fins, ils peuvent être plus nombreux qu'avant sans éblouir)
-      if ((a.coup || 0) > 0.7 && t - (E.derniereEtincelle || 0) > 0.45) { E.derniereEtincelle = t; aleatoire(); }
+      // OWNER : « comme un battement de cœur qui suit le beat, mais on le voit pas assez ». À chaque coup (le moment où
+      // « coup » saute à 1), le cerveau bat en deux temps, boum-boum : c'est un mouvement, pas de la lumière en plus.
+      const coup = a.coup || 0;
+      if (coup > 0.85 && coup > (E.coupAvant || 0) + 0.15 && t - (E.dernierPouls || 0) > 0.22) {
+        E.dernierPouls = t; (E.pouls ||= []).push({ t0: t, a: 1 }, { t0: t + 0.17, a: 0.45 });
+        if (t - (E.derniereEtincelle || 0) > 0.9) { E.derniereEtincelle = t; aleatoire(); }  // un courant de temps en temps
+      }
+      E.coupAvant = coup;
     } else if (voix) E.actifs.forEach((m) => { m.uniforms.uSon.value = lisser(m.uniforms.uSon.value, voix * 0.35); });
     else E.actifs.forEach((m) => { if (m.uniforms.uSon.value) m.uniforms.uSon.value *= 0.9; });
     E.battement = lisser(E.battement || 0, Math.min(1, cibleBat));
@@ -860,7 +991,19 @@
     // la lueur monte doucement pendant l'ouverture (sinon la nuée de neurones au centre éblouit); la musique ajoute au
     // plus +0,12 de lueur (avant : +0,5, ce qui éblouissait)
     if (E.bloom) E.bloom.strength = (E.intro ? 0.12 + 0.26 * T.MathUtils.smoothstep(E.tempsIntro - E.debutIntro, 1.0, 5.0) : 0.38) + battement * 0.12;
-    if (E.cerveau && !E.intro) E.cerveau.scale.setScalar(E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 + battement * 0.012));
+    // le pouls : montée en 60 ms, retour en ~0,25 s; amplitude 4,5 % (avant : 1,2 % en continu, invisible)
+    let pouls = 0;
+    if (E.pouls && E.pouls.length) {
+      E.pouls = E.pouls.filter((p) => t - p.t0 < 0.8);
+      E.pouls.forEach((p) => { const x = t - p.t0; if (x >= 0) pouls += p.a * (x < 0.06 ? x / 0.06 : Math.exp(-(x - 0.06) * 9)); });
+    }
+    E.poulsValeur = pouls = Math.min(1.3, pouls) * force;
+    if (E.cerveau && !E.intro) {
+      // une vitre ouverte : le cerveau recule de 10 % (profondeur), en douceur, et revient quand elle se ferme
+      E.reculV = (E.reculV || 0) + ((E.recul || 0) - (E.reculV || 0)) * (1 - Math.exp(-dt * 5));
+      const base = E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 - 0.1 * E.reculV), k = 1 + pouls * 0.045 + battement * 0.006;
+      E.cerveau.scale.set(base * k, base * (1 + (k - 1) * 0.85), base * k);  // un peu plus en largeur : il se gonfle
+    }
     // caméra
     if (E.vol) {
       // les vols de caméra aussi gardent leur durée sur une machine lente
@@ -871,15 +1014,18 @@
     const veille = document.body.classList.contains('veille');
     if ((R.rotation || veille) && !E.zoom && !E.vol) E.cerveau.rotation.y = Math.sin(t * (veille ? 0.22 : 0.3)) * (veille ? 0.9 : 0.34);
     if (E.neige) { E.neige.position.y = (t * 0.02) % 0.4; E.neige.rotation.y = t * 0.01; }
-    // impulsions en route
-    for (let k = E.tetes.length - 1; k >= 0; k--) {
-      const h = E.tetes[k]; h.t += dt / h.duree;
-      if (h.t >= 1) { finir(h); E.tetes.splice(k, 1); h.fin && h.fin(); continue; }
-      // une petite ondulation autour du faisceau : l'électron serpente un peu, comme dans un axone
-      const ou = (u) => h.c.getPoint(Math.min(1, Math.max(0, u))).add(h.decal ? h.decal.clone().multiplyScalar(Math.sin(u * 9 + h.onde)) : new T.Vector3());
-      h.sp.visible = h.t >= 0; h.traine.forEach((x) => { x.visible = h.t >= 0; });
-      h.sp.position.copy(ou(h.t));
-      h.traine.forEach((x, j) => x.position.copy(ou(h.t - (j + 1) * 0.009)));
+    // le courant suit l'horloge; ce qui attendait la fin d'un courant se déclenche
+    if (E.courant) {
+      E.courant.material.uniforms.uTemps.value = t;
+      if (E.sale) {
+        const g = E.courant.geometry.attributes, de = E.sale.de * 6, n = (E.sale.a - E.sale.de + 1) * 6;
+        [['position', 3], ['aA', 3], ['aB', 3], ['aArrive', 1], ['aCouleur', 3], ['aForce', 1]].forEach(([k, c]) => { g[k].clearUpdateRanges(); g[k].addUpdateRange(de * c, n * c); g[k].needsUpdate = true; });
+        E.sale = null;
+      }
+    }
+    if (E.minuteries && E.minuteries.length) {
+      const prets = E.minuteries.filter((m) => m.t <= t); E.minuteries = E.minuteries.filter((m) => m.t > t);
+      prets.forEach((m) => { try { m.fn(); } catch (e) { console.warn(e); } });
     }
     // activité de repos : des faisceaux s'allument au hasard (plus dans un cerveau mûr, jamais pendant un zoom)
     if (!E.zoom && !E.intro && E.faisceaux.length && Math.random() < dt * (0.2 + 1.1 * (E.maturite || 0.5)) * vivace * (veille ? 1.5 : 1)) aleatoire();
@@ -926,6 +1072,7 @@
     if (!E.rendu) return;
     E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix();
     E.rendu.setSize(innerWidth, innerHeight); E.composeur.setSize(innerWidth, innerHeight);
+    if (E.courant) { const pr = E.rendu.getPixelRatio(); E.courant.material.uniforms.uRes.value.set(innerWidth * pr, innerHeight * pr); }
     if (!E.zoom && !E.vol) E.vol = { t: 0, duree: 0.6, de: E.camera.position.clone(), vers: new T.Vector3(...regarder()), cibleDe: E.controles.target.clone(), cibleVers: new T.Vector3() };
     placerOptions();
   }
@@ -1023,5 +1170,10 @@
     activite: (n) => { activiteExterne = Math.max(0, Math.min(1, Number(n) || 0)); activiteDate = performance.now(); },
     zoomer: (nom) => { const c = E.regionDe.get(nom); if (c) zoomer(c); },
     _etat: () => E,
+    // OWNER (« une transition qui part du cerveau, qui nous amène une fenêtre ») : une option réveille sa région (un
+    // circuit s'y allume, un courant y arrive depuis l'hippocampe) et dit où elle est à l'écran : la vitre en sortira
+    eveil: (cle) => eveilOption(cle),
+    reculer: (oui) => { E.recul = oui ? 1 : 0; },
+    _essai: { circuit: (r, f) => circuit(r, th().bord, f || 1), allumer: (r, f) => allumer(r, f || 1), aleatoire: () => aleatoire() },  // pour les tests
   };
 })();

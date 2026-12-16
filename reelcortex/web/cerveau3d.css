@@ -173,6 +173,9 @@ body.veille.cerveau3d-ouvert #graphe { visibility: hidden; }
 @keyframes c3d-respire { 50% { transform: scale(1.18); opacity: .85; } }
 /* Hick : dans le cerveau, la barre du haut garde l'essentiel (chercher, musique, veille, aide, thème) */
 body.cerveau3d-ouvert :is(#btn-nouveau, #btn-projets, #btn-agent, #btn-apparence, #btn-journal) { display: none !important; }
+/* le cerveau est toujours la nuit (une méduse de lumière ajoutée disparaît sur un fond clair) : le bouton du thème
+   n'y ferait rien, il n'y est donc pas; le thème clair reste pour le tableau des fiches, le graphe et l'atlas */
+body.cerveau3d-ouvert #btn-theme { display: none !important; }
 .c3d-petit .c3d-plus { right: 12px; left: 12px; width: auto; top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); transform: none; }
 .c3d-petit .c3d-principale .c3d-rond { width: 54px; height: 54px; }
 .c3d-petit .c3d-fete { top: 70px; max-width: calc(100vw - 32px); }

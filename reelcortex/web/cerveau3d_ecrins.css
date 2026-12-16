@@ -1,0 +1,210 @@
+/* Fenêtres du cerveau (TASK-088). OWNER : « une transition qui part du cerveau, qui nous amène une fenêtre, pas à plein
+ * écran, mais presque, centrée, qu'on voit en arrière le cerveau… comme Rapport minoritaire ». Chaque vitre est un
+ * écran holographique : elle sort de la région de son option (une ligne de lumière qui file vers le centre puis se
+ * déplie), le cerveau recule et reste visible à travers et autour; une autre option la fait rentrer dans le cerveau.
+ * Couleurs : abysse #050d18, membrane #0d2233, plancton #e6f4ff (texte), brume #8aa7bd; chaque option a sa lueur
+ * (--ecrin). Ne s'applique que sur l'accueil Cerveau (body.cerveau3d-ouvert). */
+
+.ecrin-tete, .ecrin-retour { display: none; }
+
+/* la place d'une vitre : presque tout l'écran, entre la barre du haut, le pied et les options des deux côtés */
+body.cerveau3d-ouvert {
+  --ecrin-haut: 70px; --ecrin-bas: 54px;
+  --ecrin-l: min(1400px, calc(100vw - 2 * (max(70px, 7.5vw) + 84px)));
+}
+
+/* le voile : posé dans le cerveau, sous les options; il assombrit à peine (le cerveau reste visible) */
+.ecrin-voile { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(1, 5, 12, .18), rgba(1, 4, 10, .58) 80%);
+  animation: ecrin-voile .5s ease both; }
+.ecrin-voile[hidden] { display: none; }
+@keyframes ecrin-voile { from { opacity: 0; } }
+body.ecrin-ouvert .bouton-plein { display: none !important; }
+/* le cerveau recule un peu derrière la vitre (profondeur), et revient quand elle se referme */
+/* (le recul lui-même se fait dans la scène 3D : S2BCerveau3D.reculer) */
+body.cerveau3d-ouvert .c3d .c3d-scene { transition: opacity .55s ease, filter .7s ease; }
+body.cerveau3d-ouvert.ecrin-ouvert .c3d .c3d-scene { filter: brightness(.8) saturate(.95); }
+body.cerveau3d-ouvert.ecrin-ouvert .c3d .c3d-rayons, body.cerveau3d-ouvert.ecrin-ouvert .c3d .c3d-noms { opacity: .18; }
+
+/* ---------- la vitre : un écran holographique ---------- */
+body.cerveau3d-ouvert .c3d-ecrin {
+  --abysse: #050d18; --membrane: #0d2233; --plancton: #e6f4ff; --brume: #8aa7bd;
+  --fond: var(--abysse); --texte: var(--plancton); --texte-doux: var(--brume); --accent: var(--ecrin, #8fe3ff);
+  --bord: color-mix(in srgb, var(--ecrin, #8fe3ff) 30%, rgba(140, 200, 255, .1)); --verre: rgba(5, 13, 24, .9);
+  --coin: color-mix(in srgb, var(--ecrin, #8fe3ff) 85%, #fff);
+  color: var(--texte); color-scheme: dark;
+  /* quatre coins lumineux, des lignes de balayage très fines, et une vitre teintée qu'on voit à travers */
+  background:
+    linear-gradient(var(--coin), var(--coin)) left 12px top 12px / 26px 1.5px no-repeat,
+    linear-gradient(var(--coin), var(--coin)) left 12px top 12px / 1.5px 26px no-repeat,
+    linear-gradient(var(--coin), var(--coin)) right 12px top 12px / 26px 1.5px no-repeat,
+    linear-gradient(var(--coin), var(--coin)) right 12px top 12px / 1.5px 26px no-repeat,
+    linear-gradient(var(--coin), var(--coin)) left 12px bottom 12px / 26px 1.5px no-repeat,
+    linear-gradient(var(--coin), var(--coin)) left 12px bottom 12px / 1.5px 26px no-repeat,
+    linear-gradient(var(--coin), var(--coin)) right 12px bottom 12px / 26px 1.5px no-repeat,
+    linear-gradient(var(--coin), var(--coin)) right 12px bottom 12px / 1.5px 26px no-repeat,
+    repeating-linear-gradient(0deg, rgba(200, 235, 255, .022) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, color-mix(in srgb, var(--ecrin, #8fe3ff) 10%, rgba(6, 20, 36, .72)) 0, rgba(4, 11, 21, .7) 280px);
+  -webkit-backdrop-filter: blur(5px) saturate(1.15); backdrop-filter: blur(5px) saturate(1.15);
+  border: 1px solid var(--bord); border-radius: 18px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ecrin, #8fe3ff) 35%, transparent), inset 0 0 60px color-mix(in srgb, var(--ecrin, #8fe3ff) 5%, transparent),
+    0 0 0 1px rgba(0, 0, 0, .25), 0 0 50px color-mix(in srgb, var(--ecrin, #8fe3ff) 14%, transparent);
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ecrin, #8fe3ff) 40%, transparent) transparent;
+}
+/* la géométrie : centrée par ses bords (sans transform : la transform sert seulement à l'animation) */
+body.cerveau3d-ouvert :is(.panneau.c3d-ecrin, .ecrin-galerie:not([hidden]), .c3d-plus.c3d-ecrin:not([hidden])) {
+  position: fixed; top: var(--ecrin-haut); bottom: var(--ecrin-bas); left: 0; right: 0; margin: 0 auto; width: var(--ecrin-l); height: auto;
+  max-height: none; z-index: 7; padding: 34px 44px 34px;
+}
+body.cerveau3d-ouvert .assistant-boite.c3d-ecrin, body.cerveau3d-ouvert .assistant-boite.c3d-ecrin.large {
+  position: relative; width: var(--ecrin-l); height: calc(100vh - var(--ecrin-haut) - var(--ecrin-bas)); max-height: none; padding: 34px 44px 34px; }
+/* fermée : repliée en un trait de lumière dans la région de son option (--bx, --by), puis éteinte */
+body.cerveau3d-ouvert .panneau.c3d-ecrin {
+  transform: translate(var(--bx, 0px), var(--by, 0px)) scale(.14, .006); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform .42s cubic-bezier(.6, 0, .8, .4), opacity .2s ease .22s, visibility 0s linear .44s;
+}
+body.cerveau3d-ouvert .panneau.c3d-ecrin.ouvert { transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+  transition: transform .3s ease, opacity .2s ease; }
+
+/* l'ouverture : un point dans le cerveau → une ligne de lumière au centre → l'écran se déplie */
+body.cerveau3d-ouvert :is(.panneau.c3d-ecrin.ouvert, .ecrin-galerie, .c3d-plus.c3d-ecrin, .assistant-boite.c3d-ecrin).ecrin-entre {
+  animation: ecrin-holo .78s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes ecrin-holo {
+  0% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(.02, .004); opacity: 0; filter: brightness(3); }
+  10% { opacity: 1; }
+  42% { transform: scale(1, .006); filter: brightness(2.4); }
+  58% { transform: scale(1, .03); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+/* le contenu s'allume une fois l'écran déplié */
+body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre > * { animation: ecrin-contenu .4s ease .5s both; }
+@keyframes ecrin-contenu { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } }
+/* et une bande de lumière balaie l'écran de haut en bas, une fois */
+body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 140px; pointer-events: none;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--ecrin, #8fe3ff) 16%, transparent) 70%, color-mix(in srgb, var(--ecrin, #8fe3ff) 45%, transparent) 72%, transparent 74%);
+  animation: ecrin-balayage 1s cubic-bezier(.4, 0, .2, 1) .55s both; }
+@keyframes ecrin-balayage { from { transform: translateY(-140px); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(calc(100vh - 160px)); opacity: 0; } }
+/* la galerie et « Plus » se replient vers le cerveau avant de disparaître */
+body.cerveau3d-ouvert .c3d-ecrin.ecrin-sort { animation: ecrin-replie .36s cubic-bezier(.6, 0, .8, .4) both; pointer-events: none; }
+@keyframes ecrin-replie { 0% { transform: none; opacity: 1; } 45% { transform: scale(1, .006); opacity: 1; filter: brightness(2); }
+  100% { transform: translate(var(--bx, 0px), var(--by, 0px)) scale(.02, .004); opacity: 0; } }
+
+/* ---------- l'en-tête : emblème, titre, phrase, chiffres ---------- */
+body.cerveau3d-ouvert .c3d-ecrin > .ecrin-tete { display: grid; grid-template-columns: 84px 1fr; gap: 24px; align-items: center; margin: 0 56px 28px 0; }
+.ecrin-embleme { width: 84px; height: 84px; overflow: visible; fill: none; stroke: var(--ecrin, #8fe3ff); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ecrin, #8fe3ff) 70%, transparent)) drop-shadow(0 0 16px color-mix(in srgb, var(--ecrin, #8fe3ff) 30%, transparent)); }
+.ecrin-embleme .g { fill: var(--ecrin, #8fe3ff); stroke: none; }
+.ecrin-entre .ecrin-embleme > :not(.g) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ecrin-trace 1.15s cubic-bezier(.45, 0, .2, 1) forwards; animation-delay: calc(var(--i, 0) * 75ms + 620ms); }
+.ecrin-entre .ecrin-embleme > .g { opacity: 0; animation: ecrin-grain .45s ease-out forwards; animation-delay: calc(var(--i, 0) * 75ms + 1100ms); }
+@keyframes ecrin-trace { to { stroke-dashoffset: 0; } }
+@keyframes ecrin-grain { from { opacity: 0; } to { opacity: 1; } }
+.ecrin-titre { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 300; letter-spacing: .01em; color: var(--plancton);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--ecrin, #8fe3ff) 35%, transparent); }
+.ecrin-phrase { margin: 8px 0 0; max-width: 62ch; font-size: 15px; line-height: 1.55; color: var(--brume); }
+.ecrin-chiffres { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 12px 0 0; font-size: 13px; color: color-mix(in srgb, var(--ecrin, #8fe3ff) 62%, var(--plancton)); }
+.ecrin-chiffres[hidden] { display: none; }
+.ecrin-chiffres span { position: relative; padding-left: 14px; }
+.ecrin-chiffres span::before { content: ''; position: absolute; left: 0; top: .52em; width: 6px; height: 6px; border-radius: 50%; background: var(--ecrin, #8fe3ff);
+  box-shadow: 0 0 8px var(--ecrin, #8fe3ff); }
+/* l'en-tête remplace le titre et la phrase d'avant (Mutations garde la sienne : elle dit ce qui est promis) */
+body.cerveau3d-ouvert .panneau.c3d-ecrin > .ecrin-tete ~ h1 { display: none; }
+body.cerveau3d-ouvert .panneau.c3d-ecrin:not(.ecrin-garde-resume) > .ecrin-tete ~ h1 + .resume { display: none; }
+body.cerveau3d-ouvert .panneau.c3d-ecrin.ecrin-garde-resume > .resume { font-size: 13px; color: var(--brume); line-height: 1.6; }
+/* des lignes de texte lisibles dans une vitre large */
+body.cerveau3d-ouvert .c3d-ecrin :is(p, li, .resume, .astuce) { max-width: 78ch; }
+
+/* ---------- ce qu'il y a dans la vitre ---------- */
+body.cerveau3d-ouvert .c3d-ecrin > .fermer { width: 40px; height: 40px; border-radius: 50%; background: rgba(5, 13, 24, .8); border-color: var(--bord); font-weight: 300;
+  box-shadow: 0 0 0 6px rgba(5, 13, 24, .35); }
+body.cerveau3d-ouvert .ecrin-galerie > .fermer, body.cerveau3d-ouvert .c3d-plus.c3d-ecrin > .fermer { position: absolute; top: 26px; right: 30px; float: none; }
+body.cerveau3d-ouvert .c3d-ecrin > .fermer:hover, body.cerveau3d-ouvert .c3d-ecrin > .fermer:focus-visible { color: var(--ecrin); border-color: var(--ecrin); outline: none; }
+body.cerveau3d-ouvert .c3d-ecrin :is(textarea, input[type="text"], input[type="search"], input[type="url"], select) {
+  background: rgba(13, 34, 51, .55); border: 1px solid var(--bord); border-radius: 12px; color: var(--plancton); }
+body.cerveau3d-ouvert .c3d-ecrin :is(textarea, input, select):focus-visible { outline: none; border-color: var(--ecrin);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ecrin) 22%, transparent); }
+body.cerveau3d-ouvert .c3d-ecrin .sous-titre, body.cerveau3d-ouvert .c3d-ecrin h2:not(.ecrin-titre) { font-weight: 400; color: var(--plancton); }
+body.cerveau3d-ouvert .c3d-ecrin .carte { background: rgba(13, 34, 51, .4); border-color: rgba(140, 200, 255, .1); }
+body.cerveau3d-ouvert .c3d-ecrin .astuce { color: var(--brume); }
+body.cerveau3d-ouvert .panneau.c3d-ecrin.defile::before { background: linear-gradient(rgba(5, 14, 26, .85) 55%, transparent); }
+body.cerveau3d-ouvert .c3d-ecrin > .ecrin-retour { display: inline-flex; align-items: center; gap: 8px; margin: -10px 0 18px; padding: 6px 12px 6px 10px; border-radius: 999px;
+  border: 1px solid var(--bord); background: transparent; color: var(--brume); font: inherit; font-size: 13px; cursor: pointer; }
+body.cerveau3d-ouvert .c3d-ecrin > .ecrin-retour::before { content: '‹'; font-size: 18px; line-height: 1; }
+body.cerveau3d-ouvert .c3d-ecrin > .ecrin-retour[hidden] { display: none; }
+body.cerveau3d-ouvert .c3d-ecrin > .ecrin-retour:hover { color: var(--plancton); border-color: var(--ecrin); }
+
+/* ---------- la fenêtre d'atelier (Boîte à outils, Journal, Mes projets, Nouveau) ---------- */
+/* son fond plein écran laisse passer les clics vers le cerveau : on change d'option sans la fermer d'abord */
+body.cerveau3d-ouvert .assistant.ecrin-fond { background: none; pointer-events: none; padding-top: var(--ecrin-haut); padding-bottom: var(--ecrin-bas); }
+body.cerveau3d-ouvert .assistant.ecrin-fond > .assistant-boite { pointer-events: auto; }
+body.cerveau3d-ouvert .assistant-boite.c3d-ecrin > .ecrin-tete + h1 { display: none; }
+
+/* ---------- Fiches : la galerie ---------- */
+.ecrin-galerie { display: none; }
+body.cerveau3d-ouvert .ecrin-galerie:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 24px; }
+.ecrin-outils { display: grid; gap: 14px; }
+.ecrin-recherche { width: 100%; height: 50px; padding: 0 18px 0 48px; font: inherit; font-size: 15px;
+  background: rgba(13, 34, 51, .55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238aa7bd' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") no-repeat 16px 50% / 20px; }
+.ecrin-domaines { display: flex; flex-wrap: wrap; gap: 8px; }
+.ecrin-domaine { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px 0 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px;
+  color: var(--brume); background: transparent; border: 1px solid rgba(140, 200, 255, .14); transition: border-color .2s, background .2s, color .2s; }
+.ecrin-domaine i { width: 8px; height: 8px; border-radius: 50%; background: var(--d); box-shadow: 0 0 8px var(--d); }
+.ecrin-domaine small { font-size: 11.5px; opacity: .7; }
+.ecrin-domaine:hover { color: var(--plancton); border-color: color-mix(in srgb, var(--d) 45%, transparent); }
+.ecrin-domaine[aria-pressed="true"] { color: var(--plancton); border-color: var(--d); background: color-mix(in srgb, var(--d) 14%, transparent); }
+.ecrin-domaine:focus-visible, .ecrin-carte:focus-visible { outline: 2px solid var(--ecrin); outline-offset: 2px; }
+.ecrin-grille { flex: 1; min-height: 0; overflow-y: auto; margin: 20px -6px 0; padding: 4px 6px 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: max-content; gap: 16px; align-content: start; }
+.ecrin-carte { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; cursor: pointer; font: inherit; color: inherit;
+  background: rgba(13, 34, 51, .38); border: 1px solid rgba(140, 200, 255, .1); border-radius: 12px; transition: border-color .2s, background .2s, box-shadow .2s; }
+.ecrin-carte:hover { border-color: color-mix(in srgb, var(--d) 60%, transparent); background: rgba(13, 34, 51, .6); box-shadow: 0 0 22px color-mix(in srgb, var(--d) 18%, transparent); }
+.ecrin-vue { position: relative; flex: none; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--d) 34%, #0a1c2e), var(--abysse, #050d18) 72%); }
+.ecrin-vue::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--d); opacity: .55; box-shadow: 0 0 10px var(--d); }
+.ecrin-vue img { width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.ecrin-initiale { font-size: 44px; font-weight: 200; color: var(--d); text-shadow: 0 0 18px var(--d); }
+.ecrin-carte-texte { display: grid; gap: 7px; padding: 12px 14px 14px; }
+.ecrin-carte-texte b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; font-size: 14px; line-height: 1.38; }
+.ecrin-carte-texte small { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; color: var(--brume); }
+.ecrin-carte-texte small i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--d); }
+.ecrin-carte-texte small em { margin-left: auto; padding-left: 8px; font-style: normal; white-space: nowrap; opacity: .8; }
+.ecrin-vide { margin: 40px auto; max-width: 46ch; text-align: center; color: var(--brume); line-height: 1.6; }
+.ecrin-vide[hidden] { display: none; }
+.ecrin-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(140, 200, 255, .08); }
+.ecrin-compte { font-size: 12.5px; color: var(--brume); }
+
+/* ---------- « Plus » : une vitre, ses groupes en colonnes, de grandes cibles ---------- */
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 28px;
+  align-content: start; overflow-y: auto; }
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin > .ecrin-tete { grid-column: 1 / -1; }
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin h4 { margin: 0 12px 8px; font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 500;
+  color: color-mix(in srgb, var(--ecrin) 55%, var(--brume)); }
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-groupe { display: grid; align-content: start; gap: 6px; }
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item { min-height: 72px; padding: 12px 14px; border: 1px solid rgba(140, 200, 255, .08); border-radius: 12px; background: rgba(13, 34, 51, .3); }
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item svg { width: 28px; height: 28px; }
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item b { font-size: 15px; }
+body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item:hover, body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item:focus-visible {
+  border-color: color-mix(in srgb, var(--ecrin) 45%, transparent); background: rgba(13, 34, 51, .55); }
+
+/* ---------- téléphone : la vitre prend l'écran au-dessus de la barre d'options ---------- */
+@media (max-width: 760px) {
+  body.cerveau3d-ouvert { --ecrin-haut: calc(env(safe-area-inset-top) + 62px); --ecrin-bas: calc(env(safe-area-inset-bottom) + 96px); --ecrin-l: calc(100vw - 16px); }
+  body.cerveau3d-ouvert :is(.panneau.c3d-ecrin, .ecrin-galerie:not([hidden]), .c3d-plus.c3d-ecrin:not([hidden])) { padding: 24px 18px 22px; border-radius: 16px; }
+  body.cerveau3d-ouvert .assistant-boite.c3d-ecrin { padding: 24px 18px 22px; }
+  body.cerveau3d-ouvert .assistant.ecrin-fond { padding-left: 8px; padding-right: 8px; }
+  body.cerveau3d-ouvert .c3d-ecrin > .ecrin-tete { grid-template-columns: 54px 1fr; gap: 14px; margin-right: 46px; margin-bottom: 20px; }
+  .ecrin-embleme { width: 54px; height: 54px; }
+  .ecrin-titre { font-size: 25px; }
+  .ecrin-grille { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  body.cerveau3d-ouvert .ecrin-galerie > .fermer, body.cerveau3d-ouvert .c3d-plus.c3d-ecrin > .fermer { top: 20px; right: 16px; }
+  /* style.css réduit chaque .bouton à 44 px sur petit écran (pensé pour la barre du haut) : pas dans une vitre */
+  body.cerveau3d-ouvert .c3d-ecrin .bouton:not(.icone):not(.compact) { width: auto; padding: 0 14px; }
+  body.cerveau3d-ouvert .c3d-ecrin .bouton span { display: inline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecrin-voile, body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre, body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre > *, body.cerveau3d-ouvert .c3d-ecrin.ecrin-sort,
+  body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre .ecrin-embleme > * { animation: none !important; }
+  body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre::after { display: none; }
+  body.cerveau3d-ouvert .panneau.c3d-ecrin { transition: opacity .15s ease, visibility 0s linear .15s; }
+  .ecrin-entre .ecrin-embleme > :not(.g) { stroke-dashoffset: 0; }
+  .ecrin-entre .ecrin-embleme > .g { opacity: 1; }
+}
