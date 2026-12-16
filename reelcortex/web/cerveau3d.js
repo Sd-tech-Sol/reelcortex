@@ -99,15 +99,16 @@
       float f = clamp(1.0 - abs(dot(n, v)), 0.0, 1.0);
       float bord = pow(f, 2.4);
       float ondes = 0.5 + 0.5 * sin(vP.y * 38.0 - uTemps * 1.6 + sin(vP.x * 21.0 + uTemps * 0.7) * 1.4);
-      float vie = uEveil * (0.55 + 0.45 * ondes) + uSon * 0.6;
+      float vie = uEveil * (0.55 + 0.45 * ondes) + uSon * 0.45;
       vec3 c = mix(uPeau, uBord, bord * bord) * (0.06 + bord * 1.5) * (0.3 + vie) + uPeau * uActif * 0.55 + uBord * uChoisi * 0.45 * bord;
-      float a = (0.016 + bord * 0.3) * uAlpha * (0.35 + 0.65 * uEveil) + uActif * 0.12 + uChoisi * 0.06 + uSon * 0.05;
+      float a = (0.016 + bord * 0.3) * uAlpha * (0.35 + 0.65 * uEveil) + uActif * 0.12 + uChoisi * 0.06 + uSon * 0.03;
       gl_FragColor = vec4(max(c, 0.0) * uVoile, clamp(a, 0.0, 1.0) * uVoile);
     }`;
   const VERT_N = `
     attribute float aTaille; attribute vec3 aCouleur; attribute float aPhase; attribute float aEtat; attribute float aDelai; attribute float aSujet;
     uniform float uTemps; uniform float uEchelle; uniform float uRecherche; uniform float uIntro; uniform float uU;
     uniform float uZoom; uniform float uSujetZoom; uniform float uSurvol;
+    uniform float uBandes[12];  // 0..1 par sujet : la musique et les arrivées d'électrons (TASK-088)
     varying vec3 vC; varying float vA; varying float vF;
     void main() {
       float t = clamp((uIntro - aDelai) / 1.6, 0.0, 1.0);
@@ -122,9 +123,12 @@
       float survol = abs(aEtat - 3.0) < 0.5 ? 1.0 : 0.0;
       vF = fiche ? 1.0 : 0.0;
       // en ouverture : chaque neurone apparaît en fondu en quittant le point (plus de saut de 25 % à 100 %)
-      vC = aCouleur; vA = scint * vu * zoomVu * smoothstep(0.0, 0.35, t) + survol;
+      // pulsation fine : chaque neurone a sa propre phase rapide, la bande de son sujet décide combien il s'allume
+      float bande = aSujet >= 0.0 ? uBandes[int(mod(aSujet, 12.0))] : 0.0;
+      float vif = bande * pow(0.5 + 0.5 * sin(uTemps * (9.0 + aPhase * 14.0) + aPhase * 80.0), 6.0);
+      vC = mix(aCouleur, vec3(1.0), vif * 0.5); vA = (scint + vif * 1.05) * vu * zoomVu * smoothstep(0.0, 0.35, t) + survol;
       float grand = (aEtat > 1.5 && uRecherche > 0.5 ? 1.8 : 1.0) * (uZoom > 0.5 && fiche && abs(aSujet - uSujetZoom) < 0.5 ? 1.7 : 1.0) * (1.0 + survol * 1.2);
-      gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint) * grand * (1.0 + (1.0 - e) * 0.25) / max(-mv.z, 0.05);
+      gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint + vif * 0.35) * grand * (1.0 + (1.0 - e) * 0.25) / max(-mv.z, 0.05);
       gl_Position = projectionMatrix * mv;
     }`;
   const FRAG_N = `
@@ -143,7 +147,12 @@
         uEveil: { value: opts.eveil ?? 1 }, uActif: { value: 0 }, uAlpha: { value: opts.alpha ?? 1 }, uChoisi: { value: 0 }, uVoile: { value: 1 }, uSon: { value: 0 } },
     });
   }
-  const tache = (() => { // halo rond pour les impulsions
+  const etincelle = (() => { // l'électron : un cœur net et un halo très court
+    const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+    const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.9)'); g.addColorStop(0.42, 'rgba(255,255,255,.18)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c);
+  })();
+  const tache = (() => { // halo rond (le point lumineux de l'ouverture)
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
     const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c);
@@ -321,6 +330,7 @@
 
   // ------------------------------------------------------------ état
   const E = {
+    eclats: [],  // éclats fins par sujet (arrivée d'un électron), 0..1, qui s'éteignent
     ouvert: false, pret: false, chargement: null, rendu: null, scene: null, camera: null, controles: null, composeur: null, bloom: null,
     cerveau: null, U: 1, regions: {}, actifs: [], surfaces: [], neurones: null, matN: null, attEtat: null, dendrites: null, liens: null, faisceaux: [],
     fl: null, tetes: [], point: null, neige: null, pos: [], fiches: [], ficheIndex: new Map(), regionDe: new Map(), categories: [],
@@ -482,7 +492,7 @@
     const ancien = E.matN && E.matN.uniforms;
     E.matN = new T.ShaderMaterial({ vertexShader: VERT_N, fragmentShader: FRAG_N, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       uniforms: { uTemps: { value: 0 }, uEchelle: { value: E.rendu.getPixelRatio() * 2.2 }, uRecherche: { value: 0 }, uIntro: { value: ancien ? ancien.uIntro.value : 99 },
-        uU: { value: E.U }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 } } });
+        uU: { value: E.U }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 }, uBandes: { value: new Array(12).fill(0) } } });
     E.neurones = new T.Points(geo, E.matN); E.neurones.frustumCulled = false; E.cerveau.add(E.neurones);
     // 3. dendrites : chaque neurone se lie à ses voisins (plus de liens autour des fiches)
     const lignes = [], lc = [], cel = 0.05 * E.U, grille = new Map();
@@ -540,17 +550,27 @@
   function courbe(a, b) { const m = a.clone().add(b).multiplyScalar(0.5 * 0.35); return new T.CatmullRomCurve3([a, a.clone().lerp(m, 0.55), m, b.clone().lerp(m, 0.55), b]); }
 
   // ------------------------------------------------------------ impulsions et éveil des régions
+  // OWNER : plus de « boules de lumière » qui se promènent; à la place, « de petites neurones d'électrons » : une grappe
+  // de 3 étincelles fines, presque blanches, chacune sur sa trajectoire légèrement décalée, avec une courte traîne
   function impulsion(c, couleur, duree = 1.5, fin) {
     if (!E.pret) return;
-    const mat = new T.SpriteMaterial({ map: tache, color: couleur, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 });
-    const sp = new T.Sprite(mat); sp.scale.setScalar(0.1 * E.U); E.cerveau.add(sp);
-    const traine = [];
-    for (let k = 0; k < 12; k++) { const t2 = new T.Sprite(mat.clone()); t2.scale.setScalar(0.07 * E.U * (1 - k / 13)); t2.material.opacity = 0.7 * (1 - k / 12); E.cerveau.add(t2); traine.push(t2); }
-    E.tetes.push({ sp, traine, c, t: 0, duree, fin });
-    if (E.tetes.length > 40) finir(E.tetes.shift());
+    const teinte = couleur.clone().lerp(new T.Color('#ffffff'), 0.55);
+    for (let n = 0; n < 3; n++) {
+      const mat = new T.SpriteMaterial({ map: etincelle, color: teinte, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.95 });
+      const sp = new T.Sprite(mat); sp.scale.setScalar(0.02 * E.U); E.cerveau.add(sp);
+      const traine = [];
+      for (let k = 0; k < 7; k++) { const t2 = new T.Sprite(mat.clone()); t2.scale.setScalar(0.013 * E.U * (1 - k / 8)); t2.material.opacity = 0.55 * (1 - k / 7); E.cerveau.add(t2); traine.push(t2); }
+      const decal = new T.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(0.05 * E.U);
+      E.tetes.push({ sp, traine, c, t: -n * 0.07, duree: duree * (0.85 + Math.random() * 0.3), fin: n === 0 ? fin : null, decal, onde: Math.random() * 6.28 });
+    }
+    while (E.tetes.length > 90) finir(E.tetes.shift());
   }
   function finir(h) { E.cerveau.remove(h.sp); h.sp.material.dispose(); h.traine.forEach((x) => { E.cerveau.remove(x); x.material.dispose(); }); }
-  function allumer(region, force = 1) { (E.regions[region]?.meshes || []).forEach((m) => { const u = m.material.uniforms.uActif; u.value = Math.max(u.value, force * 1.6); }); }
+  function allumer(region, force = 1) {
+    // la région ne s'allume plus en grosse tache : à peine un voile, et ce sont ses neurones qui scintillent finement
+    (E.regions[region]?.meshes || []).forEach((m) => { const u = m.material.uniforms.uActif; u.value = Math.max(u.value, force * 0.35); });
+    const c = E.categories.find((x) => x.region === region); if (c) E.eclats[c.k % 12] = Math.max(E.eclats[c.k % 12] || 0, Math.min(1, force));
+  }
   const inverse = (c) => new T.CatmullRomCurve3(c.points.slice().reverse());
   function entre(regA, regB, couleur, duree = 1.4, fin) {
     const a = E.regions[regA], b = E.regions[regB]; if (!a || !b) return;
@@ -809,17 +829,38 @@
     // musique : chaque région suit sa bande de notes, les basses font battre le cerveau
     const a = audio(), vivace = { calme: 0.5, normale: 1, vive: 1.8 }[R.activite] || 1;
     const voix = performance.now() - activiteDate < 400 ? activiteExterne : 0;
-    let battement = voix * 0.6;
+    // OWNER : « quand il suit la musique, les effets sont trop éblouissants ». Maintenant : des valeurs lissées
+    // (montée en ~0,15 s, descente en ~0,6 s : plus d'éclairs d'une image à l'autre), une lueur plafonnée, des
+    // étincelles rares, et l'intensité suit le réglage « activité » (calme · normale · vive).
+    const force = Math.min(1.3, vivace);
+    const lisser = (ancien, cible) => ancien + (cible - ancien) * (1 - Math.exp(-dt * (cible > ancien ? 7 : 1.8)));
+    let cibleBat = voix * 0.6;
     if (a) {
       const bandes = a.bandes || [];
-      E.categories.forEach((c, i) => (E.regions[c.region]?.meshes || []).forEach((m) => { m.material.uniforms.uSon.value = (bandes[i % 12] || 0) * 0.9; }));
-      battement = Math.max(battement, (a.basse || 0) * 0.5 + (a.coup || 0) * 0.5);
-      if ((a.coup || 0) > 0.8 && Math.random() < 0.5) aleatoire();
-    } else if (voix) E.actifs.forEach((m) => { m.uniforms.uSon.value = voix * 0.5; });
+      E.son = E.son || [];
+      E.categories.forEach((c, i) => {
+        const v = E.son[i] = lisser(E.son[i] || 0, Math.min(1, bandes[i % 12] || 0) * 0.32 * force);
+        (E.regions[c.region]?.meshes || []).forEach((m) => { m.material.uniforms.uSon.value = v * 0.3; });
+      });
+      cibleBat = Math.max(cibleBat, ((a.basse || 0) * 0.6 + (a.coup || 0) * 0.4) * force);
+      // sur les coups : de petits électrons (fins, ils peuvent être plus nombreux qu'avant sans éblouir)
+      if ((a.coup || 0) > 0.7 && t - (E.derniereEtincelle || 0) > 0.45) { E.derniereEtincelle = t; aleatoire(); }
+    } else if (voix) E.actifs.forEach((m) => { m.uniforms.uSon.value = lisser(m.uniforms.uSon.value, voix * 0.35); });
     else E.actifs.forEach((m) => { if (m.uniforms.uSon.value) m.uniforms.uSon.value *= 0.9; });
-    // la lueur monte doucement pendant l'ouverture (sinon la nuée de neurones au centre éblouit)
-    if (E.bloom) E.bloom.strength = (E.intro ? 0.12 + 0.26 * T.MathUtils.smoothstep(E.tempsIntro - E.debutIntro, 1.0, 5.0) : 0.38) + battement * 0.5;
-    if (E.cerveau && !E.intro) E.cerveau.scale.setScalar(E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 + battement * 0.025));
+    E.battement = lisser(E.battement || 0, Math.min(1, cibleBat));
+    if (E.matN && E.matN.uniforms.uBandes) {
+      const ub = E.matN.uniforms.uBandes.value; E.eclats = E.eclats || [];
+      for (let i = 0; i < 12; i++) {
+        E.eclats[i] = (E.eclats[i] || 0) * Math.exp(-dt * 1.6);
+        const musique = a ? Math.min(1, ((E.son && E.son[i]) || 0) / 0.32) * 0.8 : 0;
+        ub[i] = Math.max(musique, E.eclats[i] || 0, voix * 0.6);
+      }
+    }
+    const battement = E.battement;
+    // la lueur monte doucement pendant l'ouverture (sinon la nuée de neurones au centre éblouit); la musique ajoute au
+    // plus +0,12 de lueur (avant : +0,5, ce qui éblouissait)
+    if (E.bloom) E.bloom.strength = (E.intro ? 0.12 + 0.26 * T.MathUtils.smoothstep(E.tempsIntro - E.debutIntro, 1.0, 5.0) : 0.38) + battement * 0.12;
+    if (E.cerveau && !E.intro) E.cerveau.scale.setScalar(E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 + battement * 0.012));
     // caméra
     if (E.vol) {
       // les vols de caméra aussi gardent leur durée sur une machine lente
@@ -834,8 +875,11 @@
     for (let k = E.tetes.length - 1; k >= 0; k--) {
       const h = E.tetes[k]; h.t += dt / h.duree;
       if (h.t >= 1) { finir(h); E.tetes.splice(k, 1); h.fin && h.fin(); continue; }
-      h.sp.position.copy(h.c.getPoint(h.t));
-      h.traine.forEach((x, j) => x.position.copy(h.c.getPoint(Math.max(0, h.t - (j + 1) * 0.012))));
+      // une petite ondulation autour du faisceau : l'électron serpente un peu, comme dans un axone
+      const ou = (u) => h.c.getPoint(Math.min(1, Math.max(0, u))).add(h.decal ? h.decal.clone().multiplyScalar(Math.sin(u * 9 + h.onde)) : new T.Vector3());
+      h.sp.visible = h.t >= 0; h.traine.forEach((x) => { x.visible = h.t >= 0; });
+      h.sp.position.copy(ou(h.t));
+      h.traine.forEach((x, j) => x.position.copy(ou(h.t - (j + 1) * 0.009)));
     }
     // activité de repos : des faisceaux s'allument au hasard (plus dans un cerveau mûr, jamais pendant un zoom)
     if (!E.zoom && !E.intro && E.faisceaux.length && Math.random() < dt * (0.2 + 1.1 * (E.maturite || 0.5)) * vivace * (veille ? 1.5 : 1)) aleatoire();

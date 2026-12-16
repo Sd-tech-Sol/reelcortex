@@ -143,3 +143,25 @@ def test_logo_jamais_en_cache():
     assert r"\.(?:js|css|svg|png|ico))" in src
     if html:
         assert re.search(r'src="/web/logo\.svg\?v=\d+"', html) and re.search(r'href="/web/logo-32\.png\?v=\d+"', html)
+
+
+def test_musique_sans_eblouir():
+    """OWNER : « quand il suit la musique, les effets sont trop éblouissants » : valeurs lissées, lueur plafonnée."""
+    js = lire("cerveau3d.js")
+    assert "+ battement * 0.12;" in js and "+ battement * 0.5;" not in js  # la lueur de la musique plafonnée
+    assert "const lisser = (ancien, cible)" in js and "* 0.32 * force" in js  # pas d'éclairs d'une image à l'autre
+    assert "t - (E.derniereEtincelle || 0) > 0.45" in js  # étincelles espacées (elles sont fines maintenant)
+
+
+def test_electrons_fins_plutot_que_boules():
+    """OWNER : plus de « boules de lumière » colorées qui se promènent, mais « de petites neurones d'électrons »,
+    et des pulsations plus fines (neurone par neurone, pas une région entière)."""
+    js = lire("cerveau3d.js")
+    corps = js.split("function impulsion(")[1].split("function finir(")[0]
+    assert "map: etincelle" in corps and "map: tache" not in corps  # un cœur net, plus de grosse tache floue
+    assert "0.1 * E.U" not in corps and "0.02 * E.U" in corps  # 5 fois plus petit qu'avant
+    assert "lerp(new T.Color('#ffffff'), 0.55)" in corps  # presque blanc, à peine teinté par le sujet
+    assert "uniform float uBandes[12];" in js and "uBandes: { value: new Array(12).fill(0) }" in js
+    assert "pow(0.5 + 0.5 * sin(uTemps * (9.0 + aPhase * 14.0)" in js  # chaque neurone a son scintillement rapide
+    allumer = js.split("function allumer(")[1].split("\n  }")[0]
+    assert "force * 0.35" in allumer and "force * 1.6" not in allumer  # plus de région qui s'allume en boule

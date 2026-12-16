@@ -64,6 +64,9 @@ are always kept.
 
 - **Flashes during the brain's opening.** A rare invalid value in the glow could turn a whole frame black; the
   opening is also smoother (neurons fade in, the point of light breathes slowly).
+- **Music no longer dazzles, and activity is finer.** Following the music, the brain now twinkles neuron by neuron
+  instead of lighting whole regions, with smoothed, capped glow. Learning and resting activity travel as tiny,
+  almost white electron sparks along the bundles, in place of the large coloured light balls.
 
 ## [0.9.0] - 2026-12-12
 
