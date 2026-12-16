@@ -266,9 +266,11 @@ def cmd_analyser_lien(args) -> None:
 
 
 def cmd_chemin_icone(args) -> None:
-    """Chemin du logo installé avec le paquet : .ico (Windows) ou PNG 256 px (Linux)."""
+    """Chemin du logo installé avec le paquet : .ico (Windows) ou PNG 256 px (Linux).
+    TASK-088 : l'icône du cortex porte un nom neuf (logo-cortex.ico) : Windows garde en cache l'image d'un raccourci
+    par chemin de fichier, donc un raccourci refait vers l'ancien nom montrait encore la planète."""
     web = Path(__file__).parent / "web"
-    print(web / ("logo-256.png" if args.png else "logo.ico"))
+    print(web / ("logo-256.png" if args.png else "logo-cortex.ico"))
 
 
 def cmd_version(args) -> None:

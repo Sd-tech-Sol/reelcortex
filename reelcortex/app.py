@@ -82,7 +82,7 @@ def repli_navigateur(url: str, reduite: bool = False) -> None:
         racine = tk.Tk()
         racine.title(TITRE)
         racine.geometry("420x150")
-        icone = Path(__file__).parent / "web" / "logo.ico"
+        icone = Path(__file__).parent / "web" / "logo-cortex.ico"
         if sys.platform == "win32" and icone.exists():
             try:
                 racine.iconbitmap(str(icone))

@@ -126,3 +126,9 @@ def test_icone_cortex():
     ico = Image.open(WEB / "logo.ico")
     assert (256, 256) in ico.info.get("sizes", {(256, 256)})
     assert (RACINE / "site" / "favicon.svg").read_text(encoding="utf-8") == svg
+    # Windows garde l'image d'un raccourci en cache par chemin : le cortex a un nom de fichier neuf (OWNER : « t'as pas
+    # changé l'icône de bureau »)
+    assert (WEB / "logo-cortex.ico").read_bytes() == (WEB / "logo.ico").read_bytes()
+    r = (RACINE / "RACCOURCI.cmd").read_text(encoding="utf-8")
+    assert "logo-cortex.ico" in r and "ie4uinit.exe -show" in r
+    assert 'else "logo-cortex.ico"' in (WEB.parent / "cli.py").read_text(encoding="utf-8")
