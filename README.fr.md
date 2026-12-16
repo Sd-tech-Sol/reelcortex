@@ -100,8 +100,9 @@ par partie.
 ReelCortex s’ouvre sur **Cerveau** : un vrai cerveau humain en 3D, vu de face, translucide et doucement lumineux.
 Chaque domaine vit dans sa région et chaque fiche y est un point de lumière. Les noms n’apparaissent qu’au survol;
 clique une fiche pour l’ouvrir, ou une région pour y plonger et voir la liste de ses fiches. Pendant qu’une vidéo
-s’apprend, l’activité voyage en direct d’une région à l’autre. Tout le reste est dans les options autour du cerveau :
-Apprendre, Fiches, Boîte à outils, Graphe, Atlas, cerveaux reliés, évolution, mutations, appareils et réglages.
+s’apprend, l’activité voyage en direct d’une région à l’autre, étape par étape. Tout le reste est dans sept options
+autour du cerveau : **Apprendre**, Fiches, Boîte à outils, Évolution, Mutations, Réglages et **Plus** (cerveaux reliés,
+appareils, apparence, autres vues).
 
 | | |
 |---|---|
@@ -116,9 +117,9 @@ se forme), noms des régions au survol ou toujours, activité au repos, suivre l
 La veille et la musique marchent comme avant, sur le cerveau 3D.
 
 **Fiches** montre ce que tu as appris par domaine et sous-catégorie, les récentes en premier, avec des filtres par type
-(recettes, techniques, astuces, outils, informations). Passe des cartes au **lexique A–Z**, ou cherche partout.
-**Graphe** montre les mêmes fiches en neurones, en 2D ou en 3D, et **Atlas** en étoiles et planètes, dans les mêmes
-couleurs sous-marines que le cerveau. Ton dernier choix est gardé.
+(recettes, techniques, astuces, outils, informations). Passe des cartes au **lexique A–Z**, ou cherche partout. Ton
+dernier choix est gardé. Les anciennes vues sont toujours là, rangées derrière **⋯** : un graphe de neurones en 2D ou
+en 3D et un atlas spatial.
 
 ![Le tableau des fiches : des fiches fictives rangées par domaine, les récentes et les filtres par type](docs/images/dashboard.png)
 
@@ -131,29 +132,33 @@ couleurs sous-marines que le cerveau. Ton dernier choix est gardé.
 
 </details>
 
-## Les graphes, en images
-
-![Infini de cristal, Spirale d’étoiles et Arbre d’étoiles en 2D](docs/images/looks.png)
+## En images
 
 *Captures réelles de l’interface sur un cerveau de démonstration. Aucun rendu généré en dehors de ReelCortex.
 Elles montrent l'interface en anglais; elle suit la langue de ton système.*
 
 | | |
 |---|---|
-| ![Spirale d’étoiles en Synthwave](docs/images/brain_2d_spiral.webp) | ![Arbre d’étoiles en Aurore boréale](docs/images/brain_2d_aurora.webp) |
-| **Spirale d’étoiles × Synthwave.** Des diamants sur un fond de nébuleuse. | **Arbre d’étoiles × Aurore boréale.** Des anneaux sur des branches lumineuses. |
-| ![Infini de cristal en 2D](docs/images/brain_2d.png) | ![Nébuleuse en 3D](docs/images/brain_3d.png) |
-| **Infini de cristal, 2D.** 180 fiches fictives en cinq régions. | **3D.** Explore le même cerveau en profondeur. |
-| ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) |
-| **Une fiche.** Les quantités estimées sont marquées ≈. | **L'Atlas spatial.** Tes catégories en étoiles, autour de l'étoile de ton cerveau. |
-| ![Une catégorie en système solaire](docs/images/atlas_system.png) | ![Une planète ouverte en galerie de fiches](docs/images/atlas_gallery.png) |
-| **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. | **La galerie d’une planète.** Clique une planète pour voir ses fiches, puis ouvre-en une sur place. |
-| ![Se poser sur une planète : un paysage où chaque repère est une fiche](docs/images/atlas_landscape.png) | ![Les styles de ciel de l'atlas](docs/images/atlas_styles.png) |
-| **Pose-toi sur une planète.** Marche dans un paysage où chaque repère est une fiche. | **60 styles de ciel.** Réaliste, nébuleuse, galaxie, constellation ou cerveau, en 12 palettes (dont celles du cerveau). |
-| ![Ambiances, scènes et fonds](docs/images/appearance.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
-| **50 ambiances × 97 scènes × 9 fonds.** Un graphe à ton image. *(Aurore polaire × Spirale d’étoiles, 2D)* | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. |
-| ![Réglages](docs/images/settings.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
-| **Réglages.** Moteur d'IA, langue, mises à jour. | **Compagnon téléphone.** Parcours et cherche tes fiches, envoie des vidéos depuis ton téléphone. |
+| ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
+| **Une fiche.** Les quantités estimées sont marquées ≈. | **Compagnon téléphone.** Parcours et cherche tes fiches, envoie des vidéos depuis ton téléphone. |
+| ![Réglages](docs/images/settings.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
+| **Réglages.** Moteur d'IA, langue, mises à jour. | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. |
+
+<details>
+<summary>Les autres vues, derrière ⋯ : le graphe de neurones et l’atlas spatial</summary>
+
+| | |
+|---|---|
+| ![Le graphe de neurones en 2D](docs/images/brain_2d.png) | ![Le graphe de neurones en 3D](docs/images/brain_3d.png) |
+| **Le graphe, 2D.** Tes fiches en neurones (50 ambiances × 97 scènes). | **Le graphe, 3D.** Les mêmes fiches en profondeur. |
+| ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) | ![Une catégorie en système solaire](docs/images/atlas_system.png) |
+| **L'Atlas spatial.** Tes catégories en étoiles, aux couleurs du cerveau. | **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. |
+| ![Une planète ouverte en galerie de fiches](docs/images/atlas_gallery.png) | ![Les styles de ciel de l'atlas](docs/images/atlas_styles.png) |
+| **La galerie d’une planète.** Clique une planète pour voir ses fiches. | **60 styles de ciel**, dont les palettes du cerveau. |
+| ![Ambiances, scènes et fonds](docs/images/appearance.png) | ![Se poser sur une planète : un paysage où chaque repère est une fiche](docs/images/atlas_landscape.png) |
+| **L’apparence du graphe.** Ambiances, scènes, fonds, lumière. | **Pose-toi sur une planète.** Un paysage où chaque repère est une fiche. |
+
+</details>
 
 ## Fonctions
 
@@ -170,7 +175,7 @@ Elles montrent l'interface en anglais; elle suit la langue de ton système.*
   synonymes (« bâche » trouve « tarp »), questions types et texte complet.
 - **Un cerveau qui grandit.** Il commence par une cellule et grandit à chaque vidéo : régions, synapses, stades,
   ligne du temps de l'évolution, et neurones qui naissent en direct pendant le traitement.
-- **Atlas spatial.** Chaque catégorie est une étoile et chaque sous-catégorie une planète à ouvrir en galerie ou où se poser.
+- **D’autres vues, si tu veux.** Derrière **⋯**, les mêmes fiches en graphe de neurones (2D ou 3D) ou en atlas spatial.
 - **Veille.** Le cerveau 3D en plein écran, qui s’illumine au son de la musique de ton ordi.
 - **File d'apprentissage facile.** Colle des liens ou glisse des vidéos, des documents et des exports Messenger
   n'importe où sur la page. Voies parallèles, tri rapide, doublons détectés, messages d'erreur clairs avec un bouton

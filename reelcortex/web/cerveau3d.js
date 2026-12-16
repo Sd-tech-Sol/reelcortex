@@ -85,7 +85,7 @@
     void main() {
       vec3 p = position + normal * (sin(uTemps * 1.1 + position.y * 9.0 + position.x * 5.0) * uRespire);
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
-      vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vP = (modelMatrix * vec4(p, 1.0)).xyz;
+      vN = normalMatrix * normal; vV = -mv.xyz; vP = (modelMatrix * vec4(p, 1.0)).xyz;
       gl_Position = projectionMatrix * mv;
     }`;
   const FRAG = `
@@ -93,13 +93,16 @@
     uniform float uAlpha; uniform float uChoisi; uniform float uVoile; uniform float uSon;
     varying vec3 vN; varying vec3 vV; varying vec3 vP;
     void main() {
-      float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+      // jamais de NaN : une normale nulle (modèle allégé) ou un arrondi (|cos| > 1) donnait pow(négatif) → la lueur
+      // propageait le NaN à tout l'écran → une image noire de temps en temps (le « stroboscope » vu par OWNER)
+      vec3 n = vN / max(length(vN), 1e-5), v = vV / max(length(vV), 1e-5);
+      float f = clamp(1.0 - abs(dot(n, v)), 0.0, 1.0);
       float bord = pow(f, 2.4);
       float ondes = 0.5 + 0.5 * sin(vP.y * 38.0 - uTemps * 1.6 + sin(vP.x * 21.0 + uTemps * 0.7) * 1.4);
       float vie = uEveil * (0.55 + 0.45 * ondes) + uSon * 0.6;
       vec3 c = mix(uPeau, uBord, bord * bord) * (0.06 + bord * 1.5) * (0.3 + vie) + uPeau * uActif * 0.55 + uBord * uChoisi * 0.45 * bord;
       float a = (0.016 + bord * 0.3) * uAlpha * (0.35 + 0.65 * uEveil) + uActif * 0.12 + uChoisi * 0.06 + uSon * 0.05;
-      gl_FragColor = vec4(c * uVoile, a * uVoile);
+      gl_FragColor = vec4(max(c, 0.0) * uVoile, clamp(a, 0.0, 1.0) * uVoile);
     }`;
   const VERT_N = `
     attribute float aTaille; attribute vec3 aCouleur; attribute float aPhase; attribute float aEtat; attribute float aDelai; attribute float aSujet;
@@ -110,8 +113,7 @@
       float t = clamp((uIntro - aDelai) / 1.6, 0.0, 1.0);
       float e = 1.0 - pow(1.0 - t, 3.0);
       vec3 nage = vec3(sin(aPhase * 23.0 + uTemps * 3.1), cos(aPhase * 17.0 + uTemps * 2.7), sin(aPhase * 11.0 + uTemps * 2.3)) * 0.11 * uU * sin(e * 3.14159);
-      float cloche = 1.0 + 0.12 * sin(uTemps * 6.0 + aPhase * 2.0) * (1.0 - e);
-      vec3 pos = mix(vec3(0.0), position * cloche, e) + nage;
+      vec3 pos = mix(vec3(0.0), position, e) + nage;
       vec4 mv = modelViewMatrix * vec4(pos, 1.0);
       float scint = 0.55 + 0.45 * sin(uTemps * (1.2 + aPhase * 2.0) + aPhase * 40.0);
       bool fiche = aEtat > 0.5;
@@ -119,17 +121,18 @@
       float zoomVu = uZoom > 0.5 ? (abs(aSujet - uSujetZoom) < 0.5 ? 1.25 : 0.1) : 1.0;
       float survol = abs(aEtat - 3.0) < 0.5 ? 1.0 : 0.0;
       vF = fiche ? 1.0 : 0.0;
-      vC = aCouleur; vA = scint * vu * zoomVu * (t < 0.02 ? 0.25 : 1.0) + survol;
+      // en ouverture : chaque neurone apparaît en fondu en quittant le point (plus de saut de 25 % à 100 %)
+      vC = aCouleur; vA = scint * vu * zoomVu * smoothstep(0.0, 0.35, t) + survol;
       float grand = (aEtat > 1.5 && uRecherche > 0.5 ? 1.8 : 1.0) * (uZoom > 0.5 && fiche && abs(aSujet - uSujetZoom) < 0.5 ? 1.7 : 1.0) * (1.0 + survol * 1.2);
-      gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint) * grand * (1.0 + (1.0 - e) * 0.8) / -mv.z;
+      gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint) * grand * (1.0 + (1.0 - e) * 0.25) / max(-mv.z, 0.05);
       gl_Position = projectionMatrix * mv;
     }`;
   const FRAG_N = `
     varying vec3 vC; varying float vA; varying float vF;
     void main() {
       vec2 d = gl_PointCoord - 0.5; float r = length(d);
-      float g = smoothstep(0.5, 0.0, r); g *= g;
-      float coeur = smoothstep(0.12 + vF * 0.1, 0.0, r);
+      float g = 1.0 - smoothstep(0.0, 0.5, r); g *= g;  // (smoothstep à bornes inversées : indéfini en GLSL)
+      float coeur = 1.0 - smoothstep(0.0, 0.12 + vF * 0.1, r);
       float k = 1.0 + vF * 0.9;  // une fiche brille plus fort que la poussière de structure
       gl_FragColor = vec4(vC * g * vA * 0.9 * k + vec3(1.0) * coeur * vA * (0.7 + vF * 0.6), g * vA);
     }`;
@@ -158,20 +161,38 @@
     evolution: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
     mutations: '<path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8.5 7h7M8.5 17h7"/>',
     appareils: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+    apparence: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.6-.9 1.2-1.8-.5-1 .2-2.2 1.4-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/>',
+    nouveau: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>',
+    projets: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+    journal: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    plus: '<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>',
     reglages: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   };
   const clic = (sel) => () => { const b = document.querySelector(sel); if (b) b.click(); };
   const OPTIONS = [
-    { cle: 'apprendre', nom: _t('Apprendre'), cote: -1, action: clic('#btn-apprendre'), badge: '#badge-file' },
+    // TASK-088 · lois d'interface : 7 options au plus (Miller), Apprendre ressort (Von Restorff), le reste est rangé
+    // dans « Plus » (Hick); Graphe et Atlas restent accessibles sans être mis de l'avant (demande d'OWNER)
+    { cle: 'apprendre', nom: _t('Apprendre'), cote: -1, action: clic('#btn-apprendre'), badge: '#badge-file', principale: true },
     { cle: 'fiches', nom: _t('Fiches'), cote: -1, action: () => window.S2BTableau && window.S2BTableau.ouvrir() },
     { cle: 'boite', nom: _t('Boîte à outils'), cote: -1, action: clic('#btn-boite') },
-    { cle: 'graphe', nom: _t('Graphe'), cote: -1, action: () => window.S2BTableau && window.S2BTableau.fermer() },
-    { cle: 'atlas', nom: _t('Atlas'), cote: -1, action: () => plonger(() => window.S2BAtlas && window.S2BAtlas.ouvrir()), si: () => !!window.S2BAtlas },
-    { cle: 'lobes', nom: _t('Cerveaux reliés'), cote: 1, action: () => listeLobes() },
     { cle: 'evolution', nom: _t('Évolution'), cote: 1, action: clic('#btn-evolution') },
     { cle: 'mutations', nom: _t('Mutations'), cote: 1, action: clic('#btn-mutations'), badge: '#badge-mutations' },
-    { cle: 'appareils', nom: _t('Appareils'), cote: 1, action: clic('#btn-appareils') },
     { cle: 'reglages', nom: _t('Réglages'), cote: 1, action: clic('#btn-reglages') },
+    { cle: 'plus', nom: _t('Plus'), cote: 1, action: () => menuPlus() },
+  ];
+  // « Plus » : par petits groupes (Miller), chaque entrée avec sa phrase d'aide
+  const PLUS = [
+    [_t('Ton cerveau'), [
+      ['lobes', _t('Cerveaux reliés'), _t('tes autres dossiers de notes'), () => listeLobes()],
+      ['appareils', _t('Appareils'), _t('ton téléphone, tes autres ordis'), clic('#btn-appareils')],
+      ['apparence', _t('Apparence'), _t('couleurs, fonds, lumière'), clic('#btn-apparence')]]],
+    [_t('Autres vues'), [
+      ['graphe', _t('Graphe'), _t('le cerveau en neurones, 2D ou 3D'), () => window.S2BTableau && window.S2BTableau.fermer()],
+      ['atlas', _t('Atlas'), _t('tes domaines en étoiles et planètes'), () => plonger(() => window.S2BAtlas && window.S2BAtlas.ouvrir())]]],
+    [_t('Atelier'), [
+      ['nouveau', _t('Nouveau cerveau'), _t('ou projet, depuis tes modèles'), clic('#btn-nouveau')],
+      ['projets', _t('Mes projets'), _t('tes projets de code'), clic('#btn-projets')],
+      ['journal', _t('Journal'), _t('ce que le cerveau a fait'), clic('#btn-journal')]]],
   ];
   const racine = elt('section', 'c3d'); racine.id = 'cerveau3d'; racine.hidden = true;
   racine.setAttribute('aria-label', _t('Ton cerveau en 3D : chaque point lumineux est une fiche'));
@@ -185,8 +206,12 @@
   const zoomListe = elt('aside', 'c3d-zoom-liste');
   const pied = elt('div', 'c3d-pied');
   const lobesBoite = elt('div', 'c3d-lobes'); lobesBoite.hidden = true;
+  const plusBoite = elt('div', 'c3d-plus'); plusBoite.hidden = true; plusBoite.setAttribute('role', 'menu');
+  // moments forts (loi peak-end) : une fiche apprise, une séance finie
+  const fete = elt('button', 'c3d-fete'); fete.type = 'button'; fete.hidden = true;
+  const attente = elt('div', 'c3d-attente'); attente.setAttribute('aria-hidden', 'true');  // réponse immédiate (Doherty)
   zoomTete.append(zoomRetour);
-  racine.append(scene3d, rayons, circuits, noms, options, survolBulle, zoomTete, zoomListe, lobesBoite, pied);
+  racine.append(scene3d, attente, rayons, circuits, noms, options, survolBulle, zoomTete, zoomListe, lobesBoite, plusBoite, fete, pied);
   document.body.appendChild(racine);
 
   const boutonsOptions = new Map();
@@ -194,7 +219,8 @@
     options.innerHTML = '';
     OPTIONS.forEach((op) => {
       if (op.si && !op.si()) return;
-      const b = elt('button', `c3d-option c3d-${op.cote < 0 ? 'gauche' : 'droite'}`); b.type = 'button'; b.dataset.cle = op.cle;
+      const b = elt('button', `c3d-option c3d-${op.cote < 0 ? 'gauche' : 'droite'}${op.principale ? ' c3d-principale' : ''}`); b.type = 'button'; b.dataset.cle = op.cle;
+      if (op.cle === 'plus') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
       const rond = elt('span', 'c3d-rond'); rond.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[op.cle]}</svg>`;
       const pastille = elt('b', 'c3d-pastille'); pastille.hidden = true; rond.appendChild(pastille);
       b.append(rond, elt('span', 'c3d-option-nom', op.nom), elt('em', 'c3d-option-info'));
@@ -245,6 +271,27 @@
     const pas = (t) => { const f = Math.min(1, (t - t0) / 650), q = x.trace.getPointAtLength(L2 * f); pt.setAttribute('cx', q.x); pt.setAttribute('cy', q.y); if (f < 1) requestAnimationFrame(pas); else pt.remove(); };
     requestAnimationFrame(pas);
   }
+  function fermerPlus() { plusBoite.hidden = true; boutonsOptions.get('plus')?.b.setAttribute('aria-expanded', 'false'); }
+  function menuPlus() {
+    if (!plusBoite.hidden) { fermerPlus(); return; }
+    lobesBoite.hidden = true;
+    plusBoite.innerHTML = '';
+    PLUS.forEach(([titre, entrees]) => {
+      plusBoite.append(elt('h4', '', titre));
+      entrees.forEach(([cle, nom, aide, fn]) => {
+        if (cle === 'atlas' && !window.S2BAtlas) return;
+        const b = elt('button', 'c3d-plus-item'); b.type = 'button'; b.setAttribute('role', 'menuitem');
+        b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[cle] || ICONES.plus}</svg>`;
+        const txt = elt('span'); txt.append(elt('b', '', nom), elt('small', '', aide)); b.append(txt);
+        b.addEventListener('click', (e) => { e.stopPropagation(); fermerPlus(); fn(); });
+        plusBoite.append(b);
+      });
+    });
+    plusBoite.hidden = false;
+    boutonsOptions.get('plus')?.b.setAttribute('aria-expanded', 'true');
+    plusBoite.querySelector('button')?.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', (e) => { if (!plusBoite.hidden && !plusBoite.contains(e.target)) fermerPlus(); });
   function listeLobes() {
     if (!lobesBoite.hidden) { lobesBoite.hidden = true; return; }
     const d = (S().donnees && S().donnees()) || {};
@@ -328,7 +375,7 @@
       E.point.scale.setScalar(0.16 * E.U); cerveau.add(E.point);
       camera.position.set(...regarder()); controles.target.set(0, 0, 0); controles.update();
       brancherSouris();
-      E.pret = true;
+      E.pret = true; racine.classList.add('c3d-pret');
     })();
     return E.chargement;
   }
@@ -508,6 +555,7 @@
   window.addEventListener('s2b-travail', (ev) => {
     const e = ev.detail || {}; if (!E.pret) return;
     const opt = boutonsOptions.get('apprendre');
+    if (e.type === 'debut') E.seance = { appris: 0, cats: new Set() };
     if (e.type === 'debut' || e.type === 'element') {
       E.travail = { source: e.source, texte: _t('préparation'), etape: 0 };
       if (opt) opt.b.classList.add('vivant');
@@ -528,10 +576,20 @@
         }, i * 260));
       });
       E.travail = null;
+      if (!E.seance) E.seance = { appris: 0, cats: new Set() };
+      E.seance.appris += 1; if (info) E.seance.cats.add(cat);
+      feter(info ? _t('✨ Nouvelle fiche dans {0}', info.libelle) : _t('✨ Nouvelle fiche apprise'), info ? () => zoomer(cat) : null, 5200);
     } else if (e.type === 'fin' || e.type === 'echec' || e.type === 'hors_sujet') {
       if (e.type === 'fin' && opt) opt.b.classList.remove('vivant');
-      if (e.type !== 'fin') E.travail = null;
-      if (e.type === 'fin') E.travail = null;
+      E.travail = null;
+      if (e.type === 'fin' && E.seance && E.seance.appris) {
+        // la fin d'une séance : tout le cerveau s'illumine doucement, une région après l'autre
+        const n = E.seance.appris, cats = [...E.seance.cats];
+        E.categories.forEach((c, i) => setTimeout(() => allumer(c.region, 0.8), 400 + i * 180));
+        setTimeout(() => feter(n > 1 ? _t('🧠 Séance finie : {0} nouvelles fiches', n) : _t('🧠 Séance finie : 1 nouvelle fiche'),
+          cats.length === 1 ? () => zoomer(cats[0]) : null, 7000), 900);
+      }
+      if (e.type === 'fin') E.seance = null;
     }
     majPied();
   });
@@ -670,13 +728,24 @@
       e.style.left = `${(p.x + 1) / 2 * innerWidth}px`; e.style.top = `${(1 - p.y) / 2 * innerHeight}px`;
     });
   }
+  let minuterieFete = 0;
+  function feter(texte, action, duree) {
+    fete.textContent = texte; fete.hidden = false; fete.classList.remove('sort'); fete.classList.toggle('cliquable', !!action);
+    fete.onclick = action ? () => { fete.hidden = true; action(); } : null;
+    clearTimeout(minuterieFete);
+    minuterieFete = setTimeout(() => { fete.classList.add('sort'); setTimeout(() => { fete.hidden = true; }, 600); }, duree);
+  }
   function majPied() {
     const d = E.donnees || {}, n = (d.neurones || []).length, k = E.categories.length;
     pied.innerHTML = '';
     const pouls = elt('i', 'c3d-pouls');
     if (E.travail) {
+      // la progression se voit (goal-gradient) : étape n sur 5, une barre qui avance, et la file qui reste
       pied.classList.add('actif');
-      pied.append(pouls, elt('b', '', _t('En train d’apprendre')), document.createTextNode(` · ${E.travail.texte || ''}`));
+      const et = Math.max(0, Math.min(5, E.travail.etape || 0)), file = (document.querySelector('#badge-file')?.textContent || '').trim();
+      pied.append(pouls, elt('b', '', _t('En train d’apprendre')), document.createTextNode(` · ${et ? _t('étape {0} sur 5', et) : _t('préparation')}${E.travail.texte && et ? ' · ' + E.travail.texte : ''}`));
+      if (file && file !== '0') pied.append(document.createTextNode(` · ${_t('{0} en attente', file)}`));
+      const barre = elt('span', 'c3d-progres'); const rempli = elt('i'); rempli.style.width = `${Math.max(6, et * 20)}%`; barre.append(rempli); pied.append(barre);
     } else if (E.recherche) {
       pied.classList.remove('actif');
       pied.append(elt('b', '', _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
@@ -726,8 +795,9 @@
       E.actifs.forEach((m) => { m.uniforms.uVoile.value = voile; });
       [E.dendrites, E.liens].forEach((x) => x && (x.material.opacity = x.userData.opacite * T.MathUtils.smoothstep(ti, 3.6, 5.6)));
       if (E.fl) E.fl.material.opacity = T.MathUtils.smoothstep(ti, 4, 6);
-      E.point.material.opacity = ti < 0 ? 0.75 + 0.25 * Math.sin(t * 5) : Math.max(0, 1 - ti / 1.4);
-      E.point.scale.setScalar(E.U * (ti < 0 ? 0.16 + 0.03 * Math.sin(t * 4) : 0.16 + ti * 0.25));
+      // le point lumineux respire lentement (moins d'une fois par seconde), puis s'efface en douceur
+      E.point.material.opacity = ti < 0 ? 0.8 + 0.12 * Math.sin(t * 2.2) : 0.92 * (1 - T.MathUtils.smoothstep(ti, 0.2, 2.4));
+      E.point.scale.setScalar(E.U * (ti < 0 ? 0.16 + 0.015 * Math.sin(t * 2.2) : 0.16 + T.MathUtils.smoothstep(ti, 0, 2.4) * 0.3));
       if (ti > 7) { E.intro = false; E.point.material.opacity = 0; E.matN.uniforms.uIntro.value = 99; E.actifs.forEach((m) => { m.uniforms.uVoile.value = 1; }); }
     }
     // musique : chaque région suit sa bande de notes, les basses font battre le cerveau
@@ -741,7 +811,8 @@
       if ((a.coup || 0) > 0.8 && Math.random() < 0.5) aleatoire();
     } else if (voix) E.actifs.forEach((m) => { m.uniforms.uSon.value = voix * 0.5; });
     else E.actifs.forEach((m) => { if (m.uniforms.uSon.value) m.uniforms.uSon.value *= 0.9; });
-    if (E.bloom) E.bloom.strength = 0.38 + battement * 0.5;
+    // la lueur monte doucement pendant l'ouverture (sinon la nuée de neurones au centre éblouit)
+    if (E.bloom) E.bloom.strength = (E.intro ? 0.12 + 0.26 * T.MathUtils.smoothstep(E.tempsIntro - E.debutIntro, 1.0, 5.0) : 0.38) + battement * 0.5;
     if (E.cerveau && !E.intro) E.cerveau.scale.setScalar(E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 + battement * 0.025));
     // caméra
     if (E.vol) {
@@ -827,6 +898,8 @@
   ['#badge-file', '#badge-mutations'].forEach((sel) => { const b = document.querySelector(sel); if (b) obsPastilles.observe(b, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true }); });
   addEventListener('keydown', (e) => {
     if (!E.ouvert || e.key !== 'Escape' || document.querySelector('.panneau.ouvert')) return;
+    if (!plusBoite.hidden) { e.preventDefault(); fermerPlus(); boutonsOptions.get('plus')?.b.focus(); return; }
+    if (!lobesBoite.hidden) { e.preventDefault(); lobesBoite.hidden = true; return; }
     if (E.zoom) { e.preventDefault(); zoomer(null); }
   });
 

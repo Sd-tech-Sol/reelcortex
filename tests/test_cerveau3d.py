@@ -88,3 +88,41 @@ def test_ouverture_et_atlas():
     css = lire("cerveau3d.css")
     assert ".c3d.c3d-plonge .c3d-scene" in css
     assert "opacity: doux ? 0.68 : 1" in lire("atlas.js")  # noms de l'Atlas en retrait, comme ceux du cerveau
+
+
+def test_ouverture_sans_flash():
+    """OWNER : « ça flash » au début. Cause : un NaN (pow d'un négatif, normale nulle) que la lueur étalait à tout
+    l'écran → une image noire. Et des smoothstep à bornes inversées (indéfinis en GLSL)."""
+    js = lire("cerveau3d.js")
+    assert "float f = clamp(1.0 - abs(dot(n, v)), 0.0, 1.0);" in js and "max(length(vN), 1e-5)" in js
+    assert not re.search(r"smoothstep\(0\.\d+(?: \+ [^,]+)?, 0\.0, ", js)  # plus de bornes inversées
+    assert "(t < 0.02 ? 0.25 : 1.0)" not in js and "smoothstep(0.0, 0.35, t)" in js  # les neurones apparaissent en fondu
+    assert "Math.sin(t * 5)" not in js  # le point respire lentement
+
+
+def test_lois_d_interface():
+    """Les 9 lois données par OWNER : Jakob, Hick, Fitts, Von Restorff, Doherty, Miller, goal-gradient, esthétique, peak-end."""
+    js, css = lire("cerveau3d.js"), lire("cerveau3d.css")
+    options = js.split("const OPTIONS = [", 1)[1].split("];", 1)[0]
+    cles = re.findall(r"\{ cle: '(\w+)'", options)
+    assert len(cles) <= 7 and cles[0] == "apprendre" and "plus" in cles  # Miller, Hick
+    assert "graphe" not in cles and "atlas" not in cles  # en retrait, dans « Plus »
+    assert "principale: true" in options and ".c3d-principale .c3d-rond" in css  # Von Restorff
+    assert "width: 66px; height: 66px" in css and "min-height: 52px" in css  # Fitts : grandes cibles
+    assert ".c3d-attente" in css and ".c3d.c3d-pret .c3d-attente" in css  # Doherty : jamais d'écran vide
+    assert "étape {0} sur 5" in js and ".c3d-progres" in css  # goal-gradient
+    assert "function feter(" in js and "Séance finie" in js  # peak-end
+    assert "if (!plusBoite.hidden) { e.preventDefault(); fermerPlus();" in js  # Jakob : Échap ferme le menu
+    t = lire("tableau.js")
+    assert "vue-autres" in t and "vGraphe.hidden = !(!etat.ouvert && !atlas && !c3d)" in t  # Graphe et Atlas derrière « ⋯ »
+
+
+def test_icone_cortex():
+    svg = lire("logo.svg")
+    assert "hémisphères" in svg and "anneau" not in svg  # un cortex, plus la planète à anneau
+    from PIL import Image
+    for t in (16, 32, 48, 64, 128, 180, 192, 256, 512):
+        assert Image.open(WEB / f"logo-{t}.png").size == (t, t)
+    ico = Image.open(WEB / "logo.ico")
+    assert (256, 256) in ico.info.get("sizes", {(256, 256)})
+    assert (RACINE / "site" / "favicon.svg").read_text(encoding="utf-8") == svg

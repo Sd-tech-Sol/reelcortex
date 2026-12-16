@@ -88,7 +88,17 @@
   vFiches.title = _t('Tableau de bord : tes fiches classées, cherchables, en cartes ou en lexique');
   vGraphe.title = _t('Le cerveau en neurones (2D ou 3D)');
   vAtlas.title = _t('Atlas spatial : tes domaines en étoiles et planètes');
-  vues.append(vCerveau, vFiches, vGraphe, vAtlas);
+  // TASK-088 (OWNER : « ce qui doit être mis de l'avant, c'est le cerveau ») : Graphe et Atlas restent là, mais rangés
+  // derrière « ⋯ » (loi de Hick : deux choix en vue au lieu de quatre); l'onglet de la vue en cours, lui, reste visible
+  const vAutres = bouton('vue-principale vue-autres', '⋯'); vAutres.title = _t('Autres vues : Graphe, Atlas');
+  vAutres.setAttribute('aria-haspopup', 'menu'); vAutres.setAttribute('aria-expanded', 'false');
+  const menuVues = elt('div', 'vues-menu'); menuVues.setAttribute('role', 'menu'); menuVues.hidden = true;
+  const entreeMenu = (txt, aide, fn) => { const b = bouton('vues-menu-item', txt); b.setAttribute('role', 'menuitem'); b.append(elt('small', '', aide)); b.addEventListener('click', () => { fermerMenuVues(); fn(); }); return b; };
+  function fermerMenuVues() { menuVues.hidden = true; vAutres.setAttribute('aria-expanded', 'false'); }
+  vAutres.addEventListener('click', (e) => { e.stopPropagation(); const v = menuVues.hidden; menuVues.hidden = !v; vAutres.setAttribute('aria-expanded', String(v)); });
+  document.addEventListener('click', (e) => { if (!menuVues.hidden && !menuVues.contains(e.target)) fermerMenuVues(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menuVues.hidden) { e.stopPropagation(); fermerMenuVues(); } }, true);
+  vues.append(vCerveau, vFiches, vGraphe, vAtlas, vAutres, menuVues);
 
   function installer() {
     document.body.append(racine);
@@ -354,7 +364,8 @@
     vFiches.setAttribute('aria-pressed', String(etat.ouvert && !atlas && !c3d));
     vGraphe.setAttribute('aria-pressed', String(!etat.ouvert && !atlas && !c3d));
     vAtlas.setAttribute('aria-pressed', String(atlas));
-    vAtlas.hidden = !window.S2BAtlas;
+    vGraphe.hidden = !(!etat.ouvert && !atlas && !c3d);  // seulement quand on y est
+    vAtlas.hidden = !window.S2BAtlas || !atlas;
   }
   function pause(v) { if (S().pauserRendu) S().pauserRendu(v, 'tableau'); }
   function ouvrir() {
@@ -381,6 +392,9 @@
   vFiches.addEventListener('click', montrerTableau);
   vGraphe.addEventListener('click', montrerGraphe);
   vAtlas.addEventListener('click', () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); });
+  menuVues.append(
+    entreeMenu(_t('Graphe'), _t('le cerveau en neurones, 2D ou 3D'), montrerGraphe),
+    entreeMenu(_t('Atlas'), _t('tes domaines en étoiles et planètes'), () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); }));
 
   // le catalogue complet arrive à chaque rafraîchissement du cerveau (nouvelle fiche, renommage…)
   window.addEventListener('s2b-atlas-catalogue', (e) => { etat.donnees = e.detail; if (etat.ouvert) rendre(); });

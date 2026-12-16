@@ -98,7 +98,7 @@ body.cerveau3d-ouvert .barre .actions .sep { display: none; }
 
 /* veille : seulement le cerveau, plus large; rien d'autre */
 .c3d-veille .c3d-options, .c3d-veille .c3d-circuits, .c3d-veille .c3d-pied, .c3d-veille .c3d-survol, .c3d-veille .c3d-noms,
-.c3d-veille .c3d-zoom-tete, .c3d-veille .c3d-zoom-liste, .c3d-veille .c3d-lobes { display: none !important; }
+.c3d-veille .c3d-zoom-tete, .c3d-veille .c3d-zoom-liste, .c3d-veille .c3d-lobes, .c3d-veille .c3d-plus { display: none !important; }
 body.veille.cerveau3d-ouvert #graphe { visibility: hidden; }
 
 /* écrans moyens : options plus serrées; téléphone : une barre d'options en bas */
@@ -132,3 +132,48 @@ body.veille.cerveau3d-ouvert #graphe { visibility: hidden; }
 .c3d.c3d-plonge .c3d-scene { opacity: 0; filter: brightness(2.2) blur(8px); }
 .c3d.c3d-plonge .c3d-options, .c3d.c3d-plonge .c3d-circuits, .c3d.c3d-plonge .c3d-pied { opacity: 0; transition: opacity .3s ease; }
 @media (prefers-reduced-motion: reduce) { .c3d .c3d-scene { transition: none; } }
+
+/* ---------- TASK-088 · lois d'interface ---------- */
+/* Von Restorff : Apprendre, l'action principale, ressort (anneau chaud, un peu plus grand) */
+.c3d-principale .c3d-rond { width: 74px; height: 74px; border-color: #ffd28a; background: radial-gradient(circle at 50% 40%, rgba(255, 190, 110, .32), rgba(40, 24, 8, .55));
+  box-shadow: 0 0 0 1px rgba(255, 210, 140, .35), 0 0 26px rgba(255, 180, 90, .35); }
+.c3d-principale .c3d-rond svg { stroke: #ffe2b0; }
+.c3d-principale .c3d-option-nom { color: #ffe7c4; font-weight: 700; }
+/* Fitts : toute l'option (rond + nom) se clique; retour visuel immédiat au clic (Doherty) */
+.c3d-option:active .c3d-rond { transform: scale(.94); transition-duration: .05s; }
+/* « Plus » : un petit menu à côté du bouton, par groupes */
+.c3d-plus { position: absolute; z-index: 6; right: calc(max(70px, 7.5vw) + 64px); top: 50%; transform: translateY(-40%); width: 286px;
+  max-height: calc(100vh - 160px); overflow: auto; padding: 8px; border-radius: 16px; border: 1px solid rgba(140, 220, 255, .22);
+  background: rgba(3, 14, 28, .9); backdrop-filter: blur(16px); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+.c3d-plus[hidden] { display: none; }
+.c3d-plus h4 { margin: 8px 10px 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: rgba(190, 225, 255, .6); font-weight: 600; }
+.c3d-plus-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 10px; border: 0; border-radius: 11px;
+  background: transparent; color: #e8f3ff; text-align: left; font: inherit; cursor: pointer; }
+.c3d-plus-item svg { flex: none; width: 22px; height: 22px; stroke: var(--c3d-bord, #8fe3ff); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.c3d-plus-item span { display: grid; gap: 1px; } .c3d-plus-item b { font-weight: 600; font-size: 14px; }
+.c3d-plus-item small { font-size: 12px; color: rgba(200, 225, 245, .62); }
+.c3d-plus-item:hover, .c3d-plus-item:focus-visible { background: rgba(120, 210, 255, .12); outline: none; }
+/* peak-end : la bulle d'une fiche apprise ou d'une séance finie */
+.c3d-fete { position: absolute; z-index: 5; left: 50%; top: 86px; transform: translateX(-50%); padding: 12px 20px; border-radius: 999px;
+  border: 1px solid rgba(255, 220, 160, .45); background: rgba(30, 20, 8, .72); color: #fff3df; font: inherit; font-size: 15px; font-weight: 600;
+  box-shadow: 0 0 30px rgba(255, 190, 100, .3); backdrop-filter: blur(10px); animation: c3d-fete-entre .5s cubic-bezier(.2, .8, .2, 1.2) both; cursor: default; }
+.c3d-fete.cliquable { cursor: pointer; } .c3d-fete.cliquable:hover { border-color: #ffd9a0; }
+.c3d-fete[hidden] { display: none; }
+.c3d-fete.sort { animation: c3d-fete-sort .6s ease forwards; }
+@keyframes c3d-fete-entre { from { opacity: 0; transform: translate(-50%, -10px) scale(.92); } }
+@keyframes c3d-fete-sort { to { opacity: 0; transform: translate(-50%, -8px); } }
+/* goal-gradient : la barre de l'apprentissage en cours */
+.c3d-progres { display: inline-block; vertical-align: middle; width: 120px; height: 5px; margin-left: 12px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.c3d-progres i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #6fd8ff, #ffd28a); transition: width .6s ease; }
+/* Doherty : avant que la 3D soit prête, un point lumineux qui respire tout de suite (jamais un écran vide) */
+.c3d-attente { position: absolute; left: 50%; top: 52%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0, #bfefff 30%, rgba(120, 210, 255, .35) 60%, transparent 72%);
+  box-shadow: 0 0 40px 18px rgba(110, 200, 255, .22); animation: c3d-respire 2.8s ease-in-out infinite; transition: opacity .6s ease; }
+.c3d.c3d-pret .c3d-attente { opacity: 0; }
+@keyframes c3d-respire { 50% { transform: scale(1.18); opacity: .85; } }
+/* Hick : dans le cerveau, la barre du haut garde l'essentiel (chercher, musique, veille, aide, thème) */
+body.cerveau3d-ouvert :is(#btn-nouveau, #btn-projets, #btn-agent, #btn-apparence, #btn-journal) { display: none !important; }
+.c3d-petit .c3d-plus { right: 12px; left: 12px; width: auto; top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); transform: none; }
+.c3d-petit .c3d-principale .c3d-rond { width: 54px; height: 54px; }
+.c3d-petit .c3d-fete { top: 70px; max-width: calc(100vw - 32px); }
+@media (prefers-reduced-motion: reduce) { .c3d-attente, .c3d-fete { animation: none; } }

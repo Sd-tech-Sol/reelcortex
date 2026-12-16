@@ -1,6 +1,6 @@
 """Fabrique l'icône Windows (.ico) à partir des rendus du logo ReelCortex (reelcortex/web/logo-*.png).
 
-Les rendus PNG viennent de reelcortex/web/logo.svg (planète-cerveau et anneau de pellicule), une taille par fichier
+Les rendus PNG viennent de reelcortex/web/logo.svg (un cortex vu de face, translucide; logo-petit pour 16 et 32 px), une taille par fichier
 pour garder un dessin net même en 16 px.
 """
 import sys

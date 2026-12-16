@@ -95,8 +95,8 @@ documentary or a 60-page PDF works the same way and gives one structured note, p
 ReelCortex opens on **Brain**: a real human brain in 3D, seen from the front, translucent and softly glowing. Each
 topic lives in its own region and each note is a point of light there. Names appear only when you hover; click a note
 to open it, or click a region to dive into it and list its notes. While videos are being learned, you see the
-activity travel live from region to region. Everything else is in the options around the brain: Learn, Notes,
-Toolbox, Graph, Atlas, linked brains, evolution, mutations, devices and settings.
+activity travel live from region to region, step by step. Everything else is in seven options around the brain:
+**Learn**, Notes, Toolbox, Evolution, Mutations, Settings and **More** (linked brains, devices, appearance, other views).
 
 | | |
 |---|---|
@@ -111,9 +111,8 @@ names on hover or always, resting activity, following the music, and the options
 the music work as before, on the 3D brain.
 
 **Notes** shows what you learned by topic and subcategory, with recent notes first and filters by type (recipes,
-techniques, tips, tools, facts). Switch between cards and an **A–Z index**, or search everything. **Graph** shows the
-same notes as a brain of neurons in 2D or 3D, and **Atlas** as stars and planets in the same underwater colors as the
-brain. Your last choice is kept.
+techniques, tips, tools, facts). Switch between cards and an **A–Z index**, or search everything. Your last choice is
+kept. The older views are still there, tucked behind **⋯**: a 2D/3D graph of neurons and a space atlas.
 
 ![The notes dashboard: sample notes sorted by topic, recent notes and type filters](docs/images/dashboard.png)
 
@@ -126,28 +125,32 @@ brain. Your last choice is kept.
 
 </details>
 
-## Graph gallery
-
-![Crystal Infinity, Spiral of Stars and Star Tree in 2D](docs/images/looks.png)
+## Gallery
 
 *Captured in ReelCortex with sample notes. No mock graphics.*
 
 | | |
 |---|---|
-| ![Spiral of Stars in Synthwave](docs/images/brain_2d_spiral.webp) | ![Star Tree in Northern Lights](docs/images/brain_2d_aurora.webp) |
-| **Spiral of Stars × Synthwave.** Diamond notes on a nebula background. | **Star Tree × Northern Lights.** Ring-shaped notes on glowing branches. |
-| ![Crystal Infinity in 2D](docs/images/brain_2d.png) | ![Nebula in 3D](docs/images/brain_3d.png) |
-| **Crystal Infinity, 2D.** 180 sample notes in five regions. | **3D.** Explore the same brain in depth. |
-| ![A note with ingredients, quantities and steps](docs/images/note.png) | ![The space atlas: one star per category](docs/images/atlas.png) |
-| **A recipe note.** Estimated quantities are marked ≈. | **The space atlas.** Your categories as stars, around your brain's central star. |
-| ![A category as a solar system](docs/images/atlas_system.png) | ![A planet opened as a gallery of notes](docs/images/atlas_gallery.png) |
-| **A category as a solar system.** Each planet is a subcategory. | **A planet's gallery.** Click a planet to see its notes, then open one in place. |
-| ![Landing on a planet: a landscape where each marker is a note](docs/images/atlas_landscape.png) | ![Sky styles for the atlas](docs/images/atlas_styles.png) |
-| **Land on a planet.** Walk through a landscape where each marker is a note. | **60 sky styles.** Realistic, nebula, galaxy, constellation or brain, in 12 palettes (the brain's included). |
-| ![Appearance: ambiences, scenes, backgrounds, light](docs/images/appearance.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
-| **50 ambiences × 97 scenes × 9 backgrounds.** Make the graph yours. *(Polar aurora × Spiral of stars, 2D)* | **Linked devices.** Pair a phone or another PC on your Wi-Fi. |
-| ![Settings](docs/images/settings.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
-| **Settings.** AI engine, language, updates. | **Phone companion.** Browse and search your notes, send videos from your phone. |
+| ![A note with ingredients, quantities and steps](docs/images/note.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
+| **A recipe note.** Estimated quantities are marked ≈. | **Phone companion.** Browse and search your notes, send videos from your phone. |
+| ![Settings](docs/images/settings.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
+| **Settings.** AI engine, language, updates. | **Linked devices.** Pair a phone or another PC on your Wi-Fi. |
+
+<details>
+<summary>Other views, behind ⋯: the graph of neurons and the space atlas</summary>
+
+| | |
+|---|---|
+| ![The graph of neurons in 2D](docs/images/brain_2d.png) | ![The graph of neurons in 3D](docs/images/brain_3d.png) |
+| **The graph, 2D and 3D.** Your notes as neurons (50 ambiences × 97 scenes). | **The graph, 3D.** The same notes in depth. |
+| ![The space atlas: one star per category](docs/images/atlas.png) | ![A category as a solar system](docs/images/atlas_system.png) |
+| **The space atlas.** Your categories as stars, in the brain's colors. | **A category as a solar system.** Each planet is a subcategory. |
+| ![A planet opened as a gallery of notes](docs/images/atlas_gallery.png) | ![Sky styles for the atlas](docs/images/atlas_styles.png) |
+| **A planet's gallery.** Click a planet to see its notes. | **60 sky styles**, the brain's palettes included. |
+| ![Appearance: ambiences, scenes, backgrounds, light](docs/images/appearance.png) | ![Landing on a planet: a landscape where each marker is a note](docs/images/atlas_landscape.png) |
+| **Appearance of the graph.** Ambiences, scenes, backgrounds, light. | **Land on a planet.** A landscape where each marker is a note. |
+
+</details>
 
 ## Features
 
@@ -162,7 +165,7 @@ brain. Your last choice is kept.
   (“tarp” finds “shelter”), typical questions and the full text.
 - **A brain that grows.** It starts as a single cell and grows with every video: regions, synapses, growth stages, an
   evolution timeline, and new neurons appearing live while videos are processed.
-- **Space atlas.** Each category is a star and each subcategory a planet you can open as a gallery or land on.
+- **Other views, if you want them.** Behind **⋯**, the same notes as a 2D/3D graph of neurons or a space atlas.
 - **Screensaver.** The 3D brain, full screen, glowing with the music playing on your computer.
 - **Easy learning queue.** Paste links or drop video files, documents and Messenger exports anywhere on the page.
   Parallel lanes, quick sort, duplicate detection, clear error messages with a *Retry* button.

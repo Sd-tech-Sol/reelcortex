@@ -17,6 +17,9 @@ are always kept.
   learned. Opening animation (a single point of light, then the neurons swim to their regions), music and screensaver
   work on it. Settings: jellyfish, abyss or coral colors, detail, glow, rotation, region names, resting activity.
   Brain model: Human Reference Atlas (HuBMAP), CC BY 4.0.
+- **A cortex icon.** The app, desktop shortcut and page now use a cortex seen from the front instead of the planet.
+- **Clearer around the brain.** Seven options (Learn stands out), the rest under More; learning shows "step n of 5"
+  with a progress bar; a note learned and a finished session each get a short moment of their own.
 - **Notes, the new home screen.** ReelCortex now opens on a dashboard of everything you learned: topics and
   subcategories on the side, recent notes first, filters by type (recipes, techniques, tips, tools, facts), cards or an
   A–Z index, and its own search across your notes and linked folders. A note opens in the usual side panel.
@@ -40,6 +43,8 @@ are always kept.
 
 ### Changed
 
+- **The graph and the atlas step back.** They stay one click away, behind ⋯ in the tabs and More around the brain.
+
 - The animated opening no longer plays at every launch when Notes is the home screen; turn it on in Appearance ›
   Background, or make the Graph your home screen to keep it as before. The live demo also lands on Notes.
 - The graph's own buttons (speed, music, 2D/3D, labels, effects, light, recenter, screensaver) only show in the Graph
@@ -54,6 +59,11 @@ are always kept.
   the bushcraft camp, the treasure hunt and the Blocks style of planet landscapes. The Atlas keeps its galleries,
   landscapes and planet objects, now in the brain's underwater colors when no sky style was chosen (60 sky styles, two
   new palettes). Invitation links that open the Atlas still work.
+
+### Fixed
+
+- **Flashes during the brain's opening.** A rare invalid value in the glow could turn a whole frame black; the
+  opening is also smoother (neurons fade in, the point of light breathes slowly).
 
 ## [0.9.0] - 2026-12-12
 

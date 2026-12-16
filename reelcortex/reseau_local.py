@@ -137,7 +137,7 @@ def _icone_png(taille: int) -> bytes:
     return _ICONES[taille]
 
 
-ICONE_SVG = (WEB / "logo.svg").read_bytes()  # le logo ReelCortex (planète-cerveau, anneau de pellicule)
+ICONE_SVG = (WEB / "logo.svg").read_bytes()  # le logo ReelCortex (un cortex vu de face, translucide, TASK-088)
 
 
 class Reseau:
