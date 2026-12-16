@@ -297,14 +297,15 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
 
     @app.get("/")
     def accueil():
-        # chaque script et feuille de style porte sa date : après une mise à jour, F5 suffit (pas de vieux fichier en cache)
+        # chaque script, feuille de style et image de la page porte sa date : après une mise à jour, F5 suffit (pas de vieux fichier en cache)
         html = (WEB / "index.html").read_text(encoding="utf-8")
 
         def versionner(m: re.Match) -> str:
             f = WEB / m.group(2)
             v = int(f.stat().st_mtime) if f.is_file() else 0
             return f'{m.group(1)}/web/{m.group(2)}?v={v}"'
-        html = re.sub(r'((?:src|href)=")/web/([\w./-]+\.(?:js|css))"', versionner, html)
+        # (le logo et les icônes aussi, TASK-088 : sinon le navigateur gardait l'ancienne planète en cache)
+        html = re.sub(r'((?:src|href)=")/web/([\w./-]+\.(?:js|css|svg|png|ico))"', versionner, html)
         return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
     @app.get("/langue.js")

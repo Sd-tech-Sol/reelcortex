@@ -135,7 +135,7 @@ def construire(site: Path, sortie: Path) -> dict:
         empreinte = sha256((demo_dir / rel).read_bytes()).hexdigest()[:12]
         return f'{prefixe}{rel}?v={empreinte}"'
 
-    html = re.sub(r'((?:src|href)=")(web/[^"]+\.(?:js|css))"', versionner, html)
+    html = re.sub(r'((?:src|href)=")(web/[^"]+\.(?:js|css|svg|png|ico))"', versionner, html)
     html = html.replace("<title>", '<meta name="robots" content="noindex">\n<title>', 1)
     (demo_dir / "index.html").write_text(html, encoding="utf-8")
 

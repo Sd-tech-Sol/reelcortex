@@ -132,3 +132,14 @@ def test_icone_cortex():
     r = (RACINE / "RACCOURCI.cmd").read_text(encoding="utf-8")
     assert "logo-cortex.ico" in r and "ie4uinit.exe -show" in r
     assert 'else "logo-cortex.ico"' in (WEB.parent / "cli.py").read_text(encoding="utf-8")
+
+
+def test_logo_jamais_en_cache():
+    """OWNER : « dans l'application aussi » — le navigateur gardait l'ancien logo : la page date maintenant ses images."""
+    from fastapi.testclient import TestClient
+    from reelcortex import serveur
+    html = TestClient(serveur.creer_app(None)).get("/").text if hasattr(serveur, "creer_app") else ""
+    src = (WEB.parent / "serveur.py").read_text(encoding="utf-8")
+    assert r"\.(?:js|css|svg|png|ico))" in src
+    if html:
+        assert re.search(r'src="/web/logo\.svg\?v=\d+"', html) and re.search(r'href="/web/logo-32\.png\?v=\d+"', html)
