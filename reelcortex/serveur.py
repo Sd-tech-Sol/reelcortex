@@ -118,6 +118,7 @@ REGLAGES = {
     "moteur.paralleles": _liste_moteurs,
     "moteur.preparations": _entier(1, 3),
     "moteur.garder_eveille": _booleen,  # TASK-089 : pas de mise en veille pendant que la file apprend
+    "moteur.reprendre_au_demarrage": _booleen,  # TASK-089 : la file coupée en plein travail reprend à l'ouverture
     "claude_code.modele": _texte(80),
     "claude_code.effort": _choix("", "low", "medium", "high", "xhigh", "max"),
     "claude_code.modele_leger": _texte(80),
@@ -275,6 +276,9 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         except Exception:  # noqa: BLE001 — jamais bloquant pour l'ouverture du cerveau
             pass
     ouvrier = travaux.Ouvrier(lambda: S["cfg"])
+    if cfg is not None and travaux.a_reprendre(cfg):
+        # TASK-089 : la file travaillait quand le programme s'est fermé (ou l'ordinateur a redémarré) : elle reprend
+        threading.Timer(5.0, ouvrier.lancer).start()
     def _apres_paquet(r: dict) -> None:
         if r.get("gardes"):
             ouvrier.lancer()

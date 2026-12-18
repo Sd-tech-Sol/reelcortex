@@ -54,6 +54,8 @@ DEFAUTS: dict = {
         "nom": "claude-code",
         # Empêcher l'ordinateur de se mettre en veille pendant que la file apprend (l'écran peut s'éteindre)
         "garder_eveille": True,
+        # La file coupée en plein travail (programme fermé, ordinateur redémarré) reprend toute seule à l'ouverture
+        "reprendre_au_demarrage": True,
     },
     "claude_code": {
         "commande": "claude",

@@ -51,6 +51,16 @@ def conseil(erreur: str) -> str:
     return t("Réessaie. Si ça recommence, ouvre le lien dans ton navigateur pour vérifier qu'il marche.")
 
 
+def marque_en_cours(cfg: Config):
+    """Le fichier qui dit que la file travaillait (TASK-089, reprise à l'ouverture)."""
+    return cfg.interne / "file_en_cours"
+
+
+def a_reprendre(cfg: Config) -> bool:
+    """Vrai si la file travaillait quand le programme s'est fermé (et que la reprise est voulue)."""
+    return bool(cfg["moteur"].get("reprendre_au_demarrage", True)) and marque_en_cours(cfg).exists()
+
+
 class Ouvrier:
     def __init__(self, cfg_actuel: Callable[[], Config | None]):
         self._cfg = cfg_actuel
@@ -141,6 +151,14 @@ class Ouvrier:
             return
         self.statut.update(actif=True, source=None, etape=0, texte="", lot_fait=0, lot_total=0, ok=0, echecs=0,
                            restant_s=None, limite=None, moteur=None, par_moteur={})
+        # TASK-089 : marque « la file travaille ». Retirée à la fin normale, à la pause ou sur une erreur; si le
+        # programme est fermé ou l'ordinateur redémarré en plein travail, elle reste, et la file reprend à l'ouverture.
+        marque = marque_en_cours(cfg)
+        try:
+            marque.parent.mkdir(parents=True, exist_ok=True)
+            marque.write_text(datetime.now().isoformat(timespec="seconds"), encoding="utf-8")
+        except OSError:
+            pass
         self.publier("debut")
         try:
             # toute la nuit s'il le faut : l'ordinateur ne s'endort pas tant que la file apprend (TASK-089)
@@ -154,6 +172,10 @@ class Ouvrier:
             self.publier("erreur", message=str(e), conseil=conseil(str(e)),
                          trace="".join(traceback.format_exception(type(e), e, e.__traceback__)))
         finally:
+            try:
+                marque.unlink(missing_ok=True)
+            except OSError:
+                pass
             self.statut.update(actif=False, source=None, etape=0, texte="", restant_s=None)
             self.publier("fin", ok=self.statut["ok"], echecs=self.statut["echecs"], en_pause=self.statut["en_pause"])
         if self.statut["ok"]:

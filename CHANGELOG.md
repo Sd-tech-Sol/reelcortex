@@ -13,6 +13,9 @@ are always kept.
 
 - **Learning keeps the computer awake.** While the queue is learning, including while it waits for an AI usage limit
   to reset, the computer no longer goes to sleep (the screen can still turn off). Setting: `moteur.garder_eveille`.
+- **Learning resumes by itself.** If the app is closed or the computer restarts while the queue is learning, the
+  queue starts again on its own the next time ReelCortex opens (pausing it yourself still keeps it paused).
+  Setting: `moteur.reprendre_au_demarrage`.
 - **Full-screen button.** A button at the top right puts the whole app in full screen, hiding the browser's address
   bar and the taskbar; the same button or Esc brings them back.
 
@@ -73,6 +76,9 @@ are always kept.
   new palettes). Invitation links that open the Atlas still work.
 
 ### Fixed
+
+- **No more terminal windows while learning (Windows).** Each note used to open console windows for Claude Code,
+  Codex and ffmpeg; they now all run hidden (windows asked for on purpose, like the update, still open).
 
 - **Flashes during the brain's opening.** A rare invalid value in the glow could turn a whole frame black; the
   opening is also smoother (neurons fade in, the point of light breathes slowly).
