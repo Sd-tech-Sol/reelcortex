@@ -1119,3 +1119,9 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
   .atlas-lecture-fiche { width: calc(100vw - 16px); height: calc(100dvh - 24px); border-radius: 14px; }
   .atlas-lecture-fiche > #panneau-fiche.panneau { padding: 14px 18px 28px; }
 }
+
+/* TASK-089 : bouton plein écran (en haut à droite) — une icône pour entrer, l'autre pour sortir */
+#btn-plein .reduire, #btn-plein.actif .agrandir { display: none; }
+#btn-plein.actif .reduire { display: inline; }
+#btn-plein[hidden] { display: none !important; }
+

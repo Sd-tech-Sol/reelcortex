@@ -11,7 +11,7 @@ import time
 from collections import deque
 from typing import Callable
 
-from . import journal, pipeline, structure
+from . import eveil, journal, pipeline, structure
 from .config import Config
 from .langue import marquer as _t, t
 from .moteurs import LimiteAtteinte, MOTEURS_NOMS, creer as creer_moteur, detecter_limite
@@ -143,7 +143,9 @@ class Ouvrier:
                            restant_s=None, limite=None, moteur=None, par_moteur={})
         self.publier("debut")
         try:
-            with pipeline.verrou_traitement(cfg) as rafraichir:
+            # toute la nuit s'il le faut : l'ordinateur ne s'endort pas tant que la file apprend (TASK-089)
+            with eveil.garder_eveille(bool(cfg["moteur"].get("garder_eveille", True))), \
+                    pipeline.verrou_traitement(cfg) as rafraichir:
                 self._traiter(cfg, rafraichir)
         except pipeline.DejaEnCours as e:
             self.publier("erreur", message=str(e), conseil=t("Regarde s’il y a une autre fenêtre « ReelCortex » ouverte. Si rien n’avance nulle part, réessaie dans 3 minutes : un traitement figé est remplacé tout seul."))

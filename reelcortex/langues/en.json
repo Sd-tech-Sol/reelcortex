@@ -3411,5 +3411,7 @@
  "{0} adoptés": "{0} adopted",
  "{0} domaines": "{0} topics",
  "{0} idées à regarder": "{0} ideas to look at",
- "{0} outils": "{0} tools"
+ "{0} outils": "{0} tools",
+ "Plein écran": "Full screen",
+ "Plein écran : cacher la barre d'adresse et la barre des tâches": "Full screen: hide the address bar and the taskbar"
 }

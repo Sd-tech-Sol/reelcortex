@@ -11,6 +11,11 @@ are always kept.
 
 ### Added
 
+- **Learning keeps the computer awake.** While the queue is learning, including while it waits for an AI usage limit
+  to reset, the computer no longer goes to sleep (the screen can still turn off). Setting: `moteur.garder_eveille`.
+- **Full-screen button.** A button at the top right puts the whole app in full screen, hiding the browser's address
+  bar and the taskbar; the same button or Esc brings them back.
+
 - **A real 3D brain as the home screen.** ReelCortex now opens on a translucent human brain seen from the front, like a
   jellyfish: each topic lives in its own region and each note is a point of light. Names appear on hover; click a note
   to open it, or a region to dive into it and list its notes. Live activity travels through the brain while videos are

@@ -117,6 +117,7 @@ REGLAGES = {
     "moteur.releve": _liste_moteurs,
     "moteur.paralleles": _liste_moteurs,
     "moteur.preparations": _entier(1, 3),
+    "moteur.garder_eveille": _booleen,  # TASK-089 : pas de mise en veille pendant que la file apprend
     "claude_code.modele": _texte(80),
     "claude_code.effort": _choix("", "low", "medium", "high", "xhigh", "max"),
     "claude_code.modele_leger": _texte(80),

@@ -52,6 +52,8 @@ DEFAUTS: dict = {
     "moteur": {
         # claude-code | codex | anthropic | ollama | factice (tests)
         "nom": "claude-code",
+        # Empêcher l'ordinateur de se mettre en veille pendant que la file apprend (l'écran peut s'éteindre)
+        "garder_eveille": True,
     },
     "claude_code": {
         "commande": "claude",

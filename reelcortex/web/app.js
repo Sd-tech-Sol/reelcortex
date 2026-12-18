@@ -1949,6 +1949,25 @@
   }
   window.addEventListener('s2b-figure', () => decorScene());  // couleur, vitesse ou densité de la figure changée
   $('#btn-theme').addEventListener('click', () => appliquerTheme(etat.theme === 'sombre' ? 'clair' : 'sombre'));
+  // TASK-089 (OWNER : « un bouton en haut à droite pour mettre en plein écran ») : toute l'appli en plein écran,
+  // sans la barre d'adresse ni la barre des tâches; le même bouton ou Échap en ressort
+  (() => {
+    const b = $('#btn-plein'), d = document.documentElement;
+    if (!b) return;
+    if (!d.requestFullscreen || document.fullscreenEnabled === false) { b.hidden = true; return; }
+    const maj = () => {
+      const on = !!document.fullscreenElement;
+      b.classList.toggle('actif', on); b.setAttribute('aria-pressed', String(on));
+      const txt = on ? _t('Quitter le plein écran') : _t('Plein écran');
+      b.setAttribute('aria-label', txt); b.title = on ? txt : _t("Plein écran : cacher la barre d'adresse et la barre des tâches");
+    };
+    b.addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    });
+    document.addEventListener('fullscreenchange', maj);
+    maj();
+  })();
   $('#btn-evolution').addEventListener('click', () => basculerPanneau('panneau-evolution'));
   $('#btn-2d3d').textContent = etat.mode3d ? '3D' : '2D';
   $('#btn-2d3d').title = etat.mode3d ? _t('Vue en 3D — clic pour passer en 2D (plus léger)') : _t('Vue en 2D — clic pour passer en 3D');
