@@ -3413,5 +3413,11 @@
  "{0} idées à regarder": "{0} ideas to look at",
  "{0} outils": "{0} tools",
  "Plein écran": "Full screen",
- "Plein écran : cacher la barre d'adresse et la barre des tâches": "Full screen: hide the address bar and the taskbar"
+ "Plein écran : cacher la barre d'adresse et la barre des tâches": "Full screen: hide the address bar and the taskbar",
+ "Zoom": "Zoom",
+ "Éloigner (touche −)": "Zoom out (− key)",
+ "Éloigner": "Zoom out",
+ "Rapprocher (touche +)": "Zoom in (+ key)",
+ "Rapprocher": "Zoom in",
+ "Vue d’ensemble": "Whole brain"
 }

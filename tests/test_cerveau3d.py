@@ -210,3 +210,14 @@ def test_theme_clair_hors_du_cerveau():
     pour le tableau des fiches et le graphe."""
     css = lire("cerveau3d.css")
     assert "body.cerveau3d-ouvert #btn-theme { display: none !important; }" in css
+
+
+def test_barre_de_zoom():
+    """OWNER : « une barre de zoom… sur mon laptop j'ai de la misère à zoomer avec le pad »."""
+    js, css = lire("cerveau3d.js"), lire("cerveau3d.css")
+    assert "const zoomBarre = elt('div', 'c3d-zoombarre')" in js and "zoomBarre, pied);" in js
+    assert "const DIST_MIN = 1.1, DIST_MAX = 9;" in js  # les mêmes bornes que la molette (OrbitControls)
+    assert "minDistance: 1.1, maxDistance: 9" in js
+    assert "majZoomBarre();" in js  # la glissière suit la molette et le pavé tactile
+    assert "e.key === '+' || e.key === '='" in js  # touches + et −
+    assert ".c3d-petit .c3d-zoombarre" in css  # téléphone : on pince, pas de barre

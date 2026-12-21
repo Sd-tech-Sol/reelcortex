@@ -243,13 +243,25 @@
   const zoomTete = elt('div', 'c3d-zoom-tete'); const zoomRetour = elt('button', 'c3d-retour'); zoomRetour.type = 'button';
   const zoomListe = elt('aside', 'c3d-zoom-liste');
   const pied = elt('div', 'c3d-pied');
+  // OWNER (« une barre de zoom… sur mon laptop j'ai de la misère à zoomer avec le pad ») : − glissière + et vue d'ensemble
+  const zoomBarre = elt('div', 'c3d-zoombarre'); zoomBarre.setAttribute('role', 'group'); zoomBarre.setAttribute('aria-label', _t('Zoom'));
+  const zMoins = elt('button', 'c3d-z-btn', '−'), zPlus = elt('button', 'c3d-z-btn', '+'), zVue = elt('button', 'c3d-z-vue');
+  const zGlisse = elt('input', 'c3d-z-glisse');
+  Object.assign(zGlisse, { type: 'range', min: '0', max: '100', step: '1', value: '30' });
+  zGlisse.setAttribute('aria-label', _t('Zoom'));
+  [zMoins, zPlus, zVue].forEach((b) => { b.type = 'button'; });
+  zMoins.title = _t('Éloigner (touche −)'); zMoins.setAttribute('aria-label', _t('Éloigner'));
+  zPlus.title = _t('Rapprocher (touche +)'); zPlus.setAttribute('aria-label', _t('Rapprocher'));
+  zVue.title = _t('Vue d’ensemble'); zVue.setAttribute('aria-label', _t('Vue d’ensemble'));
+  zVue.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';  // recentrer (pas l'icône du plein écran)
+  zoomBarre.append(zMoins, zGlisse, zPlus, zVue);
   const lobesBoite = elt('div', 'c3d-lobes'); lobesBoite.hidden = true;
   const plusBoite = elt('div', 'c3d-plus'); plusBoite.hidden = true; plusBoite.setAttribute('role', 'menu');
   // moments forts (loi peak-end) : une fiche apprise, une séance finie
   const fete = elt('button', 'c3d-fete'); fete.type = 'button'; fete.hidden = true;
   const attente = elt('div', 'c3d-attente'); attente.setAttribute('aria-hidden', 'true');  // réponse immédiate (Doherty)
   zoomTete.append(zoomRetour);
-  racine.append(scene3d, attente, rayons, circuits, noms, options, survolBulle, zoomTete, zoomListe, lobesBoite, fete, pied);
+  racine.append(scene3d, attente, rayons, circuits, noms, options, survolBulle, zoomTete, zoomListe, lobesBoite, fete, zoomBarre, pied);
   document.body.appendChild(racine);
   document.body.appendChild(plusBoite);  // hors du cerveau : la vitre « Plus » passe au-dessus du voile
 
@@ -1030,6 +1042,7 @@
     // activité de repos : des faisceaux s'allument au hasard (plus dans un cerveau mûr, jamais pendant un zoom)
     if (!E.zoom && !E.intro && E.faisceaux.length && Math.random() < dt * (0.2 + 1.1 * (E.maturite || 0.5)) * vivace * (veille ? 1.5 : 1)) aleatoire();
     E.controles.update();
+    if ((E.image = (E.image || 0) + 1) % 6 === 0) majZoomBarre();
     if (R.lueur && E.qualite !== 'leger') E.composeur.render(); else E.rendu.render(E.scene, E.camera);
     majNoms(false);
     mesurer(dt);
@@ -1068,6 +1081,31 @@
     if (S().pauserRendu) S().pauserRendu(false, 'cerveau3d');
     survolBulle.classList.remove('vu'); lobesBoite.hidden = true;
   }
+  // ------------------------------------------------------------ la barre de zoom
+  const DIST_MIN = 1.1, DIST_MAX = 9;
+  const versValeur = (d) => 100 * (Math.log(DIST_MAX) - Math.log(Math.min(DIST_MAX, Math.max(DIST_MIN, d)))) / (Math.log(DIST_MAX) - Math.log(DIST_MIN));
+  const versDistance = (v) => Math.exp(Math.log(DIST_MAX) - (Math.max(0, Math.min(100, v)) / 100) * (Math.log(DIST_MAX) - Math.log(DIST_MIN)));
+  function allerA(distance, duree = 0.28) {
+    if (!E.pret || !E.camera) return;
+    const cible = E.controles.target, dir = E.camera.position.clone().sub(cible);
+    if (dir.lengthSq() < 1e-9) dir.set(0, 0, 1);
+    dir.setLength(Math.min(DIST_MAX, Math.max(DIST_MIN, distance)));
+    E.vol = { t: 0, duree, de: E.camera.position.clone(), vers: cible.clone().add(dir), cibleDe: cible.clone(), cibleVers: cible.clone() };
+  }
+  const distance = () => (E.camera ? E.camera.position.distanceTo(E.controles.target) : 4);
+  const pas = (sens) => allerA(versDistance(versValeur(distance()) + sens * 12));
+  zMoins.addEventListener('click', (e) => { e.stopPropagation(); pas(-1); });
+  zPlus.addEventListener('click', (e) => { e.stopPropagation(); pas(1); });
+  zGlisse.addEventListener('input', () => { E.zGlisse = true; allerA(versDistance(+zGlisse.value), 0.12); });
+  zGlisse.addEventListener('change', () => { E.zGlisse = false; });
+  zVue.addEventListener('click', (e) => { e.stopPropagation(); if (E.zoom) zoomer(null); else if (E.pret) E.vol = { t: 0, duree: 0.6, de: E.camera.position.clone(), vers: new T.Vector3(...regarder()), cibleDe: E.controles.target.clone(), cibleVers: new T.Vector3() }; });
+  zoomBarre.addEventListener('pointerdown', (e) => e.stopPropagation());
+  function majZoomBarre() {  // la glissière suit aussi le zoom fait à la molette ou au pavé tactile
+    if (E.zGlisse || !E.camera) return;
+    const v = Math.round(versValeur(distance()));
+    if (+zGlisse.value !== v) zGlisse.value = String(v);
+    zMoins.disabled = v <= 0; zPlus.disabled = v >= 100;
+  }
   function redimensionner() {
     if (!E.rendu) return;
     E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix();
@@ -1094,6 +1132,10 @@
   const obsPastilles = new MutationObserver(suivrePastilles);
   ['#badge-file', '#badge-mutations'].forEach((sel) => { const b = document.querySelector(sel); if (b) obsPastilles.observe(b, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true }); });
   addEventListener('keydown', (e) => {
+    // + et − du clavier : rapprocher, éloigner (pas dans un champ de texte, pas sous une vitre ouverte)
+    if (E.ouvert && E.pret && (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '−') && !e.ctrlKey && !e.metaKey && !e.altKey
+        && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') && !document.activeElement?.isContentEditable
+        && !document.body.classList.contains('ecrin-ouvert')) { e.preventDefault(); pas(e.key === '+' || e.key === '=' ? 1 : -1); return; }
     if (!E.ouvert || e.key !== 'Escape' || document.querySelector('.panneau.ouvert')) return;
     if (!plusBoite.hidden) { e.preventDefault(); fermerPlus(); boutonsOptions.get('plus')?.b.focus(); return; }
     if (!lobesBoite.hidden) { e.preventDefault(); lobesBoite.hidden = true; return; }

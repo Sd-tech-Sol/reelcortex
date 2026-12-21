@@ -45,3 +45,16 @@ def test_marque_retiree_en_fin_normale():
     assert "marque.write_text(" in boucle and "marque.unlink(missing_ok=True)" in boucle.split("finally:")[1]
     serveur = (Path(__file__).resolve().parents[1] / "reelcortex" / "serveur.py").read_text(encoding="utf-8")
     assert "if cfg is not None and travaux.a_reprendre(cfg):" in serveur
+
+
+def test_limite_de_la_semaine_attend_le_bon_jour():
+    """Vu dans le journal de OWNER : « You've hit your weekly limit · resets Dec 21, 12am » lu comme « dans 30 min »."""
+    from datetime import datetime
+    from reelcortex.moteurs import _heure_reprise, detecter_limite
+    maintenant = datetime(2026, 12, 19, 1, 31)
+    r = _heure_reprise("You've hit your weekly limit · resets Dec 21, 12am (America/Toronto)", maintenant)
+    assert r == datetime(2026, 12, 21, 0, 1)
+    assert _heure_reprise("resets Jan 2 at 4:30pm", maintenant) == datetime(2027, 1, 2, 16, 31)  # l'an prochain
+    assert _heure_reprise("resets 2:10pm (America/Toronto)", datetime(2026, 12, 18, 9, 57)) == datetime(2026, 12, 18, 14, 11)
+    lim = detecter_limite("claude-code", "You've hit your weekly limit · resets Dec 21, 12am (America/Toronto)")
+    assert lim is not None and "weekly limit" in lim.message  # reconnue comme une limite (la date suit l horloge)

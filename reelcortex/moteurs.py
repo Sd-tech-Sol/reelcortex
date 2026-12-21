@@ -57,6 +57,23 @@ def _heure_reprise(texte: str, maintenant: datetime | None = None) -> datetime |
     """« try again at 5:17 AM », « resets 4:20am (Europe/Paris) », « resets 4am », « try again in 2 hours »."""
     maintenant = maintenant or datetime.now()
     t = texte.lower()
+    # TASK-089 : la limite de la semaine donne un jour (« resets Dec 21, 12am ») : attendre ce jour-là, pas
+    # réessayer toutes les 30 minutes comme si l'heure était inconnue
+    m = re.search(r"(?:try again|resets?|reset|available again)(?: on| at)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
+                  r"[a-z]*\.?\s*(\d{1,2})(?:st|nd|rd|th)?,?(?:\s*at)?\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m", t)
+    if m:
+        mois = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"].index(m.group(1)) + 1
+        h, mi = int(m.group(3)) % 12, int(m.group(4) or 0)
+        if m.group(5) == "p":
+            h += 12
+        try:
+            r = maintenant.replace(month=mois, day=int(m.group(2)), hour=h, minute=mi, second=0, microsecond=0)
+        except ValueError:
+            r = None
+        if r is not None:
+            if r < maintenant - timedelta(days=1):  # « Jan 2 » vu en décembre : l'an prochain
+                r = r.replace(year=r.year + 1)
+            return r + timedelta(minutes=1)
     m = re.search(r"(?:try again at|resets?(?: at)?|reset at|available again at)\s*(\d{1,2})(?::(\d{2}))?\s*([ap])\.?\s?m", t)
     if m:
         h, mi = int(m.group(1)) % 12, int(m.group(2) or 0)

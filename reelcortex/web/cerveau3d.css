@@ -84,6 +84,18 @@
   max-width: calc(100vw - 40px); overflow: hidden; text-overflow: ellipsis; padding: 9px 18px; border-radius: 999px; font-size: 13px; color: #9fb4cc;
   background: rgba(4, 18, 36, .5); border: 1px solid rgba(160, 230, 255, .12); backdrop-filter: blur(12px); }
 .c3d-pied b { color: #e8f3ff; font-weight: 600; }
+/* la barre de zoom (TASK-089) : en bas au centre, au-dessus du résumé; discrète, plus nette au survol */
+.c3d-zoombarre { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px;
+  padding: 5px 8px; border-radius: 999px; background: rgba(4, 12, 24, .55); border: 1px solid rgba(140, 200, 255, .14);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: .72; transition: opacity .25s ease; }
+.c3d-zoombarre:hover, .c3d-zoombarre:focus-within { opacity: 1; }
+.c3d-z-btn, .c3d-z-vue { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; cursor: pointer;
+  font: 300 20px/1 inherit; color: #cfe6ff; background: transparent; border: 1px solid transparent; }
+.c3d-z-btn:hover:not(:disabled), .c3d-z-vue:hover, .c3d-z-btn:focus-visible, .c3d-z-vue:focus-visible { border-color: rgba(140, 220, 255, .45); color: #fff; outline: none; }
+.c3d-z-btn:disabled { opacity: .35; cursor: default; }
+.c3d-z-vue svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.c3d-z-glisse { width: 180px; accent-color: #8fe3ff; cursor: pointer; }
+.c3d-petit .c3d-zoombarre, .c3d.c3d-plonge .c3d-zoombarre, .c3d-veille .c3d-zoombarre, body.ecrin-ouvert .c3d-zoombarre { display: none; }
 .c3d-pouls { width: 9px; height: 9px; border-radius: 50%; background: var(--c3d-bord); box-shadow: 0 0 10px var(--c3d-bord); display: inline-block; margin-right: 6px; }
 .c3d-pied.actif .c3d-pouls { animation: c3d-pouls 1s ease-in-out infinite; }
 @keyframes c3d-pouls { 50% { transform: scale(1.6); opacity: .6; } }

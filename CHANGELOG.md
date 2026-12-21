@@ -16,6 +16,8 @@ are always kept.
 - **Learning resumes by itself.** If the app is closed or the computer restarts while the queue is learning, the
   queue starts again on its own the next time ReelCortex opens (pausing it yourself still keeps it paused).
   Setting: `moteur.reprendre_au_demarrage`.
+- **Zoom bar on the brain.** Under the brain: zoom out, a slider, zoom in and a button back to the whole brain; the
+  + and − keys work too, and the slider follows the mouse wheel or touchpad (hard to pinch on some laptops).
 - **Full-screen button.** A button at the top right puts the whole app in full screen, hiding the browser's address
   bar and the taskbar; the same button or Esc brings them back.
 
@@ -76,6 +78,9 @@ are always kept.
   new palettes). Invitation links that open the Atlas still work.
 
 ### Fixed
+
+- **A weekly AI limit now waits for its day.** « resets Dec 21, 12am » was read as an unknown time, so the engine
+  retried every 30 minutes for two days; it now waits until the date given.
 
 - **No more terminal windows while learning (Windows).** Each note used to open console windows for Claude Code,
   Codex and ffmpeg; they now all run hidden (windows asked for on purpose, like the update, still open).
