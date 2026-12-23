@@ -11,6 +11,11 @@ are always kept.
 
 ### Added
 
+- **Use the same brain on a second computer.** On first launch, choose “I already have a ReelCortex on another
+  device”: link to your main ReelCortex (same Wi-Fi or Tailscale), compare its fingerprint, type the code, and its
+  notes are copied to this computer. The copy updates itself every 3 minutes, stays readable offline, and links you
+  paste are sent to the main ReelCortex, which makes the notes. A badge at the top shows whether you are up to date.
+
 - **Learning keeps the computer awake.** While the queue is learning, including while it waits for an AI usage limit
   to reset, the computer no longer goes to sleep (the screen can still turn off). Setting: `moteur.garder_eveille`.
 - **Learning resumes by itself.** If the app is closed or the computer restarts while the queue is learning, the

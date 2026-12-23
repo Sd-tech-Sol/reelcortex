@@ -748,7 +748,10 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         d = droits(request)
         return {"version": __version__, "pret": c is not None, "cerveau": c.cerveau.name if c else None, "chemin": None,
                 "windows": False, "distant": True, "appareil": moi["nom"],
-                "droits": {"envoyer": d["envoyer"], "toutes": d["categories"] == "toutes"}}
+                "droits": {"envoyer": d["envoyer"], "toutes": d["categories"] == "toutes"},
+                # TASK-090 : un appareil jumelé (déjà authentifié) apprend les adresses de la mère, Wi-Fi ET Tailscale,
+                # pour la rejoindre aussi hors de la maison
+                "adresses": adresses_locales(), "port": moi["port"]}
 
     @lan.get("/api/graphe")
     def api_graphe(request: Request):

@@ -38,6 +38,7 @@ from .recherche import Index
 from . import categories as categories_mod, journal, projets, scenarios, skill_global, sous_categories as sous_mod
 from . import outils_perso, son as son_mod
 from . import reseau_local
+from . import enfant as enfant_mod
 from . import maj as maj_mod, systeme
 from . import langue as langue_mod
 from .langue import t
@@ -819,7 +820,64 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             raise HTTPException(400, t("Impossible de créer le dossier : {0}", e.strerror or e))
         return {"chemin": str(chemin), "cerveau": chemin.name}
 
+    # ---------- TASK-090 : cet appareil, enfant d'un ReelCortex « mère » (copie des fiches, la mère apprend)
+    def _reindexer_enfant(chemins: list[str]) -> None:
+        c = S["cfg"]
+        m = enfant_mod.etat()
+        if c is None or not m.get("actif") or Path(m["dossier"]).resolve() != c.cerveau.resolve():
+            return
+        idx = Index(c.interne / "index.sqlite")
+        for ch in chemins:
+            f = c.cerveau / ch
+            if f.suffix == ".md" and f.is_file():
+                idx.ajouter(c.cerveau, f, valider=False)
+        idx.db.commit()
+
+    suiveur = enfant_mod.Suiveur(_reindexer_enfant)
+    app.state.suiveur = suiveur
+    suiveur.lancer()
+
+    @app.get("/api/enfant")
+    def api_enfant():
+        return enfant_mod.etat() | {"dossier_defaut": str(enfant_mod.dossier_defaut())}
+
+    @app.post("/api/enfant/devenir", dependencies=[Depends(protection_csrf)])
+    async def api_enfant_devenir(request: Request):
+        corps = await request.json()
+        if ouvrier.actif():
+            raise HTTPException(409, t("Un traitement est en cours : attends qu'il finisse pour changer de cerveau."))
+        try:
+            e = enfant_mod.devenir(str(corps.get("id", "")), str(corps.get("dossier") or "") or None)
+            chemin = Path(e["dossier"])
+            nouveau = preparer_cerveau(chemin, memoriser=False)
+            with verrou_cerveau:
+                memoriser_cerveau(chemin)
+                S["cfg"] = nouveau
+        except ValueError as err:
+            raise HTTPException(400, str(err))
+        except OSError as err:
+            raise HTTPException(400, t("Impossible de créer le dossier : {0}", err.strerror or err))
+        # la première copie peut être longue (toutes les fiches et leurs images) : on la fait ici, la page attend
+        etat_ = await asyncio.to_thread(enfant_mod.synchroniser, _reindexer_enfant)
+        return etat_ | {"chemin": str(chemin)}
+
+    @app.post("/api/enfant/synchroniser", dependencies=[Depends(protection_csrf)])
+    async def api_enfant_synchroniser():
+        try:
+            return await asyncio.to_thread(enfant_mod.synchroniser, _reindexer_enfant)
+        except ValueError as err:
+            raise HTTPException(409, str(err))
+
+    @app.post("/api/enfant/quitter", dependencies=[Depends(protection_csrf)])
+    def api_enfant_quitter():
+        return enfant_mod.quitter()
+
     # ---------- apprendre : liens, vidéos, exports
+    def _pas_sur_un_enfant() -> None:
+        if enfant_mod.actif():
+            raise HTTPException(409, t("Sur cet appareil, c'est ta mère ({0}) qui apprend : ajoute ce fichier depuis elle.",
+                                       enfant_mod.etat().get("nom", "?")))
+
     verrou_cerveau = threading.RLock()  # changement de cerveau ⟂ mise en file de l'autodidacte (revue 048-2)
 
     def _ajouter(sources: list[str], origine: str, lancer: bool, trier: str = "auto", c: Config | None = None) -> dict:
@@ -933,11 +991,18 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         if not liens:
             raise HTTPException(400, t("Aucun lien de vidéo trouvé. Colle un lien qui commence par https://"))
         trier = corps.get("trier", "auto") if corps.get("trier") in ("auto", "oui", "non") else "auto"
+        if enfant_mod.actif():  # TASK-090 : c'est la mère qui apprend; hors ligne, les liens attendent ici
+            try:
+                r = await asyncio.to_thread(enfant_mod.envoyer, "\n".join(liens))
+            except ValueError as err:
+                raise HTTPException(403, str(err))
+            return {"trouves": len(liens), "ajoutes": len(liens) if r["envoye"] else 0, "deja": 0, "enfant": r}
         return _ajouter(liens, "interface", bool(corps.get("lancer", True)), trier)
 
     @app.post("/api/apprendre/outil", dependencies=[Depends(protection_csrf)])
     async def api_apprendre_outil(request: Request):
         """Un prompt ou un skill collé (TASK-087) : l'IA le range dans la boîte à outils avec son mode d'emploi."""
+        _pas_sur_un_enfant()
         corps = await request.json()
         try:
             f = outils_perso.deposer_texte(C(), str(corps.get("texte", ""))[:outils_perso.MAX_TEXTE + 1],
@@ -950,6 +1015,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     async def api_apprendre_fichier(request: Request, nom: str = Query(..., max_length=255),
                                     lancer: bool = Query(True), trier: str = Query("auto", pattern="^(auto|oui|non)$"),
                                     outil: bool = Query(False)):
+        _pas_sur_un_enfant()
         c = C()
         ext = Path(nom).suffix.lower()
         if ext in outils_perso.EXT_OUTIL and (outil or ext in outils_perso.EXT_TOUJOURS):

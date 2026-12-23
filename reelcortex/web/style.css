@@ -1125,3 +1125,13 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 #btn-plein.actif .reduire { display: inline; }
 #btn-plein[hidden] { display: none !important; }
 
+/* TASK-090 : pastille « relié à ta mère » dans la barre du haut */
+.pastille-enfant { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--texte-doux); background: transparent; border: 1px solid var(--bord); white-space: nowrap; }
+.pastille-enfant i { width: 8px; height: 8px; border-radius: 50%; background: #6ee7a8; box-shadow: 0 0 8px #6ee7a8; }
+.pastille-enfant.hors-ligne i { background: #f2c94c; box-shadow: 0 0 8px #f2c94c; }
+.pastille-enfant.travaille i { animation: pastille-enfant 0.8s ease-in-out infinite alternate; }
+@keyframes pastille-enfant { to { opacity: .25; } }
+.pastille-enfant[hidden] { display: none; }
+@media (max-width: 700px) { .pastille-enfant span { display: none; } .pastille-enfant { padding: 0 10px; } }
+

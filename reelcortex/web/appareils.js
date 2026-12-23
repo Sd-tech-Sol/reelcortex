@@ -276,7 +276,9 @@
         dessiner();
       });
       const lL = elt('div', 'ligne-boutons'); lL.append(lien, bL); z.push(lL);
-      e.distants.forEach((d) => z.push(ligneDistant(d, dessiner)));
+      let etatEnfant = null;
+      try { etatEnfant = window.S2BEnfant ? await window.S2BEnfant.etat() : null; } catch { /* */ }
+      e.distants.forEach((d) => { z.push(ligneDistant(d, dessiner)); if (window.S2BEnfant) z.push(window.S2BEnfant.blocDistant(d, etatEnfant, dessiner)); });
       // journal des tentatives
       if (e.journal.length) {
         const det = elt('details'); det.appendChild(elt('summary', '', _t('Journal des connexions ({0})', e.journal.length)));

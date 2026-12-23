@@ -99,7 +99,7 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
     avant: dict[str, str] = etat["fichiers"]
     apres: dict[str, str] = {}
     rapport = {"dossier": str(dossier), "fichiers": 0, "nouveaux": 0, "mis_a_jour": 0, "identiques": 0, "gardees_ici": 0,
-               "conflits": [], "suppressions_proposees": [], "supprimes_du_cache": 0, "refuses": []}
+               "conflits": [], "suppressions_proposees": [], "supprimes_du_cache": 0, "refuses": [], "ecrits": []}
     for e in fichiers:
         if not isinstance(e, dict):
             continue
@@ -139,9 +139,11 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
         if sha_local is None:
             _ecrire(local, octets, mtime)
             rapport["nouveaux"] += 1
+            rapport["ecrits"].append(chemin)
         elif mode == "miroir" or avant.get(chemin) == sha_local:
             _ecrire(local, octets, mtime)  # pas touché ici depuis la dernière fois : simple mise à jour
             rapport["mis_a_jour"] += 1
+            rapport["ecrits"].append(chemin)
         else:
             copie = _nom_conflit(local, appareil_nom)
             _ecrire(copie, octets, mtime)  # les deux versions sont gardées; la locale ne bouge pas

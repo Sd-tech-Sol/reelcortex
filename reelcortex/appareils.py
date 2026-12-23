@@ -51,7 +51,7 @@ def _defaut() -> dict:
     ident = secrets.token_hex(8)
     return {"id": ident, "nom": f"reelcortex-{ident[:4].upper()}", "actif": False, "port": PORT_DEFAUT,
             "decouverte": False, "jumeles": [], "distants": [], "invitations": [], "version_droits": 2,
-            "distance": {"actif": False, "hote": ""}}
+            "distance": {"actif": False, "hote": ""}, "mere": None}
 
 
 def lire() -> dict:

@@ -296,13 +296,24 @@
       } catch (e) { erreur.textContent = e.message; creer.disabled = false; }
     });
     const ligne = elt('div', 'ligne-boutons'); ligne.append(champ, parcourir);
+    // TASK-090 : « j'ai déjà un ReelCortex » : cet appareil devient l'enfant de la mère (copie, la mère apprend)
+    const dejaUn = elt('button', 'bouton petit', _t('J’ai déjà un ReelCortex sur un autre appareil'));
+    dejaUn.type = 'button';
+    dejaUn.addEventListener('click', () => {
+      if (!window.S2BEnfant) return;
+      etapesAssistant(0);
+      window.S2BEnfant.assistant(c, (e) => { info.pret = true; assistantFin(e || { nom: '?' }); }, assistantDossier);
+    });
     c.replaceChildren(
       elt('h1', '', _t('Bienvenue !')),
       elt('p', 'resume', _t('Ton cerveau est un simple dossier sur ton ordi : chaque vidéo apprise y devient une fiche. Choisis où le ranger (le dossier proposé convient très bien).')),
       ligne,
       elt('p', 'petit-texte', _t('Si tu choisis un dossier déjà rempli (comme Documents), un sous-dossier « {0} » y est créé.', _t('Cerveau_Videos'))),
-      erreur, elt('div', 'ligne-boutons fin', null));
-    c.lastChild.appendChild(creer);
+      erreur, elt('div', 'ligne-boutons fin', null),
+      elt('p', 'petit-texte', _t('Tu as déjà ReelCortex sur ton PC de la maison ? Relie cet appareil à lui : tu auras le même cerveau ici, synchronisé.')),
+      elt('div', 'ligne-boutons', null));
+    c.children[c.children.length - 3].appendChild(creer);
+    c.lastChild.appendChild(dejaUn);
   }
   async function assistantMoteur() {
     etapesAssistant(1);
@@ -317,17 +328,21 @@
       blocMoteurs(r), elt('div', 'ligne-boutons fin'));
     c.lastChild.appendChild(suite);
   }
-  function assistantFin() {
+  function assistantFin(mere) {
     etapesAssistant(2);
     const c = $('#assistant-contenu');
     const go = elt('button', 'bouton principal', _t('Commencer'));
     go.addEventListener('click', () => {
       $('#assistant').hidden = true;
       demarrerTout();
-      setTimeout(() => S().basculerPanneau('panneau-apprendre', true), 900);
+      if (!mere) setTimeout(() => S().basculerPanneau('panneau-apprendre', true), 900);
     });
     const liste = elt('ul', 'liste-astuces');
-    liste.append(
+    if (mere) liste.append(  // TASK-090 : un enfant lit sa copie; c'est la mère qui apprend
+      elt('li', '', _t('Ici, tu as la copie du cerveau de {0} : tu la lis même hors ligne.', mere.nom)),
+      elt('li', '', _t('Un lien collé dans « Apprendre » part à {0}, qui en fait la fiche; elle arrive ici toute seule.', mere.nom)),
+      elt('li', '', _t('La pastille en haut à droite dit si tu es relié. Un clic dessus synchronise tout de suite.')));
+    else liste.append(
       elt('li', '', _t('Clique sur « + Apprendre » et colle un lien de vidéo, ou glisse une vidéo n’importe où sur la page.')),
       elt('li', '', _t('Chaque vidéo apprise fait naître un neurone lumineux. Clique dessus pour lire sa fiche.')),
       elt('li', '', _t('Cherche en haut : « nœud bâche », « recette poulet »…')));
@@ -346,6 +361,12 @@
       const d = await envoyer('/api/apprendre', { texte });
       champ.value = '';
       if (d.tri) { toast(_t("{0} lien(s) envoyés au tri rapide{1}", d.ajoutes, d.deja ? _t(" ({0} déjà connus)", d.deja) : ''), VERT); majCarteTri(); fenetreTri(); return; }
+      if (d.enfant) {  // TASK-090 : sur un enfant, c'est la mère qui apprend
+        toast(d.enfant.envoye ? _t('{0} lien(s) envoyé(s) à ta mère {1} : elle en fera les fiches, elles arriveront ici toutes seules.', d.trouves, d.enfant.mere)
+          : _t('Ta mère {0} est injoignable : {1} lien(s) en attente ici, ils partiront dès qu’elle répondra.', d.enfant.mere, d.enfant.en_attente), d.enfant.envoye ? VERT : undefined, true);
+        if (window.S2BEnfant) window.S2BEnfant.etat().then(window.S2BEnfant.majPastille).catch(() => {});
+        return;
+      }
       toast(d.ajoutes ? _t("{0} vidéo(s) ajoutée(s) à la file{1}", d.ajoutes, d.deja ? _t(" ({0} déjà connue(s))", d.deja) : '') : _t('Déjà dans le cerveau ou dans la file.'), VERT);
       chargerFile();
     } catch (e) { toast(e.message, ROUGE); }

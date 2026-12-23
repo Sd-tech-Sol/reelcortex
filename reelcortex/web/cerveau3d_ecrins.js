@@ -48,9 +48,15 @@
   // chaque option : sa lueur, son titre, une phrase, et ce qu'elle dit d'elle en ce moment
   const OPTIONS = {
     apprendre: { teinte: '#f2c94c', titre: _t('Apprendre'), phrase: _t('Donne-lui des liens, des vidéos ou des documents : il les lit et les range.'),
-      chiffres: () => {
+      chiffres: async () => {
         const tr = (C3D()._etat && C3D()._etat().travail) || null, n = nombre('#badge-file');
         const lignes = [];
+        const enf = window.S2BEnfant ? await window.S2BEnfant.etat().catch(() => null) : null;
+        if (enf && enf.actif) {  // TASK-090 : sur un enfant, c'est la mère qui apprend
+          lignes.push(enf.en_ligne ? _t('Les liens partent à {0}, qui fait les fiches', enf.nom) : _t('{0} injoignable : les liens attendent ici', enf.nom));
+          if (enf.en_attente) lignes.push(_t('{0} en attente', enf.en_attente));
+          return lignes;
+        }
         if (tr) lignes.push(tr.etape ? _t('En train d’apprendre : étape {0} sur 5', tr.etape) : _t('En train de préparer'));
         lignes.push(n ? _t('{0} en attente', n) : _t('Rien en attente'));
         return lignes;
