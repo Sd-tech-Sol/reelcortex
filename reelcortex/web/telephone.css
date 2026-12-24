@@ -117,5 +117,6 @@ body.veille .bouton-plein { display: none !important; }
 /* TASK-091 : panneau « Ce téléphone » (copie hors ligne) */
 #copie-telephone label.case { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; margin: 12px 0 16px; cursor: pointer; }
 #copie-telephone label.case input { accent-color: var(--accent); margin-top: 3px; width: 18px; height: 18px; flex: none; }
-#copie-telephone .ligne-boutons { display: flex; gap: 10px; flex-wrap: wrap; }
-#copie-telephone .ligne-boutons .bouton { flex: 1 1 auto; min-height: 40px; padding: 0 16px; white-space: nowrap; }
+/* boutons des boîtes du téléphone (envoi d'un lien, copie) : pleine largeur, jamais écrasés */
+.envoi-lien .ligne-boutons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.envoi-lien .ligne-boutons .bouton { flex: 1 1 auto; min-height: 40px; padding: 0 16px; white-space: nowrap; }

@@ -11,6 +11,10 @@ are always kept.
 
 ### Added
 
+- **Five new video guides for the 3D brain home screen**: meet the brain, learn a link, learn all night with Claude
+  and Codex, use the same brain on a second computer, and use your phone even offline. English narration with
+  English and French subtitles.
+
 - **Your phone keeps a copy too.** When the main ReelCortex allows copies, the phone app keeps the brain map, every
   note and its preview picture. Without a connection to the main ReelCortex, you can still browse, open notes and
   search. Links you send or share while offline wait on the phone and go out when it is back. Tap the badge at the

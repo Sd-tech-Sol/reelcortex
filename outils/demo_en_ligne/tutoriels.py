@@ -3,8 +3,13 @@ from pathlib import Path
 import argparse, hashlib, html, json, re, shutil, zipfile
 
 PUBLIC = 'https://sd-tech-sol.github.io/reelcortex/'
-DOWNLOAD = 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels.zip'
+DOWNLOADS = {2: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels.zip',
+             3: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels-v3.zip'}
 COURSE = (
+    ('new','The new home screen','Le nouvel accueil','Recorded with the 3D brain home screen of December 2026: the brain, learning, a second computer and the phone.','Tournés avec l’accueil du cerveau 3D de décembre 2026 : le cerveau, l’apprentissage, un 2e ordinateur et le téléphone.', (
+        (23,'Meet the brain','Découvrir le cerveau'), (24,'Learn a link and read the note','Apprendre un lien et lire la fiche'),
+        (25,'Learn all night with Claude and Codex','Apprendre toute la nuit avec Claude et Codex'),
+        (26,'Use the same brain on a second computer','Le même cerveau sur un 2e ordinateur'), (27,'Your phone, even offline','Ton téléphone, même hors ligne'))),
     ('start','Start here','Pour commencer','Install later or follow the workflow right now.','Commence par un exemple ou découvre l’installation.', (
         (1,'From a link to a note','Du lien à la fiche'), (2,'Sort videos quickly','Trier rapidement les vidéos'),
         (3,'Browse your notes and open one','Parcourir tes fiches et en ouvrir une'), (4,'Get started on Windows','Premiers pas sous Windows'),
@@ -23,7 +28,8 @@ COURSE = (
         (19,'Use the AI toolbox','Utiliser la boîte à outils IA'),(20,'Let ReelCortex learn a topic','Faire apprendre un sujet à ReelCortex'),
         (21,'Start a new project','Créer un nouveau projet'),(22,'Preview and undo a mutation','Prévisualiser et annuler une mutation'))),
 )
-IDS={'trailer',*(f'{n:02d}' for n in range(1,23))}
+BASE={'trailer',*(f'{n:02d}' for n in range(1,23))}  # v2
+NOUVEAUX={f'{n:02d}' for n in range(23,28)}  # v3 : le nouvel accueil (tous ou aucun)
 SAFE_TEXT=re.compile(r'[/\\]Users[/\\]|[/\\]home[/\\]|[A-Za-z]:\\|(?:github_pat_|ghp_|sk-ant-)[A-Za-z0-9_-]{12,}',re.I)
 STAMP=re.compile(r'(?m)^(\d\d:\d\d:\d\d),(\d\d\d)( --> \d\d:\d\d:\d\d),(\d\d\d)(?: *$)')
 def e(s): return html.escape(str(s),quote=True)
@@ -39,13 +45,14 @@ def build(archive,out,digest):
     fr=out/'fr'
     fr.mkdir(exist_ok=True)
     with zipfile.ZipFile(archive) as z:
+        m=json.loads(z.read('manifest.json'))
+        IDS=set(m.get('videos',{}))
+        if m.get('schema')!=1 or IDS not in (BASE,BASE|NOUVEAUX):raise ValueError('Tutorial manifest mismatch')
         expected={'manifest.json','credits.txt','poster.webp','README.txt'}
         expected|={f'videos/{i}.mp4' for i in IDS}
         expected|={f'subtitles/{i}.{l}.srt' for i in IDS for l in ('fr','en')}
         names=z.namelist()
         if set(names)!=expected or len(names)!=len(expected):raise ValueError('Unexpected media bundle contents')
-        m=json.loads(z.read('manifest.json'))
-        if m['schema']!=1 or set(m['videos'])!=IDS:raise ValueError('Tutorial manifest mismatch')
         for i,entry in m['videos'].items():
             src=f'videos/{i}.mp4'
             if z.getinfo(src).file_size!=entry['bytes'] or not 100_000<entry['bytes']<60_000_000:
@@ -65,7 +72,7 @@ def build(archive,out,digest):
             (out/f).write_bytes(z.read(f))
     (out/'index.html').write_text(render(m['videos'],'en'),encoding='utf8')
     (fr/'index.html').write_text(render(m['videos'],'fr'),encoding='utf8')
-    print(f'Published-ready gallery: {len(m["videos"])} videos, 46 caption tracks, English and French.')
+    print(f'Published-ready gallery: {len(m["videos"])} videos, {2 * len(m["videos"])} caption tracks, English and French.')
 
 def render(videos,lang):
     fr=lang=='fr'; tr=lambda a,b:b if fr else a
@@ -74,13 +81,18 @@ def render(videos,lang):
     github='https://github.com/Sd-tech-Sol/reelcortex'
     page=tr('Tutorials','Tutoriels')
     subtitle=tr('Watch in your browser','À regarder dans ton navigateur')
-    intro=tr('22 short guides to turn saved videos into notes and make ReelCortex your own. No installation or account needed.',
-        '22 guides pour transformer tes vidéos en fiches et personnaliser ReelCortex. Rien à installer et aucun compte requis.')
+    v3='23' in videos; n=len(videos)-1; DOWNLOAD=DOWNLOADS[3 if v3 else 2]
+    intro=tr(f'{n} short guides to turn saved videos into notes and make ReelCortex your own. No installation or account needed.',
+        f'{n} guides pour transformer tes vidéos en fiches et personnaliser ReelCortex. Rien à installer et aucun compte requis.')
+    if v3: intro+=tr(' Guides 01 to 22 show the previous home screen; their features work the same way.',
+        ' Les guides 01 à 22 montrent l’ancien accueil; leurs fonctions marchent de la même façon.')
     movie=tr('ReelCortex in 47 seconds','ReelCortex en 47 secondes')
     about=tr('English audio · English and French subtitles','Narration anglaise · Sous-titres anglais et français')
     date=length(videos['trailer']['duration'])
     toc=[]; sections=[]
     for slug,en,fr_title,en_copy,fr_copy,entries in COURSE:
+        entries=[x for x in entries if f'{x[0]:02d}' in videos]
+        if not entries:continue  # v2 : pas de section du nouvel accueil
         group=tr(en,fr_title)
         toc.append(f'<a href="#{slug}">{e(group)}</a>')
         cards=[]
