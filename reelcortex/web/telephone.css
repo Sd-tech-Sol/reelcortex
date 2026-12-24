@@ -113,3 +113,9 @@ body.veille .bouton-plein { display: none !important; }
 .acces-liste li > span:first-child { display: block; margin-bottom: 4px; }
 .acces-sortie { white-space: pre-wrap; font-size: .8em; max-height: 180px; overflow: auto; }
 .acces-note { opacity: .85; }
+
+/* TASK-091 : panneau « Ce téléphone » (copie hors ligne) */
+#copie-telephone label.case { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; margin: 12px 0 16px; cursor: pointer; }
+#copie-telephone label.case input { accent-color: var(--accent); margin-top: 3px; width: 18px; height: 18px; flex: none; }
+#copie-telephone .ligne-boutons { display: flex; gap: 10px; flex-wrap: wrap; }
+#copie-telephone .ligne-boutons .bouton { flex: 1 1 auto; min-height: 40px; padding: 0 16px; white-space: nowrap; }

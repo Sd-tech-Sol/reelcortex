@@ -135,8 +135,9 @@
       ok.addEventListener('click', async () => {
         ok.disabled = true; msg.textContent = '…';
         try {
-          const d = await envoyer('/api/apprendre', { texte: zone.value });
-          msg.textContent = d.ajoutes ? _t('Ajoutée à la file d’apprentissage ✓') : _t('Déjà dans le cerveau ou dans la file.');
+          const d = window.S2BTelephone ? await window.S2BTelephone.envoyerLien(zone.value) : await envoyer('/api/apprendre', { texte: zone.value });
+          msg.textContent = d.attente ? _t('Mère injoignable : le lien est gardé sur ce téléphone et partira à son retour.')
+            : d.ajoutes ? _t('Ajoutée à la file d’apprentissage ✓') : _t('Déjà dans le cerveau ou dans la file.');
           zone.value = '';
         } catch (e) { msg.textContent = _t('Refusé : {0}', e.message); }
         ok.disabled = false;

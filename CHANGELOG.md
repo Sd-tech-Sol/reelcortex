@@ -11,6 +11,11 @@ are always kept.
 
 ### Added
 
+- **Your phone keeps a copy too.** When the main ReelCortex allows copies, the phone app keeps the brain map, every
+  note and its preview picture. Without a connection to the main ReelCortex, you can still browse, open notes and
+  search. Links you send or share while offline wait on the phone and go out when it is back. Tap the badge at the
+  top to sync now or delete the copy from the phone.
+
 - **Use the same brain on a second computer.** On first launch, choose “I already have a ReelCortex on another
   device”: link to your main ReelCortex (same Wi-Fi or Tailscale), compare its fingerprint, type the code, and its
   notes are copied to this computer. The copy updates itself every 3 minutes, stays readable offline, and links you

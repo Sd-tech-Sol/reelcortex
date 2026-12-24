@@ -17,5 +17,16 @@
       if (!r.ok) throw new Error(d.detail || String(r.status));
       msg.className = 'ok'; msg.textContent = d.ajoutes ? T.ok : T.deja;
     })
-    .catch((err) => { msg.className = 'ko'; msg.textContent = T.ko.replace('{0}', err.message); });
+    .catch((err) => {
+      // TASK-091 : mère injoignable (pas de réponse) → le lien attend sur le téléphone, envoyé au retour de la mère
+      if (err && err.name === 'TypeError') {
+        try {
+          const l = JSON.parse(localStorage.getItem('s2b-liens-attente') || '[]');
+          l.push({ texte: brut, date: new Date().toISOString() });
+          localStorage.setItem('s2b-liens-attente', JSON.stringify(l.slice(-200)));
+          msg.className = 'ok'; msg.textContent = T.attente; return;
+        } catch { /* stockage refusé : on dit l'erreur */ }
+      }
+      msg.className = 'ko'; msg.textContent = T.ko.replace('{0}', err.message);
+    });
 })();

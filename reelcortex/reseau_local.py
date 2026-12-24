@@ -182,6 +182,8 @@ class Reseau:
             port = int(reglage["port"])
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                    if os.name != "nt":  # comme uvicorn : un redémarrage n'attend pas la fin des anciennes connexions
+                        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # (TIME_WAIT); jamais sous Windows
                     s.bind((self.hote, port))
             except OSError as e:
                 self.erreur = t("Port {0} déjà pris ou interdit : {1}", port, e.strerror or e)
@@ -910,6 +912,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                  f'data-ok="{html.escape(t("Ajoutée à la file d’apprentissage ✓"))}" '
                  f'data-deja="{html.escape(t("Déjà dans le cerveau ou dans la file."))}" '
                  f'data-aucun="{html.escape(t("Aucun lien dans ce partage."))}" '
+                 f'data-attente="{html.escape(t("Mère injoignable : le lien est gardé sur ce téléphone et partira à son retour."))}" '
                  f'data-ko="{html.escape(t("Refusé : {0}"))}"></div>')
         return _page(t("Envoyer au cerveau — ReelCortex"), corps, "/web/appareils_partage.js")
 

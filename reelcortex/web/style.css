@@ -1134,4 +1134,7 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 @keyframes pastille-enfant { to { opacity: .25; } }
 .pastille-enfant[hidden] { display: none; }
 @media (max-width: 700px) { .pastille-enfant span { display: none; } .pastille-enfant { padding: 0 10px; } }
+/* TASK-091 : sur le téléphone, la pastille de la copie garde un texte court (Hors ligne…) */
+.pastille-telephone { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+@media (max-width: 700px) { .pastille-telephone span { display: inline; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; } }
 
