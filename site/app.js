@@ -152,69 +152,79 @@
 
   appliquerLangue(langueDeDepart(), false);
 
-  // ------------------------------------------------------------------ le cerveau vivant
+  // ------------------------------------------------------------------ le cerveau vivant (TASK-095)
+  // OWNER (25 déc.) : « mettre le cerveau qu'on a au lieu d'un graphe, ou faire l'alternance : un cerveau, après ça le
+  // graphe, ça revient, en se défaisant et en se refaisant en petits points ». Les points sont ceux du vrai cerveau 3D
+  // de l'appli (cerveau-points.js); ils naissent d'un point lumineux, tournent, se défont en poussière et se refont en
+  // graphe (les mêmes fiches, groupées par sujet), puis redeviennent cerveau. Canevas 2D, sans bibliothèque.
   var toile = document.getElementById('cerveau');
-  if (!toile || !toile.getContext) return;
+  if (!toile || !toile.getContext || !window.RC_CERVEAU) return;
   var ctx = toile.getContext('2d');
   var calme = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var REGIONS = ['#F2994A', '#5DD39E', '#EF5B5B', '#9B7BFF', '#F2C94C', '#4FC3F7'];
+  var COULEURS = ['#4fd8ff', '#b07bff', '#3cf0c8', '#ff6fd8', '#7f9bff'];
+  var SUJETS_EN = ['Cooking', 'Outdoors', 'Security', 'AI tools', 'Home repair'];
+  var SUJETS_FR = ['Cuisine', 'Plein air', 'Sécurité', 'Outils IA', 'Réparations'];
   var ETIQUETTES_EN = ['No-knead crusty bread', 'Bowline: the rescue loop knot', 'Use a password manager',
     'Run a local model with Ollama', 'Fix a leaky faucet', 'Spot a phishing email'];
-
-  // graine fixe : le même cerveau à chaque visite
   var graine = 7;
   function hasard() { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; }
+  function lisser(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
 
-  var neurones = [];
-  var synapses = [];
-  var etiquetes = [];
-  function construire(n) {
-    graine = 7; neurones = []; synapses = []; etiquetes = [];
-    // centres des régions, à la surface du cerveau (comme les régions de l'application)
-    var centres = [[-.75, .25, .55], [.7, .3, .5], [-.55, -.35, -.55], [.6, -.3, -.55], [0, .75, -.1], [0, -.6, .35]];
-    while (neurones.length < n) {
-      var x = hasard() * 2 - 1, y = hasard() * 2 - 1, z = hasard() * 2 - 1;
-      var gauche = x < 0;
-      var hx = (x + (gauche ? .5 : -.5)) / .62, hy = y / .78, hz = z / .95;   // deux hémisphères
-      if (hx * hx + hy * hy + hz * hz > 1) continue;
-      if (Math.abs(x) < .05) continue;                                      // la scissure entre les deux
-      var meilleur = 0, d0 = 9;
-      centres.forEach(function (c, i) {
-        var d = (x - c[0]) * (x - c[0]) + (y - c[1]) * (y - c[1]) + (z - c[2]) * (z - c[2]);
-        if (d < d0) { d0 = d; meilleur = i; }
-      });
-      var dist = Math.sqrt(x * x + y * y + z * z);
-      neurones.push({ x: x * 1.15, y: y * .95, z: z, r: meilleur, taille: .7 + hasard() * .9,
-        naissance: .15 + dist * .75 + hasard() * .25, phase: hasard() * 6.28 });
-    }
-    neurones.forEach(function (a, i) {
-      var proches = neurones.map(function (b, j) {
-        var d = (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z);
-        return { j: j, d: d + (b.r === a.r ? 0 : .35) };
-      }).filter(function (p) { return p.j !== i; }).sort(function (p, q) { return p.d - q.d; });
-      proches.slice(0, 2).forEach(function (p) {
-        if (p.j > i || neurones[p.j].r !== a.r) synapses.push([i, p.j]);
-      });
-    });
-    // une fiche nommée par région : ce que le cerveau a appris
-    for (var r = 0; r < 6; r++) {
-      var choix = null;
-      neurones.forEach(function (nn, i) { if (nn.r === r && nn.z > .1 && (!choix || nn.z > neurones[choix].z)) choix = i; });
-      if (choix !== null) etiquetes.push({ i: choix, texte: r });
-    }
+  // les points du cerveau : x, y, z (int16) puis sujet | fiche << 3
+  var brut = atob(window.RC_CERVEAU.donnees), N = window.RC_CERVEAU.n, octets = new Uint8Array(brut.length);
+  for (var k = 0; k < brut.length; k++) octets[k] = brut.charCodeAt(k);
+  var vue = new DataView(octets.buffer), points = [];
+  for (var i = 0; i < N; i++) {
+    var b = octets[N * 6 + i];
+    points.push({ x: vue.getInt16(i * 6, true) / 32767, y: vue.getInt16(i * 6 + 2, true) / 32767, z: vue.getInt16(i * 6 + 4, true) / 32767,
+      s: b & 7, fiche: (b >> 3) & 1, phase: hasard() * 6.28, retard: hasard() * .9, ecart: [hasard() - .5, hasard() - .5] });
   }
+  // le graphe : les mêmes points, groupés par sujet en disques (spirale dorée), les fiches au centre de leur groupe
+  var CENTRES = [[-.78, -.3], [-.3, .38], [.12, -.42], [.5, .3], [.86, -.16]];
+  var parSujet = [[], [], [], [], []];
+  points.forEach(function (q) { parSujet[q.s].push(q); });
+  parSujet.forEach(function (liste, s) {
+    liste.sort(function (a, c) { return c.fiche - a.fiche || a.phase - c.phase; });
+    var r0 = .05 * Math.sqrt(liste.length / 40);
+    liste.forEach(function (q, j) {  // un nuage autour du sujet, plus dense au centre (pas une spirale régulière)
+      var a = hasard() * 6.2832, r = r0 * Math.pow(hasard(), .75) * (q.fiche ? .45 : 1);
+      q.gx = CENTRES[s][0] + Math.cos(a) * r * 1.2; q.gy = CENTRES[s][1] + Math.sin(a) * r;
+    });
+  });
+  // fils : chaque point se lie à ses voisins (dans le cerveau, puis dans le graphe)
+  function voisins(cle, rayon, max) {
+    var grille = {}, liens = [];
+    points.forEach(function (q, j) { var c = cle(q).map(function (v) { return Math.floor(v / rayon); }).join(','); (grille[c] = grille[c] || []).push(j); });
+    points.forEach(function (q, j) {
+      if (j % 3) return;
+      var c = cle(q).map(function (v) { return Math.floor(v / rayon); }), vus = 0;
+      for (var dx = -1; dx <= 1 && vus < max; dx++) for (var dy = -1; dy <= 1 && vus < max; dy++) for (var dz = (c.length > 2 ? -1 : 0); dz <= (c.length > 2 ? 1 : 0) && vus < max; dz++) {
+        (grille[[c[0] + dx, c[1] + dy].concat(c.length > 2 ? [c[2] + dz] : []).join(',')] || []).forEach(function (o) {
+          if (vus >= max || o === j) return;
+          var a = cle(q), b2 = cle(points[o]), d = 0;
+          for (var m = 0; m < a.length; m++) d += (a[m] - b2[m]) * (a[m] - b2[m]);
+          if (d < rayon * rayon && points[o].s === q.s) { liens.push([j, o]); vus++; }
+        });
+      }
+    });
+    return liens;
+  }
+  var liensCerveau = voisins(function (q) { return [q.x, q.y, q.z]; }, .085, 2);
+  var liensGraphe = voisins(function (q) { return [q.gx, q.gy]; }, .035, 2);
+  // et des fils entre sujets, de fiche à fiche : c'est ce qui en fait un graphe
+  (function () { var f = []; points.forEach(function (q, j) { if (q.fiche) f.push(j); });
+    f.forEach(function (j, n) { var o = f[(n * 7 + 3) % f.length]; if (points[o].s !== points[j].s) liensGraphe.push([j, o]); }); })();
+  var etiquetes = [];
+  (function () { var f = points.map(function (q, j) { return j; }).filter(function (j) { return points[j].fiche; });
+    for (var e = 0; e < 6 && e < f.length; e++) etiquetes.push({ i: f[Math.floor(e * f.length / 6)], texte: e }); })();
 
   var sprites = {};
   function sprite(couleur) {
     if (sprites[couleur]) return sprites[couleur];
-    var c = document.createElement('canvas'); c.width = c.height = 64;
-    var g = c.getContext('2d');
-    var d = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    d.addColorStop(0, 'rgba(255,255,255,1)');
-    d.addColorStop(.12, couleur);
-    d.addColorStop(.4, couleur + '55');
-    d.addColorStop(1, couleur + '00');
-    g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+    var c = document.createElement('canvas'); c.width = c.height = 32;
+    var g = c.getContext('2d'), d = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(.18, couleur); d.addColorStop(.45, couleur + '55'); d.addColorStop(1, couleur + '00');
+    g.fillStyle = d; g.fillRect(0, 0, 32, 32);
     return (sprites[couleur] = c);
   }
 
@@ -226,89 +236,114 @@
     toile.width = Math.round(L * dpr); toile.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     mobile = L < 640;
-    cx = mobile ? L / 2 : L * .7;
-    cy = H * (mobile ? .5 : .5);
-    echelle = Math.min(mobile ? L * .36 : L * .21, H * .37);
-    var voulu = mobile ? 110 : 190;
-    if (neurones.length !== voulu) construire(voulu);
+    cx = mobile ? L / 2 : L * .7; cy = H * .5;
+    echelle = Math.min(mobile ? L * .4 : L * .22, H * .4);
   }
-
-  var inclinaison = .28, cibleInclinaison = .28, decalage = 0, cibleDecalage = 0;
+  var tourneVers = 0, tourne = 0, penche = .18, pencheVers = .18;
   toile.parentElement.addEventListener('pointermove', function (e) {
     var r = toile.getBoundingClientRect();
-    cibleDecalage = ((e.clientX - r.left) / r.width - .5) * .5;
-    cibleInclinaison = .28 + ((e.clientY - r.top) / r.height - .5) * .3;
+    tourneVers = ((e.clientX - r.left) / r.width - .5) * .6;
+    pencheVers = .18 + ((e.clientY - r.top) / r.height - .5) * .25;
   });
 
-  function lisser(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
+  // le cycle : naissance (2,8 s) → cerveau → poussière → graphe → poussière → cerveau…
+  var NAIT = 2.8, CERVEAU = 8, VERS = 3.4, GRAPHE = 6.5, CYCLE = CERVEAU + VERS + GRAPHE + VERS;
+  function etat(age) {
+    if (age < NAIT) return { m: 0, naissance: age / NAIT };
+    var t = (age - NAIT) % CYCLE;
+    if (t < CERVEAU) return { m: 0 };
+    if (t < CERVEAU + VERS) return { m: (t - CERVEAU) / VERS, sens: 1 };
+    if (t < CERVEAU + VERS + GRAPHE) return { m: 1 };
+    return { m: 1 - (t - CERVEAU - VERS - GRAPHE) / VERS, sens: -1 };
+  }
 
   function dessiner(temps) {
-    var age = temps / 1000;
-    var angle = age * .07 + decalage - .5;
-    inclinaison += (cibleInclinaison - inclinaison) * .04;
-    decalage += (cibleDecalage - decalage) * .04;
-    var ca = Math.cos(angle), sa = Math.sin(angle), ci = Math.cos(inclinaison), si = Math.sin(inclinaison);
+    var age = temps / 1000, e = etat(age);
+    tourne += (tourneVers - tourne) * .04; penche += (pencheVers - penche) * .04;
+    var angle = age * .16 + tourne - .3, ca = Math.cos(angle), sa = Math.sin(angle), ci = Math.cos(penche), si = Math.sin(penche);
+    var gx = mobile ? echelle * .95 : echelle * .95, gy = echelle * .95, gcx = cx + (mobile ? 0 : echelle * .14);  // le graphe, un peu à droite : jamais sous le titre
     ctx.clearRect(0, 0, L, H);
-    var proj = neurones.map(function (n) {
-      var x = n.x * ca + n.z * sa, z = -n.x * sa + n.z * ca;
-      var y = n.y * ci - z * si; z = n.y * si + z * ci;
-      var p = 3.2 / (3.2 - z);
-      var vie = lisser((age * .55 - n.naissance) / .35);
-      return { x: cx + x * echelle * p, y: cy + y * echelle * p, z: z, p: p, vie: vie };
-    });
-    // la cellule de départ : le cerveau commence par une seule cellule
-    var noyau = 1 - lisser((age * .55 - .55) / .6) * .55;
     ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(sprite('#9B7BFF'), cx - 70 * noyau, cy - 70 * noyau, 140 * noyau, 140 * noyau);
-    // synapses
+    // le point lumineux du début
+    if (e.naissance !== undefined && e.naissance < 1) {
+      var r0 = 60 * (1 - lisser((e.naissance - .35) / .6));
+      ctx.globalAlpha = .9; ctx.drawImage(sprite('#9fd8ff'), cx - r0, cy - r0, r0 * 2, r0 * 2);
+    }
+    var proj = new Array(N);
+    for (var j = 0; j < N; j++) {
+      var q = points[j];
+      // position dans le cerveau (tournant)
+      var x = q.x * ca + q.z * sa, z = -q.x * sa + q.z * ca, y = -q.y;
+      var y2 = y * ci - z * si; z = y * si + z * ci;
+      var p = 3.4 / (3.4 - z), bx = cx + x * echelle * p, by = cy + y2 * echelle * p;
+      var vie = 1;
+      if (e.naissance !== undefined) {  // chaque point quitte le point lumineux à son tour
+        vie = lisser((e.naissance * 1.5 - q.retard * .55 - .15) / .6);
+        bx = cx + (bx - cx) * vie; by = cy + (by - cy) * vie;
+      }
+      // position dans le graphe (flotte doucement)
+      var fx = gcx + (q.gx + Math.sin(age * .7 + q.phase) * .006) * gx, fy = cy + (q.gy + Math.cos(age * .6 + q.phase) * .006) * gy;
+      // le passage : chacun part à son moment, se disperse en poussière, puis se pose
+      var u = e.m;
+      if (e.sens) u = lisser((u * 2.2 - q.retard) / 1.3);  // chacun à son tour : le passage dure, la poussière se voit
+      var pous = Math.sin(Math.PI * u) * (e.sens ? 1 : 0);
+      var X = bx + (fx - bx) * u + q.ecart[0] * pous * echelle * .9, Y = by + (fy - by) * u + q.ecart[1] * pous * echelle * .9;
+      proj[j] = { x: X, y: Y, z: z * (1 - u), vie: vie, pous: pous, u: u };
+    }
+    // les fils (s'effacent pendant la poussière)
+    var liens = e.m < .5 ? liensCerveau : liensGraphe, fil = e.sens ? Math.pow(Math.abs(e.m * 2 - 1), 3) : 1;
+    if (e.naissance !== undefined) fil *= lisser((e.naissance - .55) / .45);
     ctx.lineWidth = 1;
-    synapses.forEach(function (s) {
-      var a = proj[s[0]], b = proj[s[1]];
-      var vie = Math.min(a.vie, b.vie);
-      if (vie <= 0) return;
-      var profondeur = (a.z + b.z + 2.4) / 4.8;
-      ctx.strokeStyle = REGIONS[neurones[s[0]].r];
-      ctx.globalAlpha = vie * (.06 + .22 * profondeur);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    });
-    // neurones
-    proj.forEach(function (q, i) {
-      if (q.vie <= 0) return;
-      var n = neurones[i];
-      var pouls = 1 + Math.sin(age * 1.6 + n.phase) * .12;
-      var t = (8 + n.taille * 10) * q.p * pouls * (mobile ? .8 : 1) * (.4 + .6 * q.vie);
-      ctx.globalAlpha = q.vie * (.35 + .65 * (q.z + 1.2) / 2.4);
-      ctx.drawImage(sprite(REGIONS[n.r]), q.x - t, q.y - t, t * 2, t * 2);
-    });
+    for (var l = 0; l < liens.length && fil > .02; l++) {
+      var a = proj[liens[l][0]], c = proj[liens[l][1]];
+      ctx.strokeStyle = COULEURS[points[liens[l][0]].s];
+      ctx.globalAlpha = fil * (.05 + .16 * (a.z + 1.2) / 2.4);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    }
+    // les points : des lueurs, qui deviennent de petits pixels pendant le passage
+    for (var j2 = 0; j2 < N; j2++) {
+      var r = proj[j2], q2 = points[j2];
+      if (r.vie <= 0) continue;
+      var coul = COULEURS[q2.s], prof = (r.z + 1.2) / 2.4;
+      var pouls = 1 + Math.sin(age * 2 + q2.phase) * .15;
+      if (r.pous > .25) {  // la poussière : un pixel net
+        ctx.globalAlpha = r.vie * (.55 + .45 * r.pous); ctx.fillStyle = coul;
+        var px = mobile ? 1.5 : 2; ctx.fillRect(r.x - px / 2, r.y - px / 2, px, px);
+        continue;
+      }
+      var t = (q2.fiche ? 8 : 3 + prof * 2.8) * pouls * (mobile ? .8 : 1) * (.5 + .5 * r.vie) * (mobile ? 1 - .45 * r.u : 1 + r.u * (q2.fiche ? .4 : .6));  // petit écran : groupes serrés, lueurs plus fines
+      ctx.globalAlpha = r.vie * (q2.fiche ? .95 : (.25 + .6 * prof)) * (mobile ? 1 - .45 * r.u : 1);
+      ctx.drawImage(sprite(coul), r.x - t, r.y - t, t * 2, t * 2);
+    }
     ctx.globalCompositeOperation = 'source-over';
-    // quelques fiches nommées, à l'avant seulement (grand écran)
-    if (!mobile && L > 980) {
-      var noms = langue === 'fr' && FR.etiquettes && FR.etiquettes.length ? FR.etiquettes : ETIQUETTES_EN;
-      ctx.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily;
-      ctx.textBaseline = 'middle';
-      var places = [];
-      etiquetes.forEach(function (e) {
-        var q = proj[e.i];
-        var vis = lisser((q.z - .05) / .4) * lisser((age * .55 - 1.6) / .5);
-        if (vis <= 0.02) return;
-        var texte = noms[e.texte];
-        var largeur = ctx.measureText(texte).width;
-        var aGauche = q.x + 16 + largeur + 12 > L - 8;            // jamais coupée par le bord de l'écran
-        var tx = aGauche ? q.x - 16 - largeur : q.x + 16, ty = q.y - 14;
-        var boite = [tx - 6, ty - 11, largeur + 12, 22];
-        var chevauche = places.some(function (b) {
-          return boite[0] < b[0] + b[2] + 6 && b[0] < boite[0] + boite[2] + 6 && boite[1] < b[1] + b[3] + 4 && b[1] < boite[1] + boite[3] + 4;
+    // les noms : quelques fiches sur le cerveau, les sujets sur le graphe
+    if (!mobile && L > 980 && e.naissance === undefined) {
+      ctx.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'middle';
+      var fr = langue === 'fr';
+      if (e.m < .15) {
+        var noms = fr && FR.etiquettes && FR.etiquettes.length ? FR.etiquettes : ETIQUETTES_EN, places = [];
+        etiquetes.forEach(function (et) {
+          var q3 = proj[et.i], vis = lisser((q3.z - .15) / .35) * (1 - e.m / .15);
+          if (vis <= .02) return;
+          var texte = noms[et.texte], larg = ctx.measureText(texte).width;
+          var gauche = q3.x + 16 + larg + 12 > L - 8, tx = gauche ? q3.x - 16 - larg : q3.x + 16, ty = q3.y - 14, boite = [tx - 6, ty - 11, larg + 12, 22];
+          if (places.some(function (b2) { return boite[0] < b2[0] + b2[2] + 6 && b2[0] < boite[0] + boite[2] + 6 && boite[1] < b2[1] + b2[3] + 4 && b2[1] < boite[1] + boite[3] + 4; })) return;
+          places.push(boite);
+          ctx.globalAlpha = vis * .9; ctx.strokeStyle = COULEURS[points[et.i].s];
+          ctx.beginPath(); ctx.moveTo(q3.x + (gauche ? -4 : 4), q3.y - 3); ctx.lineTo(gauche ? tx + larg + 3 : tx - 3, ty + 2); ctx.stroke();
+          ctx.fillStyle = 'rgba(4,6,12,.72)'; ctx.fillRect(boite[0], boite[1], boite[2], boite[3]);
+          ctx.fillStyle = '#e8ebf5'; ctx.fillText(texte, tx, ty);
         });
-        if (chevauche) return;                                    // une étiquette à la fois par endroit
-        places.push(boite);
-        ctx.globalAlpha = vis * .9;
-        ctx.strokeStyle = REGIONS[neurones[e.i].r];
-        ctx.beginPath(); ctx.moveTo(q.x + (aGauche ? -4 : 4), q.y - 3); ctx.lineTo(aGauche ? tx + largeur + 3 : tx - 3, ty + 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(4,6,12,.72)';
-        ctx.fillRect(boite[0], boite[1], boite[2], boite[3]);
-        ctx.fillStyle = '#e8ebf5';
-        ctx.fillText(texte, tx, ty);
-      });
+      }
+      if (e.m > .85) {
+        ctx.textAlign = 'center';
+        CENTRES.forEach(function (c2, s) {
+          var tx = gcx + c2[0] * gx, ty = cy + (c2[1] - .07 - .05 * Math.sqrt(parSujet[s].length / 40)) * gy;
+          ctx.globalAlpha = (e.m - .85) / .15 * .95; ctx.fillStyle = COULEURS[s];
+          ctx.fillText((fr ? SUJETS_FR : SUJETS_EN)[s], tx, ty);
+        });
+        ctx.textAlign = 'start';
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -320,16 +355,16 @@
     if (visible && !calme.matches && !document.hidden) requestAnimationFrame(boucle); else enCours = false;
   }
   function lancer() {
-    if (calme.matches) { dessiner(12000); return; }  // mouvement réduit : le cerveau adulte, immobile
+    if (calme.matches) { dessiner(1000 * (NAIT + 3)); return; }  // mouvement réduit : le cerveau, immobile
     if (!enCours && visible) { enCours = true; requestAnimationFrame(boucle); }
   }
   dimensionner();
   lancer();
-  window.addEventListener('resize', function () { dimensionner(); if (calme.matches) dessiner(12000); });
+  window.addEventListener('resize', function () { dimensionner(); if (calme.matches) dessiner(1000 * (NAIT + 3)); });
   document.addEventListener('visibilitychange', lancer);
   if (calme.addEventListener) calme.addEventListener('change', lancer);
   document.querySelectorAll('[data-langue]').forEach(function (b) {
-    b.addEventListener('click', function () { if (calme.matches) dessiner(12000); });
+    b.addEventListener('click', function () { if (calme.matches) dessiner(1000 * (NAIT + 3)); });
   });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (entrees) {

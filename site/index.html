@@ -26,6 +26,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="fr.js" defer></script>
+  <script src="cerveau-points.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -59,8 +60,8 @@
     <section class="heros" aria-labelledby="titre-heros">
       <canvas id="cerveau" aria-hidden="true"></canvas>
       <div class="heros-texte">
-        <h1 id="titre-heros" data-i18n="hero.title">Everything you saved for later, finally remembered.</h1>
-        <p class="chapeau" data-i18n="hero.lead">ReelCortex watches the videos you keep, from a 20-second reel to a two-hour documentary, and reads your PDFs. It writes one clear note for each, with the link to its source, and files it in a brain you can search, on your own computer. Recipes keep their quantities, techniques their steps, courses their key points.</p>
+        <h1 id="titre-heros" data-i18n="hero.title">Everything you meant to learn, without finding the time.</h1>
+        <p class="chapeau" data-i18n="hero.lead">Saved reels, two-hour documentaries, courses, PDFs: ReelCortex watches and reads them for you, even overnight, and turns each one into a clear note with its summary, steps, quantities and source. Everything lands in one brain you can search and explore, beside the notes you already have, on your computer, your laptop and your phone.</p>
         <div class="actions">
           <a class="bouton principal" href="demo/?lang=en" id="lien-demo" data-i18n="hero.demo">Try the live demo</a>
           <a class="bouton" href="tutorials/" data-tutorials-link data-i18n="hero.tutorials">Watch tutorials</a>
@@ -69,7 +70,7 @@
         </div>
         <p class="note-heros" data-i18n="hero.note">Open source (MIT) and local-first. Windows, macOS and Linux, with your phone as a companion.</p>
       </div>
-      <p class="legende-heros" aria-hidden="true" data-i18n="hero.caption">Each point is a note. Colors are categories, threads link related notes.</p>
+      <p class="legende-heros" aria-hidden="true" data-i18n="hero.caption">Each point of light is a note it learned. The brain turns into the graph of your topics, then back.</p>
     </section>
 
     <section id="features" class="bloc" aria-labelledby="titre-fonctions">
@@ -240,6 +241,7 @@
     </div>
     <p class="avertissement" data-i18n="footer.legal">ReelCortex is a personal note-taking tool. Respect the terms of service of the platforms you use and the rights of creators: notes made from links keep the link to the original video, and notes are not meant to be republished. ReelCortex is an independent project, not affiliated with or endorsed by Meta, TikTok, YouTube or Google, Anthropic, OpenAI or Ollama. Product names belong to their owners. Nothing here is legal advice.</p>
     <p class="licence" data-i18n="footer.license">Released under the <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/LICENSE">MIT license</a>. © 2026 Sd-tech-Sol.</p>
+    <p class="licence" data-i18n="footer.brain">3D brain model: <a href="https://humanatlas.io/">Human Reference Atlas</a> (HuBMAP, based on the Allen brain atlas), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; simplified into points.</p>
   </footer>
 
   <dialog class="visionneuse" aria-label="Screenshot" data-i18n-aria="viewer">

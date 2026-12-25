@@ -43,13 +43,13 @@ window.S2B_FR = {
     'tutorials.intro': 'Découvre comment transformer un lien en fiche, explorer le graphe et l’Atlas ou personnaliser ReelCortex. Regarde dans ton navigateur avec les sous-titres français ou anglais. Rien à installer.',
     'nav.privacy': 'Vie privée',
     'nav.faq': 'FAQ',
-    'hero.title': 'Tout ce que tu gardes pour plus tard, enfin retenu.',
-    'hero.lead': 'ReelCortex regarde les vidéos que tu gardes, d\'un reel de 20 secondes à un documentaire de deux heures, et lit tes PDF. Il écrit une fiche claire pour chacun, avec le lien de sa source, et la range dans un cerveau que tu peux fouiller, sur ton propre ordi. Les recettes gardent leurs quantités, les techniques leurs étapes, les cours leurs points clés.',
+    'hero.title': 'Tout ce que tu voulais apprendre, sans avoir à trouver le temps.',
+    'hero.lead': 'Reels gardés, documentaires de deux heures, cours, PDF : ReelCortex les regarde et les lit pour toi, même la nuit, et en fait des fiches claires, avec leur résumé, leurs étapes, leurs quantités et leur source. Tout arrive dans un seul cerveau que tu peux fouiller et explorer, à côté des notes que tu as déjà, sur ton ordi, ton portable et ton téléphone.',
     'hero.demo': 'Essayer la démo en direct',
     'hero.install': 'Installer gratuitement',
     'hero.source': 'Voir le code source',
     'hero.note': 'Libre (MIT) et local d\'abord. Windows, macOS et Linux, avec ton téléphone en compagnon.',
-    'hero.caption': 'Chaque point est une fiche. Les couleurs sont les catégories, les fils relient les fiches voisines.',
+    'hero.caption': 'Chaque point de lumière est une fiche apprise. Le cerveau devient le graphe de tes sujets, puis revient.',
     'features.title': 'Une fiche par vidéo et par document, et un cerveau qui grandit',
     'features.intro': 'Une vidéo téléchargée est effacée une fois la fiche écrite. Une fiche pèse en général moins de 200 Ko : mille fiches tiennent dans environ 100 Mo, en simples fichiers Markdown qui t\'appartiennent, lisibles et cherchables hors ligne.',
     'f1.t': 'Des fiches à l\'image de la vidéo',
@@ -182,6 +182,7 @@ window.S2B_FR = {
     'footer.contrib': 'Contribuer',
     'footer.security': 'Sécurité',
     'footer.legal': 'ReelCortex est un outil personnel de prise de notes. Respecte les conditions d\'utilisation des plateformes et les droits des créateurs : les fiches faites à partir d\'un lien gardent le lien vers la vidéo d\'origine, et les fiches ne sont pas faites pour être republiées. ReelCortex est un projet indépendant, sans lien ni approbation de Meta, TikTok, YouTube ou Google, Anthropic, OpenAI ou Ollama. Les noms de produits appartiennent à leurs propriétaires. Rien ici ne constitue un avis juridique.',
+    'footer.brain': 'Modèle 3D du cerveau : <a href="https://humanatlas.io/">Human Reference Atlas</a> (HuBMAP, d’après l’atlas du cerveau Allen), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; simplifié en points.',
     'footer.license': 'Publié sous <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/LICENSE">licence MIT</a>. © 2026 Sd-tech-Sol.'
   }
 };
