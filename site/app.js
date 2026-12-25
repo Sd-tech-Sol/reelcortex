@@ -214,6 +214,16 @@
   // et des fils entre sujets, de fiche à fiche : c'est ce qui en fait un graphe
   (function () { var f = []; points.forEach(function (q, j) { if (q.fiche) f.push(j); });
     f.forEach(function (j, n) { var o = f[(n * 7 + 3) % f.length]; if (points[o].s !== points[j].s) liensGraphe.push([j, o]); }); })();
+  // l'Atlas : chaque sujet est une étoile (ses fiches au cœur) avec des planètes en orbite; au centre, ton cerveau;
+  // le reste des points devient le ciel étoilé (OWNER, 25 déc. : « qu'elle ait les 3 vues »)
+  var ETOILES = [[-.72, -.34], [-.5, .42], [.08, -.5], [.6, .36], [.8, -.22]];
+  points.forEach(function (q) {
+    var h = hasard();
+    if (q.phase < .2) { q.role = 3; var a0 = hasard() * 6.28, r1 = .028 * Math.sqrt(hasard()); q.ax = Math.cos(a0) * r1; q.ay = Math.sin(a0) * r1 * .8; }
+    else if (q.fiche) { q.role = 1; var a1 = hasard() * 6.28, r2 = .024 * Math.sqrt(hasard()); q.ax = ETOILES[q.s][0] + Math.cos(a1) * r2; q.ay = ETOILES[q.s][1] + Math.sin(a1) * r2; }
+    else if (h < .2) { q.role = 2; q.orbite = Math.floor(hasard() * 3); q.theta = (q.orbite * 2.1 + q.s) + (hasard() - .5) * .16; q.ray = .065 + q.orbite * .038; q.vit = .35 - q.orbite * .08; }
+    else { q.role = 0; q.ax = -1.25 + hasard() * 2.55; q.ay = -.95 + hasard() * 1.9; }
+  });
   var etiquetes = [];
   (function () { var f = points.map(function (q, j) { return j; }).filter(function (j) { return points[j].fiche; });
     for (var e = 0; e < 6 && e < f.length; e++) etiquetes.push({ i: f[Math.floor(e * f.length / 6)], texte: e }); })();
@@ -226,6 +236,27 @@
     d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(.18, couleur); d.addColorStop(.45, couleur + '55'); d.addColorStop(1, couleur + '00');
     g.fillStyle = d; g.fillRect(0, 0, 32, 32);
     return (sprites[couleur] = c);
+  }
+
+  // une étiquette « verre » (OWNER : « plus technologique, moderne et uniforme ») : pilule sombre translucide, liseré
+  // et texte à la couleur du sujet, petite lueur; la même pour les fiches, les sujets du graphe et les étoiles de l'Atlas
+  function teinte(hex, k) {  // vers le blanc (k > 0)
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    return 'rgb(' + Math.round(r + (255 - r) * k) + ',' + Math.round(g + (255 - g) * k) + ',' + Math.round(b + (255 - b) * k) + ')';
+  }
+  function pilule(x, y, texte, couleur, alpha, centre) {
+    ctx.textAlign = 'start';
+    var larg = ctx.measureText(texte).width, h = 22, l = larg + 22, x0 = centre ? x - l / 2 : x, y0 = y - h / 2;
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = couleur; ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(6,10,24,.62)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, l, h, 11) : ctx.rect(x0, y0, l, h); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = alpha * .7; ctx.strokeStyle = couleur; ctx.lineWidth = 1; ctx.stroke();
+    ctx.globalAlpha = alpha; ctx.fillStyle = couleur;
+    ctx.beginPath(); ctx.arc(x0 + 10, y, 2.6, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = teinte(couleur, .55); ctx.fillText(texte, x0 + 17, y + .5);
+    return [x0, y0, l, h];
   }
 
   var L = 0, H = 0, dpr = 1, cx = 0, cy = 0, echelle = 1, mobile = false;
@@ -246,17 +277,20 @@
     pencheVers = .18 + ((e.clientY - r.top) / r.height - .5) * .25;
   });
 
-  // le cycle : naissance (2,8 s) → cerveau → poussière → graphe → poussière → cerveau…
-  var NAIT = 2.8, CERVEAU = 8, VERS = 3.4, GRAPHE = 6.5, CYCLE = CERVEAU + VERS + GRAPHE + VERS;
+  // le cycle : naissance (2,8 s) → cerveau → poussière → graphe → poussière → Atlas → poussière → cerveau…
+  var NAIT = 2.8, VERS = 3.4, TENUE = [8, 6.5, 6.5], CYCLE = TENUE[0] + TENUE[1] + TENUE[2] + 3 * VERS;
   function etat(age) {
-    if (age < NAIT) return { m: 0, naissance: age / NAIT };
+    if (age < NAIT) return { de: 0, vers: 0, m: 0, naissance: age / NAIT };
     var t = (age - NAIT) % CYCLE;
-    if (t < CERVEAU) return { m: 0 };
-    if (t < CERVEAU + VERS) return { m: (t - CERVEAU) / VERS, sens: 1 };
-    if (t < CERVEAU + VERS + GRAPHE) return { m: 1 };
-    return { m: 1 - (t - CERVEAU - VERS - GRAPHE) / VERS, sens: -1 };
+    for (var v = 0; v < 3; v++) {
+      if (t < TENUE[v]) return { de: v, vers: v, m: 0 };
+      t -= TENUE[v];
+      if (t < VERS) return { de: v, vers: (v + 1) % 3, m: t / VERS, sens: 1 };
+      t -= VERS;
+    }
+    return { de: 0, vers: 0, m: 0 };
   }
-
+  var TAILLE_VUE = [1, 1.5, 1], TAILLE_ROLE = [.42, 1.35, .95, 1.5];
   function dessiner(temps) {
     var age = temps / 1000, e = etat(age);
     tourne += (tourneVers - tourne) * .04; penche += (pencheVers - penche) * .04;
@@ -283,15 +317,33 @@
       }
       // position dans le graphe (flotte doucement)
       var fx = gcx + (q.gx + Math.sin(age * .7 + q.phase) * .006) * gx, fy = cy + (q.gy + Math.cos(age * .6 + q.phase) * .006) * gy;
+      // position dans l'Atlas (les planètes tournent autour de leur étoile)
+      var axx = q.ax, ayy = q.ay;
+      if (q.role === 2) { var th = q.theta + age * q.vit; axx = ETOILES[q.s][0] + Math.cos(th) * q.ray * 1.35; ayy = ETOILES[q.s][1] + Math.sin(th) * q.ray * .55; }
+      var tx0 = gcx + axx * gx, ty0 = cy + ayy * gy;
+      var P = [[bx, by, z], [fx, fy, 0], [tx0, ty0, 0]], A = P[e.de], B = P[e.vers];
       // le passage : chacun part à son moment, se disperse en poussière, puis se pose
       var u = e.m;
       if (e.sens) u = lisser((u * 2.2 - q.retard) / 1.3);  // chacun à son tour : le passage dure, la poussière se voit
       var pous = Math.sin(Math.PI * u) * (e.sens ? 1 : 0);
-      var X = bx + (fx - bx) * u + q.ecart[0] * pous * echelle * .9, Y = by + (fy - by) * u + q.ecart[1] * pous * echelle * .9;
-      proj[j] = { x: X, y: Y, z: z * (1 - u), vie: vie, pous: pous, u: u };
+      var X = A[0] + (B[0] - A[0]) * u + q.ecart[0] * pous * echelle * .9, Y = A[1] + (B[1] - A[1]) * u + q.ecart[1] * pous * echelle * .9;
+      var ta = e.de === 2 ? TAILLE_ROLE[q.role] : TAILLE_VUE[e.de], tb = e.vers === 2 ? TAILLE_ROLE[q.role] : TAILLE_VUE[e.vers];
+      proj[j] = { x: X, y: Y, z: A[2] + (B[2] - A[2]) * u, vie: vie, pous: pous, u: u, g: ta + (tb - ta) * u,
+        ciel: (e.de === 2 ? (q.role === 0) * (1 - u) : 0) + (e.vers === 2 ? (q.role === 0) * u : 0) };
     }
     // les fils (s'effacent pendant la poussière)
-    var liens = e.m < .5 ? liensCerveau : liensGraphe, fil = e.sens ? Math.pow(Math.abs(e.m * 2 - 1), 3) : 1;
+    var vueFil = e.m < .5 ? e.de : e.vers, liens = vueFil === 0 ? liensCerveau : vueFil === 1 ? liensGraphe : [];
+    var fil = e.sens ? Math.pow(Math.abs(e.m * 2 - 1), 3) : 1;
+    if (vueFil === 2 && fil > .02) {  // l'Atlas : ton cerveau relié à chaque sujet, et les orbites
+      ctx.lineWidth = 1;
+      ETOILES.forEach(function (et, s3) {
+        var ex = gcx + et[0] * gx, ey = cy + et[1] * gy;
+        ctx.globalAlpha = fil * .22; ctx.strokeStyle = COULEURS[s3];
+        ctx.beginPath(); ctx.moveTo(gcx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.globalAlpha = fil * .1;
+        for (var o = 0; o < 3; o++) { ctx.beginPath(); ctx.ellipse(ex, ey, (.065 + o * .038) * 1.35 * gx, (.065 + o * .038) * .55 * gy, 0, 0, 6.2832); ctx.stroke(); }
+      });
+    }
     if (e.naissance !== undefined) fil *= lisser((e.naissance - .55) / .45);
     ctx.lineWidth = 1;
     for (var l = 0; l < liens.length && fil > .02; l++) {
@@ -311,8 +363,10 @@
         var px = mobile ? 1.5 : 2; ctx.fillRect(r.x - px / 2, r.y - px / 2, px, px);
         continue;
       }
-      var t = (q2.fiche ? 8 : 3 + prof * 2.8) * pouls * (mobile ? .8 : 1) * (.5 + .5 * r.vie) * (mobile ? 1 - .45 * r.u : 1 + r.u * (q2.fiche ? .4 : .6));  // petit écran : groupes serrés, lueurs plus fines
-      ctx.globalAlpha = r.vie * (q2.fiche ? .95 : (.25 + .6 * prof)) * (mobile ? 1 - .45 * r.u : 1);
+      var plat = e.de === 0 && e.vers === 0 ? 0 : 1 - (e.de === 0 ? 1 - r.u : e.vers === 0 ? r.u : 0);  // hors du cerveau
+      var scint = r.ciel ? .55 + .45 * Math.sin(age * 3 + q2.phase * 9) : 1;
+      var t = (q2.fiche ? 8 : 3 + prof * 2.8) * pouls * (mobile ? .8 : 1) * (.5 + .5 * r.vie) * (mobile ? r.g * (1 - .5 * plat) : r.g);  // petit écran : groupes serrés, lueurs plus fines
+      ctx.globalAlpha = r.vie * (q2.fiche ? .95 : (.25 + .6 * prof)) * (mobile ? 1 - .45 * plat : 1) * (1 - .45 * r.ciel) * scint;
       ctx.drawImage(sprite(coul), r.x - t, r.y - t, t * 2, t * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
@@ -320,27 +374,32 @@
     if (!mobile && L > 980 && e.naissance === undefined) {
       ctx.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'middle';
       var fr = langue === 'fr';
-      if (e.m < .15) {
+      if (e.de === 0 && e.vers === 0 || e.de === 0 && e.m < .15) {
         var noms = fr && FR.etiquettes && FR.etiquettes.length ? FR.etiquettes : ETIQUETTES_EN, places = [];
         etiquetes.forEach(function (et) {
           var q3 = proj[et.i], vis = lisser((q3.z - .15) / .35) * (1 - e.m / .15);
           if (vis <= .02) return;
-          var texte = noms[et.texte], larg = ctx.measureText(texte).width;
-          var gauche = q3.x + 16 + larg + 12 > L - 8, tx = gauche ? q3.x - 16 - larg : q3.x + 16, ty = q3.y - 14, boite = [tx - 6, ty - 11, larg + 12, 22];
+          var texte = noms[et.texte], l = ctx.measureText(texte).width + 22, coul = COULEURS[points[et.i].s];
+          var gauche = q3.x + 18 + l > L - 8, tx = gauche ? q3.x - 18 - l : q3.x + 18, ty = q3.y - 16, boite = [tx, ty - 11, l, 22];
           if (places.some(function (b2) { return boite[0] < b2[0] + b2[2] + 6 && b2[0] < boite[0] + boite[2] + 6 && boite[1] < b2[1] + b2[3] + 4 && b2[1] < boite[1] + boite[3] + 4; })) return;
           places.push(boite);
-          ctx.globalAlpha = vis * .9; ctx.strokeStyle = COULEURS[points[et.i].s];
-          ctx.beginPath(); ctx.moveTo(q3.x + (gauche ? -4 : 4), q3.y - 3); ctx.lineTo(gauche ? tx + larg + 3 : tx - 3, ty + 2); ctx.stroke();
-          ctx.fillStyle = 'rgba(4,6,12,.72)'; ctx.fillRect(boite[0], boite[1], boite[2], boite[3]);
-          ctx.fillStyle = '#e8ebf5'; ctx.fillText(texte, tx, ty);
+          ctx.globalAlpha = vis * .8; ctx.strokeStyle = coul; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(q3.x, q3.y); ctx.lineTo(gauche ? tx + l : tx, ty); ctx.stroke();
+          pilule(tx, ty, texte, coul, vis * .95, false);
         });
       }
-      if (e.m > .85) {
+      var nomsVue = e.sens ? (e.m > .85 ? e.vers : -1) : e.de, fondu = e.sens ? (e.m - .85) / .15 : 1;
+      if (nomsVue === 2) {  // l'Atlas : le nom de chaque étoile, et ton cerveau au centre
+        ctx.textAlign = 'center';
+        ctx.textAlign = 'start';
+        pilule(gcx, cy + .085 * gy, fr ? 'Ton cerveau' : 'Your brain', '#cfd8ff', fondu * .95, true);
+        ETOILES.forEach(function (et, s4) { pilule(gcx + et[0] * gx, cy + (et[1] + .16) * gy, (fr ? SUJETS_FR : SUJETS_EN)[s4], COULEURS[s4], fondu * .95, true); });
+      }
+      if (nomsVue === 1) {
         ctx.textAlign = 'center';
         CENTRES.forEach(function (c2, s) {
           var tx = gcx + c2[0] * gx, ty = cy + (c2[1] - .07 - .05 * Math.sqrt(parSujet[s].length / 40)) * gy;
-          ctx.globalAlpha = (e.m - .85) / .15 * .95; ctx.fillStyle = COULEURS[s];
-          ctx.fillText((fr ? SUJETS_FR : SUJETS_EN)[s], tx, ty);
+          pilule(tx, ty, (fr ? SUJETS_FR : SUJETS_EN)[s], COULEURS[s], fondu * .95, true);
         });
         ctx.textAlign = 'start';
       }

@@ -49,7 +49,7 @@ window.S2B_FR = {
     'hero.install': 'Installer gratuitement',
     'hero.source': 'Voir le code source',
     'hero.note': 'Libre (MIT) et local d\'abord. Windows, macOS et Linux, avec ton téléphone en compagnon.',
-    'hero.caption': 'Chaque point de lumière est une fiche apprise. Le cerveau devient le graphe de tes sujets, puis revient.',
+    'hero.caption': 'Chaque point de lumière est une fiche apprise. Le cerveau devient le graphe de tes sujets, puis l’Atlas, puis revient.',
     'features.title': 'Une fiche par vidéo et par document, et un cerveau qui grandit',
     'features.intro': 'Une vidéo téléchargée est effacée une fois la fiche écrite. Une fiche pèse en général moins de 200 Ko : mille fiches tiennent dans environ 100 Mo, en simples fichiers Markdown qui t\'appartiennent, lisibles et cherchables hors ligne.',
     'f1.t': 'Des fiches à l\'image de la vidéo',
