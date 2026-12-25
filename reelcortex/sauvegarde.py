@@ -339,13 +339,13 @@ def _ecrire_manifeste(dest: Path, m: dict, cle: bytes | None) -> None:
 
 LISEZ_MOI = """ReelCortex — sauvegarde / backup
 
-FR : Ce dossier est une sauvegarde d'un cerveau ReelCortex. Pour la récupérer : ReelCortex › Réglages › Cerveaux ›
-Sauvegarde › « Restaurer une sauvegarde », choisis ce dossier et un dossier vide. Si elle est chiffrée, il faut son mot
-de passe. Ne modifie pas les fichiers ici à la main.
+FR : Ce dossier est une sauvegarde d'un cerveau ReelCortex. Pour la récupérer : ReelCortex › Réglages › Essentiel ›
+Sauvegarde dans ton nuage › « Restaurer une sauvegarde… », choisis ce dossier et un dossier vide. Si elle est chiffrée,
+il faut son mot de passe. Ne modifie pas les fichiers ici à la main.
 
-EN: This folder is a backup of a ReelCortex brain. To get it back: ReelCortex › Settings › Brains › Backup ›
-"Restore a backup", pick this folder and an empty folder. If it is encrypted, you need its password. Do not edit the
-files here by hand.
+EN: This folder is a backup of a ReelCortex brain. To get it back: ReelCortex › Settings › Essentials ›
+Backup to your cloud › "Restore a backup…", pick this folder and an empty folder. If it is encrypted, you need its
+password. Do not edit the files here by hand.
 """
 
 

@@ -210,3 +210,19 @@ def test_claire_puis_chiffree_signalee_et_au_choix(tmp_path):
         s.trouver(nuage)
     chiffree = next(x["chemin"] for x in choix if x["chiffree"])
     assert s.restaurer(chiffree, tmp_path / "neuf", "un bon mot de passe")["chiffre"]
+
+
+def test_lisez_moi_nomme_les_vrais_menus():
+    """Le LISEZ-MOI de la sauvegarde mène au vrai onglet et au vrai bouton, en FR et en EN (signalé par OWNER)."""
+    from pathlib import Path
+
+    racine = Path(s.__file__).parent
+    js = (racine / "web" / "atelier.js").read_text(encoding="utf-8")
+    en = json.loads((racine / "langues" / "en.json").read_text(encoding="utf-8"))
+    onglet = next(l for l in js.splitlines() if "sectionSauvegarde()" in l and "ONGLETS" in l)
+    assert "_t('⭐ Essentiel')" in onglet
+    for fr, nom in (("⭐ Essentiel", "Essentiel"), ("☁️ Sauvegarde dans ton nuage", "Sauvegarde dans ton nuage"),
+                    ("Restaurer une sauvegarde…", "Restaurer une sauvegarde…")):
+        assert f"_t('{fr}')" in js and nom in s.LISEZ_MOI
+        assert en[fr].lstrip("⭐☁️ ").strip() in s.LISEZ_MOI
+    assert "Cerveaux" not in s.LISEZ_MOI and "Brains" not in s.LISEZ_MOI

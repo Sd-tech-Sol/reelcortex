@@ -9,6 +9,11 @@ are always kept.
 
 ## [Unreleased]
 
+### Fixed
+
+- The `LISEZ-MOI.txt` file inside a backup now points to the right place: Settings › Essentials › Backup to your
+  cloud › *Restore a backup…* (it said Settings › Brains).
+
 ## [0.11.0] - 2026-12-25
 
 Your brain, backed up in your own cloud.
