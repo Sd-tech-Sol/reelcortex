@@ -1,4 +1,4 @@
-"""TASK-092 : la galerie des tutoriels accepte l'archive v2 (22 guides) ou v3 (+ 5 guides du nouvel accueil).
+"""TASK-092 : la galerie des tutoriels accepte l'archive v2 (22 guides, ancien accueil) ou v4 (18 guides filmés en mouvement).
 Archives synthétiques : des octets au hasard à la place des vidéos."""
 from __future__ import annotations
 
@@ -29,18 +29,18 @@ def _archive(chemin, ids):
     return hashlib.sha256(chemin.read_bytes()).hexdigest()
 
 
-@pytest.mark.parametrize("ids, n", [(tg.BASE, 22), (tg.BASE | tg.NOUVEAUX, 27)])
+@pytest.mark.parametrize("ids, n", [(tg.BASE, 22), (tg.V4, 18)])
 def test_v2_et_v3(tmp_path, ids, n):
     zipf = tmp_path / "t.zip"
     tg.build(zipf, tmp_path / "out", _archive(zipf, ids))
     fr = (tmp_path / "out" / "fr" / "index.html").read_text(encoding="utf-8")
     assert f"{n} guides pour" in fr and fr.count('class="guide-card"') == n
-    assert ('Le nouvel accueil' in fr) == (n == 27)
-    assert ("ReelCortex-Tutoriels-v3.zip" in fr) == (n == 27)
+    assert ('Tes ordis, ton téléphone et tes fichiers' in fr) == (n == 18)
+    assert ("ReelCortex-Tutoriels-v4.zip" in fr) == (n == 18)
 
 
-def test_trois_nouveaux_sur_cinq_refuses(tmp_path):
+def test_serie_incomplete_refusee(tmp_path):
     zipf = tmp_path / "t.zip"
-    sha = _archive(zipf, tg.BASE | {"23", "24", "25"})
+    sha = _archive(zipf, tg.V4 - {"07"})
     with pytest.raises(ValueError):
         tg.build(zipf, tmp_path / "out", sha)

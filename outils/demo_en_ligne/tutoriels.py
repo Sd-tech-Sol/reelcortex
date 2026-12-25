@@ -4,12 +4,25 @@ import argparse, hashlib, html, json, re, shutil, zipfile
 
 PUBLIC = 'https://sd-tech-sol.github.io/reelcortex/'
 DOWNLOADS = {2: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels.zip',
-             3: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels-v3.zip'}
+             4: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels-v4.zip'}
+# v4 (TASK-092) : 18 guides filmés en mouvement sur l'accueil du cerveau 3D; remplace la v2 (22 guides, ancien accueil)
+COURSE_V4 = (
+    ('start','Start here','Pour commencer','The brain, your first note and how to find it again.','Le cerveau, ta première fiche et comment la retrouver.', (
+        (1,'Meet the brain','Découvrir le cerveau'), (18,'Get started','Premiers pas'),
+        (2,'From a link to a note','Du lien à la fiche'), (4,'Browse and find your notes','Parcourir et retrouver tes fiches'))),
+    ('learn','Learn from your videos','Apprendre de tes vidéos','Sort big lists, run the queue day and night, and keep useful prompts.','Trie les grandes listes, fais tourner la file jour et nuit, garde les prompts utiles.', (
+        (3,'Sort videos before learning','Trier les vidéos avant d’apprendre'), (5,'The learning queue, day and night','La file d’apprentissage, jour et nuit'),
+        (10,'Fix input errors and avoid duplicates','Corriger les erreurs et éviter les doublons'), (14,'Use the AI toolbox','Utiliser la boîte à outils IA'),
+        (15,'Let ReelCortex learn a topic','Faire apprendre un sujet à ReelCortex'))),
+    ('brain','Make the brain yours','Ton cerveau à ta façon','Organize, change the look, watch it move and explore it as stars.','Organise, change l’apparence, regarde-le bouger et explore-le en étoiles.', (
+        (6,'Organize notes and topics','Organiser les fiches et les sujets'), (7,'Change the look','Changer l’apparence'),
+        (8,'Screensaver and music','La veille et la musique'), (9,'Explore the Atlas','Explorer l’Atlas'),
+        (17,'Preview and undo a mutation','Prévisualiser et annuler une mutation'))),
+    ('devices','Your computers, phone and files','Tes ordis, ton téléphone et tes fichiers','Use the same brain everywhere, and keep your notes as your own files.','Le même cerveau partout, et tes fiches comme de vrais fichiers à toi.', (
+        (11,'Use the same brain on a second computer','Le même cerveau sur un 2e ordinateur'), (12,'Your phone, even offline','Ton téléphone, même hors ligne'),
+        (13,'Your notes are files you own','Tes fiches sont des fichiers à toi'), (16,'Start a new brain or project','Créer un nouveau cerveau ou projet'))),
+)
 COURSE = (
-    ('new','The new home screen','Le nouvel accueil','Recorded with the 3D brain home screen of December 2026: the brain, learning, a second computer and the phone.','Tournés avec l’accueil du cerveau 3D de décembre 2026 : le cerveau, l’apprentissage, un 2e ordinateur et le téléphone.', (
-        (23,'Meet the brain','Découvrir le cerveau'), (24,'Learn a link and read the note','Apprendre un lien et lire la fiche'),
-        (25,'Learn all night with Claude and Codex','Apprendre toute la nuit avec Claude et Codex'),
-        (26,'Use the same brain on a second computer','Le même cerveau sur un 2e ordinateur'), (27,'Your phone, even offline','Ton téléphone, même hors ligne'))),
     ('start','Start here','Pour commencer','Install later or follow the workflow right now.','Commence par un exemple ou découvre l’installation.', (
         (1,'From a link to a note','Du lien à la fiche'), (2,'Sort videos quickly','Trier rapidement les vidéos'),
         (3,'Browse your notes and open one','Parcourir tes fiches et en ouvrir une'), (4,'Get started on Windows','Premiers pas sous Windows'),
@@ -28,8 +41,8 @@ COURSE = (
         (19,'Use the AI toolbox','Utiliser la boîte à outils IA'),(20,'Let ReelCortex learn a topic','Faire apprendre un sujet à ReelCortex'),
         (21,'Start a new project','Créer un nouveau projet'),(22,'Preview and undo a mutation','Prévisualiser et annuler une mutation'))),
 )
-BASE={'trailer',*(f'{n:02d}' for n in range(1,23))}  # v2
-NOUVEAUX={f'{n:02d}' for n in range(23,28)}  # v3 : le nouvel accueil (tous ou aucun)
+BASE={'trailer',*(f'{n:02d}' for n in range(1,23))}  # v2 : 22 guides, ancien accueil
+V4={'trailer',*(f'{n:02d}' for n in range(1,19))}  # v4 : 18 guides filmés en mouvement
 SAFE_TEXT=re.compile(r'[/\\]Users[/\\]|[/\\]home[/\\]|[A-Za-z]:\\|(?:github_pat_|ghp_|sk-ant-)[A-Za-z0-9_-]{12,}',re.I)
 STAMP=re.compile(r'(?m)^(\d\d:\d\d:\d\d),(\d\d\d)( --> \d\d:\d\d:\d\d),(\d\d\d)(?: *$)')
 def e(s): return html.escape(str(s),quote=True)
@@ -47,7 +60,7 @@ def build(archive,out,digest):
     with zipfile.ZipFile(archive) as z:
         m=json.loads(z.read('manifest.json'))
         IDS=set(m.get('videos',{}))
-        if m.get('schema')!=1 or IDS not in (BASE,BASE|NOUVEAUX):raise ValueError('Tutorial manifest mismatch')
+        if m.get('schema')!=1 or IDS not in (BASE,V4):raise ValueError('Tutorial manifest mismatch')
         expected={'manifest.json','credits.txt','poster.webp','README.txt'}
         expected|={f'videos/{i}.mp4' for i in IDS}
         expected|={f'subtitles/{i}.{l}.srt' for i in IDS for l in ('fr','en')}
@@ -81,18 +94,15 @@ def render(videos,lang):
     github='https://github.com/Sd-tech-Sol/reelcortex'
     page=tr('Tutorials','Tutoriels')
     subtitle=tr('Watch in your browser','À regarder dans ton navigateur')
-    v3='23' in videos; n=len(videos)-1; DOWNLOAD=DOWNLOADS[3 if v3 else 2]
+    v4=set(videos)==V4; n=len(videos)-1; DOWNLOAD=DOWNLOADS[4 if v4 else 2]; course=COURSE_V4 if v4 else COURSE
     intro=tr(f'{n} short guides to turn saved videos into notes and make ReelCortex your own. No installation or account needed.',
         f'{n} guides pour transformer tes vidéos en fiches et personnaliser ReelCortex. Rien à installer et aucun compte requis.')
-    if v3: intro+=tr(' Guides 01 to 22 show the previous home screen; their features work the same way.',
-        ' Les guides 01 à 22 montrent l’ancien accueil; leurs fonctions marchent de la même façon.')
-    movie=tr('ReelCortex in 47 seconds','ReelCortex en 47 secondes')
+    secs=round(float(videos['trailer']['duration']))
+    movie=tr(f'ReelCortex in {secs} seconds',f'ReelCortex en {secs} secondes')
     about=tr('English audio · English and French subtitles','Narration anglaise · Sous-titres anglais et français')
     date=length(videos['trailer']['duration'])
     toc=[]; sections=[]
-    for slug,en,fr_title,en_copy,fr_copy,entries in COURSE:
-        entries=[x for x in entries if f'{x[0]:02d}' in videos]
-        if not entries:continue  # v2 : pas de section du nouvel accueil
+    for slug,en,fr_title,en_copy,fr_copy,entries in course:
         group=tr(en,fr_title)
         toc.append(f'<a href="#{slug}">{e(group)}</a>')
         cards=[]

@@ -37,7 +37,7 @@ offline. Powered by Whisper and the AI of your choice (Ollama on your own comput
 
 ## Video tutorials
 
-**[Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/)**. Short video guides and a trailer, with English and French subtitles, including guides for the 3D brain home screen, a second computer and the phone. Watch directly in your browser. No app or account required.
+**[Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/)**. 18 short video guides and a trailer, filmed live on the 3D brain home screen (a second computer and the phone included), with English and French subtitles. Watch directly in your browser. No app or account required.
 
 ## Why
 

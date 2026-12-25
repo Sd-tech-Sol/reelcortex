@@ -1267,7 +1267,7 @@
  "Ouvrir dans l'Explorateur": "Open in Explorer",
  "Ouvrir dans l’Explorateur": "Open in Explorer",
  "Ouvrir la boîte dans l’Explorateur": "Open the drop box in Explorer",
- "Ouvrir la fiche": "Open note",
+ "Ouvrir la fiche": "Open the note",
  "Ouvrir le dossier": "Open folder",
  "Ouvrir le dossier de cette fiche dans l'explorateur de fichiers": "Open this note's folder in the file explorer",
  "Ouvrir le fichier": "Open file",
@@ -3485,5 +3485,6 @@
  "Pas de copie ici": "No copy here",
  "Pas encore de copie.": "No copy yet.",
  "{0} lien(s) en attente": "{0} link(s) waiting",
- "{0} lien(s) en attente envoyé(s) à la mère": "{0} waiting link(s) sent to the main ReelCortex"
+ "{0} lien(s) en attente envoyé(s) à la mère": "{0} waiting link(s) sent to the main ReelCortex",
+ "✓ Apprises récemment": "✓ Recently learned"
 }

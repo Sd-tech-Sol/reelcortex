@@ -424,8 +424,7 @@
     }
     const liste = $('#file-liste');
     liste.replaceChildren();
-    const partage = blocPartage(d);
-    if (partage) liste.appendChild(partage);
+    const partage = blocPartage(d);  // placé sous les fiches apprises : ce qui vient d'arriver passe d'abord
     const echecs = d.elements.filter((e) => e.statut === 'echec');
     if (echecs.length) {  // pourquoi ça a échoué, en un coup d'œil
       const raisons = new Map();
@@ -436,12 +435,18 @@
       resume.appendChild(elt('p', 'petit-texte', _t('« Réessayer » remet seulement les échecs dans la file; ce qui est déjà appris n’est jamais refait. Les échecs dus à une limite d’IA repartent tout seuls au prochain lancement.')));
       liste.appendChild(resume);
     }
-    const groupes = [['a_faire', _t('En attente')], ['echec', _t('À vérifier')], ['fait', _t('Apprises récemment')]];
+    // TASK-093 : comme les téléchargements d'un navigateur, ce qui vient d'être appris est en haut, prêt à ouvrir
+    const groupes = [['fait', _t('✓ Apprises récemment')], ['a_faire', _t('En attente')], ['echec', _t('À vérifier')]];
+    const recent = (e) => e.traite_le || e.ajoute_le || '';
     for (const [statut, titre] of groupes) {
-      const items = d.elements.filter((e) => e.statut === statut && e.source !== d.ouvrier.source).slice(0, statut === 'fait' ? 12 : 60);
-      if (!items.length) continue;
-      liste.appendChild(elt('h3', 'groupe', titre));
-      items.forEach((e) => liste.appendChild(ligneFile(e)));
+      let items = d.elements.filter((e) => e.statut === statut && e.source !== d.ouvrier.source);
+      if (statut === 'fait') items = items.filter((e) => e.fiche).sort((a, b) => recent(b).localeCompare(recent(a)));
+      items = items.slice(0, statut === 'fait' ? 8 : 60);
+      if (items.length) {
+        liste.appendChild(elt('h3', 'groupe', titre));
+        items.forEach((e) => liste.appendChild(ligneFile(e)));
+      }
+      if (statut === 'fait' && partage) liste.appendChild(partage);
     }
     if (!d.elements.length) liste.appendChild(elt('p', 'vide-liste', _t('Rien pour l’instant. Colle un lien ci-dessus pour commencer.')));
   }
@@ -464,10 +469,26 @@
     b.addEventListener('click', async () => { b.disabled = true; try { await action(); } catch (e) { toast(e.message, ROUGE); } chargerFile(); });
     return b;
   }
+  function depuis(iso) {  // « il y a 3 min », « il y a 2 h », sinon la date
+    const t = new Date(iso); if (isNaN(t)) return '';
+    const m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return _t('à l’instant');
+    if (m < 60) return _t('il y a {0} min', m);
+    if (m < 24 * 60) return _t('il y a {0} h', Math.round(m / 60));
+    return t.toLocaleDateString(document.documentElement.lang || 'fr', { day: 'numeric', month: 'short' });
+  }
   function ligneFile(e) {
     const li = elt('div', `ligne-file ${e.statut}`);
     const tete = elt('div', 'tete');
-    tete.appendChild(elt('span', 'source', affiche(e)));
+    const g = (S().donnees && S().donnees()) || {};
+    const neurone = e.statut === 'fait' && e.fiche ? (g.neurones || []).find((n) => n.id === e.fiche) : null;
+    const domaine = neurone ? ((g.regions || []).find((r) => r.nom === neurone.categorie) || {}).libelle : '';
+    if (neurone) {  // le titre de la fiche plutôt que l'adresse de la vidéo
+      const bloc = elt('span', 'source appris');
+      bloc.append(elt('b', '', `✓ ${neurone.titre}`),
+        elt('small', '', [domaine || neurone.categorie, depuis(e.traite_le), affiche(e)].filter(Boolean).join(' · ')));
+      tete.appendChild(bloc);
+    } else tete.appendChild(elt('span', 'source', affiche(e)));
     if (e.moteur && e.statut !== 'a_faire') tete.appendChild(puceMoteur(e.moteur));
     li.appendChild(tete);
     if (e.statut === 'echec') {
@@ -480,7 +501,7 @@
     if (e.statut === 'echec') actions.appendChild(bouton(_t('Réessayer'), 'vert', () => envoyer('/api/file/reessayer', { source: e.source })));
     if (e.statut === 'a_faire' || e.statut === 'echec') actions.appendChild(bouton(_t('Retirer'), '', () => envoyer('/api/file/retirer', { source: e.source })));
     if (e.statut === 'fait' && e.fiche) {
-      const b = elt('button', 'bouton petit', _t('Lire la fiche'));
+      const b = elt('button', 'bouton petit vert', _t('Ouvrir la fiche'));
       b.addEventListener('click', () => S().ouvrirFiche(e.fiche));
       actions.appendChild(b);
     }

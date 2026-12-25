@@ -40,7 +40,7 @@ ligne. Propulsé par Whisper et l'IA de ton choix (Ollama sur ton propre ordi, C
 
 ## Tutoriels vidéo
 
-**[Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/)**. De courts guides vidéo et une bande-annonce, avec sous-titres français et anglais, dont des guides sur l’accueil du cerveau 3D, un 2e ordinateur et le téléphone. Regarde dans ton navigateur, sans rien installer.
+**[Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/)**. 18 courts guides vidéo et une bande-annonce, filmés en direct sur l’accueil du cerveau 3D (2e ordinateur et téléphone compris), avec sous-titres français et anglais. Regarde dans ton navigateur, sans rien installer.
 
 ## Pourquoi
 

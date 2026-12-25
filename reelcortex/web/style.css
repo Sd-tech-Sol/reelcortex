@@ -154,6 +154,10 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; paddi
 .toast { padding: 10px 16px; border-radius: 12px; font-size: 14px; animation: toast 6s ease forwards; display: flex; gap: 10px; align-items: center; }
 .toast i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; box-shadow: 0 0 10px currentColor; }
 .toast.grand { font-size: 16px; padding: 14px 20px; border-color: #5dd39e; }
+.toast .toast-action { pointer-events: auto; margin-left: 4px; }  /* TASK-093 : « Ouvrir » la fiche qui vient d'être apprise */
+.ligne-file .source.appris { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ligne-file .source.appris b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ligne-file .source.appris small { color: var(--texte-doux); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(12px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .infobulle { position: fixed; z-index: 9; pointer-events: none; max-width: 300px; padding: 8px 11px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: var(--verre); border: 1px solid var(--bord); backdrop-filter: blur(10px); box-shadow: var(--ombre); }
 .infobulle small { display: block; color: var(--texte-doux); margin-top: 2px; }

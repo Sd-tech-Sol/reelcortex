@@ -2439,7 +2439,7 @@
   });
 
   // ---------------------------------------------------------------- toasts et direct
-  function toast(texte, couleur, grand) {
+  function toast(texte, couleur, grand, action) {
     // « Mouvement : Rapide » remplace « Mouvement : Normal » au lieu de s'empiler
     const genre = String(texte).includes(' : ') ? String(texte).split(' : ')[0] : null;
     if (genre) $('#toasts').querySelectorAll('.toast').forEach((x) => { if (x.dataset.genre === genre) x.remove(); });
@@ -2447,8 +2447,13 @@
     if (genre) t.dataset.genre = genre;
     if (couleur) { const i = elt('i'); i.style.background = couleur; i.style.color = couleur; t.appendChild(i); }
     t.appendChild(elt('span', '', texte));
+    if (action) {  // TASK-093 : une fiche vient d'être apprise → l'ouvrir tout de suite (comme un téléchargement fini)
+      const b = elt('button', 'bouton petit vert toast-action', action.libelle); b.type = 'button';
+      b.addEventListener('click', () => { t.remove(); action.fn(); });
+      t.appendChild(b);
+    }
     $('#toasts').appendChild(t);
-    const duree = grand ? 6000 : 3500;
+    const duree = action ? 9000 : grand ? 6000 : 3500;
     t.style.animationDuration = `${duree}ms`;
     setTimeout(() => t.remove(), duree + 100);
   }
@@ -2522,7 +2527,7 @@
       let e; try { e = JSON.parse(m.data); } catch { return; }
       if (e.type === 'stade') toast(e.texte, '#5dd39e', true);
       else if (e.type === 'region') toast(e.texte, couleurRegion(e.categorie));
-      else if (e.type === 'neurone') toast(e.texte, couleurRegion(e.categorie));
+      else if (e.type === 'neurone') toast(e.texte, couleurRegion(e.categorie), false, e.chemin ? { libelle: _t('Ouvrir'), fn: () => ouvrirFiche(e.chemin) } : null);
       else if (e.type === 'outil_ia') toast(_t("🧩 Boîte à outils IA : {0} (à essayer)", e.texte), '#9b7bff', true);
       if (e.type === 'mutation') {
         if (e.statut === 'proposee') toast(e.texte, '#9b7bff', true);

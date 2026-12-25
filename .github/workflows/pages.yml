@@ -45,8 +45,8 @@ jobs:
         run: |
           set -euo pipefail
           # v3 (5 guides du nouvel accueil) dès que son archive est jointe à la release; sinon la v2, inchangée
-          if gh release download tutorials-v2 --repo "$GITHUB_REPOSITORY" --pattern 'ReelCortex-Tutoriels-v3.zip' --output "$RUNNER_TEMP/reelcortex-tutorials.zip"; then
-            python outils/demo_en_ligne/tutoriels.py "$RUNNER_TEMP/reelcortex-tutorials.zip" _site/tutorials --sha256 "a233cc82da94b9def9a698047da558ac98469c9f8a7ff265054e40aa1a2eb7a8"
+          if gh release download tutorials-v2 --repo "$GITHUB_REPOSITORY" --pattern 'ReelCortex-Tutoriels-v4.zip' --output "$RUNNER_TEMP/reelcortex-tutorials.zip"; then
+            python outils/demo_en_ligne/tutoriels.py "$RUNNER_TEMP/reelcortex-tutorials.zip" _site/tutorials --sha256 "eed0a0971555524173ff419dfda0e00b2f9101dcb6ba0ad3c6f4d4a2f23a1c16"
           else
             gh release download tutorials-v2 --repo "$GITHUB_REPOSITORY" --pattern 'ReelCortex-Tutoriels.zip' --output "$RUNNER_TEMP/reelcortex-tutorials.zip"
             python outils/demo_en_ligne/tutoriels.py "$RUNNER_TEMP/reelcortex-tutorials.zip" _site/tutorials --sha256 "0783a20db58083979331033beec38a4912e2c59a8068353443d7eb079d792e20"

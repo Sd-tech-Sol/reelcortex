@@ -24,7 +24,7 @@ if not (cerveau / ".s2b").exists():
     if os.environ.get("DEMO") == "1":  # cerveau de démonstration (sous-catégories, genres variés) : essais visuels
         from reelcortex import demo
 
-        demo.creer(cerveau, images=False)
+        demo.creer(cerveau, images=os.environ.get("DEMO_IMAGES") == "1")
     else:
         cerveau_factice(cerveau, n=int(os.environ.get("N", "8")), graine=int(os.environ.get("GRAINE", "1")))
 cfg = preparer_cerveau(cerveau)
