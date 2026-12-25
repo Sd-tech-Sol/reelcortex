@@ -9,11 +9,18 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
+The 3D brain release: ReelCortex now opens on a real 3D brain, learns all night, follows you on a second computer
+and on your phone (even offline), and comes with 18 new video guides.
+
 ### Added
 
-- **Five new video guides for the 3D brain home screen**: meet the brain, learn a link, learn all night with Claude
-  and Codex, use the same brain on a second computer, and use your phone even offline. English narration with
-  English and French subtitles.
+- **Open what you just learned.** In Learn, “✓ Recently learned” comes first, newest at the top, each with
+  *Open the note*; the new-note notice has an *Open* button too.
+- **18 video guides filmed live in the app**, and a trailer: English narration with English and French subtitles,
+  numbered in course order. The gallery plays them one after another, in a larger player with a strip to jump
+  between videos.
 
 - **Your phone keeps a copy too.** When the main ReelCortex allows copies, the phone app keeps the brain map, every
   note and its preview picture. Without a connection to the main ReelCortex, you can still browse, open notes and
@@ -93,6 +100,10 @@ are always kept.
 
 ### Fixed
 
+- **The brain no longer appears empty, then full.** In a large brain, the notes arrived after the opening had been
+  skipped; now the opening always plays and the notes light up one by one, linking to each other.
+- **Topic suggestions** (Settings › Learning) are shown as glass rows like the rest of the app, not as plain
+  underlined links.
 - **A weekly AI limit now waits for its day.** « resets Dec 21, 12am » was read as an unknown time, so the engine
   retried every 30 minutes for two days; it now waits until the date given.
 

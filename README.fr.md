@@ -34,7 +34,7 @@ ligne. Propulsé par Whisper et l'IA de ton choix (Ollama sur ton propre ordi, C
 [FAQ](#faq) ·
 [English](README.md) · **Français**
 
-![L’accueil de ReelCortex : un cerveau humain 3D translucide où chaque point lumineux est une fiche fictive, avec les options autour](docs/images/brain_home.png)
+![L’accueil de ReelCortex : un cerveau humain 3D translucide où chaque point lumineux est une fiche fictive, avec les options autour](docs/images/brain_home.webp)
 
 </div>
 
@@ -106,59 +106,49 @@ appareils, apparence, autres vues).
 
 | | |
 |---|---|
-| ![Plongée dans un domaine : sa région brille et ses fiches sont listées](docs/images/brain_zoom.png) | ![L’activité en direct pendant qu’une vidéo s’apprend](docs/images/brain_learning.png) |
-| **Plonge dans un domaine.** Sa région brille, le reste s’efface, ses fiches sont listées. | **L’apprentissage, en direct.** Le signal va des sens à la mémoire, puis à la région du domaine. |
-| ![L’ouverture : un point lumineux, puis les neurones nagent vers leurs régions](docs/images/brain_opening.png) | ![Réglages du cerveau : couleurs, détails, lueur, rotation, ouverture, noms, activité, musique](docs/images/brain_settings.png) |
-| **L’ouverture.** Un seul point lumineux, puis les neurones nagent vers leurs régions et le cerveau se forme. | **Réglages du cerveau.** Méduse, abysse ou corail, détails, lueur, rotation, noms, activité, musique. |
+| ![L’ouverture : les fiches sortent d’un seul point de lumière](docs/images/brain_opening.webp) | ![Apprendre : les fiches apprises en tête, avec Ouvrir la fiche](docs/images/learn_recent.webp) |
+| **L’ouverture.** Un point de lumière, puis les fiches s’allument et se relient. | **Apprendre.** Colle un lien; une fois appris, ouvre la fiche directement en haut de la liste. |
+| ![Apparence : couleurs, décor, lueur et rotation](docs/images/appearance.webp) | ![Le cerveau qui bat avec la musique](docs/images/music.webp) |
+| **Apparence.** Méduse, abysse ou corail, décor, détails, lueur, rotation, noms. | **Musique.** Le cerveau suit le rythme; rien n’est enregistré. |
 
-Réglages du cerveau (Réglages › Apparence) : couleurs méduse, abysse ou corail, détails légers ou riches, lueur,
-rotation douce, l’ouverture animée (un seul point lumineux, puis les neurones nagent vers leurs régions et le cerveau
-se forme), noms des régions au survol ou toujours, activité au repos, suivre la musique, options affichées ou cachées.
-La veille et la musique marchent comme avant, sur le cerveau 3D.
+Réglages du cerveau (Plus › Apparence) : couleurs méduse, abysse ou corail, détails légers ou riches, lueur, rotation
+douce, l’ouverture animée (un seul point de lumière, puis les fiches s’allument une à une et se relient), noms des
+régions au survol ou toujours, activité au repos, suivi de la musique, et options affichées ou masquées.
 
-**Fiches** montre ce que tu as appris par domaine et sous-catégorie, les récentes en premier, avec des filtres par type
-(recettes, techniques, astuces, outils, informations). Passe des cartes au **lexique A–Z**, ou cherche partout. Ton
-dernier choix est gardé. Les anciennes vues sont toujours là, rangées derrière **⋯** : un graphe de neurones en 2D ou
-en 3D et un atlas spatial.
+**Fiches** montre ce que tu as appris par domaine et sous-domaine, les plus récentes d’abord, avec une recherche qui
+lit dans chaque fiche et un tableau complet avec filtres et lexique A–Z. Les autres vues sont sous **Plus** : le
+graphe des fiches et l’Atlas spatial.
 
-![Le tableau des fiches : des fiches fictives rangées par domaine, les récentes et les filtres par type](docs/images/dashboard.png)
-
-![Un domaine en lexique A–Z](docs/images/dashboard_index.png)
+![Fiches : toutes les fiches par domaine, avec la recherche](docs/images/notes.webp)
 
 <details>
-<summary>Voir en mouvement : l’ouverture, une fiche au survol, un domaine de près, les fiches, une recette et l’atlas (sans son)</summary>
+<summary>En mouvement : le cerveau se forme, une fiche s’ouvre, une recherche, l’Atlas (sans son)</summary>
 
-![Le cerveau 3D qui se forme à partir d’un point lumineux, une fiche au survol, un domaine de près, le tableau des fiches, une recette et l’atlas](docs/images/demo.webp)
+![En mouvement : le cerveau se forme, une fiche s’ouvre, une recherche, l’Atlas](docs/images/demo.webp)
 
 </details>
 
-## En images
+## Galerie
 
-*Captures réelles de l’interface sur un cerveau de démonstration. Aucun rendu généré en dehors de ReelCortex.
-Elles montrent l'interface en anglais; elle suit la langue de ton système.*
-
-| | |
-|---|---|
-| ![Une fiche : ingrédients avec quantités et étapes](docs/images/note.png) | <img src="docs/images/phone.png" alt="Le compagnon téléphone" width="260"> |
-| **Une fiche.** Les quantités estimées sont marquées ≈. | **Compagnon téléphone.** Parcours et cherche tes fiches, envoie des vidéos depuis ton téléphone. |
-| ![Réglages](docs/images/settings.png) | ![Appareils reliés : jumeler un téléphone ou un autre ordi](docs/images/devices.png) |
-| **Réglages.** Moteur d'IA, langue, mises à jour. | **Appareils reliés.** Jumelle un téléphone ou un autre PC sur ton Wi-Fi. |
-
-<details>
-<summary>Les autres vues, derrière ⋯ : le graphe de neurones et l’atlas spatial</summary>
+*Captures faites dans ReelCortex avec des fiches fictives. Aucun faux visuel. Les 18 guides vidéo montrent tout en
+mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/).*
 
 | | |
 |---|---|
-| ![Le graphe de neurones en 2D](docs/images/brain_2d.png) | ![Le graphe de neurones en 3D](docs/images/brain_3d.png) |
-| **Le graphe, 2D.** Tes fiches en neurones (50 ambiances × 97 scènes). | **Le graphe, 3D.** Les mêmes fiches en profondeur. |
-| ![L'atlas spatial : une étoile par catégorie](docs/images/atlas.png) | ![Une catégorie en système solaire](docs/images/atlas_system.png) |
-| **L'Atlas spatial.** Tes catégories en étoiles, aux couleurs du cerveau. | **Une catégorie = un système solaire.** Chaque planète est une sous-catégorie. |
-| ![Une planète ouverte en galerie de fiches](docs/images/atlas_gallery.png) | ![Les styles de ciel de l'atlas](docs/images/atlas_styles.png) |
-| **La galerie d’une planète.** Clique une planète pour voir ses fiches. | **60 styles de ciel**, dont les palettes du cerveau. |
-| ![Ambiances, scènes et fonds](docs/images/appearance.png) | ![Se poser sur une planète : un paysage où chaque repère est une fiche](docs/images/atlas_landscape.png) |
-| **L’apparence du graphe.** Ambiances, scènes, fonds, lumière. | **Pose-toi sur une planète.** Un paysage où chaque repère est une fiche. |
-
-</details>
+| ![Une fiche recette avec quantités estimées et étapes](docs/images/note.webp) | <img src="docs/images/phone_offline.webp" alt="L’appli du téléphone, hors ligne, avec sa copie du cerveau" width="230"> |
+| **Une fiche recette.** Les quantités estimées sont marquées ≈. | **Téléphone.** Parcours, cherche et envoie des vidéos; il garde une copie lisible hors ligne. |
+| ![Tri rapide : décide une vidéo à la fois](docs/images/quick_sort.webp) | ![Réglages d’apprentissage : plusieurs moteurs d’IA en parallèle](docs/images/learn_night.webp) |
+| **Tri rapide.** Des centaines de liens? Décide avant d’apprendre. | **Toute la nuit.** Plusieurs moteurs d’IA côte à côte; il reprend tout seul. |
+| ![Un sujet : de nouvelles vidéos proposées chaque jour](docs/images/learn_topic.webp) | ![La boîte à outils IA : prompts et skills de tes vidéos](docs/images/toolbox.webp) |
+| **Apprendre un sujet.** Il propose de nouvelles vidéos chaque jour; tu les approuves. | **Boîte à outils IA.** Les prompts et skills de tes vidéos, à essayer et adopter. |
+| ![Cerveaux reliés : d’autres dossiers de notes à côté de ton cerveau](docs/images/linked_brains.webp) | ![La recherche trouve une fiche à partir d’un mot qu’elle contient](docs/images/search.webp) |
+| **Cerveaux reliés.** Un coffre Obsidian ou n’importe quel dossier, lu sur place. | **Recherche.** Trouve une fiche à partir de n’importe quel mot qu’elle contient. |
+| ![Un 2e ordinateur relié au ReelCortex principal](docs/images/second_computer.webp) | ![Appareils : jumeler un téléphone ou un ordi avec un code QR](docs/images/devices.webp) |
+| **Un 2e ordinateur.** Sa propre copie, mise à jour aux quelques minutes. | **Appareils.** Jumelage par code QR ou code à six chiffres. |
+| ![L’Atlas : une étoile par domaine](docs/images/atlas.webp) | ![Un domaine en système solaire de sous-domaines](docs/images/atlas_system.webp) |
+| **L’Atlas.** Tes domaines en étoiles. | **Un domaine, un système solaire.** Chaque planète est un sous-domaine. |
+| ![Mutations : des idées pour améliorer l’appli](docs/images/mutations.webp) | ![Nouveau cerveau : un cerveau de fiches ou un projet de code](docs/images/new_project.webp) |
+| **Mutations.** Des idées pour améliorer l’appli; rien ne change sans ton accord. | **Autres cerveaux et projets.** À partir de tes modèles. |
 
 ## Fonctions
 
@@ -175,7 +165,7 @@ Elles montrent l'interface en anglais; elle suit la langue de ton système.*
   synonymes (« bâche » trouve « tarp »), questions types et texte complet.
 - **Un cerveau qui grandit.** Il commence par une cellule et grandit à chaque vidéo : régions, synapses, stades,
   ligne du temps de l'évolution, et neurones qui naissent en direct pendant le traitement.
-- **D’autres vues, si tu veux.** Derrière **⋯**, les mêmes fiches en graphe de neurones (2D ou 3D) ou en atlas spatial.
+- **D’autres vues, si tu veux.** Sous **Plus**, les mêmes fiches en graphe de neurones (2D ou 3D) ou en Atlas spatial (étoiles et planètes).
 - **Veille.** Le cerveau 3D en plein écran, qui s’illumine au son de la musique de ton ordi.
 - **File d'apprentissage facile.** Colle des liens ou glisse des vidéos, des documents et des exports Messenger
   n'importe où sur la page. Voies parallèles, tri rapide, doublons détectés, messages d'erreur clairs avec un bouton
@@ -187,7 +177,17 @@ Elles montrent l'interface en anglais; elle suit la langue de ton système.*
   durée, le poids et la date du fichier.
 - **Cerveaux reliés.** Affiche un autre cerveau, un coffre Obsidian ou n'importe quel dossier comme *lobe* du tien,
   en lecture seule.
-- **Compagnon téléphone.** Jumelle ton téléphone par code QR sur le réseau de la maison.
+- **Ouvre tout de suite ce que tu viens d’apprendre.** Les fiches arrivent en haut d’Apprendre dès qu’elles sont
+  écrites, avec *Ouvrir la fiche*.
+- **Il apprend toute la nuit, et tout seul.** Plusieurs moteurs d’IA côte à côte, qui reprennent d’eux-mêmes après une
+  limite d’utilisation ou un redémarrage; donne-lui un sujet et il te propose de nouvelles vidéos chaque jour, à
+  approuver.
+- **Boîte à outils IA.** Les prompts et skills que tes vidéos enseignent, gardés pour les essayer et les adopter;
+  ajoute les tiens en les collant dans Apprendre.
+- **Compagnon téléphone.** Jumelle ton téléphone par code QR; il parcourt, cherche, envoie des vidéos et garde une
+  copie lisible hors ligne.
+- **Un 2e ordinateur.** Relie un portable à ton ReelCortex principal : sa propre copie, mise à jour aux quelques
+  minutes.
 - **Ton IA, ton choix.** Claude Code, Codex, l'API Anthropic ou un modèle Ollama 100 % local.
 - **S'améliorer, en sécurité.** Quand une vidéo montre un outil ou une idée utile, le cerveau peut proposer une
   *mutation*. Dépôts et paquets cités passent d'abord par un *système immunitaire*. Une mutation d'apparence
@@ -418,13 +418,19 @@ politique Chrome/Edge de ton système dans `outils/chrome/` (`.reg` sous Windows
 Les téléphones (iPhone et Android) sont des **compagnons** d'un ordinateur de la maison. Le gros du travail
 (téléchargement, transcription, IA) demande un ordinateur.
 
-1. Sur l'ordinateur : **Réglages → Appareils**, active **Appareils reliés**.
-2. Scanne le **code QR** avec ton téléphone, sur le même Wi-Fi.
+1. Sur l'ordinateur : **Réglages → Appareils**, active **Relier mes appareils**, puis clique sur **Jumeler un appareil**.
+2. Scanne le **code QR** avec ton téléphone, sur le même Wi-Fi (loin de la maison : Tailscale).
 3. Ajoute la page à ton écran d'accueil : elle s'utilise comme une appli.
 
 Depuis le téléphone, tu parcours et cherches ton cerveau, lis tes fiches et envoies des vidéos à l'ordinateur
-(Android : menu *Partager*; iPhone : un Raccourci iOS). Les appareils reliés sont **désactivés par défaut**, limités au
-réseau local et aux appareils jumelés, et un jumelage se révoque à tout moment.
+(Android : menu *Partager*; iPhone : un Raccourci iOS). Quand l'ordinateur le permet, le téléphone **garde aussi une
+copie** : sans connexion, tu peux encore parcourir, ouvrir et chercher tes fiches, et les liens envoyés attendent sur
+le téléphone le retour de l'ordinateur. Les appareils reliés sont **désactivés par défaut**, limités au réseau local
+(ou à ton réseau Tailscale) et aux appareils jumelés, et un jumelage se révoque à tout moment.
+
+**Un 2e ordinateur** (un portable, par exemple) se relie de la même façon : à son premier lancement, choisis *J'ai
+déjà un ReelCortex sur un autre appareil*. Il garde sa propre copie du cerveau, mise à jour aux quelques minutes et
+lisible hors ligne; les liens collés là sont appris par l'ordinateur principal.
 
 ## Moteurs IA et coût
 

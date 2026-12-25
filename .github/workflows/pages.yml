@@ -47,7 +47,7 @@ jobs:
           # v4 (18 guides filmés en mouvement) dès que son archive est jointe à la release; sinon la v2, inchangée
           if gh release download tutorials-v2 --repo "$GITHUB_REPOSITORY" --pattern 'ReelCortex-Tutoriels-v4.zip' --output "$RUNNER_TEMP/reelcortex-tutorials.zip"; then
             # la nouvelle archive (numéros dans l'ordre du parcours), sinon celles d'avant, tant que la nouvelle n'est pas jointe
-            for empreinte in 794fe89e2b9483e8c5d4859f48c2160448663ceede9923eb8f86cdf6804ef380 e350f6d3b4179fa557c21e55372e0ae26966121065f2301c76eaed75f3c8c39e b676853619f4d6ac3bcff37668884bd112ddf5fcb9ddc953e987f6a41a4a6b59; do
+            for empreinte in 51c7e635eb023309635e6e9f438687f9532ad18c0a30a8feeea797749ab57425 e350f6d3b4179fa557c21e55372e0ae26966121065f2301c76eaed75f3c8c39e b676853619f4d6ac3bcff37668884bd112ddf5fcb9ddc953e987f6a41a4a6b59; do
               if python outils/demo_en_ligne/tutoriels.py "$RUNNER_TEMP/reelcortex-tutorials.zip" _site/tutorials --sha256 "$empreinte"; then break; fi
               if [ "$empreinte" = b676853619f4d6ac3bcff37668884bd112ddf5fcb9ddc953e987f6a41a4a6b59 ]; then exit 1; fi
             done

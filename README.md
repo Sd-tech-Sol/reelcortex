@@ -31,7 +31,7 @@ offline. Powered by Whisper and the AI of your choice (Ollama on your own comput
 [FAQ](#faq) ·
 **English** · [Français](README.fr.md)
 
-![The ReelCortex home screen: a translucent 3D human brain where each point of light is a sample note, with options around it](docs/images/brain_home.png)
+![The ReelCortex home screen: a translucent 3D human brain where each point of light is a sample note, with options around it](docs/images/brain_home.webp)
 
 </div>
 
@@ -100,57 +100,49 @@ activity travel live from region to region, step by step. Everything else is in 
 
 | | |
 |---|---|
-| ![Zoomed into one topic: its region glows and its notes are listed](docs/images/brain_zoom.png) | ![Live activity while a video is being learned](docs/images/brain_learning.png) |
-| **Dive into a topic.** Its region glows, the rest fades, its notes are listed. | **Learning, live.** The signal travels from the senses to memory, then to the topic's region. |
-| ![The opening: a point of light, then the neurons swim to their regions](docs/images/brain_opening.png) | ![Brain settings: colors, detail, glow, rotation, opening, names, activity, music](docs/images/brain_settings.png) |
-| **The opening.** One point of light, then the neurons swim to their regions and the brain forms. | **Brain settings.** Jellyfish, abyss or coral, detail, glow, rotation, names, activity, music. |
+| ![The opening: the notes leave a single point of light](docs/images/brain_opening.webp) | ![Learn: recently learned notes at the top, with Open the note](docs/images/learn_recent.webp) |
+| **The opening.** One point of light, then the notes light up and link to each other. | **Learn.** Paste a link; when it is learned, open the note right from the top of the list. |
+| ![Appearance: colors, scenery, glow and rotation](docs/images/appearance.webp) | ![The brain pulsing with music](docs/images/music.webp) |
+| **Appearance.** Jellyfish, abyss or coral, scenery, detail, glow, rotation, names. | **Music.** The brain follows the beat; nothing is recorded. |
 
-Brain settings (Settings › Appearance): jellyfish, abyss or coral colors, light or rich detail, glow, gentle rotation,
-the opening animation (a single point of light, then the neurons swim to their regions and the brain forms), region
-names on hover or always, resting activity, following the music, and the options shown or hidden. The screensaver and
-the music work as before, on the 3D brain.
+Brain settings (More › Appearance): jellyfish, abyss or coral colors, light or rich detail, glow, gentle rotation,
+the opening animation (a single point of light, then the notes light up one by one and link to each other), region
+names on hover or always, resting activity, following the music, and the options shown or hidden.
 
-**Notes** shows what you learned by topic and subcategory, with recent notes first and filters by type (recipes,
-techniques, tips, tools, facts). Switch between cards and an **A–Z index**, or search everything. Your last choice is
-kept. The older views are still there, tucked behind **⋯**: a 2D/3D graph of neurons and a space atlas.
+**Notes** shows what you learned by topic and subtopic, newest first, with a search that reads inside every note and
+a full table with filters and an A–Z index. The other views are under **More**: the graph of notes and the space
+Atlas.
 
-![The notes dashboard: sample notes sorted by topic, recent notes and type filters](docs/images/dashboard.png)
-
-![A topic as an A–Z index](docs/images/dashboard_index.png)
+![Notes: every note by topic, with search](docs/images/notes.webp)
 
 <details>
-<summary>See it in motion: the opening, a note on hover, a topic up close, the notes, a recipe and the atlas (no audio)</summary>
+<summary>See it in motion: the brain forms, a note opens, a search, the Atlas (no audio)</summary>
 
-![The 3D brain forming from a point of light, a note on hover, a topic up close, the notes dashboard, a recipe and the atlas](docs/images/demo.webp)
+![In motion: the brain forms, a note opens, a search, the Atlas](docs/images/demo.webp)
 
 </details>
 
 ## Gallery
 
-*Captured in ReelCortex with sample notes. No mock graphics.*
+*Captured in ReelCortex with sample notes. No mock graphics. The 18 video guides show all of it in motion:
+[watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/).*
 
 | | |
 |---|---|
-| ![A note with ingredients, quantities and steps](docs/images/note.png) | <img src="docs/images/phone.png" alt="The phone companion" width="260"> |
-| **A recipe note.** Estimated quantities are marked ≈. | **Phone companion.** Browse and search your notes, send videos from your phone. |
-| ![Settings](docs/images/settings.png) | ![Linked devices: pair a phone or another computer](docs/images/devices.png) |
-| **Settings.** AI engine, language, updates. | **Linked devices.** Pair a phone or another PC on your Wi-Fi. |
-
-<details>
-<summary>Other views, behind ⋯: the graph of neurons and the space atlas</summary>
-
-| | |
-|---|---|
-| ![The graph of neurons in 2D](docs/images/brain_2d.png) | ![The graph of neurons in 3D](docs/images/brain_3d.png) |
-| **The graph, 2D and 3D.** Your notes as neurons (50 ambiences × 97 scenes). | **The graph, 3D.** The same notes in depth. |
-| ![The space atlas: one star per category](docs/images/atlas.png) | ![A category as a solar system](docs/images/atlas_system.png) |
-| **The space atlas.** Your categories as stars, in the brain's colors. | **A category as a solar system.** Each planet is a subcategory. |
-| ![A planet opened as a gallery of notes](docs/images/atlas_gallery.png) | ![Sky styles for the atlas](docs/images/atlas_styles.png) |
-| **A planet's gallery.** Click a planet to see its notes. | **60 sky styles**, the brain's palettes included. |
-| ![Appearance: ambiences, scenes, backgrounds, light](docs/images/appearance.png) | ![Landing on a planet: a landscape where each marker is a note](docs/images/atlas_landscape.png) |
-| **Appearance of the graph.** Ambiences, scenes, backgrounds, light. | **Land on a planet.** A landscape where each marker is a note. |
-
-</details>
+| ![A recipe note with estimated quantities and steps](docs/images/note.webp) | <img src="docs/images/phone_offline.webp" alt="The phone app, offline, with its copy of the brain" width="230"> |
+| **A recipe note.** Estimated quantities are marked ≈. | **Phone.** Browse, search and send videos; it keeps a copy you can read offline. |
+| ![Quick sort: decide one video at a time](docs/images/quick_sort.webp) | ![Learning settings: several AI engines in parallel](docs/images/learn_night.webp) |
+| **Quick sort.** Hundreds of links? Decide before learning. | **All night.** Several AI engines side by side; it resumes by itself. |
+| ![A topic: new short videos suggested every day](docs/images/learn_topic.webp) | ![The AI toolbox: prompts and skills from your videos](docs/images/toolbox.webp) |
+| **Learn a topic.** It suggests new videos every day; you approve them. | **AI toolbox.** Prompts and skills your videos teach, to try and adopt. |
+| ![Linked brains: other folders of notes beside your brain](docs/images/linked_brains.webp) | ![Search finds a note from a word inside it](docs/images/search.webp) |
+| **Linked brains.** An Obsidian vault or any folder, read in place. | **Search.** Finds a note from any word inside it. |
+| ![A second computer linked to the main ReelCortex](docs/images/second_computer.webp) | ![Devices: pair a phone or a computer with a QR code](docs/images/devices.webp) |
+| **A second computer.** Its own copy, updated every few minutes. | **Devices.** Pair with a QR code or a six-digit code. |
+| ![The Atlas: one star per topic](docs/images/atlas.webp) | ![A topic as a solar system of subtopics](docs/images/atlas_system.webp) |
+| **The Atlas.** Your topics as stars. | **A topic as a solar system.** Each planet is a subtopic. |
+| ![Mutations: ideas to improve the app](docs/images/mutations.webp) | ![New brain: a brain of notes or a code project from a template](docs/images/new_project.webp) |
+| **Mutations.** Ideas to improve the app; nothing changes without your OK. | **New brains and projects.** From your templates. |
 
 ## Features
 
@@ -165,7 +157,7 @@ kept. The older views are still there, tucked behind **⋯**: a 2D/3D graph of n
   (“tarp” finds “shelter”), typical questions and the full text.
 - **A brain that grows.** It starts as a single cell and grows with every video: regions, synapses, growth stages, an
   evolution timeline, and new neurons appearing live while videos are processed.
-- **Other views, if you want them.** Behind **⋯**, the same notes as a 2D/3D graph of neurons or a space atlas.
+- **Other views, if you want them.** Under **More**, the same notes as a 2D/3D graph of neurons or as the space Atlas (stars and planets).
 - **Screensaver.** The 3D brain, full screen, glowing with the music playing on your computer.
 - **Easy learning queue.** Paste links or drop video files, documents and Messenger exports anywhere on the page.
   Parallel lanes, quick sort, duplicate detection, clear error messages with a *Retry* button.
@@ -174,7 +166,13 @@ kept. The older views are still there, tucked behind **⋯**: a 2D/3D graph of n
 - **The source, always.** Every note shows where it comes from: the video's link in plain sight, or the file's name,
   length, size and date.
 - **Linked brains.** Show another brain, an Obsidian vault or any folder as a read-only *lobe* of yours.
-- **Phone companion.** Pair your phone with a QR code on your home network.
+- **Open what you just learned.** Notes appear at the top of Learn as soon as they are written, with *Open the note*.
+- **Learns all night, and on its own.** Several AI engines side by side, resuming by itself after a usage limit or a
+  restart; give it a topic and it suggests new videos every day, for you to approve.
+- **AI toolbox.** Prompts and skills your videos teach, kept to try and adopt; add your own by pasting them in Learn.
+- **Phone companion.** Pair your phone with a QR code; it browses, searches, sends videos and keeps a copy you can
+  read offline.
+- **A second computer.** Link a laptop to your main ReelCortex: its own copy, updated every few minutes.
 - **Choose your AI.** Claude Code, Codex, the Anthropic API, or a 100% local Ollama model.
 - **Self-improvement, safely.** When a video shows a useful tool or idea, the brain can suggest a *mutation*. Linked
   repositories and packages are first checked by an *immune system*. A visual mutation can be previewed and undone;
@@ -401,13 +399,19 @@ apply the Chrome/Edge policy for your system from `outils/chrome/` (`.reg` on Wi
 Phones (iPhone and Android) are **companions** of a computer at home. The heavy work (download, transcription,
 AI) needs a computer.
 
-1. On the computer: **Settings → Devices**, turn on **Linked devices**.
-2. Scan the **QR code** with your phone, on the same Wi-Fi network.
+1. On the computer: **Settings → Devices**, turn on **Link my devices**, then click **Pair a device**.
+2. Scan the **QR code** with your phone, on the same Wi-Fi network (away from home: Tailscale).
 3. Add the page to your home screen: it works like an app.
 
 From the phone you can browse and search your brain, read notes, and send videos to the computer
-(Android: the *Share* menu; iPhone: an iOS Shortcut). Linked devices are **off by default**, limited to your local
-network and to paired devices, and pairing can be revoked at any time.
+(Android: the *Share* menu; iPhone: an iOS Shortcut). When the computer allows it, the phone also **keeps a copy**:
+without a connection you can still browse, open notes and search, and links you send wait on the phone until the
+computer is back. Linked devices are **off by default**, limited to your local network (or your Tailscale network)
+and to paired devices, and pairing can be revoked at any time.
+
+**A second computer** (a laptop, say) can link the same way: on its first launch, choose *I already have a
+ReelCortex on another device*. It keeps its own copy of the brain, updated every few minutes and readable offline;
+links pasted there are learned by the main computer.
 
 ## AI engines and cost
 

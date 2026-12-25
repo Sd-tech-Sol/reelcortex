@@ -50,7 +50,7 @@ def test_construction_de_la_demo_en_ligne(tmp_path):
         assert f"from './{dep}?v={v}'" in module_code
     assert (demo / "web/style.css").read_bytes() == (RACINE / "reelcortex/web/style.css").read_bytes()
     assert (demo / "web/cerveau3d/cerveau.glb").is_file() and "'web/cerveau3d/'" in (demo / "web/cerveau3d.js").read_text(encoding="utf-8")
-    for image in ("atlas.png", "atlas_system.png", "atlas_styles.png"):
+    for image in ("atlas.webp", "atlas_system.webp", "brain_home.webp"):
         assert (sortie / "images" / image).read_bytes() == (RACINE / "docs/images" / image).read_bytes()
     donnees = (demo / "donnees.js").read_text(encoding="utf-8")
     d = json.loads(donnees[len("window.S2B_DEMO = "):].rstrip().rstrip(";"))
