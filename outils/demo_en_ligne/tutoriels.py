@@ -98,6 +98,7 @@ def render(videos,lang):
     intro=tr(f'{n} short guides to turn saved videos into notes and make ReelCortex your own. No installation or account needed.',
         f'{n} guides pour transformer tes vidéos en fiches et personnaliser ReelCortex. Rien à installer et aucun compte requis.')
     secs=round(float(videos['trailer']['duration']))
+    version=e(str(videos['trailer'].get('sha256',''))[:10])  # nouvelle image et nouvelle vidéo : le navigateur ne garde pas l'ancienne
     movie=tr(f'ReelCortex in {secs} seconds',f'ReelCortex en {secs} secondes') if secs<75 else tr('Everything ReelCortex can do','Tout ce que ReelCortex peut faire')
     about=tr('English audio · English and French subtitles','Narration anglaise · Sous-titres anglais et français')
     date=length(videos['trailer']['duration'])
@@ -108,7 +109,7 @@ def render(videos,lang):
         cards=[]
         for n,e_title,f_title in entries:
             i=f'{n:02d}'; name=tr(e_title,f_title); dur=length(videos[i]['duration'])
-            cards.append(f'<li><a class="guide-card" id="ep-{i}" href="{prefix}media/{i}.mp4" data-episode="{i}" data-title="{e(name)}" data-time="{dur}">'
+            cards.append(f'<li><a class="guide-card" id="ep-{i}" href="{prefix}media/{i}.mp4?v={e(str(videos[i].get('sha256',''))[:10])}" data-v="{e(str(videos[i].get('sha256',''))[:10])}" data-episode="{i}" data-title="{e(name)}" data-time="{dur}">'
                          f'<span class="guide-number">{i}</span><span class="guide-name">{e(name)}</span>'
                          f'<span class="guide-time">{dur}</span></a></li>')
         sections.append(f'<section class="guide-group" id="{slug}" aria-labelledby="{slug}-h">'
@@ -147,14 +148,14 @@ def render(videos,lang):
 <p class="guide-kicker">{e(subtitle)}</p>
 <h1>{page}</h1>
 <p class="lead">{e(intro)}</p>
-<div class="guide-actions"><a class="bouton principal" id="read-trailer" href="{prefix}media/trailer.mp4" data-episode="trailer" data-title="{movie}" data-time="{date}" aria-current="true">{tr('Play the trailer','Voir la bande-annonce')}</a>
+<div class="guide-actions"><a class="bouton principal" id="read-trailer" href="{prefix}media/trailer.mp4?v={version}" data-v="{version}" data-episode="trailer" data-title="{movie}" data-time="{date}" aria-current="true">{tr('Play the trailer','Voir la bande-annonce')}</a>
 <a class="bouton discret" href="{DOWNLOAD}">{tr('Download all videos','Tout télécharger')}</a></div>
 <p class="guide-meta">{e(about)}</p>
 </div>
 <div class="guide-player" id="lecture">
-<video id="guide-video" data-prefix="{prefix}" src="{prefix}media/trailer.mp4" poster="{prefix}poster.webp" controls playsinline preload="none" tabindex="0" aria-labelledby="selected-title">
-<track kind="subtitles" srclang="en" label="English" src="{prefix}media/trailer.en.vtt">
-<track kind="subtitles" srclang="fr" label="Français" src="{prefix}media/trailer.fr.vtt"{' default' if fr else ''}>
+<video id="guide-video" data-prefix="{prefix}" data-v="{version}" src="{prefix}media/trailer.mp4?v={version}" poster="{prefix}poster.webp?v={version}" controls playsinline preload="none" tabindex="0" aria-labelledby="selected-title">
+<track kind="subtitles" srclang="en" label="English" src="{prefix}media/trailer.en.vtt?v={version}">
+<track kind="subtitles" srclang="fr" label="Français" src="{prefix}media/trailer.fr.vtt?v={version}"{' default' if fr else ''}>
 <a href="{prefix}media/trailer.mp4">{tr('Open the trailer MP4','Ouvrir la bande-annonce MP4')}</a>
 </video>
 <div class="guide-player-detail" aria-live="polite"><h2 id="selected-title">{movie}</h2><small id="selected-time">{date}</small></div>

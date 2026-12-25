@@ -21,7 +21,7 @@
         track.kind = 'subtitles';
         track.srclang = lang;
         track.label = lang === 'fr' ? 'Français' : 'English';
-        track.src = prefix + 'media/' + key + '.' + lang + '.vtt';
+        track.src = prefix + 'media/' + key + '.' + lang + '.vtt' + (link.dataset.v ? '?v=' + link.dataset.v : '');
         if (inFrench && lang === 'fr') track.default = true;
         player.append(track);
       }
@@ -32,7 +32,8 @@
         if (id === key) item.setAttribute('aria-current', 'true');
         else item.removeAttribute('aria-current');
       }
-      if (key === 'trailer') player.poster = prefix + 'poster.webp'; else player.removeAttribute('poster');
+      // ?v= : une nouvelle version des vidéos ou de l'image n'est jamais cachée par l'ancienne dans le navigateur
+      if (key === 'trailer') player.poster = prefix + 'poster.webp' + (player.dataset.v ? '?v=' + player.dataset.v : ''); else player.removeAttribute('poster');
       active = key;
       player.load();
     }
