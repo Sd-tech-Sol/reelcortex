@@ -90,6 +90,9 @@
   addEventListener('keydown', e => { if (e.key === 'Escape' && hero.classList.contains('cinema') && !document.fullscreenElement) { enchainer = false; cinema(false); } });
   const tout = document.getElementById('watch-all');
   if (tout) tout.addEventListener('click', () => { enchainer = true; cinema(true); choisir(ordre[1], false); });
+  // OWNER (25 déc.) : « quand elle a fini, l'autre d'après embarque toute seule » : toujours, pas seulement avec
+  // « Tout regarder » (« Revenir à la liste » ou Échap arrêtent l'enchaînement)
+  player.addEventListener('play', () => { enchainer = true; });
   player.addEventListener('ended', () => {
     if (!enchainer) return;
     const suivant = ordre[ordre.indexOf(active) + 1];
