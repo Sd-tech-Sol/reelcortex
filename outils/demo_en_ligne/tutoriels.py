@@ -5,23 +5,27 @@ import argparse, hashlib, html, json, re, shutil, zipfile
 PUBLIC = 'https://sd-tech-sol.github.io/reelcortex/'
 DOWNLOADS = {2: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels.zip',
              4: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels-v4.zip'}
-# v4 (TASK-092) : 18 guides filmés en mouvement sur l'accueil du cerveau 3D; remplace la v2 (22 guides, ancien accueil)
+# v4 (TASK-092) : 18 guides filmés en mouvement sur l'accueil du cerveau 3D; remplace la v2 (22 guides, ancien accueil).
+# TASK-099 : numérotés 01 à 18 dans l'ordre du parcours (OWNER : « pourquoi c'est pas en ordre… 01, 18, 02, 04 »)
 COURSE_V4 = (
     ('start','Start here','Pour commencer','The brain, your first note and how to find it again.','Le cerveau, ta première fiche et comment la retrouver.', (
-        (1,'Meet the brain','Découvrir le cerveau'), (18,'Get started','Premiers pas'),
-        (2,'From a link to a note','Du lien à la fiche'), (4,'Browse and find your notes','Parcourir et retrouver tes fiches'))),
+        (1,'Meet the brain','Découvrir le cerveau'), (2,'Get started','Premiers pas'),
+        (3,'From a link to a note','Du lien à la fiche'), (4,'Browse and find your notes','Parcourir et retrouver tes fiches'))),
     ('learn','Learn from your videos','Apprendre de tes vidéos','Sort big lists, run the queue day and night, and keep useful prompts.','Trie les grandes listes, fais tourner la file jour et nuit, garde les prompts utiles.', (
-        (3,'Sort videos before learning','Trier les vidéos avant d’apprendre'), (5,'The learning queue, day and night','La file d’apprentissage, jour et nuit'),
-        (10,'Fix input errors and avoid duplicates','Corriger les erreurs et éviter les doublons'), (14,'Use the AI toolbox','Utiliser la boîte à outils IA'),
-        (15,'Let ReelCortex learn a topic','Faire apprendre un sujet à ReelCortex'))),
+        (5,'Sort videos before learning','Trier les vidéos avant d’apprendre'), (6,'The learning queue, day and night','La file d’apprentissage, jour et nuit'),
+        (7,'Fix input errors and avoid duplicates','Corriger les erreurs et éviter les doublons'), (8,'Use the AI toolbox','Utiliser la boîte à outils IA'),
+        (9,'Let ReelCortex learn a topic','Faire apprendre un sujet à ReelCortex'))),
     ('brain','Make the brain yours','Ton cerveau à ta façon','Organize, change the look, watch it move and explore it as stars.','Organise, change l’apparence, regarde-le bouger et explore-le en étoiles.', (
-        (6,'Organize notes and topics','Organiser les fiches et les sujets'), (7,'Change the look','Changer l’apparence'),
-        (8,'Screensaver and music','La veille et la musique'), (9,'Explore the Atlas','Explorer l’Atlas'),
-        (17,'Preview and undo a mutation','Prévisualiser et annuler une mutation'))),
+        (10,'Organize notes and topics','Organiser les fiches et les sujets'), (11,'Change the look','Changer l’apparence'),
+        (12,'Screensaver and music','La veille et la musique'), (13,'Explore the Atlas','Explorer l’Atlas'),
+        (14,'Preview and undo a mutation','Prévisualiser et annuler une mutation'))),
     ('devices','Your computers, phone and files','Tes ordis, ton téléphone et tes fichiers','Use the same brain everywhere, and keep your notes as your own files.','Le même cerveau partout, et tes fiches comme de vrais fichiers à toi.', (
-        (11,'Use the same brain on a second computer','Le même cerveau sur un 2e ordinateur'), (12,'Your phone, even offline','Ton téléphone, même hors ligne'),
-        (13,'Your notes are files you own','Tes fiches sont des fichiers à toi'), (16,'Start a new brain or project','Créer un nouveau cerveau ou projet'))),
+        (15,'Use the same brain on a second computer','Le même cerveau sur un 2e ordinateur'), (16,'Your phone, even offline','Ton téléphone, même hors ligne'),
+        (17,'Your notes are files you own','Tes fiches sont des fichiers à toi'), (18,'Start a new brain or project','Créer un nouveau cerveau ou projet'))),
 )
+# archive v4 d'avant TASK-099 (sans « numerotation ») : mêmes guides, numéros de tournage
+TOURNAGE = (1, 18, 2, 4, 3, 5, 10, 14, 15, 6, 7, 8, 9, 17, 11, 12, 13, 16)
+COURSE_V4_TOURNAGE = tuple((a, b, c, d, f, tuple((TOURNAGE[n - 1], t1, t2) for n, t1, t2 in g)) for a, b, c, d, f, g in COURSE_V4)
 COURSE = (
     ('start','Start here','Pour commencer','Install later or follow the workflow right now.','Commence par un exemple ou découvre l’installation.', (
         (1,'From a link to a note','Du lien à la fiche'), (2,'Sort videos quickly','Trier rapidement les vidéos'),
@@ -83,18 +87,19 @@ def build(archive,out,digest):
                 (media/f'{i}.{lang}.vtt').write_text('WEBVTT\n\n'+vtt+'\n',encoding='utf8')
         for f in ('poster.webp','credits.txt'):
             (out/f).write_bytes(z.read(f))
-    (out/'index.html').write_text(render(m['videos'],'en'),encoding='utf8')
-    (fr/'index.html').write_text(render(m['videos'],'fr'),encoding='utf8')
+    parcours=m.get('numerotation')=='parcours'
+    (out/'index.html').write_text(render(m['videos'],'en',parcours),encoding='utf8')
+    (fr/'index.html').write_text(render(m['videos'],'fr',parcours),encoding='utf8')
     print(f'Published-ready gallery: {len(m["videos"])} videos, {2 * len(m["videos"])} caption tracks, English and French.')
 
-def render(videos,lang):
+def render(videos,lang,parcours=True):
     fr=lang=='fr'; tr=lambda a,b:b if fr else a
     prefix='../' if fr else ''
     root=prefix+'../'
     github='https://github.com/Sd-tech-Sol/reelcortex'
     page=tr('Tutorials','Tutoriels')
     subtitle=tr('Watch in your browser','À regarder dans ton navigateur')
-    v4=set(videos)==V4; n=len(videos)-1; DOWNLOAD=DOWNLOADS[4 if v4 else 2]; course=COURSE_V4 if v4 else COURSE
+    v4=set(videos)==V4; n=len(videos)-1; DOWNLOAD=DOWNLOADS[4 if v4 else 2]; course=(COURSE_V4 if parcours else COURSE_V4_TOURNAGE) if v4 else COURSE
     intro=tr(f'{n} short guides to turn saved videos into notes and make ReelCortex your own. No installation or account needed.',
         f'{n} guides pour transformer tes vidéos en fiches et personnaliser ReelCortex. Rien à installer et aucun compte requis.')
     secs=round(float(videos['trailer']['duration']))

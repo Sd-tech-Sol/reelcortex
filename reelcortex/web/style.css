@@ -875,8 +875,15 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 .auto-sujet { border: 1px solid var(--bord); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
 .auto-tete { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .auto-reglages { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
-.auto-prop { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 5px 0; border-top: 1px dashed var(--bord); }
-.auto-prop a { flex: 1; min-width: 160px; color: inherit; }
+/* vidéos proposées par un sujet (TASK-099, OWNER : « écrit en blanc, souligné… ça ne va pas avec tout le reste ») :
+   une rangée en verre comme les lignes de la file, titre sans soulignement, chaîne et durée en pastille */
+.auto-prop { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 10px; margin: 6px 0;
+  border: 1px solid var(--bord); border-radius: 10px; background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.auto-prop:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.auto-prop a { flex: 1; min-width: 160px; color: var(--texte); text-decoration: none; font-weight: 560; line-height: 1.3; }
+.auto-prop a::before { content: '▶'; display: inline-block; margin-right: 9px; font-size: .68em; color: var(--accent); transform: translateY(-1px); }
+.auto-prop a:hover, .auto-prop a:focus-visible { color: var(--accent); }
+.auto-prop .petit-texte { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--bord); color: var(--texte-doux); white-space: nowrap; }
 
 
 /* Atlas au téléphone (essai usager) : le chemin en haut, la console repliée en bas, l'aide pour le doigt */
