@@ -9,10 +9,9 @@ are always kept.
 
 ## [Unreleased]
 
-## [0.10.0] - 2026-12-25
+## [0.11.0] - 2026-12-25
 
-The 3D brain release: ReelCortex now opens on a real 3D brain, learns all night, follows you on a second computer
-and on your phone (even offline), and comes with 18 new video guides.
+Your brain, backed up in your own cloud.
 
 ### Added
 
@@ -21,6 +20,14 @@ and on your phone (even offline), and comes with 18 new video guides.
   changed is copied, nothing is ever deleted from the backup, and a password can encrypt it so the cloud can't read
   your notes or even their names. *Restore a backup* rebuilds the brain in an empty folder on a new computer. Off by
   default; your cloud app does the uploading, never a server of ours.
+
+## [0.10.0] - 2026-12-25
+
+The 3D brain release: ReelCortex now opens on a real 3D brain, learns all night, follows you on a second computer
+and on your phone (even offline), and comes with 18 new video guides.
+
+### Added
+
 - **Open what you just learned.** In Learn, “✓ Recently learned” comes first, newest at the top, each with
   *Open the note*; the new-note notice has an *Open* button too.
 - **18 video guides filmed live in the app**, and a trailer: English narration with English and French subtitles,
