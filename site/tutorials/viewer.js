@@ -56,6 +56,50 @@
     });
   }
   player.addEventListener('error', () => { error.hidden = false; });
+
+  // TASK-098 (OWNER, 25 déc.) : « Tout regarder » enchaîne toutes les vidéos avec leur titre en transition; dès qu'une
+  // vidéo joue, le lecteur prend toute la largeur du cadre (grand, pas plein écran) et, dessous, une bande permet de
+  // passer d'une vidéo à l'autre.
+  const hero = document.querySelector('.guides-hero');
+  const strip = document.getElementById('guide-strip');
+  const reduire = document.getElementById('guide-reduire');
+  const carte = document.getElementById('guide-transition');
+  const ordre = ['trailer'].concat(Array.from(document.querySelectorAll('.guide-card'), a => a.dataset.episode));
+  const boutons = new Map(Array.from(strip ? strip.querySelectorAll('[data-strip]') : [], b => [b.dataset.strip, b]));
+  let enchainer = false, attente = 0;
+  function marquer(key) {
+    for (const [id, b] of boutons) {
+      if (id === key) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+      else b.removeAttribute('aria-current');
+    }
+  }
+  function cinema(oui) {
+    if (!hero || !strip) return;
+    hero.classList.toggle('cinema', oui); strip.hidden = !oui; reduire.hidden = !oui;
+    if (oui) { marquer(active); wrap.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }
+  function choisir(key, depuisBande) {
+    clearTimeout(attente); carte.hidden = true;
+    history.replaceState(null, '', '#ep-' + key);
+    select(key, true); marquer(key);
+    if (!depuisBande) wrap.scrollIntoView({ block: 'start' });
+  }
+  player.addEventListener('play', () => { if (!hero.classList.contains('cinema')) cinema(true); });
+  for (const [id, b] of boutons) b.addEventListener('click', () => choisir(id, true));
+  if (reduire) reduire.addEventListener('click', () => { enchainer = false; cinema(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && hero.classList.contains('cinema') && !document.fullscreenElement) { enchainer = false; cinema(false); } });
+  const tout = document.getElementById('watch-all');
+  if (tout) tout.addEventListener('click', () => { enchainer = true; cinema(true); choisir(ordre[1], false); });
+  player.addEventListener('ended', () => {
+    if (!enchainer) return;
+    const suivant = ordre[ordre.indexOf(active) + 1];
+    if (!suivant) { enchainer = false; return; }
+    const lien = items.get(suivant);
+    document.getElementById('transition-numero').textContent = suivant === 'trailer' ? '' : suivant;
+    document.getElementById('transition-titre').textContent = lien ? lien.dataset.title : '';
+    carte.hidden = false; carte.classList.remove('vu'); void carte.offsetWidth; carte.classList.add('vu');
+    attente = setTimeout(() => { choisir(suivant, true); }, 2600);
+  });
   addEventListener('hashchange', () => { if (requested()) select(requested(), false); });
   if (requested()) {
     select(requested(), false);

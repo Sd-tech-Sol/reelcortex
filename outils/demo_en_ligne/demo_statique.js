@@ -100,7 +100,7 @@
     b.href = FR ? 'https://github.com/Sd-tech-Sol/reelcortex/blob/main/README.fr.md#installation'
       : 'https://github.com/Sd-tech-Sol/reelcortex#install';
     b.target = '_blank'; b.rel = 'noopener';
-    b.textContent = FR ? 'Démo en direct · lecture seule · Installer ReelCortex ›' : 'Live demo · read-only · Install ReelCortex ›';
+    b.textContent = FR ? 'Démo · données fictives · lecture seule · Installer ReelCortex ›' : 'Demo · sample data · read-only · Install ReelCortex ›';
     const s = document.createElement('style');
     s.textContent = '#demo-bandeau{position:fixed;bottom:14px;right:14px;z-index:2147483000;'
       + 'padding:6px 14px;border-radius:999px;background:rgba(14,10,34,.82);border:1px solid rgba(155,123,255,.55);'
@@ -111,5 +111,53 @@
       + 'padding:3px 8px;font-size:11px;text-align:center}}'
       + '.demo-secoue{animation:demoSecoue .5s}@keyframes demoSecoue{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}';
     document.head.appendChild(s); document.body.appendChild(b);
+
+    // TASK-097 (OWNER, 25 déc. : « un filigrane qui crie démo… et le disclaimer que ce qui est montré, ce ne sont pas
+    // de vraies vidéos ») : un filigrane « DEMO » en biais sur tout l'écran (il ne bloque aucun clic), et, à la
+    // première visite de la session, une fenêtre qui le dit en clair.
+    const mot = FR ? 'DÉMO' : 'DEMO';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="240"><text x="180" y="130" text-anchor="middle" '
+      + 'transform="rotate(-24 180 120)" font-family="Inter,system-ui,sans-serif" font-size="58" font-weight="800" letter-spacing="10" '
+      + 'fill="none" stroke="#b9a6ff" stroke-width="1.4">' + mot + '</text></svg>';
+    const f = document.createElement('div'); f.id = 'demo-filigrane'; f.setAttribute('aria-hidden', 'true');
+    const s2 = document.createElement('style');
+    s2.textContent = '#demo-filigrane{position:fixed;inset:0;z-index:2147482990;pointer-events:none;opacity:.16;'
+      + 'background-image:url("data:image/svg+xml,' + encodeURIComponent(svg) + '");background-size:360px 240px;mix-blend-mode:screen}'
+      + '#demo-avis{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:rgba(3,5,14,.72);backdrop-filter:blur(4px)}'
+      + '#demo-avis .carte{max-width:min(560px,92vw);padding:26px 28px;border-radius:18px;background:rgba(14,12,34,.94);'
+      + 'border:1px solid rgba(155,123,255,.5);box-shadow:0 0 40px rgba(155,123,255,.25);color:#e6e9f5;font:15px/1.55 Inter,system-ui,sans-serif}'
+      + '#demo-avis h2{margin:0 0 10px;font:700 22px/1.2 Inter,system-ui,sans-serif;color:#fff}'
+      + '#demo-avis .etiquette{display:inline-block;margin-bottom:12px;padding:3px 10px;border-radius:999px;border:1px solid rgba(110,224,192,.6);'
+      + 'color:#9ff3dc;font:700 12px/1.4 Inter,system-ui,sans-serif;letter-spacing:.08em}'
+      + '#demo-avis p{margin:0 0 12px}#demo-avis .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}'
+      + '#demo-avis button,#demo-avis a{min-height:40px;padding:0 16px;border-radius:12px;font:600 14px/40px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}'
+      + '#demo-avis button{border:0;background:#9b7bff;color:#0d0820}#demo-avis a{border:1px solid rgba(255,255,255,.25);color:#e6e9f5}'
+      + 'body.veille #demo-filigrane{opacity:.1}';
+    document.head.appendChild(s2); document.body.appendChild(f);
+    let vu = false; try { vu = sessionStorage.getItem('s2b-demo-avis') === '1'; } catch { /* */ }
+    if (!vu) {
+      const a = document.createElement('div'); a.id = 'demo-avis'; a.setAttribute('role', 'dialog'); a.setAttribute('aria-modal', 'true');
+      a.setAttribute('aria-labelledby', 'demo-avis-titre');
+      const carte = document.createElement('div'); carte.className = 'carte';
+      const e = document.createElement('span'); e.className = 'etiquette'; e.textContent = FR ? 'DÉMO' : 'DEMO';
+      const h = document.createElement('h2'); h.id = 'demo-avis-titre';
+      h.textContent = FR ? 'Ceci est une démonstration' : 'This is a demonstration';
+      const p1 = document.createElement('p');
+      p1.textContent = FR
+        ? 'Les fiches, vidéos, liens et créateurs de cette démo sont inventés, pour des raisons de droits d’auteur et de vie privée. Aucune vraie vidéo n’y est apprise.'
+        : 'The notes, videos, links and creators in this demo are made up, for copyright and privacy reasons. No real video is learned here.';
+      const p2 = document.createElement('p');
+      p2.textContent = FR
+        ? 'Tout ce que tu vois fonctionne de la même façon dans la vraie application, avec tes propres vidéos. Ici, c’est en lecture seule : pour t’en servir, installe ReelCortex.'
+        : 'Everything you see works the same way in the real app, with your own videos. Here it is read-only: to use it, install ReelCortex.';
+      const act = document.createElement('div'); act.className = 'actions';
+      const ok = document.createElement('button'); ok.type = 'button'; ok.textContent = FR ? 'Explorer la démo' : 'Explore the demo';
+      const inst = document.createElement('a'); inst.href = b.href; inst.target = '_blank'; inst.rel = 'noopener';
+      inst.textContent = FR ? 'Installer ReelCortex' : 'Install ReelCortex';
+      const fermer = () => { a.remove(); try { sessionStorage.setItem('s2b-demo-avis', '1'); } catch { /* */ } };
+      ok.addEventListener('click', fermer);
+      a.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); fermer(); } }, true);
+      act.append(ok, inst); carte.append(e, h, p1, p2, act); a.append(carte); document.body.appendChild(a); ok.focus();
+    }
   });
 })();
