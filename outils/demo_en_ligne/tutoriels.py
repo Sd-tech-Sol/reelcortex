@@ -98,7 +98,7 @@ def render(videos,lang):
     intro=tr(f'{n} short guides to turn saved videos into notes and make ReelCortex your own. No installation or account needed.',
         f'{n} guides pour transformer tes vidéos en fiches et personnaliser ReelCortex. Rien à installer et aucun compte requis.')
     secs=round(float(videos['trailer']['duration']))
-    movie=tr(f'ReelCortex in {secs} seconds',f'ReelCortex en {secs} secondes')
+    movie=tr(f'ReelCortex in {secs} seconds',f'ReelCortex en {secs} secondes') if secs<75 else tr('Everything ReelCortex can do','Tout ce que ReelCortex peut faire')
     about=tr('English audio · English and French subtitles','Narration anglaise · Sous-titres anglais et français')
     date=length(videos['trailer']['duration'])
     toc=[]; sections=[]

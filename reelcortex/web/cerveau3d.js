@@ -106,7 +106,7 @@
     }`;
   const VERT_N = `
     attribute float aTaille; attribute vec3 aCouleur; attribute float aPhase; attribute float aEtat; attribute float aDelai; attribute float aSujet;
-    uniform float uTemps; uniform float uEchelle; uniform float uRecherche; uniform float uIntro; uniform float uU;
+    uniform float uTemps; uniform float uEchelle; uniform float uRecherche; uniform float uIntro; uniform float uU; uniform float uEnvol;
     uniform float uZoom; uniform float uSujetZoom; uniform float uSurvol;
     uniform float uBandes[12];  // 0..1 par sujet : la musique et les arrivées d'électrons (TASK-088)
     varying vec3 vC; varying float vA; varying float vF;
@@ -114,7 +114,7 @@
       float t = clamp((uIntro - aDelai) / 1.6, 0.0, 1.0);
       float e = 1.0 - pow(1.0 - t, 3.0);
       vec3 nage = vec3(sin(aPhase * 23.0 + uTemps * 3.1), cos(aPhase * 17.0 + uTemps * 2.7), sin(aPhase * 11.0 + uTemps * 2.3)) * 0.11 * uU * sin(e * 3.14159);
-      vec3 pos = mix(vec3(0.0), position, e) + nage;
+      vec3 pos = mix(position * (1.0 - uEnvol), position, e) + nage;  // uEnvol 1 : du point lumineux; petit : sur place
       vec4 mv = modelViewMatrix * vec4(pos, 1.0);
       float scint = 0.55 + 0.45 * sin(uTemps * (1.2 + aPhase * 2.0) + aPhase * 40.0);
       bool fiche = aEtat > 0.5;
@@ -469,16 +469,21 @@
     // la peau : une région habitée prend la couleur de sa catégorie; les autres dorment
     const stade = (d.stade && d.stade.niveau) || 0, maturite = Math.min(1, 0.25 + stade * 0.19);
     E.maturite = maturite;
+    // les couleurs des régions glissent vers leur nouvelle teinte (en ~1 s) au lieu de changer d'un coup
+    const fondu = R.ouverture !== 'jamais';
     E.modele.traverse((m) => {
       if (!m.isMesh || !m.visible) return;
       const u = m.material.uniforms, g = m.userData.genre;
+      let peau, bord = t.bord, eveil;
       if (g === 'cortex') {
         const c = (E.regions[m.userData.region] || {}).categories?.[0];
-        u.uPeau.value.set(c ? c.couleur : t.peau); u.uBord.value.set(t.bord);
-        u.uEveil.value = c ? Math.min(1, 0.45 + c.fiches / 18) : 0.22 + 0.25 * maturite;
-      } else if (g === 'hippocampe' || g === 'profond') { u.uPeau.value.set(t.profond); u.uBord.value.set(t.bord); u.uEveil.value = g === 'hippocampe' ? 0.9 : 0.4; }
-      else { u.uPeau.value.set(t.peau); u.uBord.value.set(t.bord); u.uEveil.value = g === 'cervelet' ? 0.2 + 0.5 * maturite : 0.3; }
+        peau = c ? c.couleur : t.peau; eveil = c ? Math.min(1, 0.45 + c.fiches / 18) : 0.22 + 0.25 * maturite;
+      } else if (g === 'hippocampe' || g === 'profond') { peau = t.profond; eveil = g === 'hippocampe' ? 0.9 : 0.4; }
+      else { peau = t.peau; eveil = g === 'cervelet' ? 0.2 + 0.5 * maturite : 0.3; }
+      if (fondu) m.material.userData.cible = { peau: new T.Color(peau), bord: new T.Color(bord), eveil };
+      else { u.uPeau.value.set(peau); u.uBord.value.set(bord); u.uEveil.value = eveil; m.material.userData.cible = null; }
     });
+    if (fondu) E.teinte = 1.6;
     E.cerveau.scale.setScalar(E.echelle * (0.84 + 0.16 * maturite)); E.cerveau.updateMatrixWorld(true);
     construireNeurones(d, maturite);
   }
@@ -535,7 +540,7 @@
     const ancien = E.matN && E.matN.uniforms;
     E.matN = new T.ShaderMaterial({ vertexShader: VERT_N, fragmentShader: FRAG_N, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       uniforms: { uTemps: { value: 0 }, uEchelle: { value: E.rendu.getPixelRatio() * 2.2 }, uRecherche: { value: 0 }, uIntro: { value: ancien ? ancien.uIntro.value : 99 },
-        uU: { value: E.U }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 }, uBandes: { value: new Array(12).fill(0) } } });
+        uU: { value: E.U }, uEnvol: { value: ancien ? ancien.uEnvol.value : 1 }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 }, uBandes: { value: new Array(12).fill(0) } } });
     E.neurones = new T.Points(geo, E.matN); E.neurones.frustumCulled = false; E.cerveau.add(E.neurones);
     // 3. dendrites : chaque neurone se lie à ses voisins (plus de liens autour des fiches)
     const lignes = [], lc = [], cel = 0.05 * E.U, grille = new Map();
@@ -543,7 +548,9 @@
     const N = pos.length / 3;
     for (let i = 0; i < N; i++) { const k = cle(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); (grille.get(k) || grille.set(k, []).get(k)).push(i); }
     const densite = (0.22 + 0.45 * maturite) * facteur, rd = hasard(11);
-    for (let i = 0; i < N; i++) {
+    // les liens sont rangés dans l'ordre où naissent les neurones : à l'ouverture, ils se tracent un après l'autre
+    const ordre = Array.from({ length: N }, (_, i) => i).sort((a, b) => delais[a] - delais[b]);
+    for (const i of ordre) {
       const fiche = etats[i] > 0.5;
       if (rd() > densite * (fiche ? 1.6 : 0.5)) continue;
       const rayon = (fiche ? 0.05 : 0.026) * E.U, max = fiche ? 5 : 2, x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
@@ -560,7 +567,8 @@
     E.dendrites = lignesAdditives(lignes, lc, 0.55); E.cerveau.add(E.dendrites);
     // 4. les vrais liens entre fiches (mots en commun) : des courbes fines par l'intérieur
     const ll = [], llc = [];
-    (d.synapses || []).slice(0, 1500).forEach((s) => {
+    const delaiLien = (s) => Math.max(delais[E.ficheIndex.get(s.source && s.source.id ? s.source.id : s.source)] ?? 9, delais[E.ficheIndex.get(s.target && s.target.id ? s.target.id : s.target)] ?? 9);
+    (d.synapses || []).slice(0, 1500).sort((a, b) => delaiLien(a) - delaiLien(b)).forEach((s) => {
       const a = E.ficheIndex.get(s.source && s.source.id ? s.source.id : s.source), b = E.ficheIndex.get(s.target && s.target.id ? s.target.id : s.target);
       if (a == null || b == null) return;
       const A = new T.Vector3(pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2]), B = new T.Vector3(pos[b * 3], pos[b * 3 + 1], pos[b * 3 + 2]);
@@ -582,6 +590,16 @@
       }
     }));
     E.fl = lignesAdditives(fp, fc, 1); E.cerveau.add(E.fl);
+    E.delaiMax = delais.reduce((a, b) => Math.max(a, b), 0);
+    // OWNER (25 déc.) : « quand je le rouvre, le cerveau apparaît vide, puis tout d'un coup plein ». Les fiches d'un
+    // gros cerveau arrivent souvent après la fin de l'ouverture. La première fois qu'elles arrivent, elles naissent
+    // donc toujours : chaque point s'allume puis se relie aux autres, vite, au lieu d'apparaître d'un coup.
+    if (!E.ne && (d.neurones || []).length) {
+      E.ne = true;
+      const enRetard = E.naissance && E.naissance.envol === 1 && E.tempsIntro - E.naissance.t0 > 1.2;
+      if (R.ouverture !== 'jamais' && (!E.naissance || enRetard)) naitre(E.intro ? 1.3 : 1.7, 0.3);
+    }
+    if (E.naissance) suivreNaissance();
     preparerCircuits(facteur);
     if (E.recherche) appliquerRecherche(E.recherche);
     majNoms(true); majPied();
@@ -929,7 +947,20 @@
   }
   function lancerOuverture(apres = 0.7) {
     E.debutIntro = (E.tempsIntro || 0) + apres; E.intro = true;
-    if (E.matN) E.matN.uniforms.uIntro.value = 0;
+    E.naissance = { t0: E.debutIntro, vitesse: 1, envol: 1 }; suivreNaissance();
+  }
+  // la naissance des neurones : chacun s'allume à son tour (aDelai), et les liens se tracent dans le même ordre
+  function naitre(vitesse, envol) { E.naissance = { t0: (E.tempsIntro || 0) + 0.15, vitesse, envol }; suivreNaissance(); }
+  function suivreNaissance() {
+    const n = E.naissance; if (!n || !E.matN) return;
+    const tn = Math.max(0, ((E.tempsIntro || 0) - n.t0) * n.vitesse), fin = (E.delaiMax || 3.5) + 1.7;
+    E.matN.uniforms.uIntro.value = tn; E.matN.uniforms.uEnvol.value = n.envol;
+    const part = Math.min(1, Math.max(0, (tn - 0.5) / Math.max(0.5, fin - 1.2)));
+    [E.dendrites, E.liens].forEach((x) => { if (x) x.geometry.setDrawRange(0, Math.floor(x.geometry.attributes.position.count * part / 2) * 2); });
+    if (tn > fin) {
+      E.naissance = null; E.matN.uniforms.uIntro.value = 99;
+      [E.dendrites, E.liens].forEach((x) => x && x.geometry.setDrawRange(0, Infinity));
+    }
   }
 
   // ------------------------------------------------------------ musique et voix
@@ -952,8 +983,10 @@
     E.actifs.forEach((m) => { m.uniforms.uTemps.value = t; m.uniforms.uActif.value *= Math.pow(0.25, dt); });
     if (E.matN) E.matN.uniforms.uTemps.value = t;
     // ouverture
-    if (E.intro && E.matN) {
-      const ti = E.tempsIntro - E.debutIntro; E.matN.uniforms.uIntro.value = Math.max(0, ti);
+    // l'ouverture se joue même si les fiches ne sont pas encore arrivées (gros cerveau : avant, elle était sautée et
+    // le cerveau apparaissait tout allumé d'un coup); les fiches naîtront à leur arrivée (suivreNaissance)
+    if (E.intro) {
+      const ti = E.tempsIntro - E.debutIntro;
       const voile = T.MathUtils.smoothstep(ti, 2.6, 5.2);
       E.actifs.forEach((m) => { m.uniforms.uVoile.value = voile; });
       [E.dendrites, E.liens].forEach((x) => x && (x.material.opacity = x.userData.opacite * T.MathUtils.smoothstep(ti, 3.6, 5.6)));
@@ -961,7 +994,14 @@
       // le point lumineux respire lentement (moins d'une fois par seconde), puis s'efface en douceur
       E.point.material.opacity = ti < 0 ? 0.8 + 0.12 * Math.sin(t * 2.2) : 0.92 * (1 - T.MathUtils.smoothstep(ti, 0.2, 2.4));
       E.point.scale.setScalar(E.U * (ti < 0 ? 0.16 + 0.015 * Math.sin(t * 2.2) : 0.16 + T.MathUtils.smoothstep(ti, 0, 2.4) * 0.3));
-      if (ti > 7) { E.intro = false; E.point.material.opacity = 0; E.matN.uniforms.uIntro.value = 99; E.actifs.forEach((m) => { m.uniforms.uVoile.value = 1; }); }
+      if (ti > 7) { E.intro = false; E.point.material.opacity = 0; E.actifs.forEach((m) => { m.uniforms.uVoile.value = 1; }); }
+    }
+    if (E.naissance) suivreNaissance();
+    if (E.teinte > 0) {  // les régions prennent leur teinte en douceur
+      E.teinte -= dt; const k = 1 - Math.exp(-dt * 3.2);
+      E.actifs.forEach((m) => { const c = m.userData.cible; if (!c) return; const u = m.uniforms;
+        u.uPeau.value.lerp(c.peau, k); u.uBord.value.lerp(c.bord, k); u.uEveil.value += (c.eveil - u.uEveil.value) * k;
+        if (E.teinte <= 0) { u.uPeau.value.copy(c.peau); u.uBord.value.copy(c.bord); u.uEveil.value = c.eveil; m.userData.cible = null; } });
     }
     // musique : chaque région suit sa bande de notes, les basses font battre le cerveau
     const a = audio(), vivace = { calme: 0.5, normale: 1, vive: 1.8 }[R.activite] || 1;
