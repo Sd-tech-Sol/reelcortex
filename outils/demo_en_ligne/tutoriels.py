@@ -113,9 +113,9 @@ def render(videos,lang,parcours=True):
         toc.append(f'<a href="#{slug}">{e(group)}</a>')
         cards=[]
         for n,e_title,f_title in entries:
-            i=f'{n:02d}'; name=tr(e_title,f_title); dur=length(videos[i]['duration'])
+            i=f'{n:02d}'; name=tr(e_title,f_title); dur=length(videos[i]['duration']); vv=e(str(videos[i].get('sha256',''))[:10])  # Python 3.11 : pas de mêmes guillemets dans un f-string
             bande.append(f'<li><button type="button" class="strip-item" data-strip="{i}"><span class="guide-number">{i}</span><span class="strip-name">{e(name)}</span><small>{dur}</small></button></li>')
-            cards.append(f'<li><a class="guide-card" id="ep-{i}" href="{prefix}media/{i}.mp4?v={e(str(videos[i].get('sha256',''))[:10])}" data-v="{e(str(videos[i].get('sha256',''))[:10])}" data-episode="{i}" data-title="{e(name)}" data-time="{dur}">'
+            cards.append(f'<li><a class="guide-card" id="ep-{i}" href="{prefix}media/{i}.mp4?v={vv}" data-v="{vv}" data-episode="{i}" data-title="{e(name)}" data-time="{dur}">'
                          f'<span class="guide-number">{i}</span><span class="guide-name">{e(name)}</span>'
                          f'<span class="guide-time">{dur}</span></a></li>')
         sections.append(f'<section class="guide-group" id="{slug}" aria-labelledby="{slug}-h">'
