@@ -9,6 +9,8 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-25
+
 ### Fixed
 
 - The `LISEZ-MOI.txt` file inside a backup now points to the right place: Settings › Essentials › Backup to your
