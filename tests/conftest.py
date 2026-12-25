@@ -32,6 +32,7 @@ for _nom in ("S2B_DOSSIER_REGLAGES", "S2B_DOSSIER_CACHE", "S2B_CERVEAU"):
 def _langue_francaise(monkeypatch, tmp_path_factory):
     monkeypatch.setenv("S2B_LANGUE", "fr")
     monkeypatch.setenv("S2B_AUTODIDACTE", "0")  # pas de veille autodidacte (ni réseau) pendant les tests
+    monkeypatch.setenv("S2B_SAUVEGARDE", "0")  # ni de veille de sauvegarde
     # un dossier de réglages forcé dans le shell (essais, installation portable) passerait par-dessus l'isolation de
     # chaque test (revue 059-2 : 18 échecs chez Codex); les tests qui en veulent un le posent eux-mêmes
     _rediriger(tmp_path_factory.mktemp("usager"), monkeypatch.setenv)  # chaque test : ses propres réglages

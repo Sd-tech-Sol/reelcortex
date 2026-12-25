@@ -67,6 +67,11 @@ tiennent dans environ 100 Mo.
 - **Tes fiches sont de simples fichiers, dans un dossier que tu choisis.** Du Markdown avec de petites images WebP, un
   dossier par domaine. Ouvre-les dans n'importe quel éditeur ou dans [Obsidian](https://obsidian.md), sauvegarde-les en
   copiant le dossier, synchronise-les comme tu veux. Désinstaller ReelCortex les laisse où elles sont.
+- **Une copie dans ton propre nuage, si tu veux.** Réglages › Essentiel › *Sauvegarde dans ton nuage* : choisis ton
+  dossier OneDrive, Google Drive, Dropbox ou iCloud Drive (ou une clé USB). Seul ce qui a changé est recopié, rien
+  n'est jamais effacé de la sauvegarde, et elle peut être chiffrée avec un mot de passe pour que le nuage ne puisse pas
+  la lire. *Restaurer une sauvegarde* refait le cerveau sur un nouvel ordi. C'est ton service de nuage qui envoie les
+  fichiers : rien ne passe par un serveur à nous.
 - **Lire, chercher et parcourir marchent hors ligne.** L'application tourne sur ton propre ordi (`127.0.0.1`); le
   tableau, la recherche, le graphe et l'atlas n'ont pas besoin d'Internet.
 - **Apprendre peut aussi être 100 % local.** La voix est transcrite sur ton ordi par Whisper. Avec le moteur gratuit
@@ -186,6 +191,8 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
   ajoute les tiens en les collant dans Apprendre.
 - **Compagnon téléphone.** Jumelle ton téléphone par code QR; il parcourt, cherche, envoie des vidéos et garde une
   copie lisible hors ligne.
+- **Sauvegarde dans ton nuage.** Une copie automatique dans ton dossier OneDrive, Google Drive, Dropbox ou iCloud
+  Drive, chiffrée si tu veux, et restaurée d'un coup sur un nouvel ordi.
 - **Un 2e ordinateur.** Relie un portable à ton ReelCortex principal : sa propre copie, mise à jour aux quelques
   minutes.
 - **Ton IA, ton choix.** Claude Code, Codex, l'API Anthropic ou un modèle Ollama 100 % local.

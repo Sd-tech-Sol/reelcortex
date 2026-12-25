@@ -16,6 +16,11 @@ and on your phone (even offline), and comes with 18 new video guides.
 
 ### Added
 
+- **Backup to your cloud.** Settings › Essentials › *Backup to your cloud*: pick your OneDrive, Google Drive, Dropbox
+  or iCloud Drive folder (or a USB drive) and the brain is copied there on its own, every hour, day or week. Only what
+  changed is copied, nothing is ever deleted from the backup, and a password can encrypt it so the cloud can't read
+  your notes or even their names. *Restore a backup* rebuilds the brain in an empty folder on a new computer. Off by
+  default; your cloud app does the uploading, never a server of ours.
 - **Open what you just learned.** In Learn, “✓ Recently learned” comes first, newest at the top, each with
   *Open the note*; the new-note notice has an *Open* button too.
 - **18 video guides filmed live in the app**, and a trailer: English narration with English and French subtitles,

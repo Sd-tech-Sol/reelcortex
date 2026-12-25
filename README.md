@@ -63,6 +63,10 @@ hundreds of MB for a documentary), so a thousand notes fit in about 100 MB.
 - **Your notes are plain files in a folder you choose.** Markdown with small WebP pictures, one folder per topic. Open
   them in any editor or in [Obsidian](https://obsidian.md), back them up by copying the folder, sync them however you
   like. Uninstalling ReelCortex leaves them where they are.
+- **A copy in your own cloud, if you want one.** Settings › Essentials › *Backup to your cloud*: pick your OneDrive,
+  Google Drive, Dropbox or iCloud Drive folder (or a USB drive). Only what changed is copied, nothing is ever deleted
+  from the backup, and it can be encrypted with a password so the cloud can't read it. *Restore a backup* rebuilds the
+  brain on a new computer. Your cloud service does the uploading: nothing goes through a server of ours.
 - **Reading, searching and browsing work offline.** The app runs on your own computer (`127.0.0.1`); the dashboard,
   the search, the graph and the atlas need no Internet.
 - **Learning can be fully local too.** Speech is transcribed on your computer by Whisper. With the free
@@ -172,6 +176,8 @@ Atlas.
 - **AI toolbox.** Prompts and skills your videos teach, kept to try and adopt; add your own by pasting them in Learn.
 - **Phone companion.** Pair your phone with a QR code; it browses, searches, sends videos and keeps a copy you can
   read offline.
+- **Backup to your cloud.** An automatic copy in your OneDrive, Google Drive, Dropbox or iCloud Drive folder, optionally
+  encrypted, and restored in one step on a new computer.
 - **A second computer.** Link a laptop to your main ReelCortex: its own copy, updated every few minutes.
 - **Choose your AI.** Claude Code, Codex, the Anthropic API, or a 100% local Ollama model.
 - **Self-improvement, safely.** When a video shows a useful tool or idea, the brain can suggest a *mutation*. Linked

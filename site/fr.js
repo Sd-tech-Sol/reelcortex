@@ -193,6 +193,8 @@ window.S2B_FR = {
     'a8': 'Oui, pour les fichiers vidéo que tu déposes, avec le moteur Ollama : une fois le modèle de voix et ton modèle Ollama téléchargés, une fiche s\'écrit sans connexion Internet.',
     'q9': 'L\'IA peut-elle modifier des fichiers sur mon ordi ?',
     'a9': 'Pas pendant l\'écriture des fiches : Claude Code n\'a que son outil de lecture, Codex tourne dans son bac à sable en lecture seule, et c\'est ReelCortex qui écrit le fichier de la fiche.',
+    'q10': 'Mon cerveau est-il sauvegardé ?',
+    'a10': 'Si tu veux. Dans Réglages › Essentiel › Sauvegarde dans ton nuage, choisis ton dossier OneDrive, Google Drive, Dropbox ou iCloud Drive : le cerveau y est recopié tout seul, chiffré avec ton mot de passe si tu le demandes, et « Restaurer une sauvegarde » le ramène sur un nouvel ordi. C\'est ton service de nuage qui envoie les fichiers, jamais un serveur à nous.',
     'faq.plus': '<a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/README.fr.md#faq">Toutes les questions, dont ce qui sort exactement de ton ordi ›</a>',
     'q7': 'Ça tourne sur un vieil ordi ?',
     'a7': 'Oui. La transcription est plus lente, et le cerveau a un niveau de détail léger et un mode sans lueur; la vue Fiches marche sans aucune 3D.',

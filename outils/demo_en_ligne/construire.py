@@ -41,6 +41,7 @@ def _isoler(tmp: Path) -> None:
     os.environ["S2B_DOSSIER_REGLAGES"] = str(tmp / "usager" / "reglages")
     os.environ["S2B_DOSSIER_CACHE"] = str(tmp / "usager" / "cache")
     os.environ["S2B_AUTODIDACTE"] = "0"
+    os.environ["S2B_SAUVEGARDE"] = "0"
     os.environ.pop("S2B_CERVEAU", None)
 
 

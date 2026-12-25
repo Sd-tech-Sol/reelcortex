@@ -1149,3 +1149,19 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 .pastille-telephone { flex: 0 1 auto; min-width: 0; margin-left: auto; }
 @media (max-width: 700px) { .pastille-telephone span { display: inline; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; } }
 
+
+/* sauvegarde dans un dossier de nuage (TASK-103) : mêmes rangées en verre que le reste des réglages */
+.bloc-sauvegarde .svg-corps { display: flex; flex-direction: column; gap: 8px; }
+.svg-dossier { display: flex; gap: 8px; align-items: center; }
+.svg-dossier .champ-texte { flex: 1; min-width: 0; }
+.svg-suggestions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.svg-trouves { font-size: .82em; color: var(--texte-doux); margin-right: 2px; }
+.svg-dest { font-size: .82em; overflow-wrap: anywhere; }
+.svg-rangee { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.svg-mdp { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--bord); border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.svg-mdp .bouton { align-self: flex-start; }
+.svg-avert { font-size: .82em; }
+.svg-etat { padding: 7px 10px; border: 1px solid var(--bord); border-radius: 10px; background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.svg-rangee select { width: auto; min-width: 180px; }
+.bloc-sauvegarde .svg-corps > .bouton { align-self: flex-start; }

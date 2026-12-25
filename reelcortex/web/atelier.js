@@ -1755,7 +1755,7 @@
     bj.addEventListener('click', fenetreJournal);
     sAide.append(aide, bj);
     // quatre onglets au lieu d'une longue page : on ne voit qu'un groupe de réglages à la fois
-    const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, sMoteur, sTrans, sFiches]],
+    const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, sectionSauvegarde(), sMoteur, sTrans, sFiches]],
       ['apprendre', _t('🎓 Apprentissage'), [sectionAutodidacte(section), sVitesse, sDoub, sTri, sBoite]],
       ['cerveaux', _t('🧠 Cerveaux'), [sLobes, sSous]],
       ['avance', _t('🔒 Avancé'), [sCookies, sAide]]];
@@ -1782,6 +1782,165 @@
     sectionAgents().then(ajouter);
     sectionModelesReflexes().then(ajouter);
   }
+  // ================================================================ sauvegarde dans un dossier de nuage (TASK-103)
+  function sectionSauvegarde() {
+    const s = elt('section', 'reglage bloc-sauvegarde');
+    s.append(elt('h2', 'sous-titre', _t('☁️ Sauvegarde dans ton nuage')),
+      elt('p', 'petit-texte', _t('Une copie de ton cerveau dans un dossier synchronisé (OneDrive, Google Drive, Dropbox, iCloud Drive ou une clé USB). C’est ton service de nuage qui l’envoie sur Internet : rien ne passe par un serveur à nous. Seul ce qui a changé est recopié; rien n’est jamais effacé de la sauvegarde.')));
+    const corps = elt('div', 'svg-corps');
+    s.appendChild(corps);
+    const poster = async (champs) => {
+      try { dessiner(await envoyer('/api/sauvegarde', champs)); } catch (e) { toast(e.message, ROUGE); charger(); }
+    };
+    const nomFreq = { 1: _t('Toutes les heures'), 6: _t('Toutes les 6 heures'), 24: _t('Chaque jour'), 168: _t('Chaque semaine') };
+    const quand = (iso) => { try { return new Date(iso).toLocaleString(); } catch { return iso; } };
+    const taille = (o) => (o >= 1e9 ? _t('{0} Go', (o / 1e9).toFixed(1)) : o >= 1e6 ? _t('{0} Mo', (o / 1e6).toFixed(1)) : _t('{0} ko', Math.ceil(o / 1e3)));
+    function dessiner(d) {
+      corps.replaceChildren();
+      // 1. le dossier
+      const ligne = elt('div', 'svg-dossier');
+      const chemin = document.createElement('input');
+      chemin.type = 'text'; chemin.className = 'champ-texte'; chemin.spellcheck = false; chemin.value = d.dossier || '';
+      chemin.placeholder = _t('Dossier de ton nuage (ex. C:\\Users\\toi\\OneDrive)');
+      chemin.addEventListener('change', () => poster({ dossier: chemin.value.trim() }));
+      const parcourir = elt('button', 'bouton petit', _t('Parcourir…'));
+      parcourir.addEventListener('click', async () => {
+        try { const r = await envoyer('/api/sauvegarde/parcourir'); if (r.chemin) poster({ dossier: r.chemin }); } catch (e) { toast(e.message, ORANGE); }
+      });
+      ligne.append(chemin, parcourir);
+      const lbl = elt('label', 'etiquette-champ', _t('Où mettre la copie')); lbl.appendChild(ligne);
+      corps.appendChild(lbl);
+      if (d.suggestions && d.suggestions.length) {
+        const puces = elt('div', 'svg-suggestions');
+        puces.appendChild(elt('span', 'svg-trouves', _t('Trouvés sur cet ordi :')));
+        d.suggestions.forEach((x) => {
+          const b = elt('button', `puce-onglet${x.chemin === d.dossier ? ' actif' : ''}`, x.nom); b.type = 'button'; b.title = x.chemin;
+          b.addEventListener('click', () => poster({ dossier: x.chemin }));
+          puces.appendChild(b);
+        });
+        corps.appendChild(puces);
+      }
+      if (d.destination) corps.appendChild(elt('p', 'resultat-test svg-dest', _t('La copie va dans : {0}', d.destination)));
+      if (d.copie_claire) corps.appendChild(elt('p', 'resultat-test ko svg-dest', _t('Une ancienne copie non chiffrée reste dans {0}. Elle n’est pas effacée : supprime-la toi-même si le nuage ne doit rien pouvoir lire.', d.copie_claire)));
+      // 2. quand et quoi
+      const auto = document.createElement('input'); auto.type = 'checkbox'; auto.checked = !!d.actif; auto.disabled = !d.dossier;
+      auto.addEventListener('change', () => poster({ actif: auto.checked }));
+      const lAuto = elt('label', 'case'); lAuto.append(auto, document.createTextNode(_t(' Sauvegarder tout seul')));
+      const freq = document.createElement('select');
+      (d.frequences || [24]).forEach((h) => freq.appendChild(new Option(nomFreq[h] || `${h} h`, String(h))));
+      freq.value = String(d.frequence_h); freq.disabled = !d.actif;
+      freq.addEventListener('change', () => poster({ frequence_h: parseInt(freq.value, 10) }));
+      const vids = document.createElement('input'); vids.type = 'checkbox'; vids.checked = !!d.videos;
+      vids.addEventListener('change', () => poster({ videos: vids.checked }));
+      const lVid = elt('label', 'case'); lVid.append(vids, document.createTextNode(_t(' Copier aussi les fichiers vidéo (lourds)')));
+      const rangee = elt('div', 'svg-rangee'); rangee.append(lAuto, freq);
+      corps.append(rangee, lVid);
+      // 3. chiffrement
+      const chif = document.createElement('input'); chif.type = 'checkbox'; chif.checked = !!d.chiffrer;
+      const lChif = elt('label', 'case'); lChif.append(chif, document.createTextNode(_t(' Chiffrer avec un mot de passe (le nuage ne peut rien lire)')));
+      corps.appendChild(lChif);
+      const zoneMdp = elt('div', 'svg-mdp');
+      const mdp = document.createElement('input'); mdp.type = 'password'; mdp.className = 'champ-texte'; mdp.autocomplete = 'new-password';
+      mdp.placeholder = d.mot_de_passe ? _t('Changer le mot de passe (8 caractères ou plus)') : _t('Mot de passe (8 caractères ou plus)');
+      const mdp2 = document.createElement('input'); mdp2.type = 'password'; mdp2.className = 'champ-texte'; mdp2.autocomplete = 'new-password';
+      mdp2.placeholder = _t('Le même, encore une fois');
+      const ok = elt('button', 'bouton petit vert', d.mot_de_passe ? _t('Changer') : _t('Chiffrer'));
+      ok.addEventListener('click', () => {
+        if (mdp.value.length < 8) { toast(_t('Le mot de passe doit avoir au moins 8 caractères.'), ORANGE); return; }
+        if (mdp.value !== mdp2.value) { toast(_t('Les deux mots de passe ne sont pas pareils.'), ORANGE); return; }
+        poster({ mot_de_passe: mdp.value, chiffrer: true });
+      });
+      zoneMdp.append(mdp, mdp2, ok,
+        elt('p', 'resultat-test ko svg-avert', _t('Note ce mot de passe à un endroit sûr : sans lui, la sauvegarde chiffrée ne peut pas être récupérée, même par nous.')));
+      zoneMdp.hidden = !(chif.checked && !d.mot_de_passe);
+      chif.addEventListener('change', () => {
+        if (chif.checked && !d.mot_de_passe) { zoneMdp.hidden = false; mdp.focus(); return; }
+        zoneMdp.hidden = true; poster({ chiffrer: chif.checked });
+      });
+      corps.appendChild(zoneMdp);
+      if (d.mot_de_passe) {
+        const changer = elt('button', 'bouton petit', d.chiffrer ? _t('Changer le mot de passe…') : _t('Un mot de passe est gardé sur cet ordi'));
+        changer.type = 'button';
+        changer.addEventListener('click', () => { zoneMdp.hidden = false; mdp.focus(); });
+        corps.appendChild(changer);
+      }
+      // 4. état et bouton
+      const etat = elt('p', `resultat-test svg-etat ${d.erreur ? 'ko' : d.derniere ? 'ok' : ''}`);
+      if (d.erreur) etat.textContent = _t('✗ Dernier essai raté : {0}', d.erreur);
+      else if (d.derniere) {
+        const b = d.bilan || {};
+        etat.textContent = _t('✓ Dernière sauvegarde : {0} — {1} fichiers, {2} recopiés ({3})', quand(d.derniere), b.fichiers ?? '?', b.copies ?? 0, taille(b.octets || 0));
+      } else etat.textContent = _t('Pas encore de sauvegarde.');
+      const maint = elt('button', 'bouton vert', _t('Sauvegarder maintenant'));
+      maint.disabled = !d.dossier;
+      maint.addEventListener('click', async () => {
+        maint.disabled = true; maint.textContent = _t('Sauvegarde en cours…');
+        try {
+          const r = await envoyer('/api/sauvegarde/maintenant');
+          dessiner(r); toast(_t('Sauvegarde faite : {0} fichiers recopiés.', r.bilan.copies), VERT);
+        } catch (e) { toast(e.message, ROUGE); charger(); }
+      });
+      const rest = elt('button', 'bouton petit', _t('Restaurer une sauvegarde…'));
+      rest.addEventListener('click', fenetreRestaurer);
+      const boutons = elt('div', 'ligne-boutons'); boutons.append(maint, rest);
+      corps.append(etat, boutons);
+    }
+    async function charger() {
+      try { dessiner(await lire('/api/sauvegarde')); } catch (e) { corps.replaceChildren(elt('p', 'resultat-test ko', e.message)); }
+    }
+    charger();
+    return s;
+  }
+
+  function fenetreRestaurer() {
+    const intro = elt('p', 'resultat-test', _t('Pour un nouvel ordi ou après une perte : la sauvegarde est recopiée dans un dossier vide, qui devient un cerveau complet. Ton cerveau actuel n’est pas touché.'));
+    const champ = (ph) => { const i = document.createElement('input'); i.type = 'text'; i.className = 'champ-texte'; i.spellcheck = false; i.placeholder = ph; return i; };
+    const src = champ(_t('Dossier de la sauvegarde (ex. …\\OneDrive\\ReelCortex-sauvegarde)'));
+    const cib = champ(_t('Dossier vide où la recopier (ex. …\\Documents\\Mon cerveau)'));
+    const mdp = document.createElement('input'); mdp.type = 'password'; mdp.className = 'champ-texte'; mdp.placeholder = _t('Mot de passe de la sauvegarde'); mdp.hidden = true;
+    const etat = elt('p', 'resultat-test');
+    const choix = elt('div', 'svg-suggestions');
+    const parc = (input, titre) => {
+      const b = elt('button', 'bouton petit', _t('Parcourir…'));
+      b.addEventListener('click', async () => {
+        try { const r = await envoyer('/api/sauvegarde/parcourir'); if (r.chemin) { input.value = r.chemin; input.dispatchEvent(new Event('change')); } } catch (e) { toast(e.message, ORANGE); }
+      });
+      const l = elt('label', 'etiquette-champ', titre); const d = elt('div', 'svg-dossier'); d.append(input, b); l.appendChild(d); return l;
+    };
+    src.addEventListener('change', async () => {
+      if (!src.value.trim()) return;
+      try {
+        const r = await envoyer('/api/sauvegarde/examiner', { source: src.value.trim() });
+        choix.replaceChildren();
+        if (!r.source) {  // plusieurs : la personne choisit
+          etat.className = 'resultat-test'; etat.textContent = _t('Plusieurs sauvegardes ici : choisis laquelle.');
+          r.choix.forEach((x) => {
+            let date = x.date; try { date = new Date(x.date).toLocaleString(); } catch { /* */ }
+            const b = elt('button', 'puce-onglet', `${x.chiffree ? '🔒 ' : ''}${x.nom} · ${date}`); b.type = 'button'; b.title = x.chemin;
+            b.addEventListener('click', () => { src.value = x.chemin; src.dispatchEvent(new Event('change')); });
+            choix.appendChild(b);
+          });
+          mdp.hidden = true; return;
+        }
+        src.value = r.source; mdp.hidden = !r.chiffree;
+        etat.className = 'resultat-test ok'; etat.textContent = r.chiffree ? _t('✓ Sauvegarde chiffrée trouvée : entre son mot de passe.') : _t('✓ Sauvegarde trouvée.');
+      } catch (e) { etat.className = 'resultat-test ko'; etat.textContent = `✗ ${e.message}`; }
+    });
+    const go = elt('button', 'bouton vert', _t('Restaurer'));
+    go.addEventListener('click', async () => {
+      go.disabled = true; etat.className = 'resultat-test'; etat.textContent = _t('Restauration en cours…');
+      try {
+        const r = await envoyer('/api/sauvegarde/restaurer', { source: src.value.trim(), cible: cib.value.trim(), mot_de_passe: mdp.value });
+        etat.className = 'resultat-test ok';
+        etat.textContent = _t('✓ {0} fichiers recopiés dans {1}. Pour l’ouvrir : Réglages › Essentiel › Cerveau › Changer de dossier.', r.fichiers, r.cible);
+      } catch (e) { etat.className = 'resultat-test ko'; etat.textContent = `✗ ${e.message}`; }
+      go.disabled = false;
+    });
+    const boutons = elt('div', 'ligne-boutons'); boutons.append(go);
+    ouvrirFenetre(_t('Restaurer une sauvegarde'), [intro, parc(src, _t('La sauvegarde')), choix, parc(cib, _t('Où la recopier')), mdp, etat, boutons]);
+    setTimeout(() => src.focus(), 50);
+  }
+
   // moins de texte : les explications deviennent une bulle ⓘ (au survol), les libellés trop longs sont raccourcis
   function simplifierReglages(racine) {
     const bulle = (cible, texte) => {

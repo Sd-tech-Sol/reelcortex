@@ -981,6 +981,95 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     if os.environ.get("S2B_AUTODIDACTE", "1") != "0":
         threading.Thread(target=_auto_veille, daemon=True, name="s2b-autodidacte-veille").start()
 
+    # ---------- sauvegarde dans un dossier de nuage (TASK-103) : copie du cerveau, jamais vers un serveur à nous
+    from . import sauvegarde as svg_mod
+
+    def _svg_etat(c: Config) -> dict:
+        d = svg_mod.reglages(c.cerveau)
+        dest = svg_mod.destination(c.cerveau, d)
+        return {**d, "mot_de_passe": svg_mod.a_un_mot_de_passe(c.cerveau), "destination": str(dest) if dest else "",
+                "copie_claire": svg_mod.copie_claire_restante(c.cerveau, d),
+                "frequences": list(svg_mod.FREQUENCES), "suggestions": svg_mod.suggestions()}
+
+    @app.get("/api/sauvegarde")
+    def api_svg():
+        return _svg_etat(C())
+
+    @app.post("/api/sauvegarde", dependencies=[Depends(protection_csrf)])
+    async def api_svg_modifier(request: Request):
+        c = C()
+        try:
+            await asyncio.to_thread(svg_mod.modifier, c.cerveau, await request.json())
+        except (ValueError, TypeError) as e:
+            raise HTTPException(400, t(str(e)))
+        return _svg_etat(c)
+
+    @app.post("/api/sauvegarde/parcourir", dependencies=[Depends(protection_csrf)])
+    def api_svg_parcourir():
+        try:
+            return {"chemin": systeme.choisir_dossier(t("Où mettre la sauvegarde ?"), Path.home())}
+        except systeme.ChoixImpossible as e:
+            raise HTTPException(501, str(e))
+
+    @app.post("/api/sauvegarde/maintenant", dependencies=[Depends(protection_csrf)])
+    async def api_svg_maintenant():
+        c = C()
+        try:
+            bilan = await asyncio.to_thread(svg_mod.sauvegarder, c.cerveau)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        except RuntimeError as e:
+            raise HTTPException(409, str(e))
+        except OSError as e:
+            raise HTTPException(500, t("Copie impossible : {0}", e))
+        return {"bilan": bilan, **_svg_etat(c)}
+
+    @app.post("/api/sauvegarde/oublier-mot-de-passe", dependencies=[Depends(protection_csrf)])
+    def api_svg_oublier():
+        c = C()
+        svg_mod.oublier_mot_de_passe(c.cerveau)
+        if svg_mod.reglages(c.cerveau).get("chiffrer"):
+            svg_mod.modifier(c.cerveau, {"chiffrer": False})
+        return _svg_etat(c)
+
+    @app.post("/api/sauvegarde/examiner", dependencies=[Depends(protection_csrf)])
+    async def api_svg_examiner(request: Request):
+        corps = await request.json()
+        try:
+            choix = svg_mod.lister(Path(str(corps.get("source", "")).strip()))
+            if len(choix) == 1:
+                return {"source": choix[0]["chemin"], "chiffree": choix[0]["chiffree"], "choix": choix}
+            if not choix:
+                raise ValueError(t("Aucune sauvegarde ReelCortex dans ce dossier."))
+            return {"source": "", "chiffree": False, "choix": choix}
+        except (ValueError, OSError) as e:
+            raise HTTPException(400, str(e))
+
+    @app.post("/api/sauvegarde/restaurer", dependencies=[Depends(protection_csrf)])
+    async def api_svg_restaurer(request: Request):
+        corps = await request.json()
+        try:
+            return await asyncio.to_thread(svg_mod.restaurer, Path(str(corps.get("source", "")).strip()),
+                                           Path(str(corps.get("cible", "")).strip()), str(corps.get("mot_de_passe", "")))
+        except (ValueError, OSError) as e:
+            raise HTTPException(400, str(e))
+
+    def _svg_veille() -> None:  # vérifie toutes les 10 minutes si une sauvegarde est due
+        import time as _time
+
+        _time.sleep(120)
+        while True:
+            try:
+                c = S["cfg"]
+                if c is not None and svg_mod.a_faire(c.cerveau):
+                    svg_mod.sauvegarder(c.cerveau)
+            except Exception:  # noqa: BLE001 - l'erreur est notée dans les réglages; la veille ne tombe jamais
+                pass
+            _time.sleep(600)
+
+    if os.environ.get("S2B_SAUVEGARDE", "1") != "0":
+        threading.Thread(target=_svg_veille, daemon=True, name="s2b-sauvegarde-veille").start()
+
     @app.post("/api/apprendre", dependencies=[Depends(protection_csrf)])
     async def api_apprendre(request: Request):
         corps = await request.json()
