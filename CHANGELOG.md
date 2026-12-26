@@ -9,6 +9,14 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-26
+
+### Changed
+
+- **Light in the brain's water.** Behind the 3D brain, soft rays of light now come down from the surface and gentle
+  caustics ripple near the top, in the colours of the chosen theme. The brain itself is unchanged. The *Light* detail
+  level keeps the plain background, and with reduced motion the light stays still.
+
 ## [0.11.1] - 2026-12-25
 
 ### Fixed

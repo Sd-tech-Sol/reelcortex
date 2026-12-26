@@ -438,12 +438,61 @@
     })();
     return E.chargement;
   }
+  // le fond : l'eau (plus claire en haut), des rayons de lumière qui descendent de la surface (brouillard volumétrique
+  // simulé) et des caustiques qui ondulent en haut (TASK-105). Calculé dans un shader plein écran, derrière tout;
+  // en détails « léger », l'ancien dégradé fixe reste. Mouvement réduit : la lumière reste, sans ondulation.
+  const VERT_EAU = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }`;
+  const FRAG_EAU = `
+    uniform vec3 uEau1; uniform vec3 uEau2; uniform vec3 uLueur; uniform float uTemps; uniform vec2 uRes; uniform float uForce;
+    varying vec2 vUv;
+    vec2 h2(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+    float bruit(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+      float a = h2(i).x, b = h2(i + vec2(1.0, 0.0)).x, c = h2(i + vec2(0.0, 1.0)).x, d = h2(i + vec2(1.0, 1.0)).x;
+      return mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }
+    // caustique : bord des cellules de Voronoï qui bougent (F2 - F1 petit = ligne lumineuse), deux échelles mêlées
+    float cellules(vec2 p, float t) {
+      vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 g = vec2(float(x), float(y)), o = h2(i + g); o = 0.5 + 0.42 * sin(t * 0.55 + 6.2831 * o);
+        float d = length(g + o - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+      return pow(1.0 - smoothstep(0.0, 0.16, d2 - d1), 3.0);
+    }
+    void main() {
+      vec2 px = vUv * uRes, asp = vec2(uRes.x / uRes.y, 1.0);
+      // le dégradé d'avant (centre clair un peu au-dessus du milieu)
+      float r = length((vUv - vec2(0.5, 0.6)) * asp) / 0.82;
+      vec3 c = mix(uEau2, uEau1, smoothstep(0.02, 1.0, r));
+            // rayons : bandes inclinées, élargies vers le bas, qui respirent lentement
+      float x = (vUv.x - 0.5) * asp.x + (1.0 - vUv.y) * 0.32;
+      float rayons = 0.0;
+      rayons += pow(0.5 + 0.5 * sin(x * 9.0 + sin(uTemps * 0.13) * 1.2), 6.0) * (0.55 + 0.45 * bruit(vec2(x * 3.0, uTemps * 0.06)));
+      rayons += pow(0.5 + 0.5 * sin(x * 15.0 - uTemps * 0.09 + 2.0), 8.0) * 0.6;
+      rayons *= smoothstep(0.05, 0.95, vUv.y) * (0.6 + 0.4 * bruit(vec2(x * 1.7 + 3.0, vUv.y * 2.0 - uTemps * 0.04)));
+      // caustiques, seulement près de la surface
+      vec2 q = vUv * asp * 13.0 + vec2(bruit(vUv * 4.0 + uTemps * 0.07), bruit(vUv * 4.0 - uTemps * 0.06)) * 1.4;
+      float caus = cellules(q, uTemps) * 0.65 + cellules(q * 1.9 + 4.0, uTemps * 1.3) * 0.35;
+      caus *= pow(smoothstep(0.52, 1.0, vUv.y), 1.7) * (0.55 + 0.45 * bruit(vUv * 2.5 + uTemps * 0.03));
+      vec3 lum = uLueur * (rayons * 0.26 + caus * 0.16) * uForce;
+      gl_FragColor = vec4(c + lum * (0.35 + length(c) * 2.4), 1.0);
+    }`;
   function eau() {  // fond (l'eau, plus claire en haut) et neige marine
     const t = th(), c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d');
     const g = x.createRadialGradient(256, 190, 10, 256, 230, 420); g.addColorStop(0, t.eau2); g.addColorStop(1, t.eau1);
     x.fillStyle = g; x.fillRect(0, 0, 512, 512); const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
     if (E.scene.background && E.scene.background.dispose) E.scene.background.dispose();
-    E.scene.background = tex;
+    if (E.fond) { E.scene.remove(E.fond); E.fond.geometry.dispose(); E.fond.material.dispose(); E.fond = null; }
+    if (niveauDetails() === 'leger') E.scene.background = tex;
+    else {
+      tex.dispose(); E.scene.background = null;
+      const doux = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      E.fond = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
+        vertexShader: VERT_EAU, fragmentShader: FRAG_EAU, depthWrite: false, depthTest: false,
+        uniforms: { uEau1: { value: new T.Color(t.eau1) }, uEau2: { value: new T.Color(t.eau2) }, uLueur: { value: new T.Color(t.neige) },
+          uTemps: { value: doux ? 12 : 0 }, uRes: { value: new T.Vector2(innerWidth, innerHeight) }, uForce: { value: 2.6 } },
+      }));
+      E.fond.frustumCulled = false; E.fond.renderOrder = -1000; E.fond.userData.fixe = doux;
+      E.scene.add(E.fond);
+    }
     if (E.neige) { E.scene.remove(E.neige); E.neige.geometry.dispose(); }
     const n = niveauDetails() === 'leger' ? 400 : 900, p = [], rnd = hasard(5);
     for (let i = 0; i < n; i++) p.push((rnd() - 0.5) * 6, (rnd() - 0.5) * 4, (rnd() - 0.5) * 4 - 0.5);
@@ -982,6 +1031,7 @@
     const t = E.temps;
     E.actifs.forEach((m) => { m.uniforms.uTemps.value = t; m.uniforms.uActif.value *= Math.pow(0.25, dt); });
     if (E.matN) E.matN.uniforms.uTemps.value = t;
+    if (E.fond && !E.fond.userData.fixe) E.fond.material.uniforms.uTemps.value = t;
     // ouverture
     // l'ouverture se joue même si les fiches ne sont pas encore arrivées (gros cerveau : avant, elle était sautée et
     // le cerveau apparaissait tout allumé d'un coup); les fiches naîtront à leur arrivée (suivreNaissance)
@@ -1150,6 +1200,7 @@
     if (!E.rendu) return;
     E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix();
     E.rendu.setSize(innerWidth, innerHeight); E.composeur.setSize(innerWidth, innerHeight);
+    if (E.fond) E.fond.material.uniforms.uRes.value.set(innerWidth, innerHeight);
     if (E.courant) { const pr = E.rendu.getPixelRatio(); E.courant.material.uniforms.uRes.value.set(innerWidth * pr, innerHeight * pr); }
     if (!E.zoom && !E.vol) E.vol = { t: 0, duree: 0.6, de: E.camera.position.clone(), vers: new T.Vector3(...regarder()), cibleDe: E.controles.target.clone(), cibleVers: new T.Vector3() };
     placerOptions();
