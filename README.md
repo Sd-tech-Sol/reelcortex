@@ -1,43 +1,53 @@
 <div align="center">
 
-<img src="reelcortex/web/logo-256.png" alt="ReelCortex logo" width="120">
+<img src="reelcortex/web/logo-256.png" alt="ReelCortex logo" width="96">
 
 # ReelCortex
 
-**The open-source second brain for what you watch and read.** ReelCortex turns the videos you save “for later”,
-short or long, and your documents into clear, searchable notes. It opens on a real 3D human brain, translucent like a jellyfish,
-where every point of light is a note, with a dashboard of everything you learned, a knowledge graph and a space atlas one click away. Everything stays on your computer.
+### Everything you meant to learn, without finding the time.
 
-- **Short videos:** Instagram and Facebook Reels, TikToks, YouTube Shorts.
-- **Long videos:** YouTube videos, documentaries, courses, talks. The whole transcript is read, part by part.
-- **Video files you already have:** MP4, AVI, MKV, MOV, WebM, WMV and more.
-- **Documents:** PDF, Word (`.docx`) and OpenDocument (`.odt`), read page by page with their useful pictures.
-- **Your other second brains:** link an Obsidian vault or any folder of notes and documents. It is read in place,
-  never changed, and searched together with the rest.
+The open-source second brain that watches and reads for you. Save a Reel, a two-hour course or a PDF “for later”:
+ReelCortex writes a clear, searchable note and lights it up as a point in a 3D brain you can explore.
+Local-first and private: plain Markdown files, on your computer.
 
-Recipes with quantities, steps with their pictures, key points with the exact names and commands, and the link to
-the original source in every note. Local-first and private: plain Markdown files you own, readable and searchable
-offline. Powered by Whisper and the AI of your choice (Ollama on your own computer, Claude or Codex).
+[![Download](https://img.shields.io/github/v/release/Sd-tech-Sol/reelcortex?label=Download&style=for-the-badge&color=7c5cff&logo=github)](https://github.com/Sd-tech-Sol/reelcortex/releases/latest)
+[![Live demo](https://img.shields.io/badge/Live_demo-no_install-2dd4bf?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en)
+[![Trailer](https://img.shields.io/badge/Trailer-1:36-ec4899?style=for-the-badge&logo=youtube&logoColor=white)](https://sd-tech-sol.github.io/reelcortex/tutorials/#ep-trailer)
 
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
+![Python 3.11–3.13](https://img.shields.io/badge/python-3.11_|_3.12_|_3.13-3776ab?logo=python&logoColor=white)
+![Windows · macOS · Linux](https://img.shields.io/badge/Windows_·_macOS_·_Linux-555)
 [![License: MIT](https://img.shields.io/badge/license-MIT-9b7bff.svg)](LICENSE)
+![English · Français](https://img.shields.io/badge/EN_·_FR-555)
 
-**[▶ Try the live demo](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en)** (read-only, nothing to install) · [Guided tour of the Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersive.html)
+<img src="docs/images/brain_preview.webp" alt="ReelCortex opening: the 3D brain grows point by point, one point per note, then turns to show its regions" width="100%">
 
 [Website](https://sd-tech-sol.github.io/reelcortex/) ·
-[Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/) ·
+[Tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/) ·
 [Install](#install) ·
 [Features](#features) ·
+[Under the hood](#under-the-hood) ·
 [FAQ](#faq) ·
 **English** · [Français](README.fr.md)
 
-![The ReelCortex home screen: a translucent 3D human brain where each point of light is a sample note, with options around it](docs/images/brain_home.webp)
-
 </div>
 
-## Video tutorials
+<table>
+<tr>
+<td width="33%" valign="top"><b>🎬 Any video, any length</b><br>Reels, TikToks, Shorts, YouTube, documentaries, courses, or the MP4 you already have. Long ones are read in full, part by part.</td>
+<td width="33%" valign="top"><b>📄 Documents too</b><br>PDF, Word and OpenDocument, page by page, with the useful pictures and page markers.</td>
+<td width="33%" valign="top"><b>🧠 A brain you can explore</b><br>Every note is a point of light in a real 3D human brain, one region per topic. A dashboard, a graph and an atlas are one click away.</td>
+</tr>
+<tr>
+<td valign="top"><b>🔒 Yours, and private</b><br>Plain Markdown on your disk, no account, no telemetry. Transcription runs locally; the AI is yours to choose, down to 100% offline.</td>
+<td valign="top"><b>🔗 Your other second brains</b><br>Link an Obsidian vault or any folder: read in place, never changed, searched with the rest.</td>
+<td valign="top"><b>☁️ Phone, laptop, cloud</b><br>A phone companion that works offline, a second computer kept in sync, and an encrypted backup in your own cloud.</td>
+</tr>
+</table>
 
-**[Watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/)**. 18 short video guides and a trailer, filmed live on the 3D brain home screen (a second computer and the phone included), with English and French subtitles. Watch directly in your browser. No app or account required.
+**New here?** Watch the [1:36 trailer and 18 short guides](https://sd-tech-sol.github.io/reelcortex/tutorials/) (English
+and French subtitles), try the [live demo](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en) in your browser, or
+take the [guided tour of the Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersive.html).
 
 ## Why
 
@@ -188,21 +198,34 @@ Atlas.
   version (uv, pipx, pip). Nothing is ever installed or run on your computer without you.
 - **English and French**, following your system language.
 
-## How it works
+## Under the hood
+
+ReelCortex is a local web app: a Python server on `127.0.0.1` and a browser interface, packaged for Windows, macOS
+and Linux.
 
 ```mermaid
 flowchart LR
-    A["Video link or file"] --> B["yt-dlp<br/>temporary download"]
-    P["PDF, Word, OpenDocument"] --> Q["Text page by page<br/>+ pictures inside"]
-    Q --> E
-    B --> C["Whisper<br/>speech → text, on your computer"]
-    B --> D["Keyframes<br/>1 per second, duplicates removed"]
-    C --> E["AI engine of your choice<br/>Claude Code · Codex · API · Ollama"]
-    D --> E
-    E --> F["Markdown note + WebP images"]
-    F --> G[("Your brain folder")]
-    G --> H["Search index"]
-    G --> I["3D brain · graph · atlas"]
+    subgraph In["What you give it"]
+        A["Video link or file"]
+        P["PDF, Word, OpenDocument"]
+    end
+    subgraph Local["On your computer"]
+        B["yt-dlp<br/>temporary download"]
+        C["Whisper<br/>speech → text"]
+        D["Keyframes<br/>duplicates removed"]
+        Q["Text page by page<br/>+ pictures"]
+        F["Markdown note<br/>+ WebP images"]
+        G[("Your brain folder")]
+        H["Search index<br/>SQLite"]
+        I["3D brain · graph · atlas<br/>WebGL"]
+    end
+    E["AI engine of your choice<br/>Ollama (local) · Claude · Codex · API"]
+    A --> B --> C & D
+    P --> Q
+    C & D & Q --> E --> F --> G
+    G --> H & I
+    G -. "optional, encrypted" .-> K["Your cloud folder"]
+    G -. "paired devices, local network" .-> L["Phone · second computer"]
 ```
 
 A downloaded video is deleted once the note is written (videos and documents you drop in are moved to a "processed"
@@ -210,6 +233,17 @@ folder). A note made from a link shows that link in plain sight and, when the pl
 a note made from a file shows the file's name, its length or number of pages, its size and the date it was added. When a
 transcript or a document is too long to be read at once, the AI first takes reading notes on each part, then writes
 the note from all of them.
+
+| | |
+|---|---|
+| **Stack** | Python 3.11+ · FastAPI · SQLite · faster-whisper · yt-dlp · ffmpeg · three.js (WebGL) · vanilla JavaScript, no build step |
+| **Quality** | 500+ automated tests, run on every push on Windows, macOS and Linux with Python 3.11, 3.12 and 3.13; JavaScript syntax checks; a CLI smoke test |
+| **Security** | Listens on `127.0.0.1` only by default; DNS-rebinding and CSRF protection; file access confined to the brain folder; video content treated as data, never as instructions; secrets kept outside the brain; no telemetry. See the [threat model](SECURITY.md#threat-model-summary) |
+| **Devices** | Phone and second computer paired by one-time code or QR, over the local network or Tailscale, with revocable tokens; the phone keeps an offline copy |
+| **Backup** | Incremental copy to a cloud-synced folder; optional AES-256-GCM encryption with a scrypt-derived key, file names hidden too; never deletes |
+| **Self-improvement** | Suggested “mutations” are checked by a static *immune system*, then built and tested in an isolated container before you review the diff |
+| **Languages** | English and French, interface and notes |
+| **Releases** | Windows installer, install scripts and Python packages built by CI, with `SHA256SUMS.txt`; updates never touch your notes |
 
 ## Install
 
@@ -733,6 +767,11 @@ No. The program and the brain are separate: updates and uninstalling never touch
 
 Your brain folder stays where it is: delete it yourself only if you no longer want your notes.
 </details>
+
+## Built by
+
+Designed, built and maintained by [@Sd-tech-Sol](https://github.com/Sd-tech-Sol), with AI pair-programmers (Claude
+and Codex) working from written tasks, automated tests and reviews. Ideas, bug reports and pull requests are welcome.
 
 ## Legal notice
 

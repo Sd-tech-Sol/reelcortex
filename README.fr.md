@@ -1,46 +1,53 @@
 <div align="center">
 
-<img src="reelcortex/web/logo-256.png" alt="Logo de ReelCortex" width="120">
+<img src="reelcortex/web/logo-256.png" alt="Logo de ReelCortex" width="96">
 
 # ReelCortex
 
-**Le deuxième cerveau libre (open source) pour ce que tu regardes et ce que tu lis.** ReelCortex transforme les
-vidéos que tu gardes « pour plus tard », courtes ou longues, et tes documents en fiches claires et cherchables. Il s’ouvre
-sur un vrai cerveau humain en 3D, translucide comme une méduse, où chaque point lumineux est une fiche, avec le tableau
-de tout ce que tu as appris, un graphe de connaissances et un atlas spatial à un clic.
-Tout reste sur ton ordi.
+### Tout ce que tu voulais apprendre, sans avoir à trouver le temps.
 
-- **Vidéos courtes :** Reels Instagram et Facebook, TikTok, Shorts YouTube.
-- **Vidéos longues :** vidéos YouTube, documentaires, cours, conférences. Toute la transcription est lue, partie par
-  partie.
-- **Fichiers vidéo que tu as déjà :** MP4, AVI, MKV, MOV, WebM, WMV et plus.
-- **Documents :** PDF, Word (`.docx`) et OpenDocument (`.odt`), lus page par page avec leurs images utiles.
-- **Tes autres seconds cerveaux :** relie un coffre Obsidian ou n'importe quel dossier de notes et de documents. Il
-  est lu sur place, jamais modifié, et cherché avec tout le reste.
+Le deuxième cerveau libre (open source) qui regarde et lit pour toi. Garde un Reel, un cours de deux heures ou un PDF
+« pour plus tard » : ReelCortex en fait une fiche claire et cherchable, et l'allume comme un point dans un cerveau 3D
+que tu peux explorer. Local d'abord et privé : des fichiers Markdown, sur ton ordi.
 
-Recettes avec quantités, étapes avec leurs images, points clés avec les noms et les commandes exacts, et le lien de la
-source d'origine dans chaque fiche. Local d'abord et privé : des fichiers Markdown à toi, lisibles et cherchables hors
-ligne. Propulsé par Whisper et l'IA de ton choix (Ollama sur ton propre ordi, Claude ou Codex).
+[![Télécharger](https://img.shields.io/github/v/release/Sd-tech-Sol/reelcortex?label=T%C3%A9l%C3%A9charger&style=for-the-badge&color=7c5cff&logo=github)](https://github.com/Sd-tech-Sol/reelcortex/releases/latest)
+[![Démo en direct](https://img.shields.io/badge/D%C3%A9mo_en_direct-rien_%C3%A0_installer-2dd4bf?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)
+[![Bande-annonce](https://img.shields.io/badge/Bande--annonce-1:36-ec4899?style=for-the-badge&logo=youtube&logoColor=white)](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/#ep-trailer)
 
 [![CI](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml/badge.svg)](https://github.com/Sd-tech-Sol/reelcortex/actions/workflows/ci.yml)
+![Python 3.11–3.13](https://img.shields.io/badge/python-3.11_|_3.12_|_3.13-3776ab?logo=python&logoColor=white)
+![Windows · macOS · Linux](https://img.shields.io/badge/Windows_·_macOS_·_Linux-555)
 [![Licence : MIT](https://img.shields.io/badge/licence-MIT-9b7bff.svg)](LICENSE)
+![Français · English](https://img.shields.io/badge/FR_·_EN-555)
 
-**[▶ Essaie la démo en direct](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)** (lecture seule, rien à installer) · [Visite guidée de l’Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersif.html)
+<img src="docs/images/brain_preview.webp" alt="L'ouverture de ReelCortex : le cerveau 3D naît point par point, un point par fiche, puis tourne pour montrer ses régions" width="100%">
 
 [Site](https://sd-tech-sol.github.io/reelcortex/?lang=fr) ·
-[Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/) ·
+[Tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/) ·
 [Installation](#installation) ·
 [Fonctions](#fonctions) ·
+[Sous le capot](#sous-le-capot) ·
 [FAQ](#faq) ·
 [English](README.md) · **Français**
 
-![L’accueil de ReelCortex : un cerveau humain 3D translucide où chaque point lumineux est une fiche fictive, avec les options autour](docs/images/brain_home.webp)
-
 </div>
 
-## Tutoriels vidéo
+<table>
+<tr>
+<td width="33%" valign="top"><b>🎬 Toute vidéo, toute durée</b><br>Reels, TikTok, Shorts, YouTube, documentaires, cours, ou le MP4 que tu as déjà. Les longues sont lues au complet, partie par partie.</td>
+<td width="33%" valign="top"><b>📄 Les documents aussi</b><br>PDF, Word et OpenDocument, page par page, avec les images utiles et les numéros de page.</td>
+<td width="33%" valign="top"><b>🧠 Un cerveau à explorer</b><br>Chaque fiche est un point lumineux dans un vrai cerveau humain en 3D, une région par sujet. Un tableau, un graphe et un atlas sont à un clic.</td>
+</tr>
+<tr>
+<td valign="top"><b>🔒 À toi, et privé</b><br>Du Markdown sur ton disque, sans compte ni télémétrie. La transcription se fait sur ton ordi; l'IA, tu la choisis, jusqu'au 100 % hors ligne.</td>
+<td valign="top"><b>🔗 Tes autres seconds cerveaux</b><br>Relie un coffre Obsidian ou n'importe quel dossier : lu sur place, jamais modifié, cherché avec le reste.</td>
+<td valign="top"><b>☁️ Téléphone, portable, nuage</b><br>Un compagnon téléphone qui marche hors ligne, un 2e ordinateur tenu à jour, et une sauvegarde chiffrée dans ton propre nuage.</td>
+</tr>
+</table>
 
-**[Regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/)**. 18 courts guides vidéo et une bande-annonce, filmés en direct sur l’accueil du cerveau 3D (2e ordinateur et téléphone compris), avec sous-titres français et anglais. Regarde dans ton navigateur, sans rien installer.
+**Nouveau ici?** Regarde la [bande-annonce de 1:36 et 18 courts guides](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/)
+(sous-titres français et anglais), essaie la [démo en direct](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)
+dans ton navigateur, ou fais la [visite guidée de l'Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersif.html).
 
 ## Pourquoi
 
@@ -204,21 +211,34 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
   source ou une version installée (uv, pipx, pip). Rien n'est jamais installé ni lancé sur ton ordi sans toi.
 - **Anglais et français**, selon la langue de ton système.
 
-## Comment ça marche
+## Sous le capot
+
+ReelCortex est une appli web locale : un serveur Python sur `127.0.0.1` et une interface dans le navigateur, emballée
+pour Windows, macOS et Linux.
 
 ```mermaid
 flowchart LR
-    A["Lien ou fichier vidéo"] --> B["yt-dlp<br/>téléchargement temporaire"]
-    P["PDF, Word, OpenDocument"] --> Q["Texte page par page<br/>+ images contenues"]
-    Q --> E
-    B --> C["Whisper<br/>voix → texte, sur ton ordi"]
-    B --> D["Images clés<br/>1 par seconde, doublons retirés"]
-    C --> E["Moteur IA de ton choix<br/>Claude Code · Codex · API · Ollama"]
-    D --> E
-    E --> F["Fiche Markdown + images WebP"]
-    F --> G[("Dossier de ton cerveau")]
-    G --> H["Index de recherche"]
-    G --> I["Cerveau 3D · graphe · atlas"]
+    subgraph In["Ce que tu lui donnes"]
+        A["Lien ou fichier vidéo"]
+        P["PDF, Word, OpenDocument"]
+    end
+    subgraph Local["Sur ton ordi"]
+        B["yt-dlp<br/>téléchargement temporaire"]
+        C["Whisper<br/>voix → texte"]
+        D["Images clés<br/>doublons retirés"]
+        Q["Texte page par page<br/>+ images"]
+        F["Fiche Markdown<br/>+ images WebP"]
+        G[("Dossier de ton cerveau")]
+        H["Index de recherche<br/>SQLite"]
+        I["Cerveau 3D · graphe · atlas<br/>WebGL"]
+    end
+    E["Moteur IA de ton choix<br/>Ollama (local) · Claude · Codex · API"]
+    A --> B --> C & D
+    P --> Q
+    C & D & Q --> E --> F --> G
+    G --> H & I
+    G -. "facultatif, chiffré" .-> K["Ton dossier de nuage"]
+    G -. "appareils jumelés, réseau local" .-> L["Téléphone · 2e ordinateur"]
 ```
 
 Une vidéo téléchargée est effacée une fois la fiche écrite (les vidéos et les documents déposés vont dans un dossier
@@ -226,6 +246,17 @@ Une vidéo téléchargée est effacée une fois la fiche écrite (les vidéos et
 créateur; une fiche faite à partir d'un fichier montre son nom, sa durée ou son nombre de pages, son poids et sa date
 d'ajout. Quand une transcription ou un document est trop long pour être lu d'un coup, l'IA prend d'abord des notes de
 lecture sur chaque partie, puis écrit la fiche à partir de toutes.
+
+| | |
+|---|---|
+| **Technologies** | Python 3.11+ · FastAPI · SQLite · faster-whisper · yt-dlp · ffmpeg · three.js (WebGL) · JavaScript sans framework ni compilation |
+| **Qualité** | Plus de 500 tests automatiques, lancés à chaque envoi sur Windows, macOS et Linux avec Python 3.11, 3.12 et 3.13; vérification de la syntaxe JavaScript; essai de la ligne de commande |
+| **Sécurité** | N'écoute que `127.0.0.1` par défaut; protections contre le DNS rebinding et le CSRF; accès aux fichiers limité au dossier du cerveau; le contenu des vidéos est une donnée, jamais une consigne; secrets gardés hors du cerveau; aucune télémétrie. Voir le [modèle de menace](SECURITY.md#threat-model-summary) |
+| **Appareils** | Téléphone et 2e ordinateur jumelés par code à usage unique ou QR, sur le réseau local ou Tailscale, avec jetons révocables; le téléphone garde une copie hors ligne |
+| **Sauvegarde** | Copie incrémentale vers un dossier synchronisé; chiffrement AES-256-GCM facultatif avec une clé tirée par scrypt, noms de fichiers cachés aussi; n'efface jamais |
+| **Auto-amélioration** | Les « mutations » proposées passent par un *système immunitaire* statique, puis sont codées et testées dans un conteneur isolé avant que tu lises le diff |
+| **Langues** | Français et anglais, interface et fiches |
+| **Versions** | Installateur Windows, scripts d'installation et paquets Python fabriqués par la CI, avec `SHA256SUMS.txt`; les mises à jour ne touchent jamais tes fiches |
 
 ## Installation
 
@@ -765,6 +796,12 @@ de ton cerveau ni à tes réglages.
 
 Le dossier de ton cerveau reste où il est : supprime-le toi-même seulement si tu ne veux plus de tes fiches.
 </details>
+
+## Conçu par
+
+Conçu, construit et maintenu par [@Sd-tech-Sol](https://github.com/Sd-tech-Sol), avec des IA programmeuses (Claude et
+Codex) qui travaillent à partir de tâches écrites, de tests automatiques et de revues. Idées, bogues et contributions
+bienvenus.
 
 ## Avis juridique
 
