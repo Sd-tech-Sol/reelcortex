@@ -74,3 +74,11 @@ def test_colonne_fermee_et_selection_de_planete_sans_galerie():
     assert "canvas.setAttribute('role', 'button');" in atlas
     assert "['Enter', ' '].includes(ev.key)" in atlas
     assert "panneau(null, [], []);" in atlas
+
+
+def test_zoomer_sur_une_planete_ouvre_la_galerie_et_jamais_la_vue_au_sol():
+    """TASK-106 : à la main, une planète mène à sa galerie; la vue au sol reste réservée à la veille et au parcours guidé."""
+    atlas = (W / "atlas.js").read_text(encoding="utf-8")
+    roulette = atlas.split("canvas.addEventListener('wheel'", 1)[1].split("function etoileAuCentre(", 1)[0]
+    assert "ouvrirGalerie()" in roulette
+    assert "ouvrirDiorama" not in roulette

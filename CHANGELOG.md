@@ -9,6 +9,14 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-26
+
+### Fixed
+
+- **The Atlas stays the Atlas of planets.** Zooming in on a planet with the mouse wheel now opens its gallery of
+  notes, like a click, instead of dropping you on the ground view. The ground view stays in the screen saver and the
+  guided tour.
+
 ## [0.11.2] - 2026-12-26
 
 ### Changed
