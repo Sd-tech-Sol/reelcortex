@@ -196,7 +196,7 @@ td { color: #c9cfe1; }
 .famille a[href*="/FileTopo/"] i { background: #b8db82; }
 .famille a[href*="/PokeMind/"] i { background: #3b82f6; }
 .famille a[href*="/ClipPull/"] i { background: #2dd4bf; }
-.famille a[href*="/ChronoClasseur/"] i { background: #ff8f70; }
+.famille a[href*="/CarbonPix/"] i { background: #ff8f70; }
 .famille a[href*="/camera-surveillance-app/"] i { background: #ef4444; }
 .avertissement { color: var(--brume); font-size: .88rem; max-width: 60rem; margin: 0 0 12px; }
 .licence { color: var(--brume); font-size: .88rem; margin: 0; }
