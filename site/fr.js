@@ -202,6 +202,7 @@ window.S2B_FR = {
     'footer.changelog': 'Journal des changements',
     'footer.contrib': 'Contribuer',
     'footer.security': 'Sécurité',
+    'footer.projects': 'Autres projets de',
     'footer.legal': 'ReelCortex est un outil personnel de prise de notes. Respecte les conditions d\'utilisation des plateformes et les droits des créateurs : les fiches faites à partir d\'un lien gardent le lien vers la vidéo d\'origine, et les fiches ne sont pas faites pour être republiées. ReelCortex est un projet indépendant, sans lien ni approbation de Meta, TikTok, YouTube ou Google, Anthropic, OpenAI ou Ollama. Les noms de produits appartiennent à leurs propriétaires. Rien ici ne constitue un avis juridique.',
     'footer.brain': 'Modèle 3D du cerveau : <a href="https://humanatlas.io/">Human Reference Atlas</a> (HuBMAP, d’après l’atlas du cerveau Allen), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; simplifié en points.',
     'footer.license': 'Publié sous <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/LICENSE">licence MIT</a>. © 2026 Sd-tech-Sol.'

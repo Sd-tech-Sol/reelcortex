@@ -185,6 +185,19 @@ td { color: #c9cfe1; }
 .pied nav { display: flex; flex-wrap: wrap; gap: 20px; }
 .pied nav a { color: var(--brume); text-decoration: none; }
 .pied nav a:hover { color: var(--encre); }
+.projets { margin-bottom: 26px; color: var(--brume); }
+.projets p { margin: 0 0 12px; }
+.famille { display: flex; flex-wrap: wrap; gap: 10px; }
+.famille a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid rgba(155, 123, 255, .16); border-radius: 999px; color: var(--brume); text-decoration: none; }
+.famille a:hover, .famille a[aria-current] { color: var(--encre); border-color: rgba(155, 123, 255, .4); }
+.famille i { width: 9px; height: 9px; border-radius: 50%; }
+.famille a[href*="/reelcortex/"] i { background: #9b7bff; }
+.famille a[href*="/BrainForgeMD/"] i { background: #f5a524; }
+.famille a[href*="/FileTopo/"] i { background: #b8db82; }
+.famille a[href*="/PokeMind/"] i { background: #3b82f6; }
+.famille a[href*="/ClipPull/"] i { background: #2dd4bf; }
+.famille a[href*="/ChronoClasseur/"] i { background: #ff8f70; }
+.famille a[href*="/camera-surveillance-app/"] i { background: #ef4444; }
 .avertissement { color: var(--brume); font-size: .88rem; max-width: 60rem; margin: 0 0 12px; }
 .licence { color: var(--brume); font-size: .88rem; margin: 0; }
 
