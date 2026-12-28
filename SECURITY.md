@@ -1,5 +1,7 @@
 # Security Policy
 
+**English** · [Français](SECURITY.fr.md)
+
 ReelCortex runs on your own computer and handles personal material: your notes, video transcripts, and sometimes
 browser cookies or an API key. We take security and privacy reports seriously.
 
@@ -38,6 +40,7 @@ What ReelCortex is designed to protect:
 | **Video content is data, never instructions** | Transcripts, captions and on-screen text are passed to the AI as untrusted data. The AI engine's instructions tell it never to follow instructions found in a video. |
 | **AI engines** | Claude Code runs in a restricted mode: read-only tool, no MCP servers, no saved session, no automatic customisations. Cloud engines only receive what a note needs (selected frames, transcript, metadata). Ollama keeps everything on your machine when its URL points to `localhost`. |
 | **Self-improvement (“mutations”)** | The app can *suggest* improvements it learned from videos, but **never installs or runs third-party code**. Linked repositories and packages are first checked by a static “immune system” (reputation, age, typosquatting, install hooks, obfuscated code, credential theft, webhooks). Code changes become a written brief for a human or a coding agent to review. |
+| **Sharing with other AIs** | Off by default: nothing is shared until you tick it in Settings › 🤝 AI, per subject (read, or read and add) and per folder of a linked brain. The connector (`s2b mcp`) is a local process started by the AI app on your computer; it opens nothing on the network. It re-reads your choices on every call, refuses paths outside what is shared, never returns transcripts, never changes or deletes a note, and only adds new notes that follow the note template, marked with the AI's name. |
 | **Secrets** | API keys and cookies are stored in your user settings folder, never inside the brain or the program folder. Logs mask secrets. |
 | **Network** | No telemetry, no analytics. Automatic requests: the optional update check against this repository's GitHub releases (you can turn it off), and, when a processed video suggests a tool as a brain *mutation*, the immune system's static read of that GitHub repository or PyPI/npm package (never run). Everything else is a request you started (downloading a video you added, calling the AI engine you chose). |
 | **Updates** | Updates replace the program only. They never touch your brain folder or your settings. |

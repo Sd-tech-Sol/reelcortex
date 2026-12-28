@@ -71,6 +71,8 @@ window.S2B_FR = {
     'f7.d': 'Colle des centaines de liens : un tri rapide t’aide à choisir, puis la file apprend toute la nuit, avec Claude et Codex côte à côte si tu as les deux, et repart d’elle-même après une limite d’utilisation ou un redémarrage. Donne-lui un sujet et il te propose de nouvelles vidéos chaque jour.',
     'f8.t': 'Le même cerveau sur tous tes appareils',
     'f8.d': 'Un 2e ordinateur garde sa propre copie, mise à jour aux quelques minutes et lisible hors ligne. Ton téléphone parcourt, cherche et envoie des vidéos, et garde lui aussi une copie. À la maison sur ton Wi-Fi, ou partout avec Tailscale.',
+    'f9.t': 'Une source pour tes autres IA, à tes conditions',
+    'f9.d': 'Coche les sujets que Claude peut lire, et ceux où il peut ajouter des fiches au modèle de ReelCortex. Rien n\'est partagé tant que tu ne coches rien. Claude Desktop et Claude Code cherchent alors d\'abord dans ton cerveau, seulement sur ton ordi.',
     'f6.t': 'Il s\'améliore, en sécurité',
     'f6.d': 'Quand une vidéo montre un outil utile, le cerveau propose un changement. Un système immunitaire examine d\'abord le code cité; au labo, ton agent d\'IA code le changement dans une copie et les tests roulent dans un conteneur isolé avant ta décision. Rien n\'est installé sans toi.',
     'how.title': 'D\'un lien à une fiche en quatre étapes',

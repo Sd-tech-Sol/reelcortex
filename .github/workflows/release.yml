@@ -131,12 +131,25 @@ jobs:
           python3 - <<'PY'
           import os, re
           v = os.environ["TAG"].lstrip("v")
-          txt = open("CHANGELOG.md", encoding="utf-8").read() if os.path.exists("CHANGELOG.md") else ""
-          m = re.search(rf"^## \[{re.escape(v)}\][^\n]*\n(.*?)(?=^## \[|\Z)", txt, re.M | re.S)
-          notes = (m.group(1).strip() if m else "See CHANGELOG.md.") + "\n"
-          notes += "\n## Install\n\nSee the [installation guide](https://github.com/${{ github.repository }}#install).\n"
-          notes += "\nThe Windows installer is not code-signed yet: Windows SmartScreen may warn you. "
-          notes += "Click *More info* → *Run anyway*. Check the file against `SHA256SUMS.txt` if in doubt.\n"
+          def section(nom):
+              txt = open(nom, encoding="utf-8").read() if os.path.exists(nom) else ""
+              m = re.search(rf"^## \[{re.escape(v)}\][^\n]*\n(.*?)(?=^## \[|\Z)", txt, re.M | re.S)
+              return re.sub(r"^\[[^\]]+\]: \S+\s*$", "", m.group(1), flags=re.M).strip() if m else None
+          depot = "${{ github.repository }}"
+          en, fr = section("CHANGELOG.md") or "See CHANGELOG.md.", section("CHANGELOG.fr.md")
+          pied_en = (f"## Install\n\nSee the [installation guide](https://github.com/{depot}#install).\n\n"
+                     "The Windows installer is not code-signed yet: Windows SmartScreen may warn you. "
+                     "Click *More info* → *Run anyway*. Check the file against `SHA256SUMS.txt` if in doubt.\n")
+          if fr is None:
+              notes = en + "\n\n" + pied_en
+          else:
+              fr = re.sub(r"^### ", "#### ", fr, flags=re.M)
+              pied_fr = (f"### Installation\n\nVoir le [guide d'installation](https://github.com/{depot}/blob/main/README.fr.md#installation)."
+                         "\n\nL'installateur Windows n'est pas encore signé : Windows SmartScreen peut t'avertir. "
+                         "Clique *Informations complémentaires* → *Exécuter quand même*. En cas de doute, compare le fichier avec "
+                         "`SHA256SUMS.txt`.\n")
+              notes = ("**English** · [Français plus bas](#français)\n\n" + en + "\n\n" + pied_en
+                       + "\n---\n\n## Français\n\n" + fr + "\n\n" + pied_fr)
           open("notes.md", "w", encoding="utf-8").write(notes)
           PY
 

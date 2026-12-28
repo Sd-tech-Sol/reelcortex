@@ -1,5 +1,7 @@
 # Contributing to ReelCortex
 
+**English** · [Français](CONTRIBUTING.fr.md)
+
 Thanks for your interest! Bug reports, translations, documentation fixes and code are all welcome.
 By taking part you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 

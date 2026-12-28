@@ -98,6 +98,15 @@ is moved, renamed or changed, and new files are picked up automatically. Its doc
 your video notes, listed under *Linked brains* in Notes, and shown in the graph. Unlinking only removes the index;
 your folder stays untouched.
 
+## Let your other AIs use your brain
+
+In Settings › 🤝 AI, tick what another AI may see: subject by subject (**Read**, or **Read** and **Add**), and
+linked brains whole or folder by folder. Nothing is ticked at first. Then click **Connect to Claude Desktop**, or
+copy the command shown for Claude Code. Claude can then search your brain before looking elsewhere, read what you
+shared, and add new notes in the ReelCortex template, marked with its name. It never changes or deletes a note, and
+unticking cuts access at once. The connector runs on your computer only (`s2b mcp`): nothing is opened on the
+network.
+
 ## From a link to a note
 
 Paste a link to a cooking Short. ReelCortex turns it into a note with ingredients, quantities and steps, and the link

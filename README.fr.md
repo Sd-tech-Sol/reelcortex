@@ -100,6 +100,15 @@ ReelCortex le lit **sur place** : rien n'est déplacé, renommé ni modifié, et
 seuls. Ses documents sont cherchés avec tes fiches vidéo, listés sous *Cerveaux reliés* dans Fiches et montrés dans le
 graphe. Délier retire seulement l'index : ton dossier reste intact.
 
+## Tes autres IA peuvent se servir de ton cerveau
+
+Dans Réglages › 🤝 IA, coche ce qu'une autre IA peut voir : sujet par sujet (**Lire**, ou **Lire** et
+**Ajouter**), et tes cerveaux reliés en entier ou dossier par dossier. Rien n'est coché au départ. Clique ensuite
+**Brancher à Claude Desktop**, ou copie la commande affichée pour Claude Code. Claude peut alors chercher dans ton
+cerveau avant d'aller ailleurs, lire ce que tu as partagé, et ajouter des fiches neuves au modèle de ReelCortex,
+marquées de son nom. Il ne modifie et n'efface jamais une fiche, et décocher coupe l'accès tout de suite. Le
+connecteur tourne seulement sur ton ordi (`s2b mcp`) : rien n'est ouvert sur le réseau.
+
 ## Du lien à la fiche
 
 Colle le lien d’un Short de cuisine. ReelCortex en fait une fiche avec les ingrédients, les quantités et les étapes,
@@ -251,7 +260,7 @@ lecture sur chaque partie, puis écrit la fiche à partir de toutes.
 |---|---|
 | **Technologies** | Python 3.11+ · FastAPI · SQLite · faster-whisper · yt-dlp · ffmpeg · three.js (WebGL) · JavaScript sans framework ni compilation |
 | **Qualité** | Plus de 500 tests automatiques, lancés à chaque envoi sur Windows, macOS et Linux avec Python 3.11, 3.12 et 3.13; vérification de la syntaxe JavaScript; essai de la ligne de commande |
-| **Sécurité** | N'écoute que `127.0.0.1` par défaut; protections contre le DNS rebinding et le CSRF; accès aux fichiers limité au dossier du cerveau; le contenu des vidéos est une donnée, jamais une consigne; secrets gardés hors du cerveau; aucune télémétrie. Voir le [modèle de menace](SECURITY.md#threat-model-summary) |
+| **Sécurité** | N'écoute que `127.0.0.1` par défaut; protections contre le DNS rebinding et le CSRF; accès aux fichiers limité au dossier du cerveau; le contenu des vidéos est une donnée, jamais une consigne; secrets gardés hors du cerveau; aucune télémétrie. Voir le [modèle de menace](SECURITY.fr.md#modèle-de-menace-résumé) |
 | **Appareils** | Téléphone et 2e ordinateur jumelés par code à usage unique ou QR, sur le réseau local ou Tailscale, avec jetons révocables; le téléphone garde une copie hors ligne |
 | **Sauvegarde** | Copie incrémentale vers un dossier synchronisé; chiffrement AES-256-GCM facultatif avec une clé tirée par scrypt, noms de fichiers cachés aussi; n'efface jamais |
 | **Auto-amélioration** | Les « mutations » proposées passent par un *système immunitaire* statique, puis sont codées et testées dans un conteneur isolé avant que tu lises le diff |
@@ -406,7 +415,7 @@ pip install -e ".[dev]"
 s2b demo ./cerveau-demo && s2b --cerveau ./cerveau-demo ouvrir
 ```
 
-Voir [CONTRIBUTING.md](CONTRIBUTING.md) (en anglais).
+Voir [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md).
 </details>
 
 ### Mises à jour
@@ -501,7 +510,7 @@ de progression. Les fiches sont moins bonnes qu'avec Claude ou Codex, et une car
 - **Tes secrets restent à toi.** Clés API et cookies sont rangés dans tes réglages personnels, jamais dans le cerveau.
 - **Fermé par défaut.** L'application n'écoute que `127.0.0.1`, sauf si tu actives les appareils reliés.
 
-Détails et modèle de menace : [SECURITY.md](SECURITY.md) (en anglais).
+Détails et modèle de menace : [SECURITY.fr.md](SECURITY.fr.md).
 
 ## Plateformes
 
@@ -823,10 +832,10 @@ Le logiciel est fourni « tel quel », sans garantie d'aucune sorte (voir la [li
 ## Contribuer
 
 Signalements de bogues, traductions, idées et pull requests sont les bienvenus : voir
-[CONTRIBUTING.md](CONTRIBUTING.md) et notre [code de conduite](CODE_OF_CONDUCT.md). Une faille de sécurité ? Suis
-[SECURITY.md](SECURITY.md).
+[CONTRIBUTING.fr.md](CONTRIBUTING.fr.md) et notre [code de conduite](CODE_OF_CONDUCT.fr.md). Une faille de sécurité ? Suis
+[SECURITY.fr.md](SECURITY.fr.md).
 
-Les changements sont listés dans le [CHANGELOG](CHANGELOG.md).
+Les changements sont listés dans le [journal des changements](CHANGELOG.fr.md).
 
 ## Licence
 
