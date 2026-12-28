@@ -11,6 +11,25 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.6] - 2026-12-28
+
+### Ajouts
+
+- **Chercher dans un seul cerveau.** Une IA branchée peut maintenant chercher dans un seul cerveau relié ou un seul
+  sujet, par son nom (« dans le cerveau du jardin »), et chaque recherche dit combien de documents répondent dans
+  chaque cerveau.
+- **Les longs documents jusqu'au bout.** Une IA peut demander la suite d'un long document au lieu de s'arrêter à la
+  première partie.
+
+### Corrections
+
+- **Les cerveaux reliés ne sont plus noyés.** Pour une IA branchée, tes propres fiches prenaient toutes les places :
+  une réponse gardée dans un cerveau relié pouvait rester invisible. Les résultats sont maintenant classés ensemble :
+  les documents qui couvrent le mieux la question viennent en premier, peu importe où ils sont.
+- **Meilleur classement.** Les mots proches les uns des autres et les mots du titre comptent plus; les noms de dossiers
+  et de fichiers des cerveaux reliés sont cherchés aussi; un mot court est cherché en entier; les fichiers techniques,
+  les archives et les exports passent après les vrais documents, et une copie identique n'est montrée qu'une fois.
+
 ## [0.11.5] - 2026-12-28
 
 ### Ajouts

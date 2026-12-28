@@ -22,7 +22,9 @@ INSTRUCTIONS = (
     "Ces outils donnent accès au cerveau ReelCortex de l'usager : des fiches de connaissances tirées de vidéos et "
     "de documents, seulement dans les parties qu'il a choisi de partager. Quand une question peut toucher ce qu'il a "
     "appris ou gardé, cherche d'abord ici (cerveau_chercher), lis les fiches utiles (cerveau_lire), cite leur titre, "
-    "puis complète ailleurs si besoin. Pour garder une nouvelle connaissance, utilise cerveau_ajouter_fiche en suivant "
+    "puis complète ailleurs si besoin. Cherche avec deux à cinq mots porteurs, pas une phrase. S'il nomme un cerveau ou "
+    "un sujet, mets-le dans « dans ». Avant de conclure que l'information n'existe pas, essaie des synonymes (cour : "
+    "audience, tribunal, jugement) et regarde « trouves », le nombre de documents qui répondent dans chaque cerveau. Pour garder une nouvelle connaissance, utilise cerveau_ajouter_fiche en suivant "
     "le modèle rendu par cerveau_partage. These tools search the user's ReelCortex brain (only the parts they shared)."
 )
 
@@ -33,15 +35,23 @@ OUTILS = [
                     "de fiche à suivre. Lists the shared topics, where new notes may be added, and the note template.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}, "annotations": LECTURE},
     {"name": "cerveau_chercher", "title": "Chercher dans le cerveau",
-     "description": "Recherche plein texte (insensible aux accents) dans les fiches partagées. Rend des id à lire avec "
-                    "cerveau_lire. Full-text search in the shared notes.",
+     "description": "Recherche plein texte (insensible aux accents) dans tout ce qui est partagé : fiches et cerveaux "
+                    "reliés. Rend des id à lire avec cerveau_lire, et « trouves », le nombre de documents qui répondent "
+                    "dans chaque cerveau. Full-text search in everything shared.",
      "inputSchema": {"type": "object", "properties": {
-         "requete": {"type": "string", "description": "Mots à chercher / words to search", "minLength": 1, "maxLength": 200},
+         "requete": {"type": "string", "description": "Deux à cinq mots porteurs, pas une phrase / a few key words",
+                     "minLength": 1, "maxLength": 200},
+         "dans": {"type": "string", "maxLength": 120,
+                  "description": "Facultatif : chercher dans un seul cerveau relié ou un seul sujet, par son nom "
+                                 "(voir cerveau_partage) / search one brain or topic only"},
          "n": {"type": "integer", "minimum": 1, "maximum": 30, "description": "Nombre de résultats (10 par défaut)"}},
          "required": ["requete"], "additionalProperties": False}, "annotations": LECTURE},
     {"name": "cerveau_lire", "title": "Lire une fiche",
-     "description": "Lit une fiche ou un document partagé, par l'id rendu par cerveau_chercher. Reads one shared note.",
-     "inputSchema": {"type": "object", "properties": {"id": {"type": "string", "minLength": 3, "maxLength": 1100}},
+     "description": "Lit une fiche ou un document partagé, par l'id rendu par cerveau_chercher. Un long document vient en "
+                    "morceaux : redemande-le avec « debut » égal à la « suite » rendue. Reads one shared note.",
+     "inputSchema": {"type": "object", "properties": {
+         "id": {"type": "string", "minLength": 3, "maxLength": 1100},
+         "debut": {"type": "integer", "minimum": 0, "description": "Pour lire la suite d'un long document"}},
                      "required": ["id"], "additionalProperties": False}, "annotations": LECTURE},
     {"name": "cerveau_ajouter_fiche", "title": "Ajouter une fiche",
      "description": "Ajoute une fiche NEUVE au modèle de ReelCortex dans un sujet ouvert à l'écriture (voir "
@@ -120,12 +130,12 @@ class Serveur:
                     d["note"] = ("Rien n'est partagé pour l'instant : l'usager choisit ce qui l'est dans ReelCortex, "
                                  "Réglages › Partage avec les IA.")
             elif nom == "cerveau_chercher":
-                resultats = partage_ia.chercher(cfg, str(args.get("requete") or ""), int(args.get("n") or 10))
-                d = {"resultats": resultats}
-                if not resultats:
-                    d["note"] = "Aucune fiche partagée ne correspond."
+                d = partage_ia.rechercher(cfg, str(args.get("requete") or ""), int(args.get("n") or 10),
+                                          str(args.get("dans") or ""))
+                if not d["resultats"]:
+                    d["note"] = "Rien de partagé ne correspond. Essaie des synonymes ou moins de mots."
             elif nom == "cerveau_lire":
-                d = partage_ia.lire_element(cfg, str(args.get("id") or ""))
+                d = partage_ia.lire_element(cfg, str(args.get("id") or ""), debut=int(args.get("debut") or 0))
             elif nom == "cerveau_ajouter_fiche":
                 d = {"ajoutee": partage_ia.ajouter_fiche(cfg, args, self.client)}
             else:

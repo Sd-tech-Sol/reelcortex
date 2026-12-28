@@ -11,6 +11,23 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.6] - 2026-12-28
+
+### Added
+
+- **Search one brain only.** A connected AI can now search a single linked brain or a single topic by name
+  ("in the garden brain"), and every search says how many documents answer in each brain.
+- **Long documents to the end.** An AI can ask for the rest of a long document instead of stopping at the first part.
+
+### Fixed
+
+- **Linked brains are no longer drowned out.** For a connected AI, your own notes used to fill every result, so an
+  answer kept in a linked brain could stay invisible. Results are now ranked together: documents that cover the most of
+  the question come first, wherever they live.
+- **Better ranking.** Words close to each other and words in the title count more; folder and file names of linked
+  brains are searched too; a short word is matched whole; technical files, archives and exports come after real
+  documents, and identical copies are shown once.
+
 ## [0.11.5] - 2026-12-28
 
 ### Added

@@ -17,11 +17,11 @@ import re
 from datetime import date
 from pathlib import Path
 
-from . import lobes
+from . import lobes, recherche_ia
 from .config import Config
 from .fiches import lire_entete, slug
 from .langue import t
-from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau
+from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau, normaliser
 
 FICHIER = "partage_ia.json"
 VIDE = {"categories": [], "ecriture": [], "lobes": {}}
@@ -125,32 +125,41 @@ def modele() -> dict:
                        "Mots-clés : les mots qu'on taperait pour retrouver la fiche."}
 
 
-def chercher(cfg: Config, requete: str, n: int = 10) -> list[dict]:
+def _cible(cfg: Config, p: dict, dans: str) -> tuple[list[str], list[str]]:
+    """(sujets, lobes) visés par « dans » : le cerveau, un sujet ou un lobe, par son nom ou son id. Partagés seulement."""
+    def simple(x: str) -> str:
+        return " ".join(m for m in re.findall(r"[^\W_]+", normaliser(x)) if not m.isdigit())
+    voulu = simple(dans)
+    lb = {l["id"]: simple(l["nom"]) for l in lobes.lister(cfg) if l["id"] in p["lobes"]}
+    cats = {c: simple(c) for c in p["categories"]}
+    if dans.strip() in lb:
+        return [], [dans.strip()]
+    exacts = ([c for c, x in cats.items() if voulu and x == voulu], [i for i, x in lb.items() if voulu and x == voulu])
+    if any(exacts):
+        return exacts
+    if voulu and voulu in ("cerveau", "fiches", "mes fiches", "mon cerveau", simple(cfg.cerveau.name)) and cats:
+        return list(cats), []
+    mots = set(voulu.split()) - {"cerveau", "de", "du", "le", "la", "a", "mon", "dossier"}
+    proches = ([c for c, x in cats.items() if mots and mots <= set(x.split())],
+               [i for i, x in lb.items() if mots and mots <= set(x.split())])
+    if any(proches):
+        return proches
+    noms = [cfg.cerveau.name] * bool(cats) + [l["nom"] for l in lobes.lister(cfg) if l["id"] in lb] + list(cats)
+    raise Refus(f"« {dans[:80]} » n'est pas partagé ou n'existe pas. Possible : {', '.join(noms) or 'rien de partagé'}")
+
+
+def rechercher(cfg: Config, requete: str, n: int = 10, dans: str = "") -> dict:
+    """Résultats et compte par cerveau, seulement dans ce qui est partagé (et dans « dans », s'il est donné)."""
     p = lire(cfg)
     if rien_de_partage(p):
-        return []
-    n = max(1, min(int(n or 10), 30))
-    sortie: list[dict] = []
-    if p["categories"]:
-        idx = Index(cfg.interne / "index.sqlite")
-        try:
-            for r in idx.chercher(requete, n=n * 6):
-                if r["categorie"] in p["categories"] and len(sortie) < n:
-                    e = _entete_sure(cfg.cerveau / r["chemin"])
-                    sortie.append({"id": f"fiche:{r['chemin']}", "titre": e.get("titre") or Path(r["chemin"]).stem,
-                                   "sujet": r["categorie"], "resume": r["resume"], "extrait": r["extrait"]})
-        finally:
-            idx.db.close()
-    if p["lobes"]:
-        reste = n - len(sortie) if sortie else n
-        for r in lobes.chercher(cfg, requete, n=n * 6):
-            if reste <= 0:
-                break
-            if _lobe_permis(p, r["lobe"], r["chemin"]):
-                sortie.append({"id": f"lobe:{r['lobe']}:{r['chemin']}", "titre": r["titre"], "sujet": r["lobe_nom"],
-                               "resume": "", "extrait": re.sub(r"[\[\]]", "", r["extrait"] or "")})
-                reste -= 1
-    return sortie
+        return {"resultats": [], "trouves": []}
+    cats, ids = _cible(cfg, p, dans) if dans.strip() else (p["categories"], list(p["lobes"]))
+    return recherche_ia.rechercher(cfg, requete, max(1, min(int(n or 10), 30)), cats, ids,
+                                   lambda ident, chemin: _lobe_permis(p, ident, chemin))
+
+
+def chercher(cfg: Config, requete: str, n: int = 10, dans: str = "") -> list[dict]:
+    return rechercher(cfg, requete, n, dans)["resultats"]
 
 
 def _fiche_valide(cerveau: Path, f: Path) -> bool:
@@ -165,15 +174,15 @@ def _fiche_valide(cerveau: Path, f: Path) -> bool:
         return False
 
 
-def _entete_sure(f: Path) -> dict:
-    try:
-        return lire_entete(f)[0]
-    except OSError:
-        return {}
+def _page(texte: str, debut: int, maximum: int) -> dict:
+    """Un morceau du texte; « suite » est la valeur de « debut » à donner pour lire la suite."""
+    fin = debut + maximum
+    return {"contenu": texte[debut:fin], "tronque": len(texte) > fin, **({"suite": fin} if len(texte) > fin else {})}
 
 
-def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000) -> dict:
+def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000, debut: int = 0) -> dict:
     p = lire(cfg)
+    debut = max(0, int(debut or 0))
     if not isinstance(ident, str) or len(ident) > 1100:
         raise Refus("identifiant invalide")
     if ident.startswith("fiche:"):
@@ -188,17 +197,16 @@ def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000) -> dict:
         corps = re.sub(r"<details><summary>.*?</details>", "", corps, flags=re.S)  # transcription brute : pas utile
         return {"id": ident, "titre": e.get("titre", f.stem), "sujet": parties[0], "resume": e.get("resume", ""),
                 "mots_cles": e.get("mots_cles", []), "source": e.get("source", ""), "date_ajout": e.get("date_ajout", ""),
-                "contenu": corps.strip()[:max_caracteres], "tronque": len(corps) > max_caracteres}
+                **_page(corps.strip(), debut, max_caracteres)}
     if ident.startswith("lobe:"):
         _, lid, chemin = (ident.split(":", 2) + ["", ""])[:3]
         if not _lobe_permis(p, lid, chemin):
             raise Refus("ce document n'est pas partagé")
         l = lobes.trouver(cfg, lid)
-        doc = lobes.document(cfg, l, chemin, max_caracteres=max_caracteres) if l else None
+        doc = lobes.document(cfg, l, chemin, max_caracteres=lobes.MAX_CARACTERES) if l else None
         if not doc:
             raise Refus("document introuvable")
-        return {"id": ident, "titre": doc["titre"], "sujet": doc["lobe_nom"], "contenu": doc["texte"],
-                "tronque": doc["tronque"]}
+        return {"id": ident, "titre": doc["titre"], "sujet": doc["lobe_nom"], **_page(doc["texte"], debut, max_caracteres)}
     raise Refus("identifiant inconnu : utilise un « id » rendu par la recherche")
 
 
