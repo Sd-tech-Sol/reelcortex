@@ -17,7 +17,7 @@ import re
 from datetime import date
 from pathlib import Path
 
-from . import lobes, recherche_ia
+from . import lecture_images, lobes, recherche_ia
 from .config import Config
 from .fiches import lire_entete, slug
 from .langue import t
@@ -25,6 +25,8 @@ from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau, normaliser
 
 FICHIER = "partage_ia.json"
 VIDE = {"categories": [], "ecriture": [], "lobes": {}}
+AVIS_IMAGE = ("Texte lu par reconnaissance dans une image : il peut contenir des erreurs. Vérifie l'original avant de citer "
+              "une date, un montant ou un nom.")
 TOUT = "*"   # dans « lobes » : le lobe entier
 
 # Le modèle de fiche qu'une IA doit remplir (limites en caractères)
@@ -206,7 +208,8 @@ def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000, debut: i
         doc = lobes.document(cfg, l, chemin, max_caracteres=lobes.MAX_CARACTERES) if l else None
         if not doc:
             raise Refus("document introuvable")
-        return {"id": ident, "titre": doc["titre"], "sujet": doc["lobe_nom"], **_page(doc["texte"], debut, max_caracteres)}
+        return {"id": ident, "titre": doc["titre"], "sujet": doc["lobe_nom"],
+                **({"lu_dans_une_image": AVIS_IMAGE} if lecture_images.est_lu(cfg, lid, chemin) else {}), **_page(doc["texte"], debut, max_caracteres)}
     raise Refus("identifiant inconnu : utilise un « id » rendu par la recherche")
 
 

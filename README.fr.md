@@ -198,6 +198,7 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
   durée, le poids et la date du fichier.
 - **Cerveaux reliés.** Affiche un autre cerveau, un coffre Obsidian ou n'importe quel dossier comme *lobe* du tien,
   en lecture seule.
+  Le texte de ses photos, captures d'écran et PDF numérisés est lu sur ton ordinateur, pour pouvoir le chercher aussi.
 - **Ouvre tout de suite ce que tu viens d’apprendre.** Les fiches arrivent en haut d’Apprendre dès qu’elles sont
   écrites, avec *Ouvrir la fiche*.
 - **Il apprend toute la nuit, et tout seul.** Plusieurs moteurs d’IA côte à côte, qui reprennent d’eux-mêmes après une

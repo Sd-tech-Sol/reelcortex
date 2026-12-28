@@ -3593,5 +3593,9 @@
  "🤝 Partage avec les IA": "🤝 Sharing with AIs",
  "🤝 Partagé : {0}.": "🤝 Shared: {0}.",
  "Le fichier de réglages de Claude Desktop est illisible ({0}). Rien n’a été changé.": "Claude Desktop's settings file can't be read ({0}). Nothing was changed.",
- "Les réglages de Claude Desktop ont une forme inattendue. Rien n’a été changé.": "Claude Desktop's settings have an unexpected shape. Nothing was changed."
+ "Les réglages de Claude Desktop ont une forme inattendue. Rien n’a été changé.": "Claude Desktop's settings have an unexpected shape. Nothing was changed.",
+ " Lire le texte des photos, captures d’écran et PDF numérisés, pour pouvoir les chercher. Tout se fait sur ton ordinateur.": " Read the text in photos, screenshots and scanned PDFs so you can search it. Everything happens on your computer.",
+ "🖼 Texte des images : {0} sur {1} vérifiés, la lecture continue en arrière-plan": "🖼 Text in images: {0} of {1} checked, reading continues in the background",
+ "🖼 Texte des images : {0} vérifiés, {1} avec du texte à chercher": "🖼 Text in images: {0} checked, {1} with searchable text",
+ "« {0} » : texte lu dans {1} image(s) ou PDF, prêts à chercher": "“{0}”: text read in {1} image(s) or PDFs, ready to search"
 }

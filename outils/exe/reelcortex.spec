@@ -8,7 +8,8 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_sub
 ICI = Path(SPECPATH)
 datas, binaries, hiddenimports = [], [], []
 for paquet in ("faster_whisper", "ctranslate2", "imageio_ffmpeg", "av", "tokenizers", "onnxruntime",
-               "huggingface_hub", "yt_dlp", "pypdf", "webview"):
+               "huggingface_hub", "yt_dlp", "pypdf", "pypdfium2", "pypdfium2_raw", "rapidocr", "omegaconf",
+               "shapely", "pyclipper", "cv2", "webview"):
     d, b, h = collect_all(paquet)
     datas += d
     binaries += b

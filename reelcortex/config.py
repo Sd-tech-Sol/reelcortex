@@ -93,6 +93,7 @@ DEFAUTS: dict = {
     "lobes": {
         # Toutes les combien de minutes vérifier les cerveaux reliés pendant que le cerveau est ouvert (0 = jamais)
         "surveillance_minutes": 2,
+        "lire_images": True,  # lire le texte des photos, captures et PDF numérisés, sur cet ordinateur (TASK-111)
     },
     "doublons": {
         # Avant d'ajouter une fiche, vérifier si le cerveau détient déjà la même information

@@ -11,6 +11,17 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.7] - 2026-12-28
+
+### Added
+
+- **Text in photos, screenshots and scanned PDFs.** In your linked brains, ReelCortex now reads the text inside images
+  and scanned pages, so a scanned letter or a screenshot of a message can be found by its words, by you and by the AIs
+  you share it with. It all happens on your computer: the reading models come with the program, and nothing is sent or
+  downloaded. It runs in the background after indexing, reads identical copies once, picks up where it left off, and
+  can be turned off in Settings › Brains.
+- When an AI reads such a document, it is told that the text was read from an image and may contain mistakes.
+
 ## [0.11.6] - 2026-12-28
 
 ### Added

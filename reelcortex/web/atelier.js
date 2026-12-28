@@ -2010,6 +2010,13 @@
     });
     const ls = elt('label', 'etiquette-champ', _t('Vérifier les nouveautés de tes cerveaux reliés : ')); ls.appendChild(surv);
     s.appendChild(ls);
+    const lireImages = document.createElement('input'); lireImages.type = 'checkbox'; lireImages.checked = true;
+    lire('/api/reglages').then((r) => { lireImages.checked = r.valeurs['lobes.lire_images'] !== false; }).catch(() => {});
+    lireImages.addEventListener('change', async () => {
+      try { await envoyer('/api/reglages', { 'lobes.lire_images': lireImages.checked }); toast(_t('Enregistré'), VERT); } catch (e) { toast(e.message, ROUGE); }
+    });
+    const li = elt('label', 'case'); li.append(lireImages, document.createTextNode(_t(' Lire le texte des photos, captures d’écran et PDF numérisés, pour pouvoir les chercher. Tout se fait sur ton ordinateur.')));
+    s.appendChild(li);
     const l1 = elt('div', 'ligne-boutons'); l1.append(chemin, parcourir);
     const l2 = elt('div', 'ligne-boutons'); l2.append(nom, relier);
     s.append(l1, l2);
@@ -2035,6 +2042,13 @@
       tete.appendChild(elt('span', `etiquette ${l.present ? 'sain' : 'douteux'}`, l.present ? `${l.docs} documents · ${etat}` : _t('dossier introuvable')));
       if (l.nouveaux) tete.appendChild(elt('span', 'etiquette sain', _t("● {0} nouveauté(s)", l.nouveaux)));
       carte.append(tete, elt('code', 'chemin', l.chemin));
+      const im = l.images || {};
+      if (im.lus || im.en_cours) {
+        const total = (im.lus || 0) + (im.reste || 0);
+        carte.appendChild(elt('p', 'pia-note', im.reste
+          ? _t('🖼 Texte des images : {0} sur {1} vérifiés, la lecture continue en arrière-plan', im.lus || 0, total)
+          : _t('🖼 Texte des images : {0} vérifiés, {1} avec du texte à chercher', im.lus, im.avec_texte)));
+      }
       const ia = document.createElement('input'); ia.type = 'checkbox'; ia.checked = !!l.ia_peut_lire;
       ia.addEventListener('change', async () => {
         try { await envoyer(`/api/lobes/${l.id}/reglage`, { ia_peut_lire: ia.checked }); toast(_t('Enregistré'), VERT); }
@@ -2162,6 +2176,7 @@
     if (e.etape === 'fin' && morceaux.length) toast(`${e.nom} : ${morceaux.join(', ')}`, '#5dd39e', true);
     else if (e.etape === 'fin' && e.lus && !morceaux.length && e.lus === e.total) toast(_t("Lobe « {0} » : {1} documents prêts à chercher", e.nom, e.total), VERT);
     if (e.etape === 'erreur') toast(_t("Lobe « {0} » : {1}", e.nom, e.message), ROUGE);
+    if (e.etape === 'images' && e.complet && e.avec_texte) toast(_t('« {0} » : texte lu dans {1} image(s) ou PDF, prêts à chercher', e.nom, e.avec_texte), VERT);
     const ouvert = $('#panneau-reglages').classList.contains('ouvert') && $('#reglages-lobes');
     if (ouvert && Date.now() - rafraichirLobes > 1500) { rafraichirLobes = Date.now(); dessinerLobes($('#reglages-lobes')); }
     if (e.etape === 'fin' || (e.etape === 'progres' && e.lus % 200 === 0)) S().rafraichir();

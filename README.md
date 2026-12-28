@@ -188,7 +188,8 @@ Atlas.
   read part by part and one note is written from all the parts, with time or page markers.
 - **The source, always.** Every note shows where it comes from: the video's link in plain sight, or the file's name,
   length, size and date.
-- **Linked brains.** Show another brain, an Obsidian vault or any folder as a read-only *lobe* of yours.
+- **Linked brains.** Show another brain, an Obsidian vault or any folder as a read-only *lobe* of yours. Text in its photos,
+  screenshots and scanned PDFs is read on your computer, so you can search it too.
 - **Open what you just learned.** Notes appear at the top of Learn as soon as they are written, with *Open the note*.
 - **Learns all night, and on its own.** Several AI engines side by side, resuming by itself after a usage limit or a
   restart; give it a topic and it suggests new videos every day, for you to approve.

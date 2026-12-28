@@ -11,6 +11,18 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.7] - 2026-12-28
+
+### Ajouts
+
+- **Le texte des photos, des captures d'écran et des PDF numérisés.** Dans tes cerveaux reliés, ReelCortex lit
+  maintenant le texte qui est dans les images et les pages numérisées : une lettre numérisée ou la capture d'un message
+  se retrouve par ses mots, par toi et par les IA avec qui tu la partages. Tout se fait sur ton ordinateur : les modèles
+  de lecture viennent avec le programme, rien n'est envoyé ni téléchargé. La lecture roule en arrière-plan après
+  l'indexation, lit une seule fois les copies identiques, reprend où elle était, et se désactive dans Réglages ›
+  Cerveaux.
+- Quand une IA lit un de ces documents, elle est avertie que le texte vient d'une image et peut contenir des erreurs.
+
 ## [0.11.6] - 2026-12-28
 
 ### Ajouts

@@ -218,6 +218,8 @@ def _base(cfg: Config, ident: str) -> sqlite3.Connection:
             tokenize='unicode61 remove_diacritics 2');
         CREATE TABLE IF NOT EXISTS meta (cle TEXT PRIMARY KEY, valeur TEXT);
         CREATE TABLE IF NOT EXISTS dossiers (chemin TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS lus_images (chemin TEXT PRIMARY KEY, empreinte TEXT, caracteres INTEGER);
+        CREATE TABLE IF NOT EXISTS textes_images (empreinte TEXT PRIMARY KEY, texte TEXT);
         CREATE TABLE IF NOT EXISTS changements (id INTEGER PRIMARY KEY AUTOINCREMENT, quand TEXT, genre TEXT,
             type TEXT, chemin TEXT, ancien TEXT, vu INTEGER NOT NULL DEFAULT 0);
     """)
@@ -361,6 +363,7 @@ def indexer(cfg: Config, lobe: dict, arret: threading.Event | None = None,
         db.execute("INSERT OR REPLACE INTO docs VALUES (?,?,?,?,?,?)", (rel, st.st_mtime, st.st_size, dossier, titre, genre))
         db.execute("DELETE FROM textes WHERE chemin=?", (rel,))
         db.execute("INSERT INTO textes(chemin, titre, corps) VALUES (?,?,?)", (rel, titre, texte))
+        db.execute("DELETE FROM lus_images WHERE chemin=?", (rel,))  # nouveau contenu : ses images sont à relire
         lus += 1
         if lus % 25 == 0:
             db.commit()
@@ -371,6 +374,9 @@ def indexer(cfg: Config, lobe: dict, arret: threading.Event | None = None,
     for rel in supprimes:  # documents supprimés ou déplacés par l'usager depuis la dernière fois
         db.execute("DELETE FROM docs WHERE chemin=?", (rel,))
         db.execute("DELETE FROM textes WHERE chemin=?", (rel,))
+        db.execute("DELETE FROM lus_images WHERE chemin=?", (rel,))
+    if supprimes:  # le texte d'un document effacé ne reste pas dans l'index
+        db.execute("DELETE FROM textes_images WHERE empreinte NOT IN (SELECT empreinte FROM lus_images)")
     resume = {"ajoutes": 0, "modifies": 0, "supprimes": 0, "deplaces": 0}
     if noter:
         quand = datetime.now().isoformat(timespec="seconds")
@@ -656,6 +662,7 @@ class Indexeur:
         self._arret = threading.Event()
         self._fil: threading.Thread | None = None
         self.en_cours: dict = {}
+        self.lecture: dict = {}  # lecture du texte des images, après l'indexation (TASK-111)
 
     def demander(self, ident: str | None = None) -> None:
         cfg = self._cfg()
@@ -688,15 +695,22 @@ class Indexeur:
         threading.Thread(target=boucle, name="s2b-surveillance", daemon=True).start()
 
     def attendre(self, delai: float = 30) -> None:
-        if self._fil:
-            self._fil.join(delai)
+        fil = self._fil
+        if fil:
+            fil.join(delai)
 
     def _boucle(self) -> None:
         while not self._arret.is_set():
             with self._verrou:
-                if not self._file:
-                    break
-                ident = self._file.pop(0)
+                ident = self._file.pop(0) if self._file else None
+            if ident is None:
+                if self._lire_images():
+                    continue
+                with self._verrou:
+                    if self._file:
+                        continue
+                    self._fil = None  # sous le verrou : une demande faite maintenant lance un nouveau fil
+                    return
             cfg = self._cfg()
             lobe = trouver(cfg, ident) if cfg else None
             if not lobe:
@@ -716,3 +730,42 @@ class Indexeur:
                 self._publier("lobe", etape="erreur", lobe=ident, nom=lobe["nom"], message=str(e)[:300])
             finally:
                 self.en_cours = {}
+
+    def _lire_images(self) -> bool:
+        """Texte des photos, captures et PDF numérisés, quand il n'y a plus rien à indexer. Rend la main dès qu'une
+        indexation est demandée (vrai : il y a du nouveau dans la file)."""
+        from . import lecture_images
+
+        cfg = self._cfg()
+        if cfg is None or not cfg.data.get("lobes", {}).get("lire_images", True) or not lecture_images.disponible():
+            return False
+
+        def ceder() -> bool:
+            return self._arret.is_set() or bool(self._file)
+
+        lu = False
+        try:
+            for lobe in lister(cfg):
+                if ceder():
+                    break
+                debut = time.time()
+
+                def progres(fait: int, total: int, ident=lobe["id"]) -> None:
+                    self.lecture = {"id": ident, "fait": fait, "total": total}
+
+                try:
+                    r = lecture_images.passe(cfg, lobe, ceder, progres)
+                except Exception as e:  # noqa: BLE001 — la lecture des images ne bloque jamais l'indexation
+                    self._publier("lobe", etape="erreur", lobe=lobe["id"], nom=lobe["nom"], message=str(e)[:300])
+                    continue
+                if r["lus"]:
+                    lu = True
+                    self._publier("lobe", etape="images", lobe=lobe["id"], nom=lobe["nom"],
+                                  secondes=round(time.time() - debut), **r)
+        finally:
+            self.lecture = {}
+        if self._file:
+            return True
+        if lu:
+            lecture_images.liberer()
+        return False

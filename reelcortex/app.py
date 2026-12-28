@@ -140,6 +140,7 @@ def auto_test(sortie: str | None) -> int:
     essai("pypdf", lambda: __import__("pypdf").__version__)
     essai("Pillow", lambda: __import__("PIL").__version__)
     essai("ffmpeg", ffmpeg)
+    essai("lecture_images", lambda: __import__("reelcortex.lecture_images", fromlist=["essai"]).essai())
     essai("tkinter", lambda: __import__("tkinter").TkVersion)
     essai("pywebview", lambda: __import__("webview").__name__)
 

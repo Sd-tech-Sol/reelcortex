@@ -35,7 +35,7 @@ from .fiches import lire_entete
 from .liens import liens_dans_chemin, liens_dans_texte, normaliser
 from .moteurs import creer as creer_moteur
 from .recherche import Index
-from . import categories as categories_mod, journal, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
+from . import categories as categories_mod, journal, lecture_images, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
 from . import outils_perso, son as son_mod
 from . import reseau_local
 from . import enfant as enfant_mod
@@ -144,6 +144,7 @@ REGLAGES = {
     "video.garder_video": _booleen,
     "images.max_fiche": _entier(1, 16),
     "lobes.surveillance_minutes": _entier(0, 1440),
+    "lobes.lire_images": _booleen,
     "doublons.verifier": _booleen,
     "boite.active": _booleen,
     "boite.fraicheur_mois": _entier(0, 60),
@@ -1499,6 +1500,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             s = lobes.statistiques(c, l)
             en_cours = indexeur.en_cours if indexeur.en_cours.get("id") == l["id"] else None
             sortie.append({**l, **s, "present": Path(l["chemin"]).is_dir(), "indexation": en_cours,
+                           "images": {**lecture_images.avancement(c, l),
+                                      "en_cours": indexeur.lecture if indexeur.lecture.get("id") == l["id"] else None},
                            "nouveaux": lobes.non_vus_par_chemin(c, l).get("", 0)})
         return {"lobes": sortie}
 
