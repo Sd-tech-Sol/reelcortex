@@ -327,6 +327,13 @@ def cmd_maj(args) -> None:
     subprocess.run(maj.commande_ytdlp(mode), check=False)
 
 
+def cmd_mcp(args) -> None:
+    """Sert le connecteur MCP sur l'entrée et la sortie standard (lancé par l'application de l'IA, jamais à la main)."""
+    from . import mcp_local
+    chemin = Path(args.cerveau).expanduser() if args.cerveau else None
+    mcp_local.servir(chemin)
+
+
 def cmd_config(args) -> None:
     cfg = _cerveau(args)
     print(cfg.fichier)
@@ -420,6 +427,9 @@ def main(argv: list[str] | None = None) -> int:
     a = sp.add_parser("config", aliases=["settings"], help=t("afficher (ou ouvrir) le fichier de réglages"))
     a.add_argument("-o", "--ouvrir", "--open", action="store_true")
     a.set_defaults(f=cmd_config)
+
+    a = sp.add_parser("mcp", help=t("connecteur MCP local pour une autre IA (Claude Desktop, Claude Code) : seulement ce qui est partagé"))
+    a.set_defaults(f=cmd_mcp)
 
     a = sp.add_parser("demo", help=t("créer un cerveau de démonstration (60 fiches synthétiques en anglais)"))
     a.add_argument("chemin", nargs="?", help=t("dossier (défaut : ~/reelcortex-demo)"))

@@ -120,3 +120,25 @@ body.veille .bouton-plein { display: none !important; }
 /* boutons des boîtes du téléphone (envoi d'un lien, copie) : pleine largeur, jamais écrasés */
 .envoi-lien .ligne-boutons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
 .envoi-lien .ligne-boutons .bouton { flex: 1 1 auto; min-height: 40px; padding: 0 16px; white-space: nowrap; }
+
+/* Partage avec les IA (TASK-108) */
+.bloc-partage-ia .pia-intro { color: var(--texte-doux); line-height: 1.5; margin: 4px 0 10px; max-width: 70ch; }
+.pia-etat { font-weight: 600; margin: 6px 0 12px; }
+.pia-bloc { margin: 0 0 16px; }
+.pia-titre { font-size: 1rem; margin: 10px 0 6px; }
+.pia-table { display: flex; flex-direction: column; border: 1px solid var(--bord); border-radius: 12px; overflow: hidden; }
+.pia-ligne { display: grid; grid-template-columns: minmax(0, 1fr) 7.5em 9.5em; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--bord); }
+.pia-ligne:first-child { border-top: 0; }
+.pia-tete { font-size: .8em; color: var(--texte-doux); background: rgba(255, 255, 255, .02); }
+.pia-ligne.pia-oui { background: rgba(93, 211, 158, .07); }
+.pia-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pia-nom small, .pia-case small { color: var(--texte-doux); }
+.pia-case { cursor: pointer; white-space: nowrap; }
+.pia-inactif { opacity: .45; }
+.pia-lobe { border: 1px solid var(--bord); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
+.pia-lobe.pia-oui { border-color: rgba(93, 211, 158, .55); }
+.pia-puces { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 2px 22px; }
+.pia-vide, .pia-note { color: var(--texte-doux); font-size: .88em; }
+.pia-appli { border: 1px solid var(--bord); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
+.pia-etat-appli { margin: 4px 0 6px; }
+@media (max-width: 560px) { .pia-ligne { grid-template-columns: minmax(0, 1fr) auto auto; } .pia-tete span:not(:first-child) { display: none; } }

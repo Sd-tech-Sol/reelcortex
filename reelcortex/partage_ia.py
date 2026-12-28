@@ -1,0 +1,381 @@
+"""Partage avec les IA (TASK-108) : ce qu'une autre IA (Claude, ChatGPT…) peut lire et écrire dans le cerveau.
+
+Règles :
+- **Rien n'est partagé par défaut.** L'usager coche, dans Réglages, les sujets du cerveau et les lobes (ou seulement
+  certains de leurs dossiers) qu'une IA peut voir. Ce qui n'est pas coché n'existe pas pour elle : la recherche ne
+  le trouve pas, la lecture le refuse, la liste ne le nomme pas.
+- **L'écriture est à part** : sujet par sujet, et seulement des fiches NEUVES, au modèle de fiche de ReelCortex
+  (titre, résumé, contenu, mots-clés…), marquées « ajoutée par <IA> ». Une IA ne modifie ni n'efface jamais rien.
+  Un lobe n'est jamais écrit (règle d'or des lobes).
+- Le choix vit dans le cerveau : `.s2b/partage_ia.json`. Un fichier abîmé vaut « rien de partagé ».
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from datetime import date
+from pathlib import Path
+
+from . import lobes
+from .config import Config
+from .fiches import lire_entete, slug
+from .langue import t
+from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau
+
+FICHIER = "partage_ia.json"
+VIDE = {"categories": [], "ecriture": [], "lobes": {}}
+TOUT = "*"   # dans « lobes » : le lobe entier
+
+# Le modèle de fiche qu'une IA doit remplir (limites en caractères)
+MODELE = {
+    "titre": (3, 150), "resume": (10, 600), "contenu_markdown": (30, 60_000),
+    "mots_cles": (1, 15), "questions": (0, 10), "synonymes": (0, 15),
+}
+TYPES = ("recette", "tutoriel", "astuce", "explication", "liste", "notes", "autre")
+
+
+class Refus(ValueError):
+    """Demande hors du partage ou fiche qui ne suit pas le modèle : le message dit pourquoi."""
+
+
+# ------------------------------------------------------------------ le choix de l'usager
+def _fichier(cfg: Config) -> Path:
+    return cfg.interne / FICHIER
+
+
+def lire(cfg: Config) -> dict:
+    try:
+        d = json.loads(_fichier(cfg).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return json.loads(json.dumps(VIDE))
+    if not isinstance(d, dict):
+        return json.loads(json.dumps(VIDE))
+    cats = [c for c in d.get("categories", []) if isinstance(c, str) and c in cfg.categories]
+    ecr = [c for c in d.get("ecriture", []) if isinstance(c, str) and c in cats]
+    connus = {l["id"] for l in lobes.lister(cfg)}
+    lb = {}
+    for ident, dossiers in (d.get("lobes") or {}).items():
+        if ident in connus and isinstance(dossiers, list):
+            propres = sorted({str(x).strip("/") for x in dossiers if isinstance(x, str) and str(x).strip("/")})
+            if propres:
+                lb[ident] = [TOUT] if TOUT in propres else propres
+    return {"categories": cats, "ecriture": ecr, "lobes": lb}
+
+
+def regler(cfg: Config, categories=None, ecriture=None, lobes_partages=None) -> dict:
+    """Remplace le choix (seulement les champs donnés). Ce qui est inconnu est ignoré, jamais ajouté."""
+    d = lire(cfg)
+    if categories is not None:
+        d["categories"] = [c for c in categories if c in cfg.categories]
+    if ecriture is not None:
+        d["ecriture"] = list(ecriture)
+    if lobes_partages is not None:
+        d["lobes"] = dict(lobes_partages)
+    d["ecriture"] = [c for c in d["ecriture"] if c in d["categories"]]  # écrire suppose lire
+    f = _fichier(cfg)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(f)
+    return lire(cfg)
+
+
+def rien_de_partage(p: dict) -> bool:
+    return not p["categories"] and not p["lobes"]
+
+
+def _lobe_permis(p: dict, ident: str, chemin: str) -> bool:
+    dossiers = p["lobes"].get(ident)
+    if not dossiers:
+        return False
+    if TOUT in dossiers:
+        return True
+    return any(chemin == d or chemin.startswith(d + "/") for d in dossiers)
+
+
+# ------------------------------------------------------------------ ce que l'IA peut faire
+def apercu(cfg: Config) -> dict:
+    """Ce qui est partagé : sujets (avec le nombre de fiches) et lobes; rien d'autre n'est nommé."""
+    p = lire(cfg)
+    compte: dict[str, int] = {}
+    if p["categories"]:
+        for f in fiches_du_cerveau(cfg.cerveau):
+            cat = f.relative_to(cfg.cerveau).parts[0]
+            if cat in p["categories"]:
+                compte[cat] = compte.get(cat, 0) + 1
+    sujets = [{"sujet": c, "description": cfg.categories.get(c, ""), "fiches": compte.get(c, 0),
+               "ecriture": c in p["ecriture"]} for c in p["categories"]]
+    lb = []
+    for l in lobes.lister(cfg):
+        if l["id"] in p["lobes"]:
+            lb.append({"lobe": l["id"], "nom": l["nom"],
+                       "dossiers": "tout" if TOUT in p["lobes"][l["id"]] else p["lobes"][l["id"]]})
+    return {"cerveau": cfg.cerveau.name, "sujets": sujets, "lobes": lb,
+            "ecriture_possible": [c for c in p["ecriture"]],
+            "modele_de_fiche": modele()}
+
+
+def modele() -> dict:
+    return {"champs_obligatoires": ["titre", "resume", "contenu_markdown", "sujet", "mots_cles"],
+            "champs_facultatifs": ["type", "questions", "synonymes", "source"],
+            "limites": {k: {"min": a, "max": b} for k, (a, b) in MODELE.items()},
+            "types": list(TYPES),
+            "conseil": "Résumé en une ou deux phrases. Contenu en Markdown : titres ##, listes, étapes numérotées. "
+                       "Mots-clés : les mots qu'on taperait pour retrouver la fiche."}
+
+
+def chercher(cfg: Config, requete: str, n: int = 10) -> list[dict]:
+    p = lire(cfg)
+    if rien_de_partage(p):
+        return []
+    n = max(1, min(int(n or 10), 30))
+    sortie: list[dict] = []
+    if p["categories"]:
+        idx = Index(cfg.interne / "index.sqlite")
+        try:
+            for r in idx.chercher(requete, n=n * 6):
+                if r["categorie"] in p["categories"] and len(sortie) < n:
+                    e = _entete_sure(cfg.cerveau / r["chemin"])
+                    sortie.append({"id": f"fiche:{r['chemin']}", "titre": e.get("titre") or Path(r["chemin"]).stem,
+                                   "sujet": r["categorie"], "resume": r["resume"], "extrait": r["extrait"]})
+        finally:
+            idx.db.close()
+    if p["lobes"]:
+        reste = n - len(sortie) if sortie else n
+        for r in lobes.chercher(cfg, requete, n=n * 6):
+            if reste <= 0:
+                break
+            if _lobe_permis(p, r["lobe"], r["chemin"]):
+                sortie.append({"id": f"lobe:{r['lobe']}:{r['chemin']}", "titre": r["titre"], "sujet": r["lobe_nom"],
+                               "resume": "", "extrait": re.sub(r"[\[\]]", "", r["extrait"] or "")})
+                reste -= 1
+    return sortie
+
+
+def _fiche_valide(cerveau: Path, f: Path) -> bool:
+    """Une vraie fiche du cerveau (mêmes règles que l'index) : pas une image, pas un fichier spécial, pas un lien."""
+    try:
+        rel = f.relative_to(cerveau)
+        if (f.is_symlink() or not f.is_file() or f.suffix != ".md" or rel.parts[0].startswith((".", "00_"))
+                or f.name in FICHIERS_SPECIAUX or "img" in rel.parts):
+            return False
+        return f.resolve().relative_to(cerveau.resolve()) == rel
+    except (ValueError, OSError):
+        return False
+
+
+def _entete_sure(f: Path) -> dict:
+    try:
+        return lire_entete(f)[0]
+    except OSError:
+        return {}
+
+
+def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000) -> dict:
+    p = lire(cfg)
+    if not isinstance(ident, str) or len(ident) > 1100:
+        raise Refus("identifiant invalide")
+    if ident.startswith("fiche:"):
+        rel = ident[len("fiche:"):]
+        parties = Path(rel).parts
+        if not parties or parties[0] not in p["categories"] or ".." in parties or Path(rel).is_absolute():
+            raise Refus("cette fiche n'est pas partagée")
+        f = cfg.cerveau / rel
+        if not _fiche_valide(cfg.cerveau, f):
+            raise Refus("fiche introuvable")
+        e, corps = lire_entete(f)
+        corps = re.sub(r"<details><summary>.*?</details>", "", corps, flags=re.S)  # transcription brute : pas utile
+        return {"id": ident, "titre": e.get("titre", f.stem), "sujet": parties[0], "resume": e.get("resume", ""),
+                "mots_cles": e.get("mots_cles", []), "source": e.get("source", ""), "date_ajout": e.get("date_ajout", ""),
+                "contenu": corps.strip()[:max_caracteres], "tronque": len(corps) > max_caracteres}
+    if ident.startswith("lobe:"):
+        _, lid, chemin = (ident.split(":", 2) + ["", ""])[:3]
+        if not _lobe_permis(p, lid, chemin):
+            raise Refus("ce document n'est pas partagé")
+        l = lobes.trouver(cfg, lid)
+        doc = lobes.document(cfg, l, chemin, max_caracteres=max_caracteres) if l else None
+        if not doc:
+            raise Refus("document introuvable")
+        return {"id": ident, "titre": doc["titre"], "sujet": doc["lobe_nom"], "contenu": doc["texte"],
+                "tronque": doc["tronque"]}
+    raise Refus("identifiant inconnu : utilise un « id » rendu par la recherche")
+
+
+def ajouter_fiche(cfg: Config, champs: dict, auteur: str) -> dict:
+    """Écrit une fiche NEUVE au modèle de ReelCortex, dans un sujet ouvert à l'écriture. Rend son id."""
+    p = lire(cfg)
+    sujet = str(champs.get("sujet") or "").strip()
+    if sujet not in p["ecriture"]:
+        ouverts = ", ".join(p["ecriture"]) or "aucun"
+        raise Refus(f"le sujet « {sujet} » n'est pas ouvert à l'écriture (sujets ouverts : {ouverts})")
+
+    def texte(cle):
+        v = champs.get(cle)
+        v = "" if v is None else str(v).strip()
+        a, b = MODELE[cle]
+        if not a <= len(v) <= b:
+            raise Refus(f"« {cle} » doit faire entre {a} et {b} caractères (il en a {len(v)})")
+        return v
+
+    def liste(cle):
+        v = champs.get(cle) or []
+        if isinstance(v, str):
+            v = [x.strip() for x in v.split(",")]
+        if not isinstance(v, list):
+            raise Refus(f"« {cle} » doit être une liste")
+        v = [str(x).strip()[:120] for x in v if str(x).strip()]
+        a, b = MODELE[cle]
+        if not a <= len(v) <= b:
+            raise Refus(f"« {cle} » doit contenir entre {a} et {b} éléments (il en a {len(v)})")
+        return v
+
+    for cle in ("titre", "resume", "contenu_markdown"):  # pas de HTML (ni script) dans une fiche écrite par une IA
+        if isinstance(champs.get(cle), str):
+            champs = {**champs, cle: re.sub(r"<[^>]{0,200}>", "", champs[cle])}
+    titre, resume, contenu = texte("titre"), texte("resume"), texte("contenu_markdown")
+    titre, resume = " ".join(titre.split()), " ".join(resume.split())  # une seule ligne
+    mots, questions, synonymes = liste("mots_cles"), liste("questions"), liste("synonymes")
+    genre = str(champs.get("type") or "notes").strip().lower()
+    if genre not in TYPES:
+        genre = "autre"
+    source = str(champs.get("source") or "").strip()[:500]
+    if source and not re.match(r"https?://", source):
+        source = ""
+    auteur = re.sub(r"[^\w .()-]", "", str(auteur or "une IA"))[:60] or "une IA"
+
+    dossier = cfg.cerveau / sujet
+    dossier.mkdir(parents=True, exist_ok=True)
+    base = slug(titre)
+    nom, i = base, 2
+    while (dossier / f"{nom}.md").exists():
+        nom, i = f"{base}-{i}", i + 1
+    entete = {"titre": titre, "type": genre, "categorie": sujet, "resume": resume,
+              "tags": sorted({slug(m, 40) for m in mots if slug(m, 40) != "fiche"}), "mots_cles": mots,
+              "aliases": synonymes, "questions": questions, "quantites_estimees": False,
+              "source": source, "auteur": "", "ajoute_par": auteur,
+              "date_ajout": date.today().isoformat()}
+    lignes = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in entete.items()] + ["---", "",
+              f"# {titre}", "", f"> {resume}", "", contenu, "", "---", "", f"*Fiche ajoutée par {auteur}.*"]
+    f = dossier / f"{nom}.md"
+    f.write_text("\n".join(lignes) + "\n", encoding="utf-8")
+    idx = Index(cfg.interne / "index.sqlite")
+    try:
+        idx.ajouter(cfg.cerveau, f)
+    finally:
+        idx.db.close()
+    return {"id": f"fiche:{f.relative_to(cfg.cerveau).as_posix()}", "titre": titre, "sujet": sujet}
+
+
+# ------------------------------------------------------------------ brancher le connecteur dans les applis d'IA
+NOM_CONNECTEUR = "reelcortex"
+
+
+def commande_connecteur(cfg: Config) -> list[str]:
+    """La commande que l'appli d'IA lance : le Python de CE programme (jamais pythonw : il faut l'entrée/sortie)."""
+    import sys
+    exe = Path(sys.executable)
+    if exe.name.lower() == "pythonw.exe" and (exe.parent / "python.exe").is_file():
+        exe = exe.parent / "python.exe"
+    return [str(exe), "-m", "reelcortex", "--cerveau", str(cfg.cerveau), "mcp"]
+
+
+def configs_claude_desktop() -> list[Path]:
+    """Fichiers de réglages de Claude Desktop sur cet ordi (version classique et version du Microsoft Store)."""
+    import sys
+    maison = Path.home()
+    if sys.platform == "win32":
+        appdata = Path(os.environ.get("APPDATA") or maison / "AppData" / "Roaming")
+        locale = Path(os.environ.get("LOCALAPPDATA") or maison / "AppData" / "Local")
+        trouves = [appdata / "Claude"]
+        paquets = locale / "Packages"
+        if paquets.is_dir():
+            trouves += [p / "LocalCache" / "Roaming" / "Claude" for p in paquets.glob("Claude_*") if p.is_dir()]
+    elif sys.platform == "darwin":
+        trouves = [maison / "Library" / "Application Support" / "Claude"]
+    else:
+        trouves = [Path(os.environ.get("XDG_CONFIG_HOME") or maison / ".config") / "Claude"]
+    return [d / "claude_desktop_config.json" for d in trouves if d.is_dir()]
+
+
+def _lire_json(f: Path) -> dict | None:
+    """None si le fichier existe mais est illisible : on n'écrit jamais par-dessus un fichier qu'on ne comprend pas."""
+    if not f.exists():
+        return {}
+    try:
+        d = json.loads(f.read_text(encoding="utf-8") or "{}")
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def etat_claude_desktop(cfg: Config) -> dict:
+    fichiers = configs_claude_desktop()
+    branche = False
+    for f in fichiers:
+        d = _lire_json(f) or {}
+        if NOM_CONNECTEUR in (d.get("mcpServers") or {}):
+            branche = True
+    return {"installe": bool(fichiers), "branche": branche,
+            "commande": " ".join(f'"{a}"' if " " in a else a for a in commande_connecteur(cfg))}
+
+
+def brancher_claude_desktop(cfg: Config, retirer: bool = False) -> dict:
+    """Ajoute (ou retire) SEULEMENT l'entrée « reelcortex » dans mcpServers; tout le reste du fichier est gardé.
+    Une copie du fichier d'avant est laissée à côté (.avant-reelcortex.json), une fois."""
+    fichiers = configs_claude_desktop()
+    if not fichiers:
+        raise Refus(t("Claude Desktop n’est pas trouvé sur cet ordinateur. Installe-le (claude.ai/download), ouvre-le une fois, puis reviens ici."))
+    faits = []
+    for f in fichiers:
+        d = _lire_json(f)
+        if d is None:
+            raise Refus(t("Le fichier de réglages de Claude Desktop est illisible ({0}). Rien n’a été changé.", f.name))
+        serveurs = d.get("mcpServers")
+        if serveurs is not None and not isinstance(serveurs, dict):
+            raise Refus(t("Les réglages de Claude Desktop ont une forme inattendue. Rien n’a été changé."))
+        serveurs = dict(serveurs or {})
+        if retirer:
+            if NOM_CONNECTEUR not in serveurs:
+                continue
+            serveurs.pop(NOM_CONNECTEUR)
+        else:
+            cmd = commande_connecteur(cfg)
+            serveurs[NOM_CONNECTEUR] = {"command": cmd[0], "args": cmd[1:]}
+        copie = f.with_name("claude_desktop_config.avant-reelcortex.json")
+        if f.exists() and not copie.exists():
+            copie.write_bytes(f.read_bytes())
+        d["mcpServers"] = serveurs
+        tmp = f.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(f)
+        faits.append(str(f))
+    return {**etat_claude_desktop(cfg), "fichiers": faits}
+
+
+def commande_claude_code(cfg: Config) -> str:
+    cmd = commande_connecteur(cfg)
+    return "claude mcp add --scope user " + NOM_CONNECTEUR + " -- " + " ".join(f'"{a}"' if " " in a else a for a in cmd)
+
+
+def choix_possibles(cfg: Config) -> dict:
+    """Pour l'écran de réglages : tous les sujets (avec le nombre de fiches) et les lobes avec leurs dossiers."""
+    compte: dict[str, int] = {}
+    for f in fiches_du_cerveau(cfg.cerveau):
+        cat = f.relative_to(cfg.cerveau).parts[0]
+        compte[cat] = compte.get(cat, 0) + 1
+    sujets = [{"nom": c, "description": d, "fiches": compte.get(c, 0)} for c, d in cfg.categories.items()]
+    lb = []
+    for l in lobes.lister(cfg):
+        if not l.get("chemin") or not Path(l["chemin"]).is_dir():
+            continue  # lobe d'un autre appareil : pas partageable d'ici
+        s = lobes.statistiques(cfg, l, max_dossiers=2000)
+        hauts: dict[str, int] = {}
+        for d in s["dossiers"]:
+            if d["nom"] == "(racine)":
+                continue
+            h = d["nom"].split("/")[0]
+            hauts[h] = hauts.get(h, 0) + d["docs"]
+        lb.append({"id": l["id"], "nom": l["nom"], "docs": s["docs"],
+                   "dossiers": [{"nom": k, "docs": v} for k, v in sorted(hauts.items())]})
+    return {"sujets": sujets, "lobes": lb}

@@ -9,6 +9,20 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.5] - 2026-12-28
+
+### Added
+
+- **Share chosen parts of your brain with another AI.** Settings › 🤝 AI lists your subjects with two boxes:
+  **Read** and **Add**, plus your linked brains, whole or folder by folder. Nothing is shared until you tick it,
+  and unticking cuts access at once.
+- **Local MCP connector** (`s2b mcp`). Claude Desktop and Claude Code can search the shared notes first, read
+  them, and add new notes that follow the ReelCortex note template (title, summary, Markdown content, keywords).
+  Added notes are marked with the AI's name; nothing is ever changed or deleted. It runs on your computer only:
+  nothing is opened on the network.
+- **Connect to Claude Desktop** button: adds only the `reelcortex` entry to Claude Desktop's settings and keeps
+  everything else. The Claude Code command is shown, ready to copy.
+
 ## [0.11.4] - 2026-12-28
 
 ### Added

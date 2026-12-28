@@ -1760,6 +1760,7 @@
       ['cerveaux', _t('🧠 Cerveaux'), [sLobes, sSous]],
       ['avance', _t('🔒 Avancé'), [sCookies, sAide]]];
     if (window.S2BAppareils) ONGLETS.splice(3, 0, ['appareils', _t('📱 Appareils'), [window.S2BAppareils.section()]]);  // TASK-030
+    if (window.S2BPartageIA) ONGLETS.splice(ONGLETS.length - 1, 0, ['ia', _t('🤝 IA'), [window.S2BPartageIA.section()]]);  // TASK-108
     let actif = 'essentiel';
     try { actif = localStorage.getItem('s2b-reglages-onglet') || actif; } catch { /* */ }
     if (!ONGLETS.some(([id]) => id === actif)) actif = 'essentiel';

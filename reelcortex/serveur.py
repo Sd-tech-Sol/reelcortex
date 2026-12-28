@@ -23,7 +23,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -35,7 +35,7 @@ from .fiches import lire_entete
 from .liens import liens_dans_chemin, liens_dans_texte, normaliser
 from .moteurs import creer as creer_moteur
 from .recherche import Index
-from . import categories as categories_mod, journal, projets, scenarios, skill_global, sous_categories as sous_mod
+from . import categories as categories_mod, journal, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
 from . import outils_perso, son as son_mod
 from . import reseau_local
 from . import enfant as enfant_mod
@@ -1780,6 +1780,31 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                 raise HTTPException(500, t("Impossible d'ouvrir le dossier : {0}", e))
             return {"dossier": f.parent.name}
         raise HTTPException(404, t("Action inconnue"))
+
+    # ---------- partage avec les IA (TASK-108) : seulement sur cet ordinateur, jamais relayé aux appareils
+    @app.get("/api/partage_ia")
+    def api_partage_ia():
+        c = C()
+        return {"choix": partage_ia.lire(c), **partage_ia.choix_possibles(c),
+                "claude_desktop": partage_ia.etat_claude_desktop(c), "claude_code": partage_ia.commande_claude_code(c)}
+
+    @app.post("/api/partage_ia", dependencies=[Depends(protection_csrf)])
+    def api_partage_ia_regler(corps: dict = Body(...)):
+        c = C()
+        cats, ecr, lb = corps.get("categories"), corps.get("ecriture"), corps.get("lobes")
+        if (cats is not None and not isinstance(cats, list)) or (ecr is not None and not isinstance(ecr, list)) \
+                or (lb is not None and not isinstance(lb, dict)):
+            raise HTTPException(400, t("Choix invalide."))
+        return {"choix": partage_ia.regler(c, categories=cats, ecriture=ecr, lobes_partages=lb)}
+
+    @app.post("/api/partage_ia/claude_desktop/{action}", dependencies=[Depends(protection_csrf)])
+    def api_partage_ia_claude(action: str):
+        if action not in ("brancher", "retirer"):
+            raise HTTPException(404, t("Action inconnue"))
+        try:
+            return partage_ia.brancher_claude_desktop(C(), retirer=action == "retirer")
+        except partage_ia.Refus as e:
+            raise HTTPException(409, str(e))
 
     @app.get("/api/boite/skill/etat")
     def api_skill_etat():

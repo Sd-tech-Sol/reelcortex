@@ -1,0 +1,180 @@
+"""Connecteur MCP local de ReelCortex (TASK-108) : une autre IA (Claude Desktop, Claude Code…) cherche dans le cerveau.
+
+Transport stdio : l'application cliente lance `reelcortex mcp` et parle JSON-RPC 2.0, un message JSON par ligne
+(spécification MCP). Rien n'écoute sur le réseau. Le serveur ne voit que ce que l'usager a coché dans
+Réglages › Partage avec les IA (module `partage_ia`) : il relit ce choix à chaque appel.
+
+Écrit sans dépendance : seulement initialize, ping, tools/list et tools/call (ce que le connecteur offre).
+La sortie standard ne porte QUE le protocole; les messages de diagnostic vont sur la sortie d'erreur.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+from . import __version__, partage_ia
+from .config import Config, cerveau_par_defaut
+
+VERSIONS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+
+INSTRUCTIONS = (
+    "Ces outils donnent accès au cerveau ReelCortex de l'usager : des fiches de connaissances tirées de vidéos et "
+    "de documents, seulement dans les parties qu'il a choisi de partager. Quand une question peut toucher ce qu'il a "
+    "appris ou gardé, cherche d'abord ici (cerveau_chercher), lis les fiches utiles (cerveau_lire), cite leur titre, "
+    "puis complète ailleurs si besoin. Pour garder une nouvelle connaissance, utilise cerveau_ajouter_fiche en suivant "
+    "le modèle rendu par cerveau_partage. These tools search the user's ReelCortex brain (only the parts they shared)."
+)
+
+LECTURE = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
+OUTILS = [
+    {"name": "cerveau_partage", "title": "Ce qui est partagé",
+     "description": "Liste les sujets et lobes partagés du cerveau, ceux où l'on peut ajouter des fiches, et le modèle "
+                    "de fiche à suivre. Lists the shared topics, where new notes may be added, and the note template.",
+     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}, "annotations": LECTURE},
+    {"name": "cerveau_chercher", "title": "Chercher dans le cerveau",
+     "description": "Recherche plein texte (insensible aux accents) dans les fiches partagées. Rend des id à lire avec "
+                    "cerveau_lire. Full-text search in the shared notes.",
+     "inputSchema": {"type": "object", "properties": {
+         "requete": {"type": "string", "description": "Mots à chercher / words to search", "minLength": 1, "maxLength": 200},
+         "n": {"type": "integer", "minimum": 1, "maximum": 30, "description": "Nombre de résultats (10 par défaut)"}},
+         "required": ["requete"], "additionalProperties": False}, "annotations": LECTURE},
+    {"name": "cerveau_lire", "title": "Lire une fiche",
+     "description": "Lit une fiche ou un document partagé, par l'id rendu par cerveau_chercher. Reads one shared note.",
+     "inputSchema": {"type": "object", "properties": {"id": {"type": "string", "minLength": 3, "maxLength": 1100}},
+                     "required": ["id"], "additionalProperties": False}, "annotations": LECTURE},
+    {"name": "cerveau_ajouter_fiche", "title": "Ajouter une fiche",
+     "description": "Ajoute une fiche NEUVE au modèle de ReelCortex dans un sujet ouvert à l'écriture (voir "
+                    "cerveau_partage). Ne modifie ni n'efface rien. Adds a NEW note following the template.",
+     "inputSchema": {"type": "object", "properties": {
+         "sujet": {"type": "string", "description": "Un sujet ouvert à l'écriture (nom exact rendu par cerveau_partage)"},
+         "titre": {"type": "string", "minLength": 3, "maxLength": 150},
+         "resume": {"type": "string", "minLength": 10, "maxLength": 600, "description": "Une ou deux phrases"},
+         "contenu_markdown": {"type": "string", "minLength": 30, "maxLength": 60000,
+                              "description": "Le contenu en Markdown : titres ##, listes, étapes numérotées"},
+         "mots_cles": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 15},
+         "type": {"type": "string", "enum": list(partage_ia.TYPES)},
+         "questions": {"type": "array", "items": {"type": "string"}, "maxItems": 10,
+                       "description": "Questions auxquelles la fiche répond"},
+         "synonymes": {"type": "array", "items": {"type": "string"}, "maxItems": 15},
+         "source": {"type": "string", "description": "Lien http(s) d'origine, s'il y en a un"}},
+         "required": ["sujet", "titre", "resume", "contenu_markdown", "mots_cles"], "additionalProperties": False},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
+]
+
+
+class Serveur:
+    def __init__(self, cerveau: Path | None):
+        self.cerveau = cerveau
+        self.client = "une IA"
+
+    def cfg(self) -> Config:
+        c = self.cerveau or cerveau_par_defaut()
+        if not c or not Path(c).is_dir():
+            raise partage_ia.Refus("aucun cerveau ReelCortex sur cet ordinateur")
+        return Config.charger(Path(c))
+
+    # ---------- une requête JSON-RPC → une réponse (ou None pour une notification)
+    def traiter(self, msg) -> dict | None:
+        if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+            return _erreur(msg.get("id") if isinstance(msg, dict) else None, -32600, "requête invalide")
+        ident, methode, params = msg.get("id"), msg["method"], msg.get("params") or {}
+        if "id" not in msg:  # notification : jamais de réponse
+            return None
+        try:
+            return {"jsonrpc": "2.0", "id": ident, "result": self._methode(methode, params)}
+        except _Inconnue:
+            return _erreur(ident, -32601, f"méthode inconnue : {methode}")
+        except (TypeError, ValueError) as e:
+            return _erreur(ident, -32602, str(e)[:300])
+        except Exception as e:  # noqa: BLE001 — une panne ne doit jamais couper le connecteur
+            print(f"reelcortex mcp : {type(e).__name__}: {e}", file=sys.stderr)
+            return _erreur(ident, -32603, "erreur interne de ReelCortex")
+
+    def _methode(self, methode: str, params: dict):
+        if methode == "initialize":
+            voulu = str(params.get("protocolVersion") or "")
+            nom = ((params.get("clientInfo") or {}).get("name") or "").strip()
+            if nom:
+                self.client = nom[:60]
+            return {"protocolVersion": voulu if voulu in VERSIONS else VERSIONS[0],
+                    "capabilities": {"tools": {"listChanged": False}},
+                    "serverInfo": {"name": "reelcortex", "title": "ReelCortex", "version": __version__},
+                    "instructions": INSTRUCTIONS}
+        if methode == "ping":
+            return {}
+        if methode == "tools/list":
+            return {"tools": OUTILS}
+        if methode == "tools/call":
+            return self._appel(str(params.get("name") or ""), params.get("arguments") or {})
+        raise _Inconnue
+
+    def _appel(self, nom: str, args: dict) -> dict:
+        if not isinstance(args, dict):
+            raise ValueError("arguments invalides")
+        try:
+            cfg = self.cfg()
+            if nom == "cerveau_partage":
+                d = partage_ia.apercu(cfg)
+                if partage_ia.rien_de_partage(partage_ia.lire(cfg)):
+                    d["note"] = ("Rien n'est partagé pour l'instant : l'usager choisit ce qui l'est dans ReelCortex, "
+                                 "Réglages › Partage avec les IA.")
+            elif nom == "cerveau_chercher":
+                resultats = partage_ia.chercher(cfg, str(args.get("requete") or ""), int(args.get("n") or 10))
+                d = {"resultats": resultats}
+                if not resultats:
+                    d["note"] = "Aucune fiche partagée ne correspond."
+            elif nom == "cerveau_lire":
+                d = partage_ia.lire_element(cfg, str(args.get("id") or ""))
+            elif nom == "cerveau_ajouter_fiche":
+                d = {"ajoutee": partage_ia.ajouter_fiche(cfg, args, self.client)}
+            else:
+                return _texte({"erreur": f"outil inconnu : {nom}"}, erreur=True)
+        except partage_ia.Refus as e:
+            return _texte({"refus": str(e)}, erreur=True)
+        return _texte(d)
+
+
+class _Inconnue(Exception):
+    pass
+
+
+def _texte(d: dict, erreur: bool = False) -> dict:
+    r = {"content": [{"type": "text", "text": json.dumps(d, ensure_ascii=False, indent=1)}], "isError": erreur}
+    if not erreur:
+        r["structuredContent"] = d
+    return r
+
+
+def _erreur(ident, code: int, message: str) -> dict:
+    return {"jsonrpc": "2.0", "id": ident, "error": {"code": code, "message": message}}
+
+
+def servir(cerveau: Path | None = None, entree=None, sortie=None) -> None:
+    """Boucle stdio : une ligne JSON lue → une ligne JSON écrite (lots JSON-RPC acceptés)."""
+    entree = entree or sys.stdin
+    if sortie is None:  # le canal du protocole est réservé : tout autre print part sur stderr
+        sortie, sys.stdout = sys.stdout, sys.stderr
+    if hasattr(sortie, "reconfigure"):
+        try:
+            sortie.reconfigure(encoding="utf-8", newline="\n")
+            entree.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+    s = Serveur(cerveau)
+    for ligne in entree:
+        ligne = ligne.strip()
+        if not ligne:
+            continue
+        try:
+            msg = json.loads(ligne)
+        except json.JSONDecodeError:
+            rep = _erreur(None, -32700, "JSON illisible")
+        else:
+            if isinstance(msg, list):
+                rep = [r for r in (s.traiter(m) for m in msg) if r is not None] or None
+            else:
+                rep = s.traiter(msg)
+        if rep is not None:
+            sortie.write(json.dumps(rep, ensure_ascii=False) + "\n")
+            sortie.flush()
