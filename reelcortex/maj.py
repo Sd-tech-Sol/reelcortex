@@ -4,7 +4,9 @@
   (réponse gardée 24 h dans le cache de l'usager), en 5 secondes au plus. Aucune télémétrie : rien n'est envoyé
   à part la requête elle-même. Réglage `general.verifier_mises_a_jour` (vrai par défaut) pour l'éteindre.
 - La mise à jour lance la bonne commande selon la façon dont reelcortex a été installé (uv, pipx, pip dans un
-  environnement virtuel). Une copie git ou un dossier source n'est jamais modifié : on donne la marche à suivre.
+  environnement virtuel, copie git). Une copie git n'avance que par « git pull --ff-only », et seulement si elle est
+  propre et suit une branche distante (TASK-107) : rien de local n'est jamais écrasé ni fusionné. Un dossier source
+  sans git n'est jamais modifié : on donne la marche à suivre.
 - Une mise à jour ne touche jamais au cerveau ni aux réglages : elle remplace seulement le programme.
 """
 from __future__ import annotations
@@ -36,7 +38,9 @@ DELAI = 5.0
 DUREE_CACHE = 24 * 3600
 DUREE_CACHE_ERREUR = 3600     # hors ligne : on réessaie au plus une fois l'heure
 FICHIER_CACHE = "derniere_version.json"
-MODES_AUTO = ("uv", "pipx", "pip")
+MODES_AUTO = ("uv", "pipx", "pip")          # installations que le programme remplace lui-même (aussi le labo)
+MODES_MAJ = (*MODES_AUTO, "git")             # + copie git qui avance seule (TASK-107); le labo garde son propre chemin git
+DELAI_GIT = 15
 
 
 # ---------- versions
@@ -209,6 +213,56 @@ def commande_maj(mode: str, tag: str | None = None, source: str | None = None) -
     return None
 
 
+def racine_programme() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def etat_git(racine: Path | None = None, executer=None) -> tuple[bool, str]:
+    """La copie git peut-elle avancer toute seule? (vrai, "") ou (faux, raison). Lecture seulement."""
+    racine = Path(racine or racine_programme())
+    git = _trouver("git")
+    if not git:
+        return False, t("git est introuvable sur cet ordinateur.")
+    executer = executer or subprocess.run
+
+    def lancer(*args):
+        try:
+            r = executer([git, "-C", str(racine), *args], capture_output=True, text=True, timeout=DELAI_GIT,
+                         stdin=subprocess.DEVNULL)
+            return r.returncode, (r.stdout or "").strip()
+        except Exception:  # noqa: BLE001
+            return 1, ""
+    if lancer("symbolic-ref", "-q", "HEAD")[0] != 0:
+        return False, t("la copie git n’est sur aucune branche.")
+    if lancer("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")[0] != 0:
+        return False, t("la branche ne suit aucune branche distante.")
+    code, sortie = lancer("status", "--porcelain", "--untracked-files=no")
+    if code != 0:
+        return False, t("l’état de la copie git est illisible.")
+    if sortie:
+        return False, t("des fichiers ont été modifiés dans la copie git.")
+    return True, ""
+
+
+def etapes_git(racine: Path | None = None, executer=None) -> list[list[str]] | None:
+    """Copie git propre : avance seule (jamais de fusion ni d'écrasement), puis réinstalle le programme comme le fait
+    CERVEAU.cmd à chaque ouverture."""
+    racine = Path(racine or racine_programme())
+    pret, _ = etat_git(racine, executer)
+    if not pret:
+        return None
+    return [[_trouver("git"), "-C", str(racine), "pull", "--ff-only"],
+            [sys.executable, "-m", "pip", "install", "-q", "--disable-pip-version-check", "-e", str(racine)]]
+
+
+def etapes_maj(mode: str, tag: str | None = None, source: str | None = None, executer=None) -> list[list[str]] | None:
+    """Les commandes de la mise à jour, dans l'ordre, ou None si on ne doit pas (ou ne peut pas) la lancer."""
+    if mode == "git":
+        return etapes_git(executer=executer)
+    cmd = commande_maj(mode, tag, source)
+    return [cmd] if cmd else None
+
+
 def commande_ytdlp(mode: str) -> list[str]:
     """Met à jour le téléchargeur (yt-dlp) dans l'environnement de reelcortex."""
     if mode == "uv":
@@ -229,10 +283,14 @@ def _texte_commande(cmd: list[str]) -> str:
 
 def instructions(mode: str, tag: str | None = None) -> str:
     """Marche à suivre quand le programme ne se met pas à jour lui-même."""
-    racine = Path(__file__).resolve().parent.parent
+    racine = racine_programme()
     if mode == "git":
-        return t("Copie de travail git ({0}) : fais « git pull » dans ce dossier, puis relance le cerveau. "
-                 "Rien n’est fait automatiquement ici.", str(racine))
+        pret, raison = etat_git(racine)
+        if pret:
+            return t("Copie de travail git ({0}) : « Mettre à jour » récupère la nouvelle version (git pull, sans "
+                     "jamais rien fusionner ni écraser), puis relance le cerveau.", str(racine))
+        return t("Copie de travail git ({0}) : mise à jour automatique impossible, car {1} Fais « git pull » dans ce "
+                 "dossier, puis relance le cerveau.", str(racine), raison)
     if mode == "source":
         return t("Installé depuis un dossier source ({0}) : télécharge la nouvelle version sur {1}, puis relance "
                  "l’installation.", str(racine), f"{URL_DEPOT}/releases")
@@ -250,15 +308,17 @@ def etat(verifier: bool = True, forcer: bool = False, cache: Path | None = None,
     mode = mode_installation()
     d = derniere_version(forcer=forcer, cache=cache, lire=lire) if (verifier or forcer) else {}
     derniere = d.get("version")
-    cmd = commande_maj(mode, d.get("tag"))
+    cmds = etapes_maj(mode, d.get("tag")) if plus_recente(derniere, __version__) else (
+        None if mode == "git" else etapes_maj(mode, d.get("tag")))
     verifie = d.get("verifie")
     return {
         "version": __version__, "verifier": verifier, "derniere": derniere,
         "nouvelle": plus_recente(derniere, __version__), "url": d.get("url") or f"{URL_DEPOT}/releases",
         "notes": d.get("notes", ""), "erreur": d.get("erreur"),
         "verifie_le": datetime.fromtimestamp(verifie, timezone.utc).isoformat() if verifie else None,
-        "mode": mode, "auto": mode in MODES_AUTO and cmd is not None,
-        "commande": _texte_commande(cmd) if cmd else "", "instructions": instructions(mode, d.get("tag")),
+        "mode": mode, "auto": mode in MODES_MAJ and cmds is not None,
+        "commande": " && ".join(_texte_commande(c) for c in cmds) if cmds else "",
+        "instructions": instructions(mode, d.get("tag")),
         "maj": dict(STATUT),
     }
 
@@ -300,20 +360,26 @@ def ligne_cmd(args: list[str]) -> str:
     return " ".join('"' + a.replace("%", "%%") + '"' for a in args)
 
 
-def script_windows(cmd: list[str], pid: int, relance: list[str] | None) -> str:
-    """Petit .cmd qui attend la fin du programme (Windows verrouille un .exe en marche), met à jour, puis relance."""
+def _liste_etapes(cmd) -> list[list[str]]:
+    """Une commande (liste de mots) ou plusieurs (liste de listes) → liste de commandes."""
+    return [cmd] if cmd and isinstance(cmd[0], str) else list(cmd or [])
+
+
+def script_windows(cmd, pid: int, relance: list[str] | None) -> str:
+    """Petit .cmd qui attend la fin du programme (Windows verrouille un .exe en marche), met à jour (une commande ou
+    plusieurs, arrêt à la première qui échoue), puis relance."""
     lignes = ["@echo off", "chcp 65001 >nul", "echo reelcortex : mise a jour / update...",
               ":attendre", f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul',
-              "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto attendre)",
-              ligne_cmd(cmd),
-              "if errorlevel 1 goto echec"]
+              "if not errorlevel 1 (timeout /t 1 /nobreak >nul & goto attendre)"]
+    for etape in _liste_etapes(cmd):
+        lignes += [ligne_cmd(etape), "if errorlevel 1 goto echec"]
     if relance:
         lignes.append(f'start "" {ligne_cmd(relance)}')
     lignes += ["exit /b 0", ":echec", "echo.", "echo La mise a jour a echoue / The update failed.", "pause", "exit /b 1"]
     return "\r\n".join(lignes) + "\r\n"
 
 
-def lancer_windows(cmd: list[str], relance: list[str] | None, lancer=None) -> Path:
+def lancer_windows(cmd, relance: list[str] | None, lancer=None) -> Path:
     """Écrit le script, l'ouvre dans sa propre fenêtre; le programme doit ensuite se fermer."""
     f = Path(tempfile.gettempdir()) / f"s2b_maj_{os.getpid()}.cmd"
     f.write_text(script_windows(cmd, os.getpid(), relance), encoding="utf-8")
@@ -331,8 +397,8 @@ def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None,
     rouvre ensuite. Ailleurs : dans un fil d'exécution; l'interface suit STATUT."""
     plateforme = plateforme or sys.platform
     mode = mode_installation()
-    cmd = commande or commande_maj(mode, tag, source)
-    if mode not in MODES_AUTO or cmd is None:
+    cmd = [commande] if commande else etapes_maj(mode, tag, source)
+    if mode not in MODES_MAJ or cmd is None:
         return {"lance": False, "mode": mode, "instructions": instructions(mode, tag)}
     with _verrou:
         if STATUT["etat"] == "en_cours":
@@ -351,9 +417,13 @@ def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None,
 
     def travail():
         try:
-            r = (executer or subprocess.run)(cmd, capture_output=True, text=True, timeout=1800,
-                                             stdin=subprocess.DEVNULL)
-            sortie = ((r.stdout or "") + (r.stderr or ""))[-4000:]
+            sortie = ""
+            for etape in cmd:
+                r = (executer or subprocess.run)(etape, capture_output=True, text=True, timeout=1800,
+                                                 stdin=subprocess.DEVNULL)
+                sortie = (sortie + (r.stdout or "") + (r.stderr or ""))[-4000:]
+                if r.returncode != 0:
+                    break
             if r.returncode == 0:
                 STATUT.update(etat="ok", sortie=sortie, message=t(
                     "Mise à jour installée. Ferme le cerveau et rouvre-le pour utiliser la nouvelle version."))
@@ -364,4 +434,4 @@ def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None,
 
     threading.Thread(target=travail, daemon=True, name="s2b-maj").start()
     return {"lance": True, "mode": mode, "relance": False, "message": STATUT["message"],
-            "commande": _texte_commande(cmd)}
+            "commande": " && ".join(_texte_commande(c) for c in cmd)}

@@ -309,16 +309,17 @@ def cmd_maj(args) -> None:
             print(d["instructions"])
         else:
             tag = maj.derniere_version().get("tag") or f"v{d['derniere']}"
-            cmd = maj.commande_maj(mode, tag)
+            etapes = maj.etapes_maj(mode, tag)
             print(t("Mise à jour vers la version {0} : {1}", d["derniere"], d["commande"]))
             if sys.platform == "win32":
                 # le s2b.exe en marche ne peut pas être remplacé : une fenêtre à part fait le travail après notre sortie
-                maj.lancer_windows(cmd, None)
+                maj.lancer_windows(etapes, None)
                 print(t("La mise à jour continue dans une autre fenêtre (yt-dlp y est aussi mis à jour)."))
                 return
-            r = subprocess.run(cmd, check=False)
-            if r.returncode != 0:
-                sys.exit(t("La mise à jour a échoué (code {0}).", r.returncode))
+            for etape in etapes:
+                r = subprocess.run(etape, check=False)
+                if r.returncode != 0:
+                    sys.exit(t("La mise à jour a échoué (code {0}).", r.returncode))
             print(t("Mise à jour installée. Relance le cerveau pour utiliser la nouvelle version."))
     if args.verifier:
         return

@@ -39,6 +39,10 @@
     const s = elt('section', 'reglage');
     s.appendChild(elt('h2', 'sous-titre', _t('Version et mises à jour')));
     s.appendChild(elt('p', d.nouvelle ? 'resultat-test ok' : 'petit-texte', ligneEtat(d)));
+    if (d.verifie_le) {
+      const quand = new Date(d.verifie_le);
+      if (!isNaN(quand)) s.appendChild(elt('p', 'petit-texte', _t('Dernière vérification : {0}', quand.toLocaleString())));
+    }
     if (d.nouvelle && d.url) {
       const a = elt('a', 'petit-texte', _t('Voir les nouveautés'));
       a.href = d.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
@@ -48,7 +52,14 @@
     const verif = elt('button', 'bouton petit', _t('Vérifier maintenant'));
     verif.addEventListener('click', async () => {
       verif.disabled = true;
-      try { rendre(await lire('/api/version?forcer=true')); } catch (e) { toast(_t('Impossible : {0}', e.message)); verif.disabled = false; }
+      try {
+        const v = await lire('/api/version?forcer=true');
+        rendre(v);
+        // une réponse visible à chaque clic, même quand rien n'a changé (TASK-107)
+        if (v.nouvelle) toast(_t('Nouvelle version {0} disponible (tu as la {1}).', v.derniere, v.version), null, true);
+        else if (v.derniere) toast(_t('Vérifié : tu as la dernière version ({0}).', v.version));
+        else toast(_t('Vérification impossible pour l’instant : {0}', v.erreur || '?'), null, true);
+      } catch (e) { toast(_t('Impossible : {0}', e.message)); verif.disabled = false; }
     });
     boutons.appendChild(verif);
     if (d.nouvelle) {

@@ -9,6 +9,19 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-28
+
+### Added
+
+- **One-click update for a git working copy.** Settings › Version and updates now shows **Update** for a git
+  install too. The brain closes, the copy fast-forwards (`git pull --ff-only`, never a merge), the program is
+  reinstalled and the brain reopens. A copy with local changes, or not tracking a remote branch, is left alone and
+  the reason is shown.
+
+### Fixed
+
+- **Check now** always tells you the result, even when nothing changed, and shows when it last checked.
+
 ## [0.11.3] - 2026-12-26
 
 ### Fixed

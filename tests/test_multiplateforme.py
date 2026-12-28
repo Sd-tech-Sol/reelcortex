@@ -221,10 +221,89 @@ def test_script_windows_attend_puis_relance():
     assert '"C:\\R&D\\100%%\\uv.exe" "tool"' in s2
 
 
-def test_mettre_a_jour_git_ne_lance_rien(monkeypatch):
+def test_mettre_a_jour_git_modifiee_ne_lance_rien(monkeypatch):
     monkeypatch.setattr(maj, "mode_installation", lambda: "git")
+    monkeypatch.setattr(maj, "etat_git", lambda *a, **k: (False, "des fichiers ont été modifiés dans la copie git."))
     r = maj.mettre_a_jour("v9.9.9", executer=lambda *a, **k: pytest.fail("rien ne doit être lancé"))
-    assert r["lance"] is False and "git pull" in r["instructions"]
+    assert r["lance"] is False and "git pull" in r["instructions"] and "modifiés" in r["instructions"]
+
+
+def _faux_git(sorties):
+    """Faux git : chaque sous-commande répond (code, sortie) selon `sorties`."""
+    import subprocess
+    vus = []
+
+    def executer(cmd, **kw):
+        vus.append(cmd)
+        code, sortie = sorties.get(cmd[3], (0, ""))
+        return subprocess.CompletedProcess(cmd, code, sortie, "")
+    return executer, vus
+
+
+def test_etat_git_exige_branche_suivie_et_copie_propre(monkeypatch, tmp_path):
+    monkeypatch.setattr(maj, "_trouver", lambda nom: "/outils/git")
+    ex, vus = _faux_git({})
+    assert maj.etat_git(tmp_path, ex) == (True, "")
+    assert all(c[:3] == ["/outils/git", "-C", str(tmp_path)] for c in vus)  # lecture seulement
+    assert {c[3] for c in vus} == {"symbolic-ref", "rev-parse", "status"}
+    assert maj.etat_git(tmp_path, _faux_git({"symbolic-ref": (1, "")})[0])[0] is False      # tête détachée
+    assert maj.etat_git(tmp_path, _faux_git({"rev-parse": (128, "")})[0])[0] is False       # pas de branche suivie
+    pret, raison = maj.etat_git(tmp_path, _faux_git({"status": (0, " M reelcortex/maj.py")})[0])
+    assert pret is False and "modifiés" in raison
+    monkeypatch.setattr(maj, "_trouver", lambda nom: None)
+    assert maj.etat_git(tmp_path, ex)[0] is False
+
+
+def test_etapes_git_avance_seule_puis_reinstalle(monkeypatch, tmp_path):
+    monkeypatch.setattr(maj, "_trouver", lambda nom: "/outils/git")
+    etapes = maj.etapes_git(tmp_path, _faux_git({})[0])
+    assert etapes[0] == ["/outils/git", "-C", str(tmp_path), "pull", "--ff-only"]
+    assert etapes[1][1:4] == ["-m", "pip", "install"] and etapes[1][-2:] == ["-e", str(tmp_path)]
+    assert maj.etapes_git(tmp_path, _faux_git({"status": (0, " M x")})[0]) is None
+
+
+def test_mettre_a_jour_git_dans_un_fil(monkeypatch):
+    import subprocess
+    import time
+    monkeypatch.setattr(maj, "mode_installation", lambda: "git")
+    monkeypatch.setattr(maj, "etapes_git", lambda **k: [["git", "pull", "--ff-only"], ["py", "-m", "pip"]])
+    vus = []
+
+    def executer(cmd, **kw):
+        vus.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    r = maj.mettre_a_jour("v9.9.9", executer=executer, plateforme="linux")
+    assert r["lance"] and "git pull --ff-only" in r["commande"]
+    for _ in range(200):
+        if maj.STATUT["etat"] != "en_cours":
+            break
+        time.sleep(0.01)
+    assert maj.STATUT["etat"] == "ok" and vus == [["git", "pull", "--ff-only"], ["py", "-m", "pip"]]
+
+
+def test_mettre_a_jour_git_s_arrete_au_premier_echec(monkeypatch):
+    import subprocess
+    import time
+    monkeypatch.setattr(maj, "mode_installation", lambda: "git")
+    monkeypatch.setattr(maj, "etapes_git", lambda **k: [["git", "pull", "--ff-only"], ["py", "-m", "pip"]])
+    vus = []
+
+    def executer(cmd, **kw):
+        vus.append(cmd)
+        return subprocess.CompletedProcess(cmd, 1, "", "fatal: Not possible to fast-forward")
+    maj.mettre_a_jour("v9.9.9", executer=executer, plateforme="linux")
+    for _ in range(200):
+        if maj.STATUT["etat"] != "en_cours":
+            break
+        time.sleep(0.01)
+    assert maj.STATUT["etat"] == "echec" and vus == [["git", "pull", "--ff-only"]]
+    assert "fast-forward" in maj.STATUT["sortie"]
+
+
+def test_script_windows_plusieurs_etapes():
+    s = maj.script_windows([["C:\\git.exe", "-C", "C:\\rc", "pull", "--ff-only"], ["C:\\py.exe", "-m", "pip"]], 7, None)
+    assert s.count("if errorlevel 1 goto echec") == 2
+    assert s.index('"pull" "--ff-only"') < s.index('"-m" "pip"')
 
 
 def test_mettre_a_jour_pip_dans_un_fil(monkeypatch):
@@ -277,6 +356,7 @@ def test_api_version(tmp_path, monkeypatch):
 def test_api_maj_protegee_et_sans_effet_sur_une_copie_git(tmp_path, monkeypatch):
     _faux_reseau(monkeypatch)
     monkeypatch.setattr(maj, "mode_installation", lambda: "git")
+    monkeypatch.setattr(maj, "etat_git", lambda *a, **k: (False, "des fichiers ont été modifiés dans la copie git."))
     cl = TestClient(creer_app(cerveau_factice(tmp_path / "c", n=1)))
     assert cl.post("/api/maj").status_code == 403  # sans l'en-tête maison
     assert cl.post("/api/maj", headers={**ENTETES, "Origin": "https://exemple.invalid"}).status_code == 403
@@ -302,6 +382,7 @@ def test_cli_version(capsys, monkeypatch):
 
 def test_cli_maj_verifier_seulement(capsys, monkeypatch):
     _faux_reseau(monkeypatch)
+    monkeypatch.setattr(maj, "etat_git", lambda *a, **k: (True, ""))  # lecture de l'état git : pas une mise à jour
     monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: pytest.fail("rien ne doit être lancé"))
     assert cli.main(["update", "--verifier"]) == 0
     assert "99.0.0" in capsys.readouterr().out

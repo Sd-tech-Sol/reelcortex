@@ -540,7 +540,6 @@
  "Constellations": "Constellations",
  "Continuer": "Continue",
  "Cookies enregistrés. Réessaie tes vidéos en échec.": "Cookies saved. Retry your failed videos.",
- "Copie de travail git ({0}) : fais « git pull » dans ce dossier, puis relance le cerveau. Rien n’est fait automatiquement ici.": "Git working copy ({0}): run “git pull” in this folder, then restart the brain. Nothing is done automatically here.",
  "Copie à jour dans {0} : {1} nouveau(x), {2} mis à jour, {3} conflit(s).": "Copy up to date in {0}: {1} new, {2} updated, {3} conflict(s).",
  "Copier": "Copy",
  "Copier la consigne": "Copy the instruction",
@@ -3548,5 +3547,15 @@
  "{0} Mo": "{0} MB",
  "{0} ko": "{0} kB",
  "Une ancienne copie non chiffrée reste dans {0}. Elle n’est pas effacée : supprime-la toi-même si le nuage ne doit rien pouvoir lire.": "An old unencrypted copy remains in {0}. It is not deleted: remove it yourself if the cloud must not be able to read anything.",
- "Plusieurs sauvegardes ici : choisis laquelle.": "Several backups here: choose which one."
+ "Plusieurs sauvegardes ici : choisis laquelle.": "Several backups here: choose which one.",
+ "git est introuvable sur cet ordinateur.": "git cannot be found on this computer.",
+ "la copie git n’est sur aucune branche.": "the git working copy is not on a branch.",
+ "la branche ne suit aucune branche distante.": "the branch does not track a remote branch.",
+ "l’état de la copie git est illisible.": "the state of the git working copy cannot be read.",
+ "des fichiers ont été modifiés dans la copie git.": "files have been changed in the git working copy.",
+ "Copie de travail git ({0}) : « Mettre à jour » récupère la nouvelle version (git pull, sans jamais rien fusionner ni écraser), puis relance le cerveau.": "Git working copy ({0}): “Update” fetches the new version (git pull, never merging or overwriting anything), then restarts the brain.",
+ "Copie de travail git ({0}) : mise à jour automatique impossible, car {1} Fais « git pull » dans ce dossier, puis relance le cerveau.": "Git working copy ({0}): automatic update is not possible, because {1} Run “git pull” in this folder, then restart the brain.",
+ "Vérifié : tu as la dernière version ({0}).": "Checked: you have the latest version ({0}).",
+ "Vérification impossible pour l’instant : {0}": "Cannot check right now: {0}",
+ "Dernière vérification : {0}": "Last checked: {0}"
 }
