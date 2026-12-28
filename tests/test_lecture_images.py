@@ -42,7 +42,7 @@ def lobe(tmp_path):
 def faux_lecteur(monkeypatch, texte="texte lu ici"):
     appels = []
 
-    def lire(f, arret=lambda: False):
+    def lire(f, arret=lambda: False, pages=None):
         appels.append(f.name)
         return texte
     monkeypatch.setattr(lecture_images, "lire_fichier", lire)
@@ -107,7 +107,7 @@ def test_document_modifie_ou_efface(lobe, monkeypatch):
 def test_lobe_delie_pendant_la_lecture(lobe, monkeypatch):
     cfg, l, _ = lobe
 
-    def lire(f, arret=lambda: False):
+    def lire(f, arret=lambda: False, pages=None):
         lobes.retirer(cfg, l["id"])
         return "x"
     monkeypatch.setattr(lecture_images, "lire_fichier", lire)
@@ -134,7 +134,7 @@ def test_indexeur_cede_la_place_et_reglage(lobe, monkeypatch):
     ix = lobes.Indexeur(lambda: cfg, lambda g, **k: evenements.append(k.get("etape")))
     commence, continuer = threading.Event(), threading.Event()
 
-    def lire(f, arret=lambda: False):
+    def lire(f, arret=lambda: False, pages=None):
         commence.set()
         continuer.wait(10)
         return "y"
@@ -174,3 +174,33 @@ def test_config_par_defaut(tmp_path):
     (tmp_path / "c").mkdir()
     preparer_cerveau(tmp_path / "c")
     assert Config.charger(tmp_path / "c").data["lobes"]["lire_images"] is True
+
+
+def test_gros_pdf_interrompu_sans_cesse_finit(tmp_path, monkeypatch):
+    """L'indexeur demande la place toutes les deux minutes : un PDF plus long que ça doit avancer quand même."""
+    racine = tmp_path / "cerveau"
+    racine.mkdir()
+    cfg = preparer_cerveau(racine)
+    d = tmp_path / "gros"
+    d.mkdir()
+    feuilles = [Image.new("RGB", (200, 200), (i * 9, 90, 90)) for i in range(12)]
+    feuilles[0].save(d / "gros.pdf", save_all=True, append_images=feuilles[1:])
+    l = lobes.ajouter(cfg, str(d), "Gros")
+    lobes.indexer(cfg, l)
+    lues = []
+
+    def lire(im):
+        lues.append(1)
+        return f"feuille{len(lues)}"
+    monkeypatch.setattr(lecture_images, "lire_image", lire)
+    for essai in range(40):
+        presse = iter([False])  # la place est demandée dès que la lecture du document commence
+        r = lecture_images.passe(cfg, l, lambda: next(presse, True))
+        if r["lus"]:
+            break
+    assert r["lus"] == 1 and len(lues) == 12 and essai == 11  # une page au moins par essai, aucune relue
+    texte = lobes.document(cfg, l, "gros.pdf")["texte"]
+    assert [f"[Page {i}," in texte for i in range(1, 13)] == [True] * 12 and "feuille12" in texte
+    db = lobes._base(cfg, l["id"])
+    assert db.execute("SELECT COUNT(*) FROM textes_images").fetchone()[0] == 1  # les pages gardées sont rangées
+    db.close()

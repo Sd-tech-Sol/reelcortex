@@ -11,6 +11,13 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.8] - 2026-12-28
+
+### Fixed
+
+- **Large scanned PDFs are read to the end.** Reading a long scanned PDF was interrupted by the regular check for new
+  files and started over from the first page, so it could never finish. Each page is now kept as soon as it is read.
+
 ## [0.11.7] - 2026-12-28
 
 ### Added

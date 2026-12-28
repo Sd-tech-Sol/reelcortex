@@ -4,7 +4,7 @@ Tout se passe sur cet ordinateur : RapidOCR (Apache-2.0) avec les modèles livr�
 là pour la transcription. Aucun fichier n'est envoyé ni téléchargé; les documents du lobe sont seulement lus.
 
 L'indexation reste rapide : elle range d'abord les noms et les textes. Cette lecture vient après, en arrière-plan :
-- un document à la fois, enregistré aussitôt : fermée, elle reprend où elle était;
+- un document à la fois, page par page pour un PDF, enregistré aussitôt : fermée, elle reprend où elle était;
 - les vrais documents d'abord, les archives et fichiers temporaires ensuite;
 - un contenu identique (SHA-256) n'est lu qu'une fois, peu importe le nombre de copies;
 - la moitié des cœurs au plus, et elle cède la place dès que l'indexeur a du nouveau.
@@ -130,15 +130,28 @@ def _lire_fichier_image(f: Path) -> str:
         return lire_image(ImageOps.exif_transpose(im) or im)
 
 
-def _lire_pdf(f: Path, arret: Callable[[], bool]) -> str:
-    """Seulement les pages numérisées (une image et presque pas de texte), avec leur numéro de page."""
+class Pages:
+    """Pages déjà lues d'un PDF. Ici en mémoire; dans une passe, gardées dans l'index au fur et à mesure."""
+
+    def __init__(self):
+        self.connues: dict[int, str] = {}
+
+    def noter(self, i: int, texte: str) -> None:
+        self.connues[i] = texte
+
+
+def _lire_pdf(f: Path, arret: Callable[[], bool], pages: Pages) -> str:
+    """Seulement les pages numérisées (une image et presque pas de texte), avec leur numéro de page. Interrompue, la
+    lecture reprend à la page suivante, et chaque essai lit au moins une page : même un très gros PDF finit."""
     import pypdfium2 as pdfium
     import pypdfium2.raw as brut
 
-    morceaux, pdf = [], pdfium.PdfDocument(str(f))
+    pdf, avance = pdfium.PdfDocument(str(f)), False
     try:
         for i in range(min(len(pdf), lobes.MAX_PAGES_PDF)):
-            if arret():
+            if i in pages.connues:
+                continue
+            if avance and arret():
                 raise Interrompu
             page = pdf[i]
             try:
@@ -149,19 +162,19 @@ def _lire_pdf(f: Path, arret: Callable[[], bool]) -> str:
                 texte = lire_image(page.render(scale=COTE / max(page.get_size())).to_pil())
             finally:
                 page.close()
-            if texte:
-                morceaux.append(f"[Page {i + 1}, texte lu dans l'image]\n{texte}")
+            pages.noter(i, texte)
+            avance = True
     finally:
         pdf.close()
-    return "\n\n".join(morceaux)
+    return "\n\n".join(f"[Page {i + 1}, texte lu dans l'image]\n{x}" for i, x in sorted(pages.connues.items()) if x)
 
 
 class Interrompu(Exception):
     pass
 
 
-def lire_fichier(f: Path, arret: Callable[[], bool] = lambda: False) -> str:
-    return _lire_pdf(f, arret) if f.suffix.lower() == ".pdf" else _lire_fichier_image(f)
+def lire_fichier(f: Path, arret: Callable[[], bool] = lambda: False, pages: Pages | None = None) -> str:
+    return _lire_pdf(f, arret, pages or Pages()) if f.suffix.lower() == ".pdf" else _lire_fichier_image(f)
 
 
 # ------------------------------------------------------------------ la passe d'un lobe
@@ -213,6 +226,32 @@ def _empreinte(f: Path) -> str:
     return h.hexdigest()
 
 
+class _PagesGardees(Pages):
+    """Les pages d'un PDF en cours de lecture, dans l'index du lobe, sous « empreinte#page »."""
+
+    def __init__(self, cfg: Config, ident: str, empreinte: str):
+        super().__init__()
+        self.cfg, self.ident, self.empreinte = cfg, ident, empreinte
+        db = lobes._base(cfg, ident)
+        try:
+            for cle, texte in db.execute("SELECT empreinte, texte FROM textes_images WHERE empreinte GLOB ?",
+                                         (empreinte + "#*",)):
+                self.connues[int(cle.rsplit("#", 1)[1])] = texte
+        finally:
+            db.close()
+
+    def noter(self, i: int, texte: str) -> None:
+        super().noter(i, texte)
+        if not lobes._fichier_index(self.cfg, self.ident).exists():  # lobe délié : on ne recrée pas son index
+            raise Interrompu
+        db = lobes._base(self.cfg, self.ident)
+        try:
+            db.execute("INSERT OR REPLACE INTO textes_images VALUES (?, ?)", (f"{self.empreinte}#{i}", texte))
+            db.commit()
+        finally:
+            db.close()
+
+
 def passe(cfg: Config, lobe: dict, arret: Callable[[], bool] = lambda: False,
           progres: Callable[[int, int], None] | None = None) -> dict:
     """Lit ce qui ne l'a pas encore été. La base n'est ouverte que le temps d'écrire : rien n'est verrouillé."""
@@ -240,7 +279,8 @@ def passe(cfg: Config, lobe: dict, arret: Callable[[], bool] = lambda: False,
             db = lobes._base(cfg, lobe["id"])
             connu = db.execute("SELECT texte FROM textes_images WHERE empreinte = ?", (empreinte,)).fetchone()
             db.close()
-            texte = connu[0] if connu else lobes._texte_propre(lire_fichier(f, arret))
+            texte = connu[0] if connu else lobes._texte_propre(
+                lire_fichier(f, arret, _PagesGardees(cfg, lobe["id"], empreinte)))
             bilan["copies"] += bool(connu)
             apres = f.stat()
             if (avant.st_mtime, avant.st_size) != (apres.st_mtime, apres.st_size):
@@ -273,6 +313,7 @@ def _enregistrer(cfg: Config, ident: str, rowid: int, chemin: str, empreinte: st
                        ("\n\n".join(x for x in (r[0], texte) if x)[:lobes.MAX_CARACTERES], rowid))
         if empreinte:
             db.execute("INSERT OR IGNORE INTO textes_images VALUES (?, ?)", (empreinte, texte))
+            db.execute("DELETE FROM textes_images WHERE empreinte GLOB ?", (empreinte + "#*",))  # le document est complet
         db.execute("INSERT OR REPLACE INTO lus_images VALUES (?, ?, ?)", (chemin, empreinte, len(texte)))
         db.commit()
     finally:

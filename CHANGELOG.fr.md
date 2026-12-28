@@ -11,6 +11,14 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.8] - 2026-12-28
+
+### Corrections
+
+- **Les gros PDF numérisés sont lus jusqu'au bout.** La lecture d'un long PDF numérisé était interrompue par la
+  vérification régulière des nouveaux fichiers et recommençait à la première page : elle pouvait ne jamais finir. Chaque
+  page est maintenant gardée dès qu'elle est lue.
+
 ## [0.11.7] - 2026-12-28
 
 ### Ajouts
