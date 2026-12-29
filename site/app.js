@@ -45,10 +45,21 @@
     document.querySelectorAll('[data-langue]').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.langue === langue));
     });
+    etiqueterTableaux();
     marquerImagesManquantes();
     if (sauver) {
       try { localStorage.setItem(CLE_LANGUE, langue); } catch (e) { /* stockage refusé : tant pis */ }
     }
+  }
+
+  // sur un petit écran, chaque ligne d'un tableau devient une fiche : le nom de la colonne s'écrit devant sa valeur
+  function etiqueterTableaux() {
+    document.querySelectorAll('table').forEach(function (tab) {
+      var noms = Array.prototype.map.call(tab.querySelectorAll('thead th'), function (th) { return th.textContent; });
+      tab.querySelectorAll('tbody tr').forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (c, i) { if (i) c.setAttribute('data-colonne', noms[i]); });
+      });
+    });
   }
 
   function langueDeDepart() {
@@ -150,6 +161,14 @@
     visionneuse.addEventListener('click', function (e) { if (e.target === visionneuse) visionneuse.close(); });
   }
 
+  // le film joue seulement quand on le voit, et jamais si l'appareil demande moins de mouvement
+  var film = document.querySelector('.film');
+  if (film && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { var p = film.play(); if (p && p.catch) p.catch(function () { /* lecture refusée : les boutons restent */ }); } else film.pause();
+    }, { threshold: .5 }).observe(film);
+  }
+
   appliquerLangue(langueDeDepart(), false);
 
   // ------------------------------------------------------------------ le cerveau vivant (TASK-095)
@@ -244,19 +263,26 @@
     var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     return 'rgb(' + Math.round(r + (255 - r) * k) + ',' + Math.round(g + (255 - g) * k) + ',' + Math.round(b + (255 - b) * k) + ')';
   }
+  // dessinée une fois à part, puis posée d'un bloc : pendant un fondu, le texte, le fond et le liseré ne se voient pas
+  // l'un à travers l'autre (et ça coûte moins à chaque image)
+  var pilules = {}, POLICE = '';
   function pilule(x, y, texte, couleur, alpha, centre) {
-    ctx.textAlign = 'start';
-    var larg = ctx.measureText(texte).width, h = 22, l = larg + 22, x0 = centre ? x - l / 2 : x, y0 = y - h / 2;
+    var cle = texte + couleur + dpr, p = pilules[cle], marge = 16;
+    if (!p) {
+      ctx.textAlign = 'start';
+      var l = ctx.measureText(texte).width + 26, h = 26, c = document.createElement('canvas');
+      c.width = Math.ceil((l + marge * 2) * dpr); c.height = Math.ceil((h + marge * 2) * dpr);
+      var g = c.getContext('2d'); g.scale(dpr, dpr); g.translate(marge, marge);
+      g.font = POLICE; g.textBaseline = 'middle';
+      g.shadowColor = couleur; g.shadowBlur = 14 * dpr; g.fillStyle = 'rgba(6,10,24,.62)';
+      g.beginPath(); g.roundRect ? g.roundRect(0, 0, l, h, 13) : g.rect(0, 0, l, h); g.fill();
+      g.shadowBlur = 0; g.globalAlpha = .7; g.strokeStyle = couleur; g.lineWidth = 1; g.stroke();
+      g.globalAlpha = 1; g.fillStyle = couleur; g.beginPath(); g.arc(12, h / 2, 3, 0, 6.2832); g.fill();
+      g.fillStyle = teinte(couleur, .55); g.fillText(texte, 20, h / 2 + .5);
+      p = pilules[cle] = { c: c, l: l, h: h };
+    }
     ctx.globalAlpha = alpha;
-    ctx.shadowColor = couleur; ctx.shadowBlur = 14;
-    ctx.fillStyle = 'rgba(6,10,24,.62)';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, l, h, 11) : ctx.rect(x0, y0, l, h); ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.globalAlpha = alpha * .7; ctx.strokeStyle = couleur; ctx.lineWidth = 1; ctx.stroke();
-    ctx.globalAlpha = alpha; ctx.fillStyle = couleur;
-    ctx.beginPath(); ctx.arc(x0 + 10, y, 2.6, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = teinte(couleur, .55); ctx.fillText(texte, x0 + 17, y + .5);
-    return [x0, y0, l, h];
+    ctx.drawImage(p.c, (centre ? x - p.l / 2 : x) - marge, y - p.h / 2 - marge, p.l + marge * 2, p.h + marge * 2);
   }
 
   var L = 0, H = 0, dpr = 1, cx = 0, cy = 0, echelle = 1, mobile = false;
@@ -372,15 +398,15 @@
     ctx.globalCompositeOperation = 'source-over';
     // les noms : quelques fiches sur le cerveau, les sujets sur le graphe
     if (!mobile && L > 980 && e.naissance === undefined) {
-      ctx.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'middle';
+      POLICE = POLICE || '500 14px ' + getComputedStyle(document.body).fontFamily; ctx.font = POLICE; ctx.textBaseline = 'middle';
       var fr = langue === 'fr';
       if (e.de === 0 && e.vers === 0 || e.de === 0 && e.m < .15) {
         var noms = fr && FR.etiquettes && FR.etiquettes.length ? FR.etiquettes : ETIQUETTES_EN, places = [];
         etiquetes.forEach(function (et) {
           var q3 = proj[et.i], vis = lisser((q3.z - .15) / .35) * (1 - e.m / .15);
           if (vis <= .02) return;
-          var texte = noms[et.texte], l = ctx.measureText(texte).width + 22, coul = COULEURS[points[et.i].s];
-          var gauche = q3.x + 18 + l > L - 8, tx = gauche ? q3.x - 18 - l : q3.x + 18, ty = q3.y - 16, boite = [tx, ty - 11, l, 22];
+          var texte = noms[et.texte], l = ctx.measureText(texte).width + 26, coul = COULEURS[points[et.i].s];
+          var gauche = q3.x + 18 + l > L - 8, tx = gauche ? q3.x - 18 - l : q3.x + 18, ty = q3.y - 16, boite = [tx, ty - 13, l, 26];
           if (places.some(function (b2) { return boite[0] < b2[0] + b2[2] + 6 && b2[0] < boite[0] + boite[2] + 6 && boite[1] < b2[1] + b2[3] + 4 && b2[1] < boite[1] + boite[3] + 4; })) return;
           places.push(boite);
           ctx.globalAlpha = vis * .8; ctx.strokeStyle = coul; ctx.lineWidth = 1;

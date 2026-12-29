@@ -25,6 +25,7 @@ cookies*.txt
 Cerveau_Videos/
 00_BOITE_DEPOT/
 *.mp4
+!site/en-mouvement.mp4
 *.mov
 *.mkv
 *.webm

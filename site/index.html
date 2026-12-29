@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>ReelCortex: open-source, local-first second brain for videos and documents</title>
   <meta name="description" content="ReelCortex is a free, open-source, local-first app that turns the videos you save, short or long (Reels, TikToks, YouTube Shorts, full YouTube videos, documentaries, courses, video files), and your PDFs and Word documents into searchable Markdown notes: a dashboard of what you learned, a 2D or 3D knowledge graph and a space atlas. Link your Obsidian vault or other folders too. Whisper + Ollama, Claude or Codex. Windows, macOS, Linux, with a phone companion.">
@@ -17,7 +17,13 @@
   <meta property="og:image" content="https://sd-tech-sol.github.io/reelcortex/images/social_preview.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="ReelCortex: a glowing 3D brain where every point of light is a note">
+  <meta property="og:locale" content="en_CA">
+  <meta property="og:locale:alternate" content="fr_CA">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ReelCortex: the videos and documents you save, as a searchable second brain">
+  <meta name="twitter:description" content="Open-source and local-first: short and long videos, video files and PDFs become searchable notes, on your own computer.">
   <meta name="twitter:image" content="https://sd-tech-sol.github.io/reelcortex/images/social_preview.png">
   <link rel="alternate" hreflang="en" href="https://sd-tech-sol.github.io/reelcortex/">
   <link rel="alternate" hreflang="fr" href="https://sd-tech-sol.github.io/reelcortex/?lang=fr">
@@ -49,7 +55,7 @@
         <button type="button" data-langue="en" aria-pressed="true" lang="en">EN</button>
         <button type="button" data-langue="fr" aria-pressed="false" lang="fr">FR</button>
       </div>
-      <a class="bouton discret" href="https://github.com/Sd-tech-Sol/reelcortex">
+      <a class="bouton discret" href="https://github.com/Sd-tech-Sol/reelcortex" aria-label="GitHub">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
         <span>GitHub</span>
       </a>
@@ -64,10 +70,9 @@
         <p class="chapeau" data-i18n="hero.lead">Saved reels, two-hour documentaries, courses, PDFs: ReelCortex watches and reads them for you, even overnight, and turns each one into a clear note with its summary, steps, quantities and source. Everything lands in one brain you can search and explore, beside the notes you already have, on your computer, your laptop and your phone.</p>
         <div class="actions">
           <a class="bouton principal" href="demo/?lang=en" id="lien-demo" data-i18n="hero.demo">Try the live demo</a>
-          <a class="bouton" href="tutorials/" data-tutorials-link data-i18n="hero.tutorials">Watch tutorials</a>
           <a class="bouton" href="#install" data-i18n="hero.install">Install for free</a>
-          <a class="bouton" href="https://github.com/Sd-tech-Sol/reelcortex" data-i18n="hero.source">View the source code</a>
         </div>
+        <p class="liens-heros"><a href="tutorials/" data-tutorials-link data-i18n="hero.tutorials">Watch tutorials</a> <a href="https://github.com/Sd-tech-Sol/reelcortex" data-i18n="hero.source">View the source code</a></p>
         <p class="note-heros" data-i18n="hero.note">Open source (MIT) and local-first. Windows, macOS and Linux, with your phone as a companion.</p>
       </div>
       <p class="legende-heros" aria-hidden="true" data-i18n="hero.caption">Each point of light is a note it learned. The brain turns into the graph of your topics, then the Atlas, then back.</p>
@@ -129,7 +134,7 @@
         <figure><button type="button" class="agrandir"><img src="images/devices.webp" alt="Devices: pair a phone or a computer with a QR code" data-i18n-alt="shots.ga19" width="1600" height="900" loading="lazy"></button><figcaption data-i18n="shots.g19">Pair a phone or a computer with a code.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/new_project.webp" alt="New brain: a brain of notes or a code project from a template" data-i18n-alt="shots.ga20" width="1600" height="900" loading="lazy"></button><figcaption data-i18n="shots.g20">New brains and code projects from templates.</figcaption></figure>
         <figure><button type="button" class="agrandir"><img src="images/files.webp" alt="A note with its Open folder button: plain Markdown files" data-i18n-alt="shots.ga21" width="1600" height="900" loading="lazy"></button><figcaption data-i18n="shots.g21">Every note is a Markdown file you own.</figcaption></figure>
-        <figure class="g-grand"><button type="button" class="agrandir"><img src="images/demo.webp" alt="In motion: the brain forms, a note opens, a search, the Atlas" data-i18n-alt="shots.ga22" width="880" height="496" loading="lazy"></button><figcaption data-i18n="shots.g22">In motion: the brain forms, a note opens, search, the Atlas.</figcaption></figure>
+        <figure class="g-grand"><video class="film" src="en-mouvement.mp4" poster="images/en_mouvement.webp" width="1280" height="720" muted loop playsinline controls preload="none" aria-label="In motion: the brain forms, a link is pasted, the note is written" data-i18n-aria="shots.ga22"></video><figcaption data-i18n="shots.g22">In motion: the brain forms, a link is pasted, the note is written.</figcaption></figure>
       </div>
     </section>
 
@@ -143,19 +148,19 @@
       </div>
       <div class="panneau" role="tabpanel" id="pan-windows" aria-labelledby="tab-windows">
         <p data-i18n="install.win1">Open <strong>PowerShell</strong> and paste:</p>
-        <div class="commande"><code>irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
+        <div class="commande"><code tabindex="0">irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
         <p data-i18n="install.win2">Or download the installer (<code>.exe</code>) from the <a href="https://github.com/Sd-tech-Sol/reelcortex/releases/latest">latest release</a>. No administrator rights needed.</p>
-        <p class="remarque" data-i18n="install.win3">The app is not code-signed yet. If Windows shows “Windows protected your PC”, choose <em>More info</em>, then <em>Run anyway</em>.</p>
+        <p class="remarque" data-i18n="install.win3"><strong>Good to know:</strong> The app is not code-signed yet. If Windows shows “Windows protected your PC”, choose <em>More info</em>, then <em>Run anyway</em>.</p>
       </div>
       <div class="panneau" role="tabpanel" id="pan-macos" aria-labelledby="tab-macos" hidden>
         <p data-i18n="install.mac1">Open <strong>Terminal</strong> and paste:</p>
-        <div class="commande"><code>curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
-        <p class="remarque" data-i18n="install.mac2">Not code-signed yet: if macOS blocks the launcher, right-click it and choose <em>Open</em>, or allow it in System Settings, Privacy &amp; Security.</p>
+        <div class="commande"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
+        <p class="remarque" data-i18n="install.mac2"><strong>Good to know:</strong> Not code-signed yet: if macOS blocks the launcher, right-click it and choose <em>Open</em>, or allow it in System Settings, Privacy &amp; Security.</p>
       </div>
       <div class="panneau" role="tabpanel" id="pan-linux" aria-labelledby="tab-linux" hidden>
         <p data-i18n="install.lin1">Open a terminal and paste:</p>
-        <div class="commande"><code>curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
-        <p class="remarque" data-i18n="install.lin2">Tested on Ubuntu. Other distributions with a recent glibc should work.</p>
+        <div class="commande"><code tabindex="0">curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | sh</code><button type="button" class="copier" data-i18n="copy">Copy</button></div>
+        <p class="remarque" data-i18n="install.lin2"><strong>Good to know:</strong> Tested on Ubuntu. Other distributions with a recent glibc should work.</p>
       </div>
       <p class="petit" data-i18n="install.after">Updates are one click in the app and never touch your notes or settings. Prefer to read a script before running it? Download it first, read it, then run it. Developers can also <a href="https://github.com/Sd-tech-Sol/reelcortex/blob/main/CONTRIBUTING.md">install from source</a>.</p>
       <p class="annonce" role="status" aria-live="polite"></p>
