@@ -1,0 +1,30 @@
+# Known vulnerabilities in what ReelCortex installs, every week and on demand (public repository only).
+name: Security
+
+on:
+  schedule:
+    - cron: "17 7 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Python packages
+        run: |
+          python -m venv app && app/bin/pip -q install ".[app,anthropic]"
+          app/bin/pip freeze | grep -v "reelcortex" > installed.txt
+          python -m pip -q install pip-audit
+          # GHSA-rr9w-vmjp-9cg9: Pillow ImageMath division; ReelCortex never uses ImageMath, and no fix exists yet.
+          python -m pip_audit -r installed.txt --no-deps --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9
+      - name: Bundled web libraries
+        working-directory: outils/vendor
+        run: npm audit --omit=dev

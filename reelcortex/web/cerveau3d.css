@@ -116,9 +116,9 @@ body.veille.cerveau3d-ouvert #graphe { visibility: hidden; }
 /* écrans moyens : options plus serrées; téléphone : une barre d'options en bas */
 @media (max-width: 1100px) { .c3d-option { width: 100px; margin-left: -50px; } .c3d-rond { width: 56px; height: 56px; } .c3d-rond svg { width: 26px; height: 26px; }
   .c3d-zoom-liste, .c3d-lobes { right: 130px; width: 260px; } }
-.c3d-petit .c3d-options { position: absolute; left: 0; right: 64px; bottom: 0; display: flex; gap: 4px; overflow-x: auto; padding: 10px 10px calc(10px + env(safe-area-inset-bottom));  /* right 64px : place du bouton plein écran */
+.c3d-petit .c3d-options { position: absolute; left: 0; right: 64px; bottom: 0; display: flex; gap: 2px; overflow-x: auto; padding: 10px 6px calc(10px + env(safe-area-inset-bottom));  /* right 64px : place du bouton plein écran */
   background: linear-gradient(to top, rgba(2, 10, 20, .85), transparent); scrollbar-width: none; }
-.c3d-petit .c3d-option { position: static; margin: 0; width: 72px; flex: none; }
+.c3d-petit .c3d-option { position: static; margin: 0; width: auto; min-width: 56px; flex: 1 0 56px; }  /* les cinq tiennent à 360 px : « Plus » n'est plus coupé */
 .c3d-petit .c3d-rond { width: 48px; height: 48px; } .c3d-petit .c3d-rond svg { width: 22px; height: 22px; }
 .c3d-petit .c3d-option-nom { font-size: 11px; text-align: center; }
 .c3d-petit .c3d-option-info { display: none; }

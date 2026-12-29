@@ -72,29 +72,57 @@ def _mots(termes: set[str]) -> set[str]:
     return {m for t in termes for m in t.split() if len(m) >= 4 and m not in MOTS_VIDES}
 
 
+_dernier_calcul: tuple = (None, [])  # (termes, réglages) → synapses : rien à refaire tant qu'aucun mot-clé ne change
+
+
 def synapses(termes: dict[str, set[str]], maximum: int = MAX_SYNAPSES,
              minimum: float = MIN_TERMES_COMMUNS) -> list[dict]:
     """Liens entre neurones. Poids = termes communs + 0,5 par mot commun (« sauce soja » et
-    « sauce teriyaki » partagent le mot « sauce »). Lien si poids >= 2 ; plafond par neurone."""
+    « sauce teriyaki » partagent le mot « sauce »). Lien si poids >= 2 ; plafond par neurone.
+
+    Seules les fiches qui partagent un terme ou un mot sont comparées (index inversé, TASK-113) : comparer toutes les
+    paires prenait 10 s à 6000 fiches. Même résultat, dans le même ordre."""
+    global _dernier_calcul
+    cle = (maximum, minimum, {k: frozenset(v) for k, v in termes.items()})
+    connu, resultat = _dernier_calcul
+    if connu != cle:
+        resultat = _calculer_synapses(termes, maximum, minimum)
+        _dernier_calcul = (cle, resultat)
+    return [{**x, "communs": list(x["communs"])} for x in resultat]
+
+
+def _calculer_synapses(termes: dict[str, set[str]], maximum: int, minimum: float) -> list[dict]:
     ids = sorted(termes)
-    mots = {i: _mots(termes[i]) for i in ids}
-    candidats = []
-    for i, a in enumerate(ids):
-        for b in ids[i + 1:]:
-            communs = termes[a] & termes[b]
-            mots_communs = mots[a] & mots[b]
-            poids = len(communs) + 0.5 * len(mots_communs)
-            if poids >= minimum:
-                candidats.append((round(poids, 1), a, b, sorted(communs | mots_communs)[:5]))
-    candidats.sort(key=lambda c: (-c[0], c[1], c[2]))
-    degre: dict[str, int] = {}
+    mots = [_mots(termes[i]) for i in ids]
+    par_terme: dict[str, list[int]] = {}
+    par_mot: dict[str, list[int]] = {}
+    par_poids: dict[int, list[tuple[int, int]]] = {}  # poids doublé (entier) → paires, déjà dans l'ordre des noms
+    for b, nom in enumerate(ids):  # b croissant : les listes ne contiennent que des fiches déjà vues (a < b)
+        compte: dict[int, int] = {}
+        for t in termes[nom]:
+            liste = par_terme.setdefault(t, [])
+            for a in liste:
+                compte[a] = compte.get(a, 0) + 2
+            liste.append(b)
+        for m in mots[b]:
+            liste = par_mot.setdefault(m, [])
+            for a in liste:
+                compte[a] = compte.get(a, 0) + 1
+            liste.append(b)
+        for a, double in compte.items():
+            if double >= 2 * minimum:
+                par_poids.setdefault(double, []).append((a, b))
+    degre = [0] * len(ids)
     gardes = []
-    for poids, a, b, communs in candidats:
-        if degre.get(a, 0) >= maximum or degre.get(b, 0) >= maximum:
-            continue
-        degre[a] = degre.get(a, 0) + 1
-        degre[b] = degre.get(b, 0) + 1
-        gardes.append({"source": a, "target": b, "poids": poids, "communs": communs})
+    for double in sorted(par_poids, reverse=True):
+        for a, b in sorted(par_poids[double]):
+            if degre[a] >= maximum or degre[b] >= maximum:
+                continue
+            degre[a] += 1
+            degre[b] += 1
+            x, y = ids[a], ids[b]
+            gardes.append({"source": x, "target": y, "poids": round(double / 2, 1),
+                           "communs": sorted((termes[x] & termes[y]) | (mots[a] & mots[b]))[:5]})
     return gardes
 
 

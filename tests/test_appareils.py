@@ -407,9 +407,9 @@ def test_adresse_du_wifi_proposee_avant_tailscale_et_les_cartes_virtuelles():
     """TASK-037 : ordinateur avec Tailscale (100.x), Wi-Fi (192.168.x) et cartes de Docker/WSL (172.x) : avant, l'ordre
     alphabétique mettait Tailscale en premier (QR injoignable d'un téléphone sans Tailscale)."""
     from reelcortex import certificats
-    adresses = ["100.85.80.22", "172.25.128.1", "192.168.0.196", "172.23.208.1"]
-    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, {"192.168.0.196"}))[0] == "192.168.0.196"
+    adresses = ["100.101.102.103", "172.25.128.1", "192.168.1.20", "172.23.208.1"]
+    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, {"192.168.1.20"}))[0] == "192.168.1.20"
     # même si la route par défaut passe par Tailscale (nœud de sortie), le Wi-Fi reste devant
-    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, {"100.85.80.22"}))[0] == "192.168.0.196"
-    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, set()))[-1] == "100.85.80.22"
-    assert certificats.genre_adresse("100.85.80.22") == "tailscale" and certificats.genre_adresse("192.168.0.196") == "local"
+    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, {"100.101.102.103"}))[0] == "192.168.1.20"
+    assert sorted(adresses, key=lambda a: certificats._rang_adresse(a, set()))[-1] == "100.101.102.103"
+    assert certificats.genre_adresse("100.101.102.103") == "tailscale" and certificats.genre_adresse("192.168.1.20") == "local"

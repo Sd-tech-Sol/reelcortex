@@ -52,3 +52,38 @@ def test_mille_fiches_rapide(tmp_path):
     assert len(d["neurones"]) == 1000 and d["stade"]["nom"] == "Cerveau mature"
     assert all(sum(1 for l in d["synapses"] if n["id"] in (l["source"], l["target"])) <= 6 for n in d["neurones"][:50])
     assert duree < 10, duree
+
+
+def test_synapses_pareilles_a_la_comparaison_de_toutes_les_paires():
+    """TASK-113 : l'index inversé (10 fois plus rapide à 6000 fiches) rend exactement les mêmes liens, même ordre."""
+    import random
+
+    from reelcortex import graphe
+
+    vocabulaire = ["sauce soja", "sauce teriyaki", "pain", "four à pain", "api rest", "api locale", "vélo route", "vélo",
+                   "course", "docker", "docker compose", "photo", "photo argentique"]
+
+    def paires(termes, maximum, minimum):
+        ids, mots = sorted(termes), {i: graphe._mots(termes[i]) for i in termes}
+        c = []
+        for i, a in enumerate(ids):
+            for b in ids[i + 1:]:
+                t, m = termes[a] & termes[b], mots[a] & mots[b]
+                poids = len(t) + 0.5 * len(m)
+                if poids >= minimum:
+                    c.append((round(poids, 1), a, b, sorted(t | m)[:5]))
+        c.sort(key=lambda x: (-x[0], x[1], x[2]))
+        degre, gardes = {}, []
+        for poids, a, b, communs in c:
+            if degre.get(a, 0) < maximum and degre.get(b, 0) < maximum:
+                degre[a], degre[b] = degre.get(a, 0) + 1, degre.get(b, 0) + 1
+                gardes.append({"source": a, "target": b, "poids": poids, "communs": communs})
+        return gardes
+
+    for graine in range(60):
+        r = random.Random(graine)
+        termes = {f"{r.randint(1, 4)}/f{n:03d}.md": set(r.sample(vocabulaire, r.randint(0, 7))) for n in range(r.randint(0, 40))}
+        for maximum, minimum in ((6, 2), (2, 1.5)):
+            attendu = paires(termes, maximum, minimum)
+            assert graphe.synapses(termes, maximum, minimum) == attendu
+            assert graphe.synapses(termes, maximum, minimum) == attendu  # réponse gardée en mémoire : pareille

@@ -8,6 +8,9 @@ dist/
 cookies.txt
 
 # Secrets, sessions et donnees personnelles generees localement
+# (mots prives a bloquer avant une publication : jamais sur GitHub, meme prive)
+interdits.local.txt
+*.local.txt
 .env
 .env.*
 !.env.example

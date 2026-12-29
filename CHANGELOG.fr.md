@@ -11,6 +11,28 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.9] - 2026-12-28
+
+### Sécurité et vie privée
+
+- **Le journal de l'appli ne laisse plus passer de jeton.** Les jetons d'accès, les témoins, les liens d'invitation et
+  les clés écrits sous une forme plus longue sont maintenant cachés, comme le nom de ton dossier personnel, même dans les
+  anciennes lignes que tu lis ou copies.
+- **Une demande brisée ou trop grosse est refusée proprement** par chaque action, au lieu de causer une erreur interne.
+- Les clés, les témoins et les mots de passe de sauvegarde sont privés dès la création de leur fichier (Linux et macOS).
+- Une fiche ne peut plus afficher un faux bouton.
+
+### Changements
+
+- **Un gros cerveau s'ouvre plus vite.** Les liens entre les fiches se calculent environ dix fois plus vite à
+  6000 fiches, et servent encore tant qu'aucun mot-clé ne change. Les liens restent les mêmes.
+- Sur un téléphone, la barre du bas montre ses cinq boutons sans couper le dernier.
+- Les lecteurs d'écran ont maintenant un vrai nom pour la vue du cerveau et son bouton de retour.
+
+### Ajouts
+
+- Le README explique comment revenir à la version précédente. Ton cerveau et tes réglages restent tels quels.
+
 ## [0.11.8] - 2026-12-28
 
 ### Corrections

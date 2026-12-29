@@ -425,6 +425,16 @@ L'application affiche sa version et peut vérifier la dernière version publiée
 **Mettre à jour** quand il y en a une. Une mise à jour ne remplace que le programme : **ton cerveau et tes réglages
 ne sont jamais touchés**. La vérification se désactive dans les Réglages.
 
+**Revenir à la version précédente.** Ferme ReelCortex, puis réinstalle la version voulue depuis la
+[page des versions](https://github.com/Sd-tech-Sol/reelcortex/releases) : son `ReelCortex-X.Y.Z-setup.exe` sous Windows,
+ou, si tu as utilisé la commande en une ligne :
+
+```bash
+uv tool install --force https://github.com/Sd-tech-Sol/reelcortex/releases/download/vX.Y.Z/reelcortex-X.Y.Z-py3-none-any.whl
+```
+
+Ton cerveau et tes réglages restent tels quels : une ancienne version ouvre un cerveau fait avec une plus récente.
+
 ## Premiers pas
 
 1. Ouvre **ReelCortex** (raccourci du Bureau ou menu Démarrer, ou `s2b ouvrir` dans un terminal). Installé avec

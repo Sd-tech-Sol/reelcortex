@@ -33,16 +33,19 @@ def _lire() -> dict:
         return {}
 
 
-def _ecrire(data: dict) -> None:
-    f = _chemin()
+def ecrire_prive(f: Path, octets: bytes) -> None:
+    """Fichier lisible par toi seul DÈS sa création (sous Windows, AppData est déjà propre à l'utilisateur)."""
     f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data), encoding="utf-8")
-    try:
-        os.chmod(tmp, 0o600)  # sans effet sous Windows, où AppData est déjà propre à l'utilisateur
-    except OSError:
-        pass
+    tmp = f.with_name(f.name + ".tmp")
+    tmp.unlink(missing_ok=True)  # un ancien fichier temporaire garderait ses droits d'accès
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+    with os.fdopen(fd, "wb") as h:
+        h.write(octets)
     tmp.replace(f)
+
+
+def _ecrire(data: dict) -> None:
+    ecrire_prive(_chemin(), json.dumps(data).encode("utf-8"))
 
 
 def cle_anthropic(variable: str = "ANTHROPIC_API_KEY") -> str:
@@ -75,12 +78,6 @@ def enregistrer_cookies(octets: bytes) -> Path:
         raise ValueError(t("Fichier trop gros pour un fichier de cookies."))
     if not ressemble_a_des_cookies(octets[:200]):
         raise ValueError(t("Ce n'est pas un fichier cookies.txt (format Netscape) exporté du navigateur."))
-    d = dossier_config_utilisateur()
-    d.mkdir(parents=True, exist_ok=True)
-    f = d / f"cookies_{datetime.now():%Y%m%d_%H%M%S}.txt"
-    f.write_bytes(octets)
-    try:
-        os.chmod(f, 0o600)
-    except OSError:
-        pass
+    f = dossier_config_utilisateur() / f"cookies_{datetime.now():%Y%m%d_%H%M%S}.txt"
+    ecrire_prive(f, octets)
     return f

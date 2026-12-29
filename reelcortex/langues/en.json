@@ -3597,5 +3597,8 @@
  " Lire le texte des photos, captures d’écran et PDF numérisés, pour pouvoir les chercher. Tout se fait sur ton ordinateur.": " Read the text in photos, screenshots and scanned PDFs so you can search it. Everything happens on your computer.",
  "🖼 Texte des images : {0} sur {1} vérifiés, la lecture continue en arrière-plan": "🖼 Text in images: {0} of {1} checked, reading continues in the background",
  "🖼 Texte des images : {0} vérifiés, {1} avec du texte à chercher": "🖼 Text in images: {0} checked, {1} with searchable text",
- "« {0} » : texte lu dans {1} image(s) ou PDF, prêts à chercher": "“{0}”: text read in {1} image(s) or PDFs, ready to search"
+ "« {0} » : texte lu dans {1} image(s) ou PDF, prêts à chercher": "“{0}”: text read in {1} image(s) or PDFs, ready to search",
+ "Demande trop grosse.": "Request too large.",
+ "Demande illisible (JSON attendu).": "Unreadable request (JSON expected).",
+ "1 fiche trouvée": "1 note found"
 }

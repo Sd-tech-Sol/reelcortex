@@ -40,6 +40,7 @@ from . import __version__, appareils, evolution, graphe
 from .certificats import Certificats, _ip_permise, adresses_locales, genre_adresse, lisible
 from .config import Config
 from .langue import active, t
+from .requetes import RouteSure
 
 WEB = Path(__file__).parent / "web"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -1048,7 +1049,7 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
     except AttributeError:  # pragma: no cover - très vieux Starlette : atexit seulement
         pass
     lobes_mod.RAFRAICHIR_RESEAU = rafraichir_lobe
-    r = APIRouter(prefix="/api/appareils")
+    r = APIRouter(prefix="/api/appareils", route_class=RouteSure)
     action = [Depends(csrf)]
 
     def etat() -> dict:

@@ -37,7 +37,7 @@ from .moteurs import creer as creer_moteur
 from .recherche import Index
 from . import categories as categories_mod, journal, lecture_images, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
 from . import outils_perso, son as son_mod
-from . import reseau_local
+from . import requetes, reseau_local
 from . import enfant as enfant_mod
 from . import maj as maj_mod, systeme
 from . import langue as langue_mod
@@ -248,6 +248,7 @@ def application_fastapi(**options) -> FastAPI:
 def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     app = application_fastapi(title="ReelCortex", version=__version__, docs_url=None, redoc_url=None,
                               openapi_url=None)
+    app.router.route_class = requetes.RouteSure  # corps JSON brisé ou trop gros : refus propre, jamais une erreur 500
     app.add_middleware(TrustedHostMiddleware,
                        allowed_hosts=sorted({"127.0.0.1", "localhost", *(hotes or []),
                                              *(["testserver"] if os.environ.get("PYTEST_CURRENT_TEST") else [])}))

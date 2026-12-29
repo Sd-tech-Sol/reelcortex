@@ -1518,7 +1518,7 @@
     $('#fiche-resume').textContent = e.resume || '';
     afficherSource(e);
     const html = L.DOMPurify.sanitize(L.marked.parse(retirerEntete(d.markdown, e.resume)), {
-      FORBID_TAGS: ['style', 'form', 'input', 'iframe', 'object', 'embed', 'svg', 'math'],
+      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object', 'embed', 'svg', 'math'],
       FORBID_ATTR: ['style'],
     });
     const c = $('#fiche-contenu');
@@ -1631,7 +1631,7 @@
     c.replaceChildren();
     if (d.extension === '.md') {
       c.innerHTML = L.DOMPurify.sanitize(L.marked.parse(d.texte.replace(/^---[\s\S]*?\n---\n/, '')), {
-        FORBID_TAGS: ['style', 'form', 'input', 'iframe', 'object', 'embed', 'svg', 'math', 'img'], FORBID_ATTR: ['style'] });
+        FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'iframe', 'object', 'embed', 'svg', 'math', 'img'], FORBID_ATTR: ['style'] });
       c.querySelectorAll('a[href]').forEach((a) => {
         if (/^https?:/i.test(a.getAttribute('href'))) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } else a.removeAttribute('href');
       });

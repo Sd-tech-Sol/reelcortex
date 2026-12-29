@@ -407,6 +407,16 @@ The app shows its version and can check this repository's latest release. Click 
 An update replaces the program only: **your brain and your settings are never touched**. You can turn the check off
 in Settings.
 
+**Going back to the previous version.** Close ReelCortex, then reinstall the version you want from the
+[releases page](https://github.com/Sd-tech-Sol/reelcortex/releases): its `ReelCortex-X.Y.Z-setup.exe` on Windows, or, if
+you used the one-line command:
+
+```bash
+uv tool install --force https://github.com/Sd-tech-Sol/reelcortex/releases/download/vX.Y.Z/reelcortex-X.Y.Z-py3-none-any.whl
+```
+
+Your brain and settings stay as they are: older versions can open a brain made by a newer one.
+
 ## Getting started
 
 1. Open **ReelCortex** (desktop shortcut or Start menu, or `s2b open` in a terminal). Installed with the Windows

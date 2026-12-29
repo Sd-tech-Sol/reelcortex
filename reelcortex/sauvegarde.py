@@ -89,15 +89,9 @@ def _lire_coffre() -> dict:
 
 
 def _ecrire_coffre(d: dict) -> None:
-    f = _coffre()
-    f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps(d), encoding="utf-8")
-    try:
-        os.chmod(tmp, 0o600)
-    except OSError:
-        pass
-    tmp.replace(f)
+    from .coffre import ecrire_prive
+
+    ecrire_prive(_coffre(), json.dumps(d).encode("utf-8"))
 
 
 def a_un_mot_de_passe(cerveau: Path) -> bool:

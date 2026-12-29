@@ -11,6 +11,27 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.9] - 2026-12-28
+
+### Security and privacy
+
+- **The app log no longer lets a token through.** Access tokens, cookies, invitation links and keys written in a longer
+  form are now hidden, and so is the name of your personal folder, including in older lines you read or copy.
+- **Broken or oversized requests are refused cleanly** by every action, instead of failing with an internal error.
+- Keys, cookies and backup passwords are private from the moment their file is created (Linux and macOS).
+- A note can no longer show a fake button.
+
+### Changed
+
+- **Large brains open faster.** Links between notes are computed about ten times faster at 6,000 notes, and reused until
+  a keyword changes. The links themselves are the same.
+- On a phone, the bottom bar shows all five buttons without cutting off the last one.
+- Screen readers now get a proper name for the brain view and its back button.
+
+### Added
+
+- The README explains how to go back to the previous version. Your brain and settings stay as they are.
+
 ## [0.11.8] - 2026-12-28
 
 ### Fixed

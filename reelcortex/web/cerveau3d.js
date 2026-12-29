@@ -240,7 +240,7 @@
   const options = elt('nav', 'c3d-options'); options.setAttribute('aria-label', _t('Ce que tu peux faire'));
   const noms = elt('div', 'c3d-noms');
   const survolBulle = elt('div', 'c3d-survol'); survolBulle.setAttribute('aria-live', 'polite');
-  const zoomTete = elt('div', 'c3d-zoom-tete'); const zoomRetour = elt('button', 'c3d-retour'); zoomRetour.type = 'button';
+  const zoomTete = elt('div', 'c3d-zoom-tete'); const zoomRetour = elt('button', 'c3d-retour'); zoomRetour.type = 'button'; zoomRetour.textContent = _t('← Tout le cerveau');
   const zoomListe = elt('aside', 'c3d-zoom-liste');
   const pied = elt('div', 'c3d-pied');
   // OWNER (« une barre de zoom… sur mon laptop j'ai de la misère à zoomer avec le pad ») : − glissière + et vue d'ensemble
@@ -978,7 +978,7 @@
       const barre = elt('span', 'c3d-progres'); const rempli = elt('i'); rempli.style.width = `${Math.max(6, et * 20)}%`; barre.append(rempli); pied.append(barre);
     } else if (E.recherche) {
       pied.classList.remove('actif');
-      pied.append(elt('b', '', _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
+      pied.append(elt('b', '', E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 fiche trouvée') : _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
     } else {
       pied.classList.remove('actif');
       pied.append(pouls, document.createTextNode(_t('Ton cerveau : ')), elt('b', '', _t('{0} fiches', n)), document.createTextNode(` · ${k > 1 ? _t('{0} sujets', k) : _t('{0} sujet', k)}`));
