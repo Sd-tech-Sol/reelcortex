@@ -141,6 +141,14 @@ body.veille #tableau { display: none; }
 @media (min-width: 761px) and (max-width: 1640px) {
   body:not(.tableau-ouvert) .barre .identite > div:has(> .titre) { display: none; }
 }
+/* le graphe porte 17 boutons : à 1366 comme à 1568 px, « Aide » sortait de l'écran. On resserre, puis on passe à deux rangées au besoin */
+@media (min-width: 761px) and (max-width: 1720px) {
+  .barre { grid-template-columns: auto minmax(0, 1fr); }
+  .barre .actions { flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  body:not(.cerveau3d-ouvert) .barre .actions .sep { display: none; }
+  body:not(.cerveau3d-ouvert) .barre .actions :is(.bouton.icone, .bouton.compact) { width: 38px; height: 38px; }
+}
+@media (min-width: 761px) and (max-width: 1480px) { body:not(.cerveau3d-ouvert) .barre .recherche { top: 108px; } }  /* sous la 2e rangée */
 
 /* ---------- d'où vient la fiche (TASK-086), dans le panneau de fiche ---------- */
 .fiche-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -4px 0 16px; padding: 10px 12px;

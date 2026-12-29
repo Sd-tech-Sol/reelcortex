@@ -2627,7 +2627,7 @@
   }
   function fermerFenetre() { $('#fenetre').hidden = true; fenetreDepot = null; triVue = null; quitterUneAUne(); arreterVocal(true); }
   $('#fenetre-fermer').addEventListener('click', fermerFenetre);
-  $('#fenetre').addEventListener('mousedown', (e) => { if (e.target.id === 'fenetre') fermerFenetre(); });
+  // cliquer à côté la ferme : fermer_dehors.js (sans perdre un texte commencé)
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#fenetre').hidden) fermerFenetre(); });
   const horodatage = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; };
   const libelleDossier = (d) => (d ? d : _t('(racine du cerveau)'));

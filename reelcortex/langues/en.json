@@ -3624,5 +3624,6 @@
  "Tes fiches restent lisibles ici même quand l’ordinateur est éteint.": "Your notes stay readable here even when the computer is off.",
  "Ton ordinateur": "Your computer",
  "Toutes les catégories": "All categories",
- "Voir plus ({0} restantes)": "Show more ({0} left)"
+ "Voir plus ({0} restantes)": "Show more ({0} left)",
+ "Ton texte n’est pas enregistré : ferme la fenêtre avec « × » si tu n’en veux plus.": "Your text is not saved: close the window with “×” if you no longer want it."
 }

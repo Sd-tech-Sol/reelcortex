@@ -383,6 +383,7 @@
     depuis, fiches: (de = 'fiches', domaine = null) => ouvrirGalerie(de, domaine), plus, majVoile,
     atelier: (cle) => { prochaine = cle; },  // la prochaine fenêtre d'atelier vient de cette option
     // le bouton Retour du téléphone (retour.js) : referme ce qui est devant, une couche à la fois; faux s'il n'y a rien
+    toutFermer,  // toucher à côté (fermer_dehors.js)
     ouverte: () => document.body.classList.contains('ecrin-ouvert'),
     reculer: () => {
       const p = ouverts()[0];

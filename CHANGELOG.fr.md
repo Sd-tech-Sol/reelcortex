@@ -11,6 +11,19 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.12] - 2026-12-29
+
+### Changements
+
+- **Touche ou clique à côté d'une fenêtre pour la fermer, partout** : cerveau, Graphe, Fiches et Atlas, sur le téléphone comme
+  sur l'ordinateur. Plus besoin de retrouver le bouton qui l'a ouverte. Au doigt, ce toucher ferme seulement la fenêtre. À la
+  souris, cliquer une autre fiche l'ouvre à la place, et tourner le graphe ne ferme rien. Un texte que tu as commencé à taper
+  dans une fenêtre n'est jamais perdu.
+
+### Corrections
+
+- Dans le Graphe, le bouton Aide ne sort plus des écrans d'ordinateur moyens.
+
 ## [0.11.11] - 2026-12-29
 
 ### Corrections

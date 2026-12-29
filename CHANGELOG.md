@@ -11,6 +11,18 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.12] - 2026-12-29
+
+### Changed
+
+- **Tap or click outside a window to close it, everywhere**: brain, Graph, Notes and Atlas, on the phone and on the computer.
+  You no longer need to find the button that opened it. On a phone, that tap only closes the window. With a mouse, clicking
+  another note opens it instead, and turning the graph closes nothing. Text you started typing in a window is never lost.
+
+### Fixed
+
+- In the Graph, the Help button no longer falls off medium-sized computer screens.
+
 ## [0.11.11] - 2026-12-29
 
 ### Fixed
