@@ -3625,5 +3625,16 @@
  "Ton ordinateur": "Your computer",
  "Toutes les catégories": "All categories",
  "Voir plus ({0} restantes)": "Show more ({0} left)",
- "Ton texte n’est pas enregistré : ferme la fenêtre avec « × » si tu n’en veux plus.": "Your text is not saved: close the window with “×” if you no longer want it."
+ "Ton texte n’est pas enregistré : ferme la fenêtre avec « × » si tu n’en veux plus.": "Your text is not saved: close the window with “×” if you no longer want it.",
+ "Démarrage": "Startup",
+ "Démarrer ReelCortex avec Windows": "Start ReelCortex with Windows",
+ "En silence, à l’ouverture de ta session : aucune page ne s’ouvre. Ton téléphone peut le joindre dès que l’ordinateur est allumé.": "Silently, when you sign in: no page opens. Your phone can reach it as soon as the computer is on.",
+ "Le démarrage automatique n’existe que sous Windows.": "Automatic startup only exists on Windows.",
+ "ReelCortex démarrera avec Windows": "ReelCortex will start with Windows",
+ "ReelCortex ne démarrera plus avec Windows": "ReelCortex will no longer start with Windows",
+ "ReelCortex roule en arrière-plan : ton téléphone peut le joindre.\nFerme cette fenêtre pour l'arrêter.": "ReelCortex is running in the background: your phone can reach it.\nClose this window to stop it.",
+ "Une autre copie de ReelCortex démarre avec Windows. Coche pour que ce soit celle-ci.": "Another copy of ReelCortex starts with Windows. Check the box to use this one.",
+ "Windows a refusé : {0}": "Windows refused: {0}",
+ "Éteint dans Windows : rallume « ReelCortex » dans Paramètres › Applications › Démarrage.": "Turned off in Windows: turn “ReelCortex” back on in Settings › Apps › Startup.",
+ "Pour que ton téléphone marche : l’ordinateur allumé et ReelCortex ouvert. La page, elle, peut être fermée. Sous Windows, il peut démarrer tout seul : Essentiel › Démarrage.": "For your phone to work: the computer on and ReelCortex running. The page itself can be closed. On Windows, it can start by itself: Essentials › Startup."
 }

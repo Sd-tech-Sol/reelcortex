@@ -51,6 +51,10 @@ Source: "..\..\dist\ReelCortex\*"; DestDir: "{app}"; Flags: ignoreversion recurs
 Name: "{autoprograms}\ReelCortex"; Filename: "{app}\ReelCortex.exe"
 Name: "{autodesktop}\ReelCortex"; Filename: "{app}\ReelCortex.exe"; Tasks: bureau
 
+[Registry]
+; « Démarrer avec Windows » se coche dans l'appli (jamais ici); la désinstallation retire l'inscription si elle existe
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "ReelCortex"; Flags: uninsdeletevalue dontcreatekey
+
 [InstallDelete]
 ; Anciens noms (avant 0.3.1) : raccourcis et programme posés par les versions précédentes de cet installeur
 Type: files; Name: "{autodesktop}\Cerveau.lnk"

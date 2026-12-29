@@ -11,6 +11,19 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.13] - 2026-12-29
+
+### Added
+
+- **Start ReelCortex with Windows** (Settings › Essentials › Startup). Silently, when you sign in: no page opens, and your phone
+  can reach it as soon as the computer is on. Off until you check the box. If you turn it off in Windows, that is respected.
+
+### Fixed
+
+- **The desktop icon finds the ReelCortex that is already running**, even when another program uses port 8765. It used to
+  start a second one.
+- **ReelCortex remembers a port used by another program** and leaves it alone, so its own address stays the same.
+
 ## [0.11.12] - 2026-12-29
 
 ### Changed

@@ -11,6 +11,20 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.13] - 2026-12-29
+
+### Nouveautés
+
+- **Démarrer ReelCortex avec Windows** (Réglages › Essentiel › Démarrage). En silence, à l'ouverture de ta session : aucune
+  page ne s'ouvre, et ton téléphone peut le joindre dès que l'ordinateur est allumé. Éteint tant que tu ne coches pas la case.
+  Si tu l'éteins dans Windows, c'est respecté.
+
+### Corrections
+
+- **L'icône du Bureau retrouve le ReelCortex qui roule déjà**, même quand un autre programme utilise le port 8765. Avant, elle
+  en démarrait un deuxième.
+- **ReelCortex se souvient d'un port utilisé par un autre programme** et le lui laisse : sa propre adresse ne change plus.
+
 ## [0.11.12] - 2026-12-29
 
 ### Changements

@@ -2,7 +2,8 @@
 
 Lancée par l'installeur Windows (Cerveau.exe) ou par `s2b-app`. Démarre le serveur local dans un fil, puis
 ouvre une fenêtre Edge WebView2. Si la fenêtre est impossible (WebView2 absent), le cerveau s'ouvre dans le
-navigateur et une petite fenêtre permet de l'arrêter. `--verifier` fait un auto-test (utilisé à la construction).
+navigateur et une petite fenêtre permet de l'arrêter. `--silencieux` (démarrage de Windows, `demarrage.py`) :
+seulement le serveur et la petite fenêtre réduite, aucune page. `--verifier` fait un auto-test (utilisé à la construction).
 """
 from __future__ import annotations
 
@@ -40,6 +41,16 @@ def _repond(url: str, delai: float = 1.5) -> dict | None:
         return None
 
 
+def _ecoute(port: int) -> bool:
+    import socket
+
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
 def demarrer_serveur(cfg, port: int):
     import uvicorn
 
@@ -70,12 +81,13 @@ def ouvrir_fenetre(url: str) -> bool:
         return False
 
 
-def repli_navigateur(url: str, reduite: bool = False) -> None:
+def repli_navigateur(url: str, reduite: bool = False, ouvrir: bool = True) -> None:
     """Ouvre le cerveau dans le navigateur et garde une petite fenêtre pour l'arrêter. `reduite` : cette fenêtre
-    part réduite dans la barre des tâches (lancement discret de CERVEAU.cmd)."""
+    part réduite dans la barre des tâches (lancement discret de CERVEAU.cmd). `ouvrir` faux : aucune page."""
     import webbrowser
 
-    webbrowser.open(url)
+    if ouvrir:
+        webbrowser.open(url)
     try:
         import tkinter as tk
 
@@ -90,7 +102,8 @@ def repli_navigateur(url: str, reduite: bool = False) -> None:
                 pass
         if reduite:
             racine.iconify()
-        tk.Label(racine, text=t("Le cerveau est ouvert dans ton navigateur.\nFerme cette fenêtre pour l'arrêter."),
+        tk.Label(racine, text=t("Le cerveau est ouvert dans ton navigateur.\nFerme cette fenêtre pour l'arrêter.") if ouvrir
+                 else t("ReelCortex roule en arrière-plan : ton téléphone peut le joindre.\nFerme cette fenêtre pour l'arrêter."),
                  font=("Segoe UI", 11), pady=18).pack()
         tk.Button(racine, text=t("Rouvrir le cerveau"), command=lambda: webbrowser.open(url)).pack()
         racine.mainloop()
@@ -179,29 +192,43 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--verifier", action="store_true", help="auto-test du paquet")
     p.add_argument("--sortie", help="fichier du résultat de l'auto-test")
     p.add_argument("--navigateur", action="store_true", help="ouvrir dans le navigateur plutôt qu'une fenêtre")
+    p.add_argument("--silencieux", action="store_true", help="démarrer sans ouvrir de page (démarrage de Windows)")
     p.add_argument("--port", type=int, help="port local, pour exécuter une autre copie")
     args, _ = p.parse_known_args(argv)
     if args.verifier:
         return auto_test(args.sortie)
 
+    from . import demarrage
     from .config import Config, cerveau_par_defaut
 
     chemin = cerveau_par_defaut()
     cfg = Config.charger(chemin) if chemin and (chemin / ".s2b").exists() else None  # None : assistant
     port = args.port if args.port is not None else int((cfg.data if cfg else {}).get("visuel", {}).get("port", 8765))
-    deja = f"http://127.0.0.1:{port}/"
+    if args.silencieux and cfg is None:
+        return 0  # pas encore de cerveau : rien à servir, et l'assistant ne s'ouvre pas tout seul
     serveur = None
-    if _repond(deja):  # déjà ouvert (autre fenêtre ou CERVEAU.cmd) : on s'y branche
+    # déjà ouvert (autre fenêtre, CERVEAU.cmd, démarrage de Windows) : on s'y branche, sur le port où il roule VRAIMENT.
+    # S'il est en train de démarrer, son port écoute déjà : on lui laisse le temps au lieu d'en ouvrir un deuxième.
+    connus = [port] if args.port is not None else demarrage.ports_connus(port)
+    deja = next((u for p_, u in ((x, f"http://127.0.0.1:{x}/") for x in connus)
+                 if _repond(u, 15 if p_ == demarrage.memoire()["dernier"] and _ecoute(p_) else 1.5)), None)
+    if deja:
         url = deja
+        if args.silencieux:
+            return 0
         if args.navigateur:  # rien à garder en vie ici : l'autre lancement tient déjà le serveur
             import webbrowser
 
             webbrowser.open(url)
             return 0
     else:
-        serveur, url = demarrer_serveur(cfg, port)
+        serveur, url = demarrer_serveur(cfg, demarrage.port_a_prendre(port) if args.port is None else port)
+        if args.port is None:
+            demarrage.noter(port, int(url.rstrip("/").rsplit(":", 1)[1]))
     try:
-        if args.navigateur:
+        if args.silencieux:
+            repli_navigateur(url, reduite=True, ouvrir=False)
+        elif args.navigateur:
             repli_navigateur(url, reduite=True)
         elif not ouvrir_fenetre(url):
             repli_navigateur(url)

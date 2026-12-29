@@ -1756,7 +1756,7 @@
     bj.addEventListener('click', fenetreJournal);
     sAide.append(aide, bj);
     // quatre onglets au lieu d'une longue page : on ne voit qu'un groupe de réglages à la fois
-    const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, sectionSauvegarde(), sMoteur, sTrans, sFiches]],
+    const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, ...(info.windows ? [sectionDemarrage()] : []), sectionSauvegarde(), sMoteur, sTrans, sFiches]],
       ['apprendre', _t('🎓 Apprentissage'), [sectionAutodidacte(section), sVitesse, sDoub, sTri, sBoite]],
       ['cerveaux', _t('🧠 Cerveaux'), [sLobes, sSous]],
       ['avance', _t('🔒 Avancé'), [sCookies, sAide]]];
@@ -1784,6 +1784,28 @@
     sectionAgents().then(ajouter);
     sectionModelesReflexes().then(ajouter);
   }
+  // ================================================================ démarrer avec Windows (TASK-119)
+  function sectionDemarrage() {
+    const s = elt('section', 'reglage'); s.id = 'reglage-demarrage';
+    const l = elt('label', 'case'), c = document.createElement('input'); c.type = 'checkbox'; c.disabled = true;
+    l.append(c, elt('span', '', _t('Démarrer ReelCortex avec Windows')));
+    const mot = elt('p', 'resultat-test'); mot.setAttribute('role', 'status');
+    s.append(elt('h2', 'sous-titre', _t('Démarrage')), l,
+      elt('p', 'petit-texte', _t('En silence, à l’ouverture de ta session : aucune page ne s’ouvre. Ton téléphone peut le joindre dès que l’ordinateur est allumé.')), mot);
+    const montrer = (e) => {
+      c.checked = e.actif && !e.autre_copie; c.disabled = false;
+      mot.textContent = e.eteint_windows ? _t('Éteint dans Windows : rallume « ReelCortex » dans Paramètres › Applications › Démarrage.')
+        : e.autre_copie ? _t('Une autre copie de ReelCortex démarre avec Windows. Coche pour que ce soit celle-ci.') : '';
+    };
+    lire('/api/demarrage').then(montrer).catch(() => { s.hidden = true; });
+    c.addEventListener('change', async () => {
+      c.disabled = true;
+      try { montrer(await envoyer('/api/demarrage', { actif: c.checked })); toast(c.checked ? _t('ReelCortex démarrera avec Windows') : _t('ReelCortex ne démarrera plus avec Windows'), VERT); }
+      catch (e) { c.checked = !c.checked; c.disabled = false; toast(_t('Impossible : {0}', e.message), ROUGE); }
+    });
+    return s;
+  }
+
   // ================================================================ sauvegarde dans un dossier de nuage (TASK-103)
   function sectionSauvegarde() {
     const s = elt('section', 'reglage bloc-sauvegarde');

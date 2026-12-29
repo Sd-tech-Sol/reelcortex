@@ -1396,6 +1396,27 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         raise HTTPException(404, t("Action inconnue"))
 
     # ---------- réglages
+    # démarrer avec Windows (TASK-119) : local seulement, jamais offert au réseau
+    @app.get("/api/demarrage")
+    def api_demarrage():
+        from . import demarrage
+
+        return demarrage.etat()
+
+    @app.post("/api/demarrage", dependencies=[Depends(protection_csrf)])
+    async def api_demarrage_regler(request: Request):
+        from . import demarrage
+
+        corps = await request.json()
+        if not isinstance(corps, dict) or not isinstance(corps.get("actif"), bool):
+            raise HTTPException(400, t("Rien à enregistrer."))
+        if not demarrage.disponible():
+            raise HTTPException(400, t("Le démarrage automatique n’existe que sous Windows."))
+        try:
+            return demarrage.regler(corps["actif"])
+        except OSError as e:
+            raise HTTPException(500, t("Windows a refusé : {0}", e.strerror or e))
+
     @app.get("/api/reglages")
     def api_reglages():
         c = Config.charger(C().cerveau)
@@ -1948,6 +1969,10 @@ def lancer(cfg: Config | None, hote: str = "127.0.0.1", port: int = 8765, naviga
     sock, reel = reserver_socket(hote, port)
     if reel != port:
         print(t("Le port {0} est occupé : le cerveau prend le port {1}.", port, reel))
+    if cfg is not None and port == int(cfg.data.get("visuel", {}).get("port", 8765)):
+        from . import demarrage
+
+        demarrage.noter(port, reel)  # l'icône du Bureau retrouve ce lancement au lieu d'en ouvrir un deuxième
     port = reel
     url = f"http://{'127.0.0.1' if hote == 'localhost' else ('[::1]' if hote == '::1' else hote)}:{port}/"
     print(t("Cerveau ouvert sur {0}  (Ctrl+C pour fermer)", url))

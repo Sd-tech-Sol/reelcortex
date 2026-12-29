@@ -180,6 +180,7 @@
       note.append(elt('p', 'appareils-demarrage-texte', _t('📱 Aucun appareil n’est encore relié : jumelle ton téléphone pour voir ton cerveau dessus et lui envoyer des vidéos.')), non);
       s.appendChild(note);
     }
+    s.appendChild(elt('p', 'petit-texte', _t('Pour que ton téléphone marche : l’ordinateur allumé et ReelCortex ouvert. La page, elle, peut être fermée. Sous Windows, il peut démarrer tout seul : Essentiel › Démarrage.')));
     const tableauAcces = window.S2BAcces && !distant ? window.S2BAcces.tableau() : null;  // TASK-048
     if (tableauAcces) s.appendChild(tableauAcces);
     const corps = elt('div'); s.appendChild(corps);
