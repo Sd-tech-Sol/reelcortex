@@ -1148,6 +1148,8 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 /* TASK-091 : sur le téléphone, la pastille de la copie garde un texte court (Hors ligne…) */
 .pastille-telephone { flex: 0 1 auto; min-width: 0; margin-left: auto; }
 @media (max-width: 700px) { .pastille-telephone span { display: inline; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; } }
+/* dans Graphe, la barre porte trois onglets : la pastille se réduit à son point (le détail reste à un toucher) */
+@media (max-width: 700px) { body:not(.cerveau3d-ouvert) .pastille-telephone:not(.hors-ligne) span { display: none; } }
 
 
 /* sauvegarde dans un dossier de nuage (TASK-103) : mêmes rangées en verre que le reste des réglages */
@@ -1165,3 +1167,16 @@ pre.diff .d-bloc { color: #8ab4ff; } pre.diff .d-fichier { color: #fff; font-wei
 .svg-etat { padding: 7px 10px; border: 1px solid var(--bord); border-radius: 10px; background: color-mix(in srgb, var(--accent) 4%, transparent); }
 .svg-rangee select { width: auto; min-width: 180px; }
 .bloc-sauvegarde .svg-corps > .bouton { align-self: flex-start; }
+
+/* question posée dans la page (confirmer.js), à la place des boîtes du navigateur */
+.question { width: min(460px, calc(100vw - 32px)); padding: 22px; border-radius: 18px; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); box-shadow: 0 24px 80px rgba(0, 0, 0, .5); }
+.question::backdrop { background: rgba(2, 4, 12, .62); }
+.question-texte { margin: 0 0 18px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.question .champ-texte { width: 100%; box-sizing: border-box; margin: 0 0 18px; }
+.question-boutons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.question-boutons .bouton { width: auto; min-width: 0; height: auto; min-height: 44px; padding: 0 18px; flex: 0 1 auto; font: inherit; font-weight: 600; font-size: 15px; white-space: nowrap;
+  border: 1px solid var(--bord); border-radius: 12px; background: transparent; color: var(--texte); }
+.question-boutons .bouton:hover { border-color: var(--accent); }
+.question-boutons .bouton.principal { background: var(--accent); border-color: var(--accent); color: #0d0820; }
+.question-boutons .bouton.rouge { background: #c93434; border-color: #c93434; color: #fff; }
+[data-theme="clair"] .question-boutons .bouton.principal { color: #fff; }

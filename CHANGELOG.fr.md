@@ -11,6 +11,33 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.10] - 2026-12-29
+
+### Corrections
+
+- **Retirer un appareil, un invité ou un sujet pose toujours sa question dans l'appli.** La question passait par une
+  fenêtre du navigateur. Si le navigateur la bloquait, rien n'était retiré et rien ne le disait. Le bouton dit maintenant
+  exactement ce qu'il fait, et Échap annule sans fermer les réglages derrière.
+
+- **La version téléphone fonctionne d'un bout à l'autre.** Boîte à outils et Réglages répondaient « Not Found » : la boîte
+  ouvre maintenant tes outils en lecture, et Réglages contient ce qui se règle sur le téléphone. Ce qui ne se fait que sur
+  l'ordinateur n'y est plus proposé.
+- **Le cerveau n'éblouit plus.** Sa lumière suit le nombre de fiches et la taille de l'écran, sur le téléphone comme sur
+  l'ordinateur. Un nouveau réglage Luminosité (Douce, Normale, Vive) permet de l'ajuster.
+- **La fenêtre Fiches revenait sans son cadre** après un passage par le Graphe.
+
+### Changements
+
+- **Fiches : touche une catégorie pour y entrer.** La recherche ne cherche alors que dans cette catégorie, et un toucher
+  suffit pour chercher partout. Le retour d'une fiche ramène au même endroit. Sur un téléphone, le clavier ne s'ouvre plus
+  tout seul.
+- **Beaucoup plus léger sur un téléphone.** La première ouverture télécharge environ trois fois moins, le cerveau se dessine
+  plus légèrement, et rien ne se dessine derrière une fenêtre ouverte. La copie hors ligne attend que tu ne touches plus
+  l'écran, et reprend où elle s'était arrêtée.
+- **Ouvrir une fiche est environ dix fois plus rapide côté ordinateur** avec un gros cerveau (1 200 fiches).
+- **Le bouton Retour du téléphone referme ce qui est devant**, une couche à la fois, au lieu de quitter ReelCortex.
+- Sur un téléphone, toucher le cerveau entre d'abord dans la région; ses fiches sont alors listées.
+
 ## [0.11.9] - 2026-12-28
 
 ### Sécurité et vie privée

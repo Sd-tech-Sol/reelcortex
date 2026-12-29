@@ -11,6 +11,30 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.10] - 2026-12-29
+
+### Fixed
+
+- **Removing a device, a guest or a topic always asks its question inside the app.** The question used to be a browser
+  pop-up. If the browser blocked it, nothing was removed and nothing said so. The button now says exactly what it does,
+  and Esc cancels without closing the settings behind it.
+
+- **The phone version works from end to end.** Toolbox and Settings answered "Not Found": the toolbox now opens your tools
+  to read, and Settings holds what can be set on the phone. What can only be done on the computer is no longer offered.
+- **The brain no longer dazzles.** Its light follows the number of notes and the size of the screen, on the phone and on the
+  computer. A new Brightness setting (Soft, Normal, Bright) lets you adjust it.
+- **The Notes window came back without its frame** after a visit to the Graph.
+
+### Changed
+
+- **Notes: tap a category to go inside it.** Search then looks only in that category, and one tap searches everywhere else.
+  Coming back from a note returns to the same place. On a phone, the keyboard no longer opens by itself.
+- **Much lighter on a phone.** The first opening downloads about three times less, the brain draws less, and nothing is
+  drawn behind an open window. The offline copy waits for you to stop touching the screen, and resumes where it stopped.
+- **Opening a note is about ten times faster on the computer side** with a large brain (1,200 notes).
+- **The phone's Back button closes what is in front**, one layer at a time, instead of leaving ReelCortex.
+- On a phone, touching the brain enters the region first; its notes are then listed.
+
 ## [0.11.9] - 2026-12-28
 
 ### Security and privacy

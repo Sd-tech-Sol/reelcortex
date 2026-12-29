@@ -113,3 +113,16 @@ def test_secrets_prives_des_la_creation(monkeypatch):
     coffre.enregistrer_cle_anthropic("sk-ant-FAUSSE-CLE-DE-TEST")
     f = coffre.enregistrer_cookies(b"# Netscape HTTP Cookie File\n")
     assert vus == [0o600, 0o600] and (f.stat().st_mode & 0o077) == 0
+
+
+def test_aucune_boite_du_navigateur():
+    """TASK-115 : une boîte bloquée par le navigateur annulait « Retirer l'accès » sans rien dire. Les questions sont
+    posées dans la page (confirmer.js)."""
+    from reelcortex.serveur import WEB
+
+    fautes = [f"{f.name}:{n}" for f in sorted(WEB.glob("*.js")) for n, l in
+              enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+              if re.search(r"(?<![\w.])(?:window\.)?(?:confirm|prompt|alert)\(", l) and not l.lstrip().startswith(("*", "/*", "//"))]
+    assert not fautes, fautes
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    assert page.index("/web/confirmer.js") < page.index("/web/acces.js")

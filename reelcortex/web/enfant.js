@@ -115,11 +115,11 @@
     if (etatEnfant && etatEnfant.actif && etatEnfant.id === d.id) {
       z.append(elt('span', 'petit-texte', _t('Ta mère · copie dans {0} · {1}', etatEnfant.dossier || '?', ilYa(etatEnfant.derniere))));
       const s = bouton(_t('Synchroniser maintenant'), 'bouton petit vert');
-      s.addEventListener('click', async () => { s.disabled = true; try { majPastille(await envoyer('/api/enfant/synchroniser')); } catch (e) { alert(e.message); } s.disabled = false; redessiner(); });
+      s.addEventListener('click', async () => { s.disabled = true; try { majPastille(await envoyer('/api/enfant/synchroniser')); } catch (e) { window.S2BQuestion.avertir(e.message); } s.disabled = false; redessiner(); });
       const q = bouton(_t('Ne plus suivre'), 'bouton petit');
       q.addEventListener('click', async () => {
-        if (!confirm(_t('Ne plus suivre {0} ? La copie reste dans {1}; les vidéos ajoutées ici seront apprises par cet appareil.', d.nom, etatEnfant.dossier))) return;
-        try { majPastille(await envoyer('/api/enfant/quitter')); } catch (e) { alert(e.message); }
+        if (!await window.S2BQuestion.confirmer(_t('Ne plus suivre {0} ? La copie reste dans {1}; les vidéos ajoutées ici seront apprises par cet appareil.', d.nom, etatEnfant.dossier))) return;
+        try { majPastille(await envoyer('/api/enfant/quitter')); } catch (e) { window.S2BQuestion.avertir(e.message); }
         redessiner();
       });
       z.append(s, q);
@@ -128,11 +128,11 @@
       b.title = _t('Cet appareil garde une copie de ses fiches (lisible hors ligne) et lui envoie les vidéos à apprendre');
       b.addEventListener('click', async () => {
         let defaut = ''; try { defaut = (await lire('/api/enfant')).dossier_defaut || ''; } catch { /* */ }
-        const dossier = prompt(_t('Dossier où garder la copie de {0} (il deviendra le cerveau de cet appareil) :', d.nom), d.copie || defaut);
+        const dossier = await window.S2BQuestion.saisir(_t('Dossier où garder la copie de {0} (il deviendra le cerveau de cet appareil) :', d.nom), d.copie || defaut);
         if (!dossier) return;
         b.disabled = true;
         try { const e = await envoyer('/api/enfant/devenir', { id: d.id, dossier }); majPastille(e); if (window.S2B) window.S2B.rafraichir(); }
-        catch (err) { alert(err.message); }
+        catch (err) { window.S2BQuestion.avertir(err.message); }
         b.disabled = false; redessiner();
       });
       z.append(b);
@@ -169,10 +169,11 @@
     try { majPastille(await lire('/api/enfant')); } catch { /* serveur pas prêt */ }
     setTimeout(suivre, 30000);
   }
-  if (!new URLSearchParams(location.search).has('distant')) {
+  const distant = document.documentElement.hasAttribute('data-distant');  // un téléphone relié n'est pas un « enfant »
+  if (!distant) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(suivre, 1500));
     else setTimeout(suivre, 1500);
   }
 
-  window.S2BEnfant = { assistant, blocDistant, majPastille, etat: () => lire('/api/enfant') };
+  window.S2BEnfant = { assistant, blocDistant, majPastille, etat: () => (distant ? Promise.resolve(null) : lire('/api/enfant')) };
 })();

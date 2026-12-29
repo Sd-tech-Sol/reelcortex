@@ -170,7 +170,7 @@
         const bMod = bouton(_t('Modifier ce qu’il voit'));
         const bRet = bouton(_t('Retirer l’accès'), 'rouge');
         bRet.addEventListener('click', async () => {
-          if (!confirm(_t('Retirer l’accès de {0} ? Il faudra une nouvelle invitation pour revenir.', j.nom))) return;
+          if (!await window.S2BQuestion.confirmer(_t('Retirer l’accès de {0} ? Il faudra une nouvelle invitation pour revenir.', j.nom), { oui: _t('Retirer l’accès'), danger: true })) return;
           try { await envoyer('/api/appareils/revoquer', { id: j.id }); toast(_t('Accès retiré'), VERT); } catch (err) { toast(err.message, ROUGE); }
           dessiner();
         });

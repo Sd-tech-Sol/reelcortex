@@ -22,7 +22,7 @@
   // ------------------------------------------------------------ réglages
   const CLE = 's2b-cerveau3d';
   const DEFAUT = { couleur: 'meduse', details: 'auto', lueur: true, rotation: true, ouverture: 'session', noms: 'survol',
-    musique: true, activite: 'normale', options: true };
+    musique: true, activite: 'normale', options: true, lumiere: 'normale' };
   const lireReglages = () => { try { return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; } catch { return { ...DEFAUT }; } };
   let R = lireReglages();
   const ecrireReglages = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch { /* */ } };
@@ -107,7 +107,7 @@
   const VERT_N = `
     attribute float aTaille; attribute vec3 aCouleur; attribute float aPhase; attribute float aEtat; attribute float aDelai; attribute float aSujet;
     uniform float uTemps; uniform float uEchelle; uniform float uRecherche; uniform float uIntro; uniform float uU; uniform float uEnvol;
-    uniform float uZoom; uniform float uSujetZoom; uniform float uSurvol;
+    uniform float uZoom; uniform float uSujetZoom; uniform float uSurvol; uniform float uEclat;
     uniform float uBandes[12];  // 0..1 par sujet : la musique et les arrivées d'électrons (TASK-088)
     varying vec3 vC; varying float vA; varying float vF;
     void main() {
@@ -126,9 +126,14 @@
       // pulsation fine : chaque neurone a sa propre phase rapide, la bande de son sujet décide combien il s'allume
       float bande = aSujet >= 0.0 ? uBandes[int(mod(aSujet, 12.0))] : 0.0;
       float vif = bande * pow(0.5 + 0.5 * sin(uTemps * (9.0 + aPhase * 14.0) + aPhase * 80.0), 6.0);
-      vC = mix(aCouleur, vec3(1.0), vif * 0.5); vA = (scint + vif * 1.05) * vu * zoomVu * smoothstep(0.0, 0.35, t) + survol;
+      vC = mix(aCouleur, vec3(1.0), vif * 0.5); 
+      // uEclat : plus il y a de fiches serrées à l'écran, moins chacune éclaire (sinon leur somme devient une tache blanche);
+      // ce qu'on cherche ou le sujet où on est entré garde presque toute sa lumière
+      float eclat = mix(uEclat, 1.0, max(step(0.5, uRecherche), step(0.5, uZoom)) * 0.6);
+      vA = (scint + vif * 1.05) * vu * zoomVu * smoothstep(0.0, 0.35, t) * eclat + survol;
       float grand = (aEtat > 1.5 && uRecherche > 0.5 ? 1.8 : 1.0) * (uZoom > 0.5 && fiche && abs(aSujet - uSujetZoom) < 0.5 ? 1.7 : 1.0) * (1.0 + survol * 1.2);
       gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint + vif * 0.35) * grand * (1.0 + (1.0 - e) * 0.25) / max(-mv.z, 0.05);
+      gl_PointSize = min(gl_PointSize, uEchelle * 16.0 * (1.0 + survol));  // vu de tout près, un point reste un point, pas une boule de lumière
       gl_Position = projectionMatrix * mv;
     }`;
   const FRAG_N = `
@@ -203,18 +208,26 @@
   };
   const clic = (sel) => () => { const b = document.querySelector(sel); if (b) b.click(); };
   const E2 = () => window.S2BEcrins || {};  // les fenêtres centrées (cerveau3d_ecrins.js)
+  // un appareil relié (téléphone) lit et envoie des liens; tout le reste se décide sur l'ordinateur (reseau_local.py le
+  // refuse de toute façon). On n'y montre donc que ce qui marche, dans sa version téléphone (TASK-116 : avant, la Boîte à
+  // outils et les Réglages répondaient « Not Found »).
+  const distant = document.documentElement.hasAttribute('data-distant');
+  const App = () => window.S2BAppareils || {};
+  const BOITE = '98_BOITE_A_OUTILS_IA';
   const OPTIONS = [
     // TASK-088 · lois d'interface : 7 options au plus (Miller), Apprendre ressort (Von Restorff), le reste est rangé
     // dans « Plus » (Hick); Graphe et Atlas restent accessibles sans être mis de l'avant (demande d'OWNER)
-    { cle: 'apprendre', nom: _t('Apprendre'), cote: -1, action: clic('#btn-apprendre'), badge: '#badge-file', principale: true },
+    { cle: 'apprendre', nom: _t('Apprendre'), cote: -1, action: distant ? () => App().envoyerVideo() : clic('#btn-apprendre'), badge: '#badge-file', principale: true, fenetre: distant },
     { cle: 'fiches', nom: _t('Fiches'), cote: -1, action: () => (window.S2BEcrins ? window.S2BEcrins.fiches() : window.S2BTableau && window.S2BTableau.ouvrir()) },
-    { cle: 'boite', nom: _t('Boîte à outils'), cote: -1, action: () => { E2().atelier && E2().atelier('boite'); clic('#btn-boite')(); } },
+    { cle: 'boite', nom: _t('Boîte à outils'), cote: -1,
+      action: distant ? () => E2().fiches('boite', BOITE) : () => { E2().atelier && E2().atelier('boite'); clic('#btn-boite')(); } },
     { cle: 'evolution', nom: _t('Évolution'), cote: 1, action: clic('#btn-evolution') },
-    { cle: 'mutations', nom: _t('Mutations'), cote: 1, action: clic('#btn-mutations'), badge: '#badge-mutations' },
+    { cle: 'mutations', nom: _t('Mutations'), cote: 1, action: clic('#btn-mutations'), badge: '#badge-mutations', si: () => !distant },
     { cle: 'reglages', nom: _t('Réglages'), cote: 1, action: clic('#btn-reglages') },
     { cle: 'plus', nom: _t('Plus'), cote: 1, action: () => menuPlus() },
   ];
   // « Plus » : par petits groupes (Miller), chaque entrée avec sa phrase d'aide
+  const SUR_ORDI = new Set(['mutations', 'lobes', 'appareils', 'apparence', 'nouveau', 'projets', 'journal']);
   const PLUS = [
     // sur téléphone, la barre du bas garde 5 options (Fitts : de grandes cibles); Évolution et Mutations passent ici
     [_t('Suivi'), [
@@ -275,7 +288,7 @@
       const rond = elt('span', 'c3d-rond'); rond.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[op.cle]}</svg>`;
       const pastille = elt('b', 'c3d-pastille'); pastille.hidden = true; rond.appendChild(pastille);
       b.append(rond, elt('span', 'c3d-option-nom', op.nom), elt('em', 'c3d-option-info'));
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (op.cle !== 'plus') fermerPlus(); impulsionOption(op.cle); if (E2().depuis && E2().depuis(op.cle, b)) return; op.action(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (op.cle !== 'plus') fermerPlus(); impulsionOption(op.cle); if (!op.fenetre && E2().depuis && E2().depuis(op.cle, b)) return; op.action(); });
       options.appendChild(b); boutonsOptions.set(op.cle, { b, op, pastille, info: b.querySelector('em') });
     });
     placerOptions();
@@ -329,7 +342,7 @@
     plusBoite.innerHTML = '';
     const petit = racine.classList.contains('c3d-petit');
     PLUS.forEach(([titre, entrees]) => {
-      const visibles = entrees.filter(([cle, , , , seul]) => !(cle === 'atlas' && !window.S2BAtlas) && (seul !== 'petit' || petit));
+      const visibles = entrees.filter(([cle, , , , seul]) => !(cle === 'atlas' && !window.S2BAtlas) && !(distant && SUR_ORDI.has(cle)) && (seul !== 'petit' || petit));
       if (!visibles.length) return;
       const groupe = elt('div', 'c3d-plus-groupe'); groupe.setAttribute('role', 'group'); groupe.append(elt('h4', '', titre)); plusBoite.append(groupe);
       visibles.forEach(([cle, nom, aide, fn]) => {
@@ -385,9 +398,43 @@
     return [0, 0.2, Math.max(innerWidth < 760 ? 3.9 : 3.35, 0.9 / (t * a))]; };
 
   // ------------------------------------------------------------ construction de la scène (une seule fois)
+  // un ordi qui a peiné s'en souvient une semaine : il rouvre directement en léger (avant, chaque ouverture recommençait
+  // en pleine lumière, ramait une dizaine de secondes, puis tout se reconstruisait : OWNER, 29 déc.)
+  const CLE_PEINE = 's2b-c3d-peine';
+  const aPeine = () => { try { return Date.now() - Number(localStorage.getItem(CLE_PEINE) || 0) < 7 * 864e5; } catch { return false; } };
+  const noterPeine = (oui) => { try { if (oui) localStorage.setItem(CLE_PEINE, String(Date.now())); else localStorage.removeItem(CLE_PEINE); } catch { /* */ } };
+  const tactile = matchMedia('(pointer: coarse)').matches;
+  const petitEcran = () => racine.classList.contains('c3d-petit');
+  // la lueur (4 passes de flou plein écran) : jamais d'office sur un appareil léger; le choix explicite est respecté
+  const avecLueur = () => R.lueur === 'oui' || (R.lueur && !(R.details === 'auto' && niveauDetails() === 'leger'));
+  // la taille du cerveau à l'écran décide de la taille des points et de leur éclat : le même cerveau tient dans 360 px
+  // de large sur un téléphone, et ses points s'y empilaient jusqu'au blanc
+  function reglerLumiere() {
+    if (!E.matN || !E.rendu) return;
+    const d = Math.hypot(...regarder()), large = 1.6 * innerHeight / (2 * Math.tan(T.MathUtils.degToRad(16)) * d);  // px du cerveau
+    const taille = Math.min(1, Math.max(0.5, large / 640));
+    const n = (E.fiches || []).length, cote = 30 * 2.2 * taille / d;  // côté d'un point de fiche, en px
+    const couverture = n * cote * cote * 0.35 / (large * large * 0.6);  // combien de points se superposent en moyenne
+    const choix = { douce: 0.65, normale: 1, vive: 1.5 }[R.lumiere] || 1;
+    E.eclat = Math.min(1.3, Math.min(1, Math.pow(0.4 / Math.max(0.05, couverture), 0.8)) * choix);
+    E.matN.uniforms.uEchelle.value = E.rendu.getPixelRatio() * 2.2 * taille;
+    E.matN.uniforms.uEclat.value = E.eclat;
+    // les liens entre fiches passent tous par le milieu : sur un petit écran, 1500 traits additionnés faisaient une grande
+    // tache blanche. Leur force suit donc le nombre de traits qui se superposent (en px réellement dessinés).
+    const serres = (E.nLiens || 0) * 1.5 / Math.max(1, large * E.rendu.getPixelRatio()), sansLueur = !avecLueur();
+    const forceLiens = Math.min(1, Math.max(0.1, (sansLueur ? 0.75 : 0.5) / Math.max(0.1, serres))) * choix;
+    [[E.dendrites, Math.min(1, 0.4 + 0.6 * E.eclat)], [E.liens, forceLiens]].forEach(([x, f]) => {
+      if (!x) return; x.userData.opacite = Math.min(1, x.userData.base * f);
+      if (!E.intro && !(E.zoom && x === E.dendrites)) x.material.opacity = x.userData.opacite;
+    });
+    // sans la lueur, il n'y a pas non plus la correction des tons : la peau s'additionne telle quelle, on la baisse
+    E.peauVue = Math.min(1.2, (sansLueur ? 0.62 : 0.85) * choix);
+    if (!E.intro) E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue; });
+  }
   function niveauDetails() {
     if (R.details !== 'auto') return R.details;
     if (E.qualite) return E.qualite;
+    if (aPeine()) return 'leger';
     const faible = (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 || matchMedia('(pointer: coarse)').matches;
     return faible ? 'leger' : 'normal';
   }
@@ -588,8 +635,8 @@
     geo.setAttribute('aSujet', new T.Float32BufferAttribute(sujets, 1));
     const ancien = E.matN && E.matN.uniforms;
     E.matN = new T.ShaderMaterial({ vertexShader: VERT_N, fragmentShader: FRAG_N, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      uniforms: { uTemps: { value: 0 }, uEchelle: { value: E.rendu.getPixelRatio() * 2.2 }, uRecherche: { value: 0 }, uIntro: { value: ancien ? ancien.uIntro.value : 99 },
-        uU: { value: E.U }, uEnvol: { value: ancien ? ancien.uEnvol.value : 1 }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 }, uBandes: { value: new Array(12).fill(0) } } });
+      uniforms: { uTemps: { value: 0 }, uEchelle: { value: 1 }, uRecherche: { value: 0 }, uIntro: { value: ancien ? ancien.uIntro.value : 99 },
+        uU: { value: E.U }, uEnvol: { value: ancien ? ancien.uEnvol.value : 1 }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 }, uEclat: { value: 1 }, uBandes: { value: new Array(12).fill(0) } } });
     E.neurones = new T.Points(geo, E.matN); E.neurones.frustumCulled = false; E.cerveau.add(E.neurones);
     // 3. dendrites : chaque neurone se lie à ses voisins (plus de liens autour des fiches)
     const lignes = [], lc = [], cel = 0.05 * E.U, grille = new Map();
@@ -617,7 +664,8 @@
     // 4. les vrais liens entre fiches (mots en commun) : des courbes fines par l'intérieur
     const ll = [], llc = [];
     const delaiLien = (s) => Math.max(delais[E.ficheIndex.get(s.source && s.source.id ? s.source.id : s.source)] ?? 9, delais[E.ficheIndex.get(s.target && s.target.id ? s.target.id : s.target)] ?? 9);
-    (d.synapses || []).slice(0, 1500).sort((a, b) => delaiLien(a) - delaiLien(b)).forEach((s) => {
+    const montres = (d.synapses || []).slice(0, det === 'leger' ? 700 : 1500); E.nLiens = montres.length;
+    montres.sort((a, b) => delaiLien(a) - delaiLien(b)).forEach((s) => {
       const a = E.ficheIndex.get(s.source && s.source.id ? s.source.id : s.source), b = E.ficheIndex.get(s.target && s.target.id ? s.target.id : s.target);
       if (a == null || b == null) return;
       const A = new T.Vector3(pos[a * 3], pos[a * 3 + 1], pos[a * 3 + 2]), B = new T.Vector3(pos[b * 3], pos[b * 3 + 1], pos[b * 3 + 2]);
@@ -648,6 +696,7 @@
       const enRetard = E.naissance && E.naissance.envol === 1 && E.tempsIntro - E.naissance.t0 > 1.2;
       if (R.ouverture !== 'jamais' && (!E.naissance || enRetard)) naitre(E.intro ? 1.3 : 1.7, 0.3);
     }
+    reglerLumiere();
     if (E.naissance) suivreNaissance();
     preparerCircuits(facteur);
     if (E.recherche) appliquerRecherche(E.recherche);
@@ -657,9 +706,10 @@
   // électriques qui se promènent dans le cerveau quand il y a de l'activité »). Chaque région a un petit réseau de
   // points sous sa peau, reliés à leurs plus proches voisins; une activité fait courir un front qui se ramifie dans ce
   // réseau en traces coudées, comme un circuit imprimé qui s'allume, puis s'éteint.
-  const MAX_SEG = 7000;
+  let MAX_SEG = 7000;  // 2200 en détails légers : chaque trait passe dans la carte graphique à chaque image, allumé ou non
   function preparerCircuits(facteur) {
     if (E.courant) { E.cerveau.remove(E.courant); E.courant.geometry.dispose(); E.courant.material.dispose(); }
+    MAX_SEG = niveauDetails() === 'leger' ? 2200 : 7000;
     const g = new T.BufferGeometry(), V = MAX_SEG * 6;
     const att = (nom, n, plein) => { const a = new T.BufferAttribute(new Float32Array(V * n), n); if (plein != null) a.array.fill(plein); a.setUsage(T.DynamicDrawUsage); g.setAttribute(nom, a); };
     att('position', 3, 0); att('aA', 3); att('aB', 3); att('aArrive', 1, -1e4); att('aCouleur', 3); att('aForce', 1);
@@ -757,7 +807,7 @@
   function lignesAdditives(p, c, opacite) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     const l = new T.LineSegments(g, new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: opacite, blending: T.AdditiveBlending, depthWrite: false }));
-    l.userData.opacite = opacite; l.frustumCulled = false; return l;
+    l.userData.opacite = l.userData.base = opacite; l.frustumCulled = false; return l;
   }
   function courbe(a, b) { const m = a.clone().add(b).multiplyScalar(0.5 * 0.35); return new T.CatmullRomCurve3([a, a.clone().lerp(m, 0.55), m, b.clone().lerp(m, 0.55), b]); }
 
@@ -843,16 +893,20 @@
     const can = E.rendu.domElement;
     let bas = null;
     can.addEventListener('pointermove', (e) => {
+      E.vifJusqua = performance.now() + 900;
       if (document.body.classList.contains('veille')) return;
+      if (e.pointerType !== 'mouse') return;  // un doigt ne survole pas : il tourne le cerveau (chercher la fiche sous le doigt à chaque mouvement saccadait)
       const v = viser(e.clientX, e.clientY); survoler(v, e.clientX, e.clientY);
     });
     can.addEventListener('pointerleave', () => survoler({ fiche: -1, region: null }));
-    can.addEventListener('pointerdown', (e) => { bas = [e.clientX, e.clientY]; });
+    can.addEventListener('pointerdown', (e) => { bas = [e.clientX, e.clientY]; E.vifJusqua = performance.now() + 900; });
     can.addEventListener('pointerup', (e) => {
       if (!bas || Math.hypot(e.clientX - bas[0], e.clientY - bas[1]) > 6) return;  // c'était une rotation
       if (document.body.classList.contains('veille')) return;
       const v = viser(e.clientX, e.clientY);
-      if (v.fiche >= 0) { const f = E.fiches.find((x) => x.i === v.fiche); if (f && S().ouvrirFiche) S().ouvrirFiche(f.id); return; }
+      // au doigt, vu de loin, un point est plus petit que le doigt : une fiche s'ouvrait au hasard. On entre d'abord dans la
+      // région (sa liste s'ouvre), puis on touche la fiche voulue
+      if (v.fiche >= 0 && (E.zoom || e.pointerType === 'mouse' || !v.region)) { const f = E.fiches.find((x) => x.i === v.fiche); if (f && S().ouvrirFiche) S().ouvrirFiche(f.id); return; }
       const c = v.region && (E.regions[v.region] || {}).categories?.[0];
       if (c && (!E.zoom || E.zoom.region !== v.region)) zoomer(c);
       else if (!v.region && E.zoom) zoomer(null);
@@ -879,6 +933,7 @@
       survolBulle.innerHTML = '';
       survolBulle.append(elt('b', '', cats.map((z) => z.libelle).join(' · ')), elt('small', '', _t('{0} fiches · {1} · clique pour entrer', cats.reduce((s, z) => s + z.fiches, 0), nomRegion(v.region))));
     } else { survolBulle.classList.remove('vu'); return; }
+    if (tactile) return;  // au doigt : pas de bulle (elle restait affichée à l'endroit d'avant)
     if (x != null) { survolBulle.style.left = `${x}px`; survolBulle.style.top = `${y}px`; }
     survolBulle.classList.add('vu');
   }
@@ -919,7 +974,7 @@
       b.addEventListener('mouseenter', () => { const i = E.ficheIndex.get(f.id); if (i != null) survoler({ fiche: i, region: null }); });
       li.append(b); ul.append(li);
     });
-    if (liste.length > 60) { const plus = elt('button', 'c3d-lien', _t('Voir les {0} fiches', liste.length)); plus.type = 'button'; plus.addEventListener('click', () => window.S2BTableau && window.S2BTableau.ouvrir()); ul.append(plus); }
+    if (liste.length > 60) { const plus = elt('button', 'c3d-lien', _t('Voir les {0} fiches', liste.length)); plus.type = 'button'; plus.addEventListener('click', () => (E2().fiches ? E2().fiches('fiches', cat.nom) : window.S2BTableau && window.S2BTableau.ouvrir())); ul.append(plus); }
     zoomListe.append(ul);
   }
 
@@ -981,7 +1036,7 @@
       pied.append(elt('b', '', E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 fiche trouvée') : _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
     } else {
       pied.classList.remove('actif');
-      pied.append(pouls, document.createTextNode(_t('Ton cerveau : ')), elt('b', '', _t('{0} fiches', n)), document.createTextNode(` · ${k > 1 ? _t('{0} sujets', k) : _t('{0} sujet', k)}`));
+      pied.append(pouls, elt('span', 'c3d-pied-debut', _t('Ton cerveau : ')), elt('b', '', _t('{0} fiches', n)), document.createTextNode(` · ${k > 1 ? _t('{0} sujets', k) : _t('{0} sujet', k)}`));
       if (d.stade && d.stade.nom) pied.append(document.createTextNode(` · ${d.stade.nom}`));
     }
     boutonsOptions.get('fiches')?.info && (boutonsOptions.get('fiches').info.textContent = n ? String(n) : '');
@@ -1025,6 +1080,14 @@
     E.raf = 0;
     if (!E.ouvert || !E.pret || document.hidden) return;
     if (document.body.classList.contains('atlas-ouvert')) return;  // l'Atlas couvre tout : on ne dessine plus dessous
+    // téléphone : une vitre couvre presque tout l'écran; une fois ouverte, on ne redessine plus derrière (elle répond mieux)
+    if (petitEcran() && document.body.classList.contains('ecrin-ouvert')) {
+      if (!E.couvertDepuis) E.couvertDepuis = now;
+      if (now - E.couvertDepuis > 900) return;  // relancé à la fermeture (observateur de la page)
+    } else E.couvertDepuis = 0;
+    // au repos, un appareil tactile dessine 30 images régulières par seconde (moins de chaleur, pas de saccades);
+    // sous le doigt, pendant l'ouverture ou un vol de caméra : toutes les images
+    if (tactile && !E.intro && !E.vol && !E.naissance && now > (E.vifJusqua || 0) && now - (E.derniere || 0) < 27) { E.raf = requestAnimationFrame(image); return; }
     const brut = Math.max(0, (now - (E.derniere || now)) / 1000); E.derniere = now;
     const dt = Math.min(0.05, brut); E.temps += dt;
     E.tempsIntro = (E.tempsIntro || 0) + Math.min(0.25, brut);  // l'ouverture garde sa durée même sur une machine lente
@@ -1038,13 +1101,13 @@
     if (E.intro) {
       const ti = E.tempsIntro - E.debutIntro;
       const voile = T.MathUtils.smoothstep(ti, 2.6, 5.2);
-      E.actifs.forEach((m) => { m.uniforms.uVoile.value = voile; });
+      E.actifs.forEach((m) => { m.uniforms.uVoile.value = voile * (E.peauVue || 1); });
       [E.dendrites, E.liens].forEach((x) => x && (x.material.opacity = x.userData.opacite * T.MathUtils.smoothstep(ti, 3.6, 5.6)));
       if (E.fl) E.fl.material.opacity = T.MathUtils.smoothstep(ti, 4, 6);
       // le point lumineux respire lentement (moins d'une fois par seconde), puis s'efface en douceur
       E.point.material.opacity = ti < 0 ? 0.8 + 0.12 * Math.sin(t * 2.2) : 0.92 * (1 - T.MathUtils.smoothstep(ti, 0.2, 2.4));
       E.point.scale.setScalar(E.U * (ti < 0 ? 0.16 + 0.015 * Math.sin(t * 2.2) : 0.16 + T.MathUtils.smoothstep(ti, 0, 2.4) * 0.3));
-      if (ti > 7) { E.intro = false; E.point.material.opacity = 0; E.actifs.forEach((m) => { m.uniforms.uVoile.value = 1; }); }
+      if (ti > 7) { E.intro = false; E.point.material.opacity = 0; E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue || 1; }); reglerLumiere(); }
     }
     if (E.naissance) suivreNaissance();
     if (E.teinte > 0) {  // les régions prennent leur teinte en douceur
@@ -1133,7 +1196,7 @@
     if (!E.zoom && !E.intro && E.faisceaux.length && Math.random() < dt * (0.2 + 1.1 * (E.maturite || 0.5)) * vivace * (veille ? 1.5 : 1)) aleatoire();
     E.controles.update();
     if ((E.image = (E.image || 0) + 1) % 6 === 0) majZoomBarre();
-    if (R.lueur && E.qualite !== 'leger') E.composeur.render(); else E.rendu.render(E.scene, E.camera);
+    if (avecLueur()) E.composeur.render(); else E.rendu.render(E.scene, E.camera);
     majNoms(false);
     mesurer(dt);
     E.raf = requestAnimationFrame(image);
@@ -1148,7 +1211,11 @@
     if (R.details !== 'auto' || E.intro || !dt) return;
     E.mesures.push(dt); if (E.mesures.length < 120) return;
     const moy = E.mesures.reduce((a, b) => a + b, 0) / E.mesures.length; E.mesures = [];
-    if (moy > 0.04 && E.qualite !== 'leger') { E.qualite = 'leger'; E.signature = ''; lier(E.donnees); }
+    if (moy <= 0.04) return;
+    if (niveauDetails() !== 'leger') { E.qualite = 'leger'; noterPeine(true); if (R.lueur === 'oui') { R = { ...R, lueur: true }; ecrireReglages(); } eau(); E.signature = ''; lier(E.donnees); return; }
+    // déjà léger et ça peine encore : moins de pixels à dessiner (rien n'est reconstruit, le cerveau ne saute pas)
+    const pr = E.rendu.getPixelRatio();
+    if (pr > 0.76) { E.rendu.setPixelRatio(Math.max(0.75, pr - 0.25)); E.composeur.setPixelRatio(E.rendu.getPixelRatio()); redimensionner(true); }
   }
   function relancer() { if (!E.raf && E.ouvert && E.pret) { E.derniere = performance.now(); E.raf = requestAnimationFrame(image); } }
   document.addEventListener('visibilitychange', relancer);
@@ -1196,12 +1263,14 @@
     if (+zGlisse.value !== v) zGlisse.value = String(v);
     zMoins.disabled = v <= 0; zPlus.disabled = v >= 100;
   }
-  function redimensionner() {
+  function redimensionner(surPlace) {
     if (!E.rendu) return;
     E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix();
     E.rendu.setSize(innerWidth, innerHeight); E.composeur.setSize(innerWidth, innerHeight);
     if (E.fond) E.fond.material.uniforms.uRes.value.set(innerWidth, innerHeight);
     if (E.courant) { const pr = E.rendu.getPixelRatio(); E.courant.material.uniforms.uRes.value.set(innerWidth * pr, innerHeight * pr); }
+    reglerLumiere();
+    if (surPlace === true) return;
     if (!E.zoom && !E.vol) E.vol = { t: 0, duree: 0.6, de: E.camera.position.clone(), vers: new T.Vector3(...regarder()), cibleDe: E.controles.target.clone(), cibleVers: new T.Vector3() };
     placerOptions();
   }
@@ -1248,15 +1317,16 @@
     R = { ...R, [cle]: valeur }; ecrireReglages();
     if (!E.pret) return;
     if (cle === 'couleur') { eau(); E.signature = ''; lier(E.donnees); }
-    if (cle === 'details') { E.qualite = null; E.signature = ''; lier(E.donnees); }
+    if (cle === 'details') { E.qualite = null; noterPeine(false); eau(); E.signature = ''; lier(E.donnees); }
+    if (cle === 'lumiere') reglerLumiere();
     if (cle === 'noms') majNoms(true);
     if (cle === 'options') racine.classList.toggle('c3d-sans-options', !valeur);
   }
   racine.classList.toggle('c3d-sans-options', !R.options);
 
   // ------------------------------------------------------------ réglages (Apparence › Cerveau 3D)
-  function remplirReglages() {
-    const z = document.getElementById('c3d-reglages'); if (!z) return;
+  function remplirReglages(ou) {
+    const z = ou instanceof Element ? ou : document.getElementById('c3d-reglages'); if (!z) return;
     z.innerHTML = ''; z.className = 'c3d-reglages';
     z.append(elt('h3', '', _t('🧠 Cerveau 3D (accueil)')));
     const ligne = (titre, cle, choix, apres) => {
@@ -1266,7 +1336,7 @@
         const b = elt('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(R[cle] === v));
         if (teinte) { const t2 = elt('i', 'c3d-teinte'); t2.style.background = teinte; t2.style.color = teinte; b.append(t2); }
         b.append(document.createTextNode(lib));
-        b.addEventListener('click', () => { regler(cle, v); if (apres) apres(v); remplirReglages(); });
+        b.addEventListener('click', () => { regler(cle, v); if (apres) apres(v); remplirReglages(z); });
         g.append(b);
       });
       z.append(l); return l;
@@ -1275,29 +1345,31 @@
     const lA = elt('div', 'c3d-ligne'), gA = elt('span', 'c3d-choix'); lA.append(elt('span', '', _t('Écran d’accueil')), gA);
     [['cerveau', _t('Cerveau 3D')], ['tableau', _t('Fiches')], ['graphe', _t('Graphe')]].forEach(([v, lib]) => {
       const b = elt('button', '', lib); b.type = 'button'; b.setAttribute('aria-pressed', String(accueil === v));
-      b.addEventListener('click', () => { try { localStorage.setItem('s2b-accueil', v); } catch { /* */ } remplirReglages(); });
+      b.addEventListener('click', () => { try { localStorage.setItem('s2b-accueil', v); } catch { /* */ } remplirReglages(z); });
       gA.append(b);
     });
     z.append(lA);
     ligne(_t('Couleurs'), 'couleur', Object.entries(COULEURS).map(([k, c]) => [k, c.nom, c.peau]));
     ligne(_t('Détails'), 'details', [['auto', _t('Auto')], ['leger', _t('Léger')], ['normal', _t('Normal')], ['riche', _t('Riche')]]);
-    ligne(_t('Lueur'), 'lueur', [[true, _t('Oui')], [false, _t('Non (plus rapide)')]]);
+    ligne(_t('Luminosité'), 'lumiere', [['douce', _t('Douce')], ['normale', _t('Normale')], ['vive', _t('Vive')]]);
+    ligne(_t('Lueur'), 'lueur', [['oui', _t('Oui')], [false, _t('Non (plus rapide)')]], () => reglerLumiere()).querySelectorAll('button')
+      .forEach((b, i) => b.setAttribute('aria-pressed', String(avecLueur() === !i)));  // ce qui est vraiment à l'écran, pas seulement le réglage
     ligne(_t('Rotation douce'), 'rotation', [[true, _t('Oui')], [false, _t('Non')]]);
     const o = ligne(_t('Ouverture animée'), 'ouverture', [['session', _t('Au lancement')], ['toujours', _t('Chaque fois')], ['jamais', _t('Jamais')]]);
     const rej = elt('button', 'c3d-lien', _t('▶ Revoir')); rej.type = 'button';
     rej.addEventListener('click', () => { if (window.S2BTableau && window.S2BTableau.cerveau) window.S2BTableau.cerveau(); window.S2BCerveau3D.rejouerOuverture(); });
     o.append(rej);
-    ligne(_t('Noms des régions'), 'noms', [['survol', _t('Au survol')], ['toujours', _t('Toujours')]]);
+    if (!distant) ligne(_t('Noms des régions'), 'noms', [['survol', _t('Au survol')], ['toujours', _t('Toujours')]]);
     ligne(_t('Activité au repos'), 'activite', [['calme', _t('Calme')], ['normale', _t('Normale')], ['vive', _t('Vive')]]);
-    ligne(_t('Suivre la musique'), 'musique', [[true, _t('Oui')], [false, _t('Non')]]);
-    ligne(_t('Options autour'), 'options', [[true, _t('Affichées')], [false, _t('Cachées')]]);
+    if (!distant) ligne(_t('Suivre la musique'), 'musique', [[true, _t('Oui')], [false, _t('Non')]]);
+    if (!distant) ligne(_t('Options autour'), 'options', [[true, _t('Affichées')], [false, _t('Cachées')]]);
     z.append(elt('p', 'c3d-note', _t('Modèle du cerveau : Human Reference Atlas (HuBMAP), d’après l’atlas du cerveau Allen — licence CC BY 4.0.')));
   }
   window.addEventListener('s2b-panneau', (e) => { if (e.detail && e.detail.id === 'panneau-apparence' && e.detail.ouvert) remplirReglages(); });
   remplirReglages();
 
   window.S2BCerveau3D = {
-    disponible: true, ouvrir, fermer, ouvert: () => E.ouvert, reglages: () => ({ ...R }), regler, couleurs: () => COULEURS,
+    disponible: true, remplirReglages, ouvrir, fermer, ouvert: () => E.ouvert, reglages: () => ({ ...R }), regler, couleurs: () => COULEURS,
     rejouerOuverture: () => { if (E.pret) { lancerOuverture(0.3); relancer(); } },
     // une voix (Jarvis, plus tard) ou autre chose qui parle : 0 à 1, à appeler en continu pendant qu'elle parle
     activite: (n) => { activiteExterne = Math.max(0, Math.min(1, Number(n) || 0)); activiteDate = performance.now(); },
@@ -1306,6 +1378,9 @@
     // OWNER (« une transition qui part du cerveau, qui nous amène une fenêtre ») : une option réveille sa région (un
     // circuit s'y allume, un courant y arrive depuis l'hippocampe) et dit où elle est à l'écran : la vitre en sortira
     eveil: (cle) => eveilOption(cle),
+    // le bouton Retour du téléphone : d'une région à tout le cerveau; faux s'il n'y a rien à refermer
+    sortirDuZoom: () => { if (!E.ouvert || !E.zoom) return false; zoomer(null); return true; },
+    zoome: () => !!(E.ouvert && E.zoom),
     reculer: (oui) => { E.recul = oui ? 1 : 0; },
     _essai: { circuit: (r, f) => circuit(r, th().bord, f || 1), allumer: (r, f) => allumer(r, f || 1), aleatoire: () => aleatoire() },  // pour les tests
   };

@@ -124,7 +124,7 @@
   // appelé par le clic d'une option, avant son action. Vrai : la vitre de cette option était ouverte, elle se referme.
   function depuis(cle, bouton) {
     origine = null;
-    if (cle === 'fiches' && !galerie.hidden) { fermerGalerie(); majVoile(); return true; }
+    if (cle === galerieCle && !galerie.hidden && !galerie.classList.contains('ecrin-sort')) { fermerGalerie(); majVoile(); return true; }
     if (atelierOuvert() && fenetreCle === cle) { fermerAtelier(); return true; }
     if (atelierOuvert()) fermerAtelier();
     if (cle !== 'plus') { const p = document.querySelector('.c3d-plus'); if (p && !p.hidden && !p.contains(bouton)) p.hidden = true; }
@@ -163,7 +163,10 @@
   voile.addEventListener('mousedown', toutFermer);
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !dansCerveau()) return;
-    if (!galerie.hidden) { fermerGalerie(); majVoile(); e.stopPropagation(); return; }
+    if (!galerie.hidden) {
+      if (filtre.domaine && galerieCle === 'fiches') entrer(null); else { fermerGalerie(); majVoile(); }  // de la catégorie à toutes, puis au cerveau
+      e.stopPropagation(); return;
+    }
     const p = ouverts(); if (p.length) { p.forEach((x) => S().basculerPanneau(x.id, false)); e.stopPropagation(); }
   }, true);
 
@@ -184,8 +187,8 @@
       // une fiche ouverte depuis la galerie : un retour vers la galerie
       let retour = p.querySelector(':scope > .ecrin-retour');
       if (cle === 'fiche') {
-        if (!retour) { retour = elt('button', 'ecrin-retour', _t('Toutes les fiches')); retour.type = 'button'; retour.addEventListener('click', () => { S().basculerPanneau(id, false); ouvrirGalerie(); }); const f = p.querySelector(':scope > .fermer'); f ? f.after(retour) : p.prepend(retour); }
-        retour.hidden = !depuisGalerie; depuisGalerie = false;
+        if (!retour) { retour = elt('button', 'ecrin-retour', _t('Retour')); retour.type = 'button'; retour.addEventListener('click', () => { S().basculerPanneau(id, false); ouvrirGalerie(); }); const f = p.querySelector(':scope > .fermer'); f ? f.after(retour) : p.prepend(retour); }
+        retour.hidden = !depuisGalerie; if (depuisGalerie) retour.textContent = nomRetour(); depuisGalerie = false;
       }
       lancer(p); p.scrollTop = 0;
     } else if (!ouvert) p.classList.remove('ecrin-entre');
@@ -218,9 +221,12 @@
 
   // ------------------------------------------------------------ Fiches : la galerie du cerveau
   const galerie = elt('section', 'ecrin-galerie c3d-ecrin'); galerie.hidden = true; teinter(galerie, 'fiches');
-  galerie.setAttribute('role', 'dialog'); galerie.setAttribute('aria-modal', 'true'); galerie.setAttribute('aria-label', _t('Fiches'));
+  galerie.tabIndex = -1; galerie.setAttribute('role', 'dialog'); galerie.setAttribute('aria-modal', 'true'); galerie.setAttribute('aria-label', _t('Fiches'));
   document.body.appendChild(galerie);
-  let filtre = { texte: '', domaine: null }, depuisGalerie = false;
+  // filtre.domaine : la catégorie où on est entré (null : toutes). Une vitre ouverte depuis une option repart de tout;
+  // le retour d'une fiche, lui, retrouve la même catégorie, la même recherche et la même hauteur.
+  let filtre = { texte: '', domaine: null, haut: 0 }, depuisGalerie = false, galerieCle = 'fiches';
+  const tactile = matchMedia('(pointer: coarse)').matches;
   const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const dateCourte = (s) => {
     const d = new Date(s); if (!s || Number.isNaN(+d)) return '';
@@ -228,52 +234,115 @@
     if (jours < 1) return _t('aujourd’hui'); if (jours < 2) return _t('hier'); if (jours < 30) return _t('il y a {0} jours', jours);
     return d.toLocaleDateString(document.documentElement.lang || 'fr', { day: 'numeric', month: 'short', year: 'numeric' });
   };
-  function ouvrirGalerie() {
+  // de : l'option d'où on vient ('fiches', 'boite'); domaine : la catégorie où entrer tout de suite; rien : on revient
+  function ouvrirGalerie(de, domaine) {
     if (!dansCerveau()) { window.S2BTableau && window.S2BTableau.ouvrir(); return; }
     ouverts().forEach((x) => S().basculerPanneau(x.id, false));
+    if (de) { filtre = { texte: '', domaine: domaine || null, haut: 0 }; galerieCle = de; }
+    dessinerGalerie();
+    clearTimeout(minuterieSort); galerie.classList.remove('ecrin-sort');
+    galerie.classList.add('c3d-ecrin');  // retirée en quittant le cerveau (Graphe, Fiches du haut) : sans elle, la vitre revenait sans cadre
+    galerie.hidden = false; lancer(galerie); majVoile();
+    // au doigt, le clavier ne s'ouvre jamais tout seul : on voit d'abord les fiches (OWNER, 29 déc.)
+    requestAnimationFrame(() => { const c = galerie.querySelector('.ecrin-recherche'); (tactile || !c ? galerie : c).focus({ preventScroll: true }); });
+  }
+  // entrer dans une catégorie, ou revenir à toutes : même vitre, contenu redessiné
+  function entrer(nom) {
+    filtre = { texte: '', domaine: nom, haut: 0 };
+    dessinerGalerie(); galerie.focus({ preventScroll: true });
+  }
+  function dessinerGalerie() {
     const d = (S().donnees && S().donnees()) || {}, regions = d.regions || [], fiches = d.neurones || [];
     const couleur = new Map(regions.map((r) => [r.nom, r.couleur])), libelle = new Map(regions.map((r) => [r.nom, r.libelle || r.nom]));
-    galerie.replaceChildren();
+    const dom = filtre.domaine, nomDom = dom ? (galerieCle === 'boite' ? _t('Boîte à outils') : libelle.get(dom) || dom) : '';
+    galerie.replaceChildren(); galerie.classList.toggle('dans-domaine', !!dom);
     const fermer = elt('button', 'fermer', '×'); fermer.type = 'button'; fermer.setAttribute('aria-label', _t('Fermer'));
     fermer.addEventListener('click', () => { fermerGalerie(); majVoile(); });
-    galerie.append(fermer, entete('fiches'));
-    // recherche et domaines
+    galerie.append(fermer);
+    if (!dom) galerie.append(entete('fiches'));
+    else {  // dans une catégorie : un retour bien visible, son nom, son nombre de fiches
+      const t = elt('header', 'ecrin-dedans'); t.style.setProperty('--d', couleur.get(dom) || '#6fe3ff');
+      const r = elt('button', 'ecrin-remonter', _t('Toutes les catégories')); r.type = 'button'; r.addEventListener('click', () => { galerieCle = 'fiches'; entrer(null); });
+      const h = elt('h2', 'ecrin-titre'); h.append(elt('i'), document.createTextNode(nomDom));
+      t.append(r, h); galerie.append(t);
+    }
+    // la recherche : partout, ou seulement dans la catégorie où on est
     const outils = elt('div', 'ecrin-outils');
-    const champ = elt('input', 'ecrin-recherche'); champ.type = 'search'; champ.placeholder = _t('Chercher une fiche…'); champ.value = filtre.texte;
-    champ.setAttribute('aria-label', _t('Chercher une fiche'));
-    const domaines = elt('div', 'ecrin-domaines'); domaines.setAttribute('role', 'group'); domaines.setAttribute('aria-label', _t('Domaines'));
-    const puce = (nom, lib, n, c) => {
-      const b = elt('button', 'ecrin-domaine'); b.type = 'button'; b.style.setProperty('--d', c || '#cfe6ff');
-      b.setAttribute('aria-pressed', String(filtre.domaine === nom));
-      b.append(elt('i'), elt('span', '', lib), elt('small', '', String(n)));
-      b.addEventListener('click', () => { filtre.domaine = filtre.domaine === nom ? null : nom; remplir(); domaines.querySelectorAll('.ecrin-domaine').forEach((x) => x.setAttribute('aria-pressed', String(x === b && filtre.domaine === nom))); });
-      return b;
-    };
-    regions.slice().sort((a, b) => (b.fiches || 0) - (a.fiches || 0)).forEach((r) => domaines.append(puce(r.nom, r.libelle || r.nom, r.fiches || 0, r.couleur)));
-    outils.append(champ, domaines);
+    const champ = elt('input', 'ecrin-recherche'); champ.type = 'search'; champ.enterKeyHint = 'search'; champ.autocomplete = 'off'; champ.value = filtre.texte;
+    champ.placeholder = dom ? _t('Chercher dans {0}…', nomDom) : _t('Chercher dans toutes tes fiches…');
+    champ.setAttribute('aria-label', dom ? _t('Chercher dans {0}', nomDom) : _t('Chercher dans toutes tes fiches'));
+    outils.append(champ);
+    const corps = elt('div', 'ecrin-corps');  // tout ce qui défile
+    const domaines = elt('div', 'ecrin-domaines'); domaines.setAttribute('role', 'group'); domaines.setAttribute('aria-label', _t('Catégories'));
+    if (!dom) {
+      regions.filter((r) => !r.lobe).slice().sort((a, b) => (b.fiches || 0) - (a.fiches || 0)).forEach((r) => {
+        const b = elt('button', 'ecrin-domaine'); b.type = 'button'; b.style.setProperty('--d', r.couleur || '#cfe6ff');
+        b.append(elt('i'), elt('span', '', r.libelle || r.nom), elt('small', '', String(r.fiches || 0)));
+        b.addEventListener('click', () => entrer(r.nom)); domaines.append(b);
+      });
+      corps.append(domaines);
+    }
+    const sousTitre = elt('h3', 'ecrin-sous-titre'), ailleurs = elt('button', 'ecrin-ailleurs'); ailleurs.type = 'button'; ailleurs.hidden = true;
+    ailleurs.addEventListener('click', () => { const t = filtre.texte; galerieCle = 'fiches'; filtre = { texte: t, domaine: null, haut: 0 }; dessinerGalerie(); galerie.focus({ preventScroll: true }); });
     const grille = elt('div', 'ecrin-grille'), vide = elt('p', 'ecrin-vide'); vide.hidden = true;
-    const pied = elt('div', 'ecrin-pied');
+    const suite = elt('button', 'bouton petit ecrin-suite'); suite.type = 'button'; suite.hidden = true;
+    corps.append(sousTitre, vide, ailleurs, grille, suite);
+    const pied = elt('div', 'ecrin-pied'), compte = elt('span', 'ecrin-compte'); compte.setAttribute('role', 'status');
     const tout = elt('button', 'bouton petit', _t('Ouvrir le tableau complet')); tout.type = 'button';
     tout.addEventListener('click', () => { fermerGalerie(); majVoile(); window.S2BTableau && window.S2BTableau.ouvrir(); });
-    const compte = elt('span', 'ecrin-compte');
     pied.append(compte, tout);
-    galerie.append(outils, grille, vide, pied);
-    function remplir() {
-      const q = normal(filtre.texte);
-      const liste = fiches.filter((f) => (!filtre.domaine || f.categorie === filtre.domaine) && (!q || normal(`${f.titre} ${f.resume} ${f.sous_categorie}`).includes(q)))
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-      const montrees = liste.slice(0, 120);
-      grille.replaceChildren(...montrees.map((f) => carte(f, couleur.get(f.categorie), libelle.get(f.categorie))));
-      vide.hidden = !!liste.length;
-      vide.textContent = fiches.length ? _t('Aucune fiche ne correspond. Essaie un autre mot ou un autre domaine.') : _t('Ton cerveau est encore vide. Donne-lui une vidéo à apprendre : sa première fiche apparaîtra ici.');
-      compte.textContent = liste.length > montrees.length ? _t('Les {0} plus récentes sur {1}', montrees.length, liste.length) : _t('{0} fiches', liste.length);
+    galerie.append(outils, corps, pied);
+
+    const parId = new Map(fiches.map((f) => [f.id, f])), LOT = tactile ? 40 : 120;
+    const tri = (l) => l.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const ici = (f) => !dom || f.categorie === dom;
+    const contient = (f, mots) => { const t = normal(`${f.titre} ${f.resume} ${f.sous_categorie}`); return mots.every((m) => t.includes(m)); };
+    let liste = [], montrees = 0;
+    function ajouter(n) {
+      const lot = liste.slice(montrees, montrees + n); montrees += lot.length;
+      grille.append(...lot.map((f) => carte(f, couleur.get(f.categorie), dom ? f.sous_categorie || nomDom : libelle.get(f.categorie))));
+      suite.hidden = montrees >= liste.length; suite.textContent = _t('Voir plus ({0} restantes)', liste.length - montrees);
     }
-    let minuterie = 0;
-    champ.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(() => { filtre.texte = champ.value; remplir(); }, 120); });
-    remplir();
-    clearTimeout(minuterieSort); galerie.classList.remove('ecrin-sort');
-    galerie.hidden = false; lancer(galerie); majVoile();
-    requestAnimationFrame(() => champ.focus({ preventScroll: true }));
+    function montrer(l, n) {
+      liste = l; montrees = 0; grille.replaceChildren(); ajouter(n || LOT);
+      const q = filtre.texte.trim(), mots = normal(q).split(/\s+/).filter(Boolean);
+      domaines.hidden = !!q; sousTitre.hidden = !!dom && !q;
+      sousTitre.textContent = q ? _t('Résultats') : _t('Les plus récentes');
+      vide.hidden = !!l.length;
+      vide.textContent = !fiches.length ? _t('Ton cerveau est encore vide. Donne-lui une vidéo à apprendre : sa première fiche apparaîtra ici.')
+        : !q ? (galerieCle === 'boite' ? _t('Ta boîte à outils est encore vide.') : _t('Aucune fiche ici pour l’instant.'))
+          : dom ? _t('Rien dans {0} pour « {1} ».', nomDom, q) : _t('Aucune fiche ne correspond. Essaie un autre mot.');
+      const dehors = dom && q ? fiches.filter((f) => !ici(f) && contient(f, mots)).length : 0;
+      ailleurs.hidden = !dehors; ailleurs.textContent = _t('Chercher dans tout le cerveau ({0} ailleurs)', dehors);
+      compte.textContent = _t('{0} fiches', l.length);
+    }
+    suite.addEventListener('click', () => ajouter(LOT));
+    // d'abord ce qu'on a sous la main (titre, résumé), tout de suite; puis le texte complet des fiches (serveur)
+    let tour = 0, minuterie = 0;
+    function remplir(n) {
+      const q = filtre.texte.trim(), mots = normal(q).split(/\s+/).filter(Boolean), moi = ++tour;
+      const proches = tri(fiches.filter((f) => ici(f) && contient(f, mots)));
+      montrer(proches, n);
+      if (q.length < 2) return;
+      minuterie = setTimeout(async () => {
+        try {
+          const r = await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=100${dom ? `&categorie=${encodeURIComponent(dom)}` : ''}`, { cache: 'no-store' });
+          if (!r.ok || moi !== tour) return;
+          const vus = new Set(proches.map((f) => f.id)), plus = ((await r.json()).resultats || []).map((x) => parId.get(x.chemin)).filter((f) => f && ici(f) && !vus.has(f.id));
+          if (plus.length && moi === tour) montrer([...proches, ...plus], Math.max(LOT, montrees));
+        } catch { /* hors ligne : ce qu'on a déjà suffit */ }
+      }, 260);
+    }
+    champ.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(() => { filtre.texte = champ.value; corps.scrollTop = 0; remplir(); }, 120); });
+    champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') champ.blur(); });  // le clavier du téléphone se range
+    let hautMin = 0; corps.addEventListener('scroll', () => { clearTimeout(hautMin); hautMin = setTimeout(() => { filtre.haut = corps.scrollTop; filtre.vues = montrees; }, 120); }, { passive: true });
+    const haut = filtre.haut; remplir(filtre.vues); if (haut) requestAnimationFrame(() => { corps.scrollTop = haut; });
+  }
+  function nomRetour() {
+    if (filtre.texte.trim()) return _t('Résultats');
+    if (!filtre.domaine) return _t('Toutes les fiches');
+    if (galerieCle === 'boite') return _t('Boîte à outils');
+    const r = (((S().donnees && S().donnees()) || {}).regions || []).find((x) => x.nom === filtre.domaine); return (r && r.libelle) || filtre.domaine;
   }
   function carte(f, c, lib) {
     const b = elt('button', 'ecrin-carte'); b.type = 'button'; b.style.setProperty('--d', c || '#6fe3ff');
@@ -282,7 +351,7 @@
     else vue.append(elt('span', 'ecrin-initiale', (f.titre || '?').trim().charAt(0).toUpperCase()));
     const txt = elt('div', 'ecrin-carte-texte');
     txt.append(elt('b', '', f.titre || ''));
-    const meta = elt('small'); meta.append(elt('i'), document.createTextNode(lib || f.categorie || ''));
+    const meta = elt('small'); meta.append(elt('i'), elt('span', 'ecrin-ou', lib || f.categorie || ''));
     const quand = dateCourte(f.date); if (quand) meta.append(elt('em', '', quand));
     txt.append(meta);
     b.append(vue, txt);
@@ -298,7 +367,7 @@
     if (galerie.hidden || galerie.classList.contains('ecrin-sort')) return;
     galerie.classList.remove('ecrin-entre'); galerie.classList.add('ecrin-sort');
     clearTimeout(minuterieSort);
-    minuterieSort = setTimeout(() => { if (galerie.classList.contains('ecrin-sort')) { galerie.hidden = true; galerie.classList.remove('ecrin-sort'); majVoile(); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360);
+    minuterieSort = setTimeout(() => { if (galerie.classList.contains('ecrin-sort')) { galerie.hidden = true; galerie.classList.remove('ecrin-sort'); majVoile(); } }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : tactile ? 160 : 360);
   }
 
   // ------------------------------------------------------------ « Plus » : une vitre aussi
@@ -311,8 +380,18 @@
   }
 
   window.S2BEcrins = {
-    depuis, fiches: ouvrirGalerie, plus, majVoile,
+    depuis, fiches: (de = 'fiches', domaine = null) => ouvrirGalerie(de, domaine), plus, majVoile,
     atelier: (cle) => { prochaine = cle; },  // la prochaine fenêtre d'atelier vient de cette option
+    // le bouton Retour du téléphone (retour.js) : referme ce qui est devant, une couche à la fois; faux s'il n'y a rien
+    ouverte: () => document.body.classList.contains('ecrin-ouvert'),
+    reculer: () => {
+      const p = ouverts()[0];
+      if (p) { const r = p.querySelector(':scope > .ecrin-retour'); if (r && !r.hidden && p.id === 'panneau-fiche') r.click(); else S().basculerPanneau(p.id, false); return true; }
+      if (atelierOuvert()) { fermerAtelier(); return true; }
+      if (!galerie.hidden && !galerie.classList.contains('ecrin-sort')) { if (filtre.domaine && galerieCle === 'fiches') entrer(null); else { fermerGalerie(); majVoile(); } return true; }
+      if (plusOuvert()) { document.querySelector('.c3d-plus').hidden = true; majVoile(); return true; }
+      return false;
+    },
     _galerie: () => galerie,
   };
 })();

@@ -116,12 +116,13 @@
     actions.prepend(lien);
     // visiteur (TASK-048) : l'hôte décide de ce qui est permis; sans envoi, pas de bouton « ＋ Lien »
     lire('/api/info').then((i) => {
-      if (i && i.droits && i.droits.envoyer === false) lien.remove();
+      if (i && i.droits && i.droits.envoyer === false) { peutEnvoyer = false; lien.remove(); document.documentElement.classList.add('visiteur-lecture'); }
       if (i && i.droits && !i.droits.toutes) document.documentElement.classList.add('visiteur-partiel');
     }).catch(() => { /* */ });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { /* certificat non installé : pas d'appli */ });
   }
 
+  let peutEnvoyer = true;
   function ouvrirEnvoi() {
     let f = $('#envoi-lien');
     if (!f) {
@@ -147,7 +148,23 @@
       f.appendChild(boite); document.body.appendChild(f);
       f.addEventListener('click', (e) => { if (e.target === f) f.hidden = true; });
     }
-    f.hidden = false; f.querySelector('textarea').focus();
+    f.hidden = false;
+    // au doigt, le clavier attend qu'on touche la zone (il cachait la moitié de la fenêtre)
+    (matchMedia('(pointer: coarse)').matches ? f.querySelector('.bouton') : f.querySelector('textarea')).focus({ preventScroll: true });
+  }
+
+  // ------------------------------------------------------------------ Réglages, vus du téléphone : ce qui se règle ici
+  function reglagesTelephone(z) {
+    const s1 = elt('section', 'reglage c3d-reglages'), s2 = elt('section', 'reglage'), s3 = elt('section', 'reglage');
+    const C = window.S2BCerveau3D; if (C && C.remplirReglages) C.remplirReglages(s1);
+    s2.append(elt('h2', 'sous-titre', _t('Copie sur ce téléphone')), elt('p', 'petit-texte', _t('Tes fiches restent lisibles ici même quand l’ordinateur est éteint.')));
+    const b = elt('button', 'bouton petit', _t('Copie de ce téléphone…')); b.type = 'button';
+    b.addEventListener('click', () => window.S2BTelephone && window.S2BTelephone.panneau()); s2.append(b);
+    const relie = elt('p', 'petit-texte', '…');
+    s3.append(elt('h2', 'sous-titre', _t('Ton ordinateur')), relie,
+      elt('p', 'petit-texte', _t('Les autres réglages (intelligence artificielle, sauvegardes, partage, appareils) se changent dans ReelCortex sur l’ordinateur.')));
+    lire('/api/info').then((i) => { relie.textContent = _t('Relié à {0} · ReelCortex {1}', i.appareil || '?', i.version || '?'); }).catch(() => { relie.textContent = _t('Ordinateur injoignable pour l’instant.'); });
+    z.replaceChildren(s1, s2, s3);
   }
 
   // ------------------------------------------------------------------ Réglages › Appareils (sur l'ordi)
@@ -263,7 +280,7 @@
         const bJ = elt('button', 'bouton petit vert', _t('Jumeler')); bJ.type = 'button';
         bJ.addEventListener('click', async () => {
           if (!/^\d{6}$/.test(code.value.trim())) { code.focus(); toast(_t('Tape le code à 6 chiffres affiché sur l’autre appareil.')); return; }
-          if (!confirm(_t('Vérifie que l’autre écran montre cette empreinte :\n{0}\nContinuer ?', v.empreinte_lisible))) return;
+          if (!await window.S2BQuestion.confirmer(_t('Vérifie que l’autre écran montre cette empreinte :\n{0}\nContinuer ?', v.empreinte_lisible))) return;
           try { await envoyer('/api/appareils/jumeler', { adresse: v.adresse, port: v.port, empreinte: v.empreinte, code: code.value.trim() }); toast(_t('Jumelé avec {0}', v.nom), VERT); }
           catch (err) { toast(err.message, ROUGE); }
           dessiner();
@@ -328,7 +345,7 @@
     const bSync = elt('button', 'bouton petit', _t('Synchroniser une copie…')); bSync.type = 'button';
     const rapport = elt('div', 'appareils-conflits');
     bSync.addEventListener('click', async () => {
-      const dossier = prompt(_t('Dossier où garder la copie (vide = Documents/reelcortex-copies/{0}) :', d.nom), d.copie || '');
+      const dossier = await window.S2BQuestion.saisir(_t('Dossier où garder la copie (vide = Documents/reelcortex-copies/{0}) :', d.nom), d.copie || '');
       if (dossier === null) return;
       bSync.disabled = true;
       try { afficherSynchro(rapport, d, await envoyer(`/api/appareils/distants/${encodeURIComponent(d.id)}/synchroniser`, { dossier })); }
@@ -337,7 +354,7 @@
     });
     const bOub = elt('button', 'bouton petit rouge', _t('Oublier')); bOub.type = 'button';
     bOub.addEventListener('click', async () => {
-      if (!confirm(_t('Oublier {0} ? (sa copie et son lobe restent sur ce PC)', d.nom))) return;
+      if (!await window.S2BQuestion.confirmer(_t('Oublier {0} ? (sa copie et son lobe restent sur ce PC)', d.nom), { oui: _t('Oublier'), danger: true })) return;
       try { await envoyer(`/api/appareils/distants/${encodeURIComponent(d.id)}/oublier`); } catch (err) { toast(err.message, ROUGE); }
       redessiner();
     });
@@ -363,7 +380,7 @@
     }
   }
 
-  window.S2BAppareils = { section, distant, etroit };
+  window.S2BAppareils = { section, distant, etroit, reglagesTelephone, envoyerVideo: () => { if (peutEnvoyer) ouvrirEnvoi(); else toast(_t('L’hôte ne t’a pas permis d’envoyer des vidéos à ce cerveau.'), ROUGE); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preparerTelephone);
   else preparerTelephone();
 })();

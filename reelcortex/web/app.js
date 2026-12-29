@@ -2347,7 +2347,7 @@
           const ok = elt('button', 'bouton petit vert', _t('Intégrer'));
           ok.addEventListener('click', async () => {
             const douteux = r.controle.verdict === 'Douteux';
-            if (douteux && !confirm(_t('Contrôle « douteux » : as-tu lu les signaux ? Intégrer quand même ?'))) return;
+            if (douteux && !await window.S2BQuestion.confirmer(_t('Contrôle « douteux » : as-tu lu les signaux ? Intégrer quand même ?'))) return;
             ok.disabled = true;
             try { const res = await posterJSON(`${url}/integrer`, { empreinte: r.empreinte, confirmer: douteux }); toast(res.message || _t('Mutation intégrée'), '#5dd39e', true); }
             catch (err) { toast(_t("Impossible : {0}", err.message)); }

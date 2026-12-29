@@ -28,9 +28,10 @@ async function chercherHorsLigne(u) {
   if (!g) return null;
   const d = await g.json();
   const mots = sansAccents(u.searchParams.get('q')).split(/\s+/).filter((m) => m.length > 1);
-  const n = Math.min(100, Number(u.searchParams.get('n')) || 30);
+  const n = Math.min(100, Number(u.searchParams.get('n')) || 30), cat = u.searchParams.get('categorie') || '';
   const res = [];
   for (const x of d.neurones || []) {
+    if (cat && x.categorie !== cat) continue;
     const texte = sansAccents(`${x.titre} ${x.sous_categorie} ${x.resume}`);
     const score = mots.reduce((s, m) => s + (texte.includes(m) ? (sansAccents(x.titre).includes(m) ? 3 : 1) : 0), 0);
     if (score && mots.every((m) => texte.includes(m))) res.push([score, x]);

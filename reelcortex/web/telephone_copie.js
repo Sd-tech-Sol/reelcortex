@@ -13,7 +13,7 @@
   const DONNEES = 's2b-copie-v1';
   const MARQUE = '/__s2b/copie-permise';
   const CLE_SHA = 's2b-copie-sha', CLE_DATE = 's2b-copie-date', CLE_ATTENTE = 's2b-liens-attente', CLE_NON = 's2b-copie-non';
-  const MAX_ATTENTE = 200, PAR_LOT = 4, PERIODE = 10 * 60 * 1000, DELAI = 8000;
+  const MAX_ATTENTE = 200, PAR_LOT = 3, PERIODE = 10 * 60 * 1000, DELAI = 8000;
   const $ = (s) => document.querySelector(s);
   const elt = (tag, cls, texte) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texte != null) e.textContent = texte; return e; };
   const toast = (t, c) => (window.S2B ? window.S2B.toast(t, c) : null);
@@ -72,9 +72,22 @@
     if (!r.ok) throw new Error(String(r.status));
     await cache.put(url, r);
   }
-  async function parLots(taches) {
-    let i = 0, ko = 0;
-    async function ouvrier() { while (i < taches.length) { const t = taches[i++]; try { await t(); } catch { ko += 1; } } }
+  // la copie laisse passer la personne : rien ne part tant qu'elle touche l'écran, ni quand la page est cachée
+  let dernierGeste = 0;
+  ['pointerdown', 'pointermove', 'touchmove', 'scroll', 'input'].forEach((t) => addEventListener(t, () => { dernierGeste = Date.now(); }, { passive: true, capture: true }));
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  async function placeLibre() {
+    while (Date.now() - dernierGeste < 1500) await pause(400);
+    await new Promise((r) => { if (window.requestIdleCallback) requestIdleCallback(r, { timeout: 1200 }); else setTimeout(r, 30); });
+  }
+  async function parLots(taches, avance) {
+    let i = 0, ko = 0, faites = 0;
+    async function ouvrier() {
+      while (i < taches.length) {
+        const t = taches[i++]; await placeLibre();
+        try { await t(); faites += 1; if (faites % 25 === 0) avance(); } catch { ko += 1; }
+      }
+    }
     await Promise.all(Array.from({ length: PAR_LOT }, ouvrier));
     return ko;
   }
@@ -113,17 +126,16 @@
       for (const f of man.fichiers || []) {
         const md = f.chemin.endsWith('.md');
         if (!md && !apercus.has(f.chemin)) continue;  // images : seulement l'aperçu (les autres se gardent quand on les voit)
-        apres[f.chemin] = f.sha256;
-        if (avant[f.chemin] === f.sha256) continue;
+        if (avant[f.chemin] === f.sha256) { apres[f.chemin] = f.sha256; continue; }
         const url = md ? `/api/fiche?chemin=${encodeURIComponent(f.chemin)}` : `/api/image?chemin=${encodeURIComponent(f.chemin)}`;
-        taches.push(() => garder(cache, url));
+        taches.push(async () => { await garder(cache, url); apres[f.chemin] = f.sha256; });
       }
       for (const c of Object.keys(avant)) {  // retirées sur la mère : retirées ici
         if (c in apres) continue;
         await cache.delete(c.endsWith('.md') ? `/api/fiche?chemin=${encodeURIComponent(c)}` : `/api/image?chemin=${encodeURIComponent(c)}`);
       }
-      const ko = await parLots(taches);
-      if (ko) for (const f of man.fichiers || []) if (avant[f.chemin] !== f.sha256) delete apres[f.chemin];  // à refaire
+      // la progression est notée au fur et à mesure : fermer l'appli au milieu ne fait plus tout recommencer
+      await parLots(taches, () => ecrire(CLE_SHA, apres));
       ecrire(CLE_SHA, apres); ecrire(CLE_DATE, new Date().toISOString());
       etat.nombre = Object.keys(apres).filter((c) => c.endsWith('.md')).length;
       if (manuel || taches.length) toast(_t('Copie à jour : {0} fiche(s) sur ce téléphone', etat.nombre), VERT);
@@ -180,7 +192,7 @@
       f.dessiner = () => {
         cb.checked = !lireJSON(CLE_NON, false);
         const date = lireJSON(CLE_DATE, null);
-        info.textContent = `${texteEtat()}. ` + (date ? _t('Dernière copie : {0}.', dateCourte(date)) : _t('Pas encore de copie.'))
+        info.textContent = `${texteEtat().replace(/…$/, '')}. ` + (date ? _t('Dernière copie : {0}.', dateCourte(date)) : _t('Pas encore de copie.'))
           + ' ' + _t('La copie se met à jour toute seule quand la mère est joignable (Wi-Fi ou Tailscale).');
       };
     }
@@ -201,13 +213,13 @@
     poserPastille();
     try { const sha = lireJSON(CLE_SHA, {}); etat.nombre = Object.keys(sha).filter((c) => c.endsWith('.md')).length; } catch { /* */ }
     majPastille();
-    setTimeout(() => synchroniser(false), 3000);
+    setTimeout(() => synchroniser(false), 15000);  // d'abord le cerveau, fluide; la copie ensuite
     setInterval(() => { if (document.visibilityState === 'visible') synchroniser(false); }, PERIODE);
     addEventListener('online', () => synchroniser(false));
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') synchroniser(false); });
   }
 
-  window.S2BTelephone = { envoyerLien, viderAttente, synchroniser, effacerCopie, etat: () => ({ ...etat, attente: attente().length }) };
+  window.S2BTelephone = { envoyerLien, viderAttente, synchroniser, effacerCopie, panneau, etat: () => ({ ...etat, attente: attente().length }) };
   if (!distant) return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer);
   else demarrer();

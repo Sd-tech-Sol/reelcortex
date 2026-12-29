@@ -314,6 +314,7 @@
       if (role === 'seul') b(_t('🖥 Tous les écrans'), _t('Une fenêtre en plein écran sur chacun de tes écrans; le cerveau voyage de l’un à l’autre'), tousLesEcrans);
     }
     b(_t('✕ Quitter (Échap)'), _t('Revenir à l’appli'), () => quitterVeille(true));
+    if (window.S2BAppareils?.distant) barre.firstChild.hidden = true;  // la musique s'écoute sur l'ordinateur
     document.body.appendChild(barre); veille.barre = barre;
     const indice = elt('div', 'veille-indice', _t('Clique pour le plein écran sur cet écran')); indice.hidden = true;
     document.body.appendChild(indice); veille.indice = indice;

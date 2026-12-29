@@ -1588,6 +1588,7 @@
     ['medium', _t('Précise, plus lente')], ['large-v3', _t('Très précise, lente (carte graphique conseillée)')], ['turbo', _t('Précise et rapide (carte graphique)')]];
   async function chargerReglages() {
     const z = $('#reglages-contenu');
+    if (window.S2BAppareils && window.S2BAppareils.distant) { window.S2BAppareils.reglagesTelephone(z); return; }  // ceux du téléphone
     let r;
     try { r = await lire('/api/reglages'); } catch (e) { z.replaceChildren(elt('p', 'resultat-test ko', e.message)); return; }
     const sauver = async (cle, valeur) => {
@@ -2311,7 +2312,7 @@
         const bc = elt('button', 'bouton petit', _t('🔎 Chercher maintenant')); bc.type = 'button';
         bc.addEventListener('click', async () => { bc.disabled = true; try { const x = await envoyer(`/api/autodidacte/${sj.id}/chercher`); toast(_t('{0} vidéo(s) trouvée(s)', x.trouves || 0), VERT); } catch (e) { toast(e.message, ROUGE); } dessiner(); });
         const br = elt('button', 'bouton petit rouge', _t('Retirer ce sujet')); br.type = 'button';
-        br.addEventListener('click', async () => { if (!confirm(_t('Retirer le sujet « {0} » ? Les fiches déjà apprises restent.', sj.sujet))) return; await envoyer(`/api/autodidacte/${sj.id}/retirer`).catch(() => {}); dessiner(); });
+        br.addEventListener('click', async () => { if (!await window.S2BQuestion.confirmer(_t('Retirer le sujet « {0} » ? Les fiches déjà apprises restent.', sj.sujet), { oui: _t('Retirer ce sujet'), danger: true })) return; await envoyer(`/api/autodidacte/${sj.id}/retirer`).catch(() => {}); dessiner(); });
         boutons.append(bc, br); c.appendChild(boutons);
         // à valider
         if ((sj.propositions || []).length) {
@@ -3189,10 +3190,10 @@
   async function adopterElement(x) {
     let confirmer = false;
     if (x.alerte.length) {
-      if (!window.confirm(_t("Cet élément porte des signes de consigne piégée ({0}).\n\nL’as-tu lu et veux-tu vraiment l’adopter ?", x.alerte.join('; ')))) return;
+      if (!await window.S2BQuestion.confirmer(_t("Cet élément porte des signes de consigne piégée ({0}).\n\nL’as-tu lu et veux-tu vraiment l’adopter ?", x.alerte.join('; ')))) return;
       confirmer = true;
     } else if (x.genre === 'prompt') {
-      if (!window.confirm(_t("Ce prompt vient d’une vidéo et deviendra un réflexe donné à ton agent. La détection de pièges n’est qu’indicative.\n\nL’as-tu lu en entier ?"))) return;
+      if (!await window.S2BQuestion.confirmer(_t("Ce prompt vient d’une vidéo et deviendra un réflexe donné à ton agent. La détection de pièges n’est qu’indicative.\n\nL’as-tu lu en entier ?"))) return;
       confirmer = true;
     }
     try {

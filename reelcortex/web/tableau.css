@@ -128,7 +128,7 @@ body.veille #tableau { display: none; }
   .vues-principales { margin-left: 0; }
   .vue-principale { height: 38px; padding: 0 11px; }
   .tableau { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); padding-top: 76px; }
-  .tb-cote { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 4px 12px 8px; }
+  .tb-cote { display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; margin-left: 64px; padding: 4px 12px 8px 4px; }  /* à droite du ☰ */
   .tb-cote-titre { display: none; }
   .tb-domaine { flex: none; width: auto; min-height: 40px; border: 1px solid var(--bord); }
   .tb-domaine.tb-sous { padding-left: 12px; }

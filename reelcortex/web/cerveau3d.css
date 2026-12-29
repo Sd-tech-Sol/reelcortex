@@ -122,9 +122,12 @@ body.veille.cerveau3d-ouvert #graphe { visibility: hidden; }
 .c3d-petit .c3d-rond { width: 48px; height: 48px; } .c3d-petit .c3d-rond svg { width: 22px; height: 22px; }
 .c3d-petit .c3d-option-nom { font-size: 11px; text-align: center; }
 .c3d-petit .c3d-option-info { display: none; }
-.c3d-petit .c3d-pied { bottom: auto; top: 76px; font-size: 12px; }
+.c3d-petit .c3d-pied { bottom: auto; top: 76px; left: 68px; transform: none; max-width: calc(100vw - 80px); padding: 9px 14px; gap: 5px; font-size: 12px; white-space: pre; }  /* à droite du ☰, jamais dessous */
+.c3d-petit .c3d-pied-debut { display: none; }
+.c3d-petit.c3d-zoom .c3d-pied { display: none; }
 .c3d-petit .c3d-zoom-liste { left: 12px; right: 12px; width: auto; top: auto; bottom: 96px; max-height: 40vh; }
-.c3d-petit .c3d-zoom-tete { top: 112px; }
+.c3d-petit .c3d-zoom-tete { top: 74px; left: 68px; right: 12px; transform: none; max-width: none; }
+.c3d-petit .c3d-retour { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c3d-petit .c3d-lobes { left: 12px; right: 12px; width: auto; top: auto; bottom: 96px; }
 
 /* réglages du cerveau (dans Apparence) */

@@ -141,6 +141,7 @@
     try { localStorage.setItem('s2b-maj-annoncee', d.derniere); } catch { /* */ }
   }
 
+  if (document.documentElement.hasAttribute('data-distant')) return;  // le téléphone suit la version de l'ordinateur
   addEventListener('load', () => setTimeout(verifier, 4000));
   document.addEventListener('click', (e) => {
     if (e.target.closest && e.target.closest('#btn-reglages, #btn-aide') && dernier) lire('/api/version').then(rendre).catch(() => {});

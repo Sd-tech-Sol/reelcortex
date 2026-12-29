@@ -141,7 +141,7 @@ body.cerveau3d-ouvert .assistant-boite.c3d-ecrin > .ecrin-tete + h1 { display: n
 .ecrin-galerie { display: none; }
 body.cerveau3d-ouvert .ecrin-galerie:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 24px; }
 .ecrin-outils { display: grid; gap: 14px; }
-.ecrin-recherche { width: 100%; height: 50px; padding: 0 18px 0 48px; font: inherit; font-size: 15px;
+body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { width: 100%; height: 50px; padding: 0 18px 0 48px; font: inherit; font-size: 15px;
   background: rgba(13, 34, 51, .55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238aa7bd' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") no-repeat 16px 50% / 20px; }
 .ecrin-domaines { display: flex; flex-wrap: wrap; gap: 8px; }
 .ecrin-domaine { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px 0 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px;
@@ -151,7 +151,23 @@ body.cerveau3d-ouvert .ecrin-galerie:not([hidden]) { display: flex; flex-directi
 .ecrin-domaine:hover { color: var(--plancton); border-color: color-mix(in srgb, var(--d) 45%, transparent); }
 .ecrin-domaine[aria-pressed="true"] { color: var(--plancton); border-color: var(--d); background: color-mix(in srgb, var(--d) 14%, transparent); }
 .ecrin-domaine:focus-visible, .ecrin-carte:focus-visible { outline: 2px solid var(--ecrin); outline-offset: 2px; }
-.ecrin-grille { flex: 1; min-height: 0; overflow-y: auto; margin: 20px -6px 0; padding: 4px 6px 12px;
+.ecrin-galerie:focus { outline: none; }
+.ecrin-corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 16px -6px 0; padding: 2px 6px 12px; scrollbar-width: thin; scrollbar-color: rgba(140, 200, 255, .3) transparent; }
+.ecrin-domaines[hidden], .ecrin-sous-titre[hidden], .ecrin-ailleurs[hidden], .ecrin-suite[hidden] { display: none; }
+.ecrin-sous-titre { margin: 24px 0 12px; font-size: 15px; font-weight: 500; color: var(--brume); }
+.ecrin-domaines[hidden] + .ecrin-sous-titre { margin-top: 4px; }
+.ecrin-dedans { margin: 0 56px 20px 0; }
+.ecrin-dedans .ecrin-titre { display: flex; align-items: center; gap: 14px; margin-top: 14px; overflow-wrap: anywhere; }
+.ecrin-dedans .ecrin-titre i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--d); box-shadow: 0 0 12px var(--d); }
+.ecrin-remonter { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px;
+  color: var(--plancton); background: rgba(13, 34, 51, .55); border: 1px solid var(--bord); }
+.ecrin-remonter::before { content: '‹'; font-size: 20px; line-height: 1; margin-top: -2px; }
+.ecrin-remonter:hover { border-color: var(--ecrin); }
+.ecrin-ailleurs { display: block; margin: 0 auto 20px; min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px; color: var(--plancton);
+  background: rgba(13, 34, 51, .55); border: 1px solid var(--ecrin); }
+.ecrin-suite { display: block; margin: 18px auto 4px; }
+.ecrin-remonter:focus-visible, .ecrin-ailleurs:focus-visible { outline: 2px solid var(--ecrin); outline-offset: 2px; }
+.ecrin-grille {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: max-content; gap: 16px; align-content: start; }
 .ecrin-carte { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; cursor: pointer; font: inherit; color: inherit;
   background: rgba(13, 34, 51, .38); border: 1px solid rgba(140, 200, 255, .1); border-radius: 12px; transition: border-color .2s, background .2s, box-shadow .2s; }
@@ -165,7 +181,8 @@ body.cerveau3d-ouvert .ecrin-galerie:not([hidden]) { display: flex; flex-directi
 .ecrin-carte-texte b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; font-size: 14px; line-height: 1.38; }
 .ecrin-carte-texte small { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; color: var(--brume); }
 .ecrin-carte-texte small i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--d); }
-.ecrin-carte-texte small em { margin-left: auto; padding-left: 8px; font-style: normal; white-space: nowrap; opacity: .8; }
+.ecrin-carte-texte small .ecrin-ou { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ecrin-carte-texte small em { flex: none; margin-left: auto; padding-left: 8px; font-style: normal; white-space: nowrap; opacity: .8; }
 .ecrin-vide { margin: 40px auto; max-width: 46ch; text-align: center; color: var(--brume); line-height: 1.6; }
 .ecrin-vide[hidden] { display: none; }
 .ecrin-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(140, 200, 255, .08); }
@@ -193,7 +210,19 @@ body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item:hover, body.cerveau3d-o
   body.cerveau3d-ouvert .c3d-ecrin > .ecrin-tete { grid-template-columns: 54px 1fr; gap: 14px; margin-right: 46px; margin-bottom: 20px; }
   .ecrin-embleme { width: 54px; height: 54px; }
   .ecrin-titre { font-size: 25px; }
-  .ecrin-grille { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .ecrin-grille { grid-template-columns: repeat(auto-fill, minmax(min(150px, 42vw - 16px), 1fr)); gap: 10px; }
+  body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { font-size: 16px; padding: 0 12px 0 44px; background-position: 14px 50%; text-overflow: ellipsis; }  /* 16 px : iOS ne zoome pas */
+  /* les catégories : de vraies tuiles sur deux colonnes, faciles à toucher */
+  .ecrin-domaines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ecrin-domaine { min-height: 52px; padding: 6px 12px; border-radius: 12px; text-align: left; font-size: 13.5px; line-height: 1.25; color: var(--plancton);
+    background: color-mix(in srgb, var(--d) 9%, rgba(13, 34, 51, .5)); border-color: color-mix(in srgb, var(--d) 28%, transparent); }
+  .ecrin-domaine i { flex: none; }
+  .ecrin-domaine span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ecrin-domaine:active, .ecrin-carte:active { background: color-mix(in srgb, var(--d) 26%, rgba(13, 34, 51, .6)); }
+  .ecrin-galerie .ecrin-tete .ecrin-phrase { display: none; }
+  .ecrin-dedans { margin-bottom: 14px; } .ecrin-dedans .ecrin-titre { font-size: 22px; margin-top: 10px; }
+  .ecrin-pied { padding-top: 10px; }
+  body.cerveau3d-ouvert .ecrin-galerie:not([hidden]) { padding-bottom: 14px; }
   body.cerveau3d-ouvert .ecrin-galerie > .fermer, body.cerveau3d-ouvert .c3d-plus.c3d-ecrin > .fermer { top: 20px; right: 16px; }
   /* style.css réduit chaque .bouton à 44 px sur petit écran (pensé pour la barre du haut) : pas dans une vitre */
   body.cerveau3d-ouvert .c3d-ecrin .bouton:not(.icone):not(.compact) { width: auto; padding: 0 14px; }
@@ -208,3 +237,22 @@ body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item:hover, body.cerveau3d-o
   .ecrin-entre .ecrin-embleme > :not(.g) { stroke-dashoffset: 0; }
   .ecrin-entre .ecrin-embleme > .g { opacity: 1; }
 }
+
+/* ---------- au doigt : des vitres légères (TASK-116) ----------
+ * Le flou derrière chaque vitre était recalculé à chaque image du cerveau : c'est ce qui coûte le plus cher sur un
+ * téléphone. Ici la vitre est presque opaque, sans flou, et elle s'ouvre par un simple fondu qui monte. */
+@media (pointer: coarse) {
+  body.cerveau3d-ouvert .c3d-ecrin { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(4, 12, 23, .95);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .25), 0 0 30px color-mix(in srgb, var(--ecrin, #8fe3ff) 12%, transparent); }
+  body.cerveau3d-ouvert .c3d .c3d-scene, body.cerveau3d-ouvert.ecrin-ouvert .c3d .c3d-scene { filter: none; transition: none; }
+  body.cerveau3d-ouvert.ecrin-ouvert .c3d .c3d-scene { opacity: .55; }
+  body.cerveau3d-ouvert :is(.panneau.c3d-ecrin.ouvert, .ecrin-galerie, .c3d-plus.c3d-ecrin, .assistant-boite.c3d-ecrin).ecrin-entre { animation: ecrin-leger .24s ease-out both; }
+  body.cerveau3d-ouvert .c3d-ecrin.ecrin-sort { animation: ecrin-leger-sort .16s ease-in both; }
+  body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre > * { animation: none; }
+  body.cerveau3d-ouvert .c3d-ecrin.ecrin-entre::after { display: none; }
+  body.cerveau3d-ouvert .panneau.c3d-ecrin { transform: translateY(16px); transition: transform .18s ease-in, opacity .18s ease, visibility 0s linear .18s; }
+  .ecrin-embleme { filter: none; }
+  .ecrin-carte { content-visibility: auto; contain-intrinsic-size: auto 190px; }
+}
+@keyframes ecrin-leger { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes ecrin-leger-sort { from { transform: none; } to { opacity: 0; transform: translateY(14px); } }

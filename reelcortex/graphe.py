@@ -16,7 +16,7 @@ from . import lobes
 from .config import PALETTE, Config
 from .fiches import lire_entete
 from .langue import marquer as _t, t as tl
-from .recherche import MOTS_VIDES, fiches_du_cerveau, normaliser
+from .recherche import MOTS_VIDES, est_fiche, fiches_du_cerveau, normaliser
 
 NOMS_STADES = [_t("Cellule"), _t("Amas de neurones"), _t("Réseau"), _t("Cerveau"), _t("Cerveau mature")]  # traduits au rendu
 MAX_SYNAPSES = 6
@@ -206,10 +206,13 @@ def construire(cfg: Config) -> dict:
 def fiche_valide(cerveau: Path, chemin: str) -> Path | None:
     """Chemin relatif -> fichier de fiche, seulement s'il est bien une fiche DANS le cerveau."""
     try:
+        racine = cerveau.resolve()
         f = (cerveau / chemin).resolve()
-        f.relative_to(cerveau.resolve())
+        rel = f.relative_to(racine)
     except (ValueError, OSError):
         return None
     if f.suffix.lower() != ".md" or not f.is_file():
         return None
-    return f if any(f == x.resolve() for x in fiches_du_cerveau(cerveau)) else None
+    # mêmes règles que `fiches_du_cerveau`, sur ce seul chemin : avant, ouvrir UNE fiche relisait tout le cerveau
+    # (et copier 1200 fiches sur un téléphone le relisait 1200 fois)
+    return f if est_fiche(cerveau, rel.as_posix()) else None

@@ -23,7 +23,7 @@
   .recherche { height: 48px; }
   .recherche input { font-size: 16px; }  /* 16 px : iOS ne zoome pas sur le champ */
   .identite { padding: 6px 12px 6px 8px; }
-  .statut { top: calc(max(10px, env(safe-area-inset-top)) + 60px); left: 10px; right: auto; min-width: 0; max-width: 62vw;
+  .statut { top: calc(max(10px, env(safe-area-inset-top)) + 60px); left: 68px; right: auto; min-width: 0; max-width: 62vw;
     padding: 6px 10px; font-size: 12px; }
   .legende { bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; max-height: 28vh; }
   .legende li { padding: 10px 11px; font-size: 14px; }
@@ -39,10 +39,11 @@
 /* ---------- mode distant (téléphone ou autre ordi jumelé) : seulement ce que le réseau local permet ---------- */
 html[data-distant] #btn-nouveau, html[data-distant] #btn-projets, html[data-distant] #btn-boite,
 html[data-distant] #btn-agent, html[data-distant] #btn-mutations, html[data-distant] #btn-musique,
-html[data-distant] #btn-journal, html[data-distant] #btn-reglages, html[data-distant] #btn-apparence,
+html[data-distant] #btn-journal, html[data-distant] #btn-apparence,
 html[data-distant] #btn-apprendre, html[data-distant] #btn-dossier-fiche, html[data-distant] #fiche-sous-zone,
 html[data-distant] #btn-ouvrir-document, html[data-distant] #btn-copier-chemin, html[data-distant] .choix-vue,
 html[data-distant] .identite .vue, html[data-distant] #btn-appareils { display: none !important; }
+html.visiteur-lecture .c3d-option[data-cle="apprendre"] { display: none !important; }  /* visiteur sans droit d'envoi */
 .bouton-lien-distant { display: none; }
 html[data-distant] .bouton-lien-distant { display: inline-flex; }
 
@@ -142,3 +143,17 @@ body.veille .bouton-plein { display: none !important; }
 .pia-appli { border: 1px solid var(--bord); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
 .pia-etat-appli { margin: 4px 0 6px; }
 @media (max-width: 560px) { .pia-ligne { grid-template-columns: minmax(0, 1fr) auto auto; } .pia-tete span:not(:first-child) { display: none; } }
+
+/* ---------- au doigt (TASK-116) : plus aucun flou derrière les vitres ----------
+ * Chaque flou se recalculait à chaque image du cerveau, sur toute la barre, le menu, le pied : c'est ce qui saccadait
+ * le plus. Des fonds presque pleins les remplacent : plus lisibles, et presque gratuits. */
+@media (pointer: coarse) {
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  :root { --verre: rgba(9, 13, 26, .95); }
+  html body.cerveau3d-ouvert .barre { --verre: rgba(4, 18, 36, .94); }
+  .resultats-recherche, body.recherche-ouverte .recherche { background: rgba(6, 13, 26, .97); }
+  body.recherche-ouverte :is(.c3d-pied, .bouton-menu) { visibility: hidden; }  /* la recherche prend leur place */
+  .c3d .c3d-zoom-liste, .c3d .c3d-pied { background: rgba(4, 16, 32, .92); }
+  .veille-barre { max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }
+  .veille-barre button { min-height: 44px; }
+}

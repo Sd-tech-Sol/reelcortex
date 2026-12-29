@@ -289,7 +289,7 @@
     const ouvrirPanneau = (id) => {
       if (window.S2B) window.S2B.basculerPanneau(id);
     };
-    bouton(_t('Apparence'), () => ouvrirPanneau('panneau-apparence'), 'panneau-apparence');
+    if (!document.documentElement.hasAttribute('data-distant')) bouton(_t('Apparence'), () => ouvrirPanneau('panneau-apparence'), 'panneau-apparence');  // se règle sur l'ordinateur
     bouton(_t('Réglages'), () => ouvrirPanneau('panneau-reglages'), 'panneau-reglages');
     const bVeille = bouton(_t('Mode veille'), () => window.S2BVeille?.entrerAtlas());
     bVeille.classList.add('atlas-commande-veille');

@@ -590,10 +590,11 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return FileResponse(f, headers={"Cache-Control": "max-age=86400"})
 
     @app.get("/api/chercher")
-    def api_chercher(q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100)):
+    def api_chercher(q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100),
+                     categorie: str = Query("", max_length=200)):
         # une connexion SQLite par requête : le serveur répond depuis plusieurs fils d'exécution
-        return {"resultats": Index(C().interne / "index.sqlite").chercher(q, n=n),
-                "lobes": lobes.chercher(C(), q, n=n)}
+        return {"resultats": Index(C().interne / "index.sqlite").chercher(q, n=n, categorie=categorie or None),
+                "lobes": [] if categorie else lobes.chercher(C(), q, n=n)}
 
     @app.get("/api/evolution")
     def api_evolution():

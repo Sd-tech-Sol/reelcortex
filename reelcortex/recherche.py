@@ -91,7 +91,8 @@ class Index:
             self.db.commit()
         return n
 
-    def chercher(self, requete: str, n: int = 10) -> list[dict]:
+    def chercher(self, requete: str, n: int = 10, categorie: str | None = None) -> list[dict]:
+        """`categorie` (dossier) : seulement les fiches de cette catégorie."""
         mots = [m for m in re.findall(r"\w+", normaliser(requete)) if m not in MOTS_VIDES and len(m) > 1]
         if not mots:
             return []
@@ -100,11 +101,13 @@ class Index:
         termes = [f'"{r}"*' for r in racines]
         sql = (
             "SELECT chemin, categorie, resume, snippet(fiches, 4, '', '', ' … ', 12) extrait, "
-            "bm25(fiches, 0, 10.0, 5.0, 4.0, 1.0) score FROM fiches WHERE fiches MATCH ? ORDER BY score LIMIT ?"
+            "bm25(fiches, 0, 10.0, 5.0, 4.0, 1.0) score FROM fiches WHERE fiches MATCH ? "
+            + ("AND substr(chemin, 1, length(?)) = ? " if categorie else "") + "ORDER BY score LIMIT ?"
         )
+        cat = (f"{categorie}/",) * 2 if categorie else ()  # le dossier fait foi, comme dans le graphe
         resultats = []
         for operateur in (" AND ", " OR "):
-            resultats = self.db.execute(sql, (operateur.join(termes), n)).fetchall()
+            resultats = self.db.execute(sql, (operateur.join(termes), *cat, n)).fetchall()
             if resultats:
                 break
         return [dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=nettoyer_extrait(r[3])) for r in resultats]
@@ -113,18 +116,31 @@ class Index:
 def fiches_du_cerveau(cerveau: Path):
     racine = None
     for f in sorted(cerveau.rglob("*.md")):
-        rel = f.relative_to(cerveau)
-        if rel.parts[0].startswith((".", "00_")) or f.name in FICHIERS_SPECIAUX or "img" in rel.parts:
-            continue
-        # une fiche « liée » (lien symbolique, jonction) n'est prise que si elle est vraiment dans le cerveau, au même
-        # endroit : jamais une fiche d'ailleurs attribuée à la catégorie de son lien (revue 048-2)
         racine = racine or cerveau.resolve()
-        try:
-            if f.is_symlink() or f.resolve().relative_to(racine) != rel:
-                continue
-        except (ValueError, OSError):
-            continue
-        yield f
+        if _vraie_fiche(cerveau, racine, f):
+            yield f
+
+
+def _vraie_fiche(cerveau: Path, racine: Path, f: Path) -> bool:
+    rel = f.relative_to(cerveau)
+    if rel.parts[0].startswith((".", "00_")) or f.name in FICHIERS_SPECIAUX or "img" in rel.parts:
+        return False
+    # une fiche « liée » (lien symbolique, jonction) n'est prise que si elle est vraiment dans le cerveau, au même
+    # endroit : jamais une fiche d'ailleurs attribuée à la catégorie de son lien (revue 048-2)
+    try:
+        return not f.is_symlink() and f.resolve().relative_to(racine) == rel
+    except (ValueError, OSError):
+        return False
+
+
+def est_fiche(cerveau: Path, chemin: str) -> bool:
+    """Ce chemin relatif est-il exactement celui d'une fiche réelle ? Mêmes règles que `fiches_du_cerveau`, sans relire
+    tout le cerveau (la recherche du téléphone vérifie ses seuls résultats)."""
+    parts = str(chemin or "").split("/")
+    if not chemin or "\\" in chemin or any(p in ("", ".", "..") for p in parts) or not chemin.endswith(".md") or Path(chemin).is_absolute():
+        return False
+    f = cerveau.joinpath(*parts)
+    return f.is_file() and _vraie_fiche(cerveau, cerveau.resolve(), f)
 
 
 _IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)?")

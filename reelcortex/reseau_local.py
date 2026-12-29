@@ -469,6 +469,32 @@ class Reseau:
         return sortie
 
 
+class Allege:
+    """Le téléphone reçoit moins d'octets (TASK-116) : l'interface et le graphe voyagent compressés, et un fichier
+    d'interface versionné (`?v=`) ne se redemande plus jamais : il change de version quand il change de contenu.
+    Le reste (images, événements en continu, jumelage) passe tel quel."""
+
+    def __init__(self, app):
+        from starlette.middleware.gzip import GZipMiddleware
+
+        self.app = app
+        self.compresse = GZipMiddleware(app, minimum_size=1500, compresslevel=5)
+
+    async def __call__(self, scope, receive, send):
+        chemin = scope.get("path", "") if scope["type"] == "http" else ""
+        if not (chemin in ("/", "/langue.js", "/api/graphe", "/api/lan/manifeste") or chemin.startswith("/web/")):
+            return await self.app(scope, receive, send)
+        garder = chemin.startswith("/web/") and scope.get("query_string", b"").startswith(b"v=")
+
+        async def envoyer(msg):
+            if garder and msg["type"] == "http.response.start" and msg["status"] == 200:
+                msg = {**msg, "headers": [(k, v) for k, v in msg["headers"] if k.lower() != b"cache-control"]
+                       + [(b"cache-control", b"private, max-age=31536000, immutable")]}
+            await send(msg)
+
+        await self.compresse(scope, receive, envoyer)
+
+
 # ------------------------------------------------------------------ l'application du réseau local
 def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
     """`tunnel` : point d'entrée réservé au tunnel local (Tailscale Funnel…) : tout y est traité comme Internet."""
@@ -802,17 +828,15 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         return FileResponse(f, headers={"Cache-Control": "max-age=86400"})
 
     @lan.get("/api/chercher")
-    def api_chercher(request: Request, q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100)):
-        from .recherche import Index
-
-        from .recherche import fiches_du_cerveau
+    def api_chercher(request: Request, q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100),
+                     categorie: str = Query("", max_length=200)):
+        from .recherche import Index, est_fiche
 
         c = C()
+        tous = Index(c.interne / "index.sqlite").chercher(q, n=100, categorie=categorie or None)
         # chemins EXACTS des fiches réelles (sans alias ni lien) : une vieille entrée d'index ne passe jamais (revue 048-3)
-        valides = {f.relative_to(c.cerveau).as_posix() for f in fiches_du_cerveau(c.cerveau)}
-        tous = Index(c.interne / "index.sqlite").chercher(q, n=100)
-        return {"resultats": [r for r in tous if str(r.get("chemin", "")) in valides
-                              and permise(request, str(r.get("chemin", "")))][:n], "lobes": []}
+        return {"resultats": [r for r in tous if permise(request, str(r.get("chemin", "")))
+                              and est_fiche(c.cerveau, str(r.get("chemin", "")))][:n], "lobes": []}
 
     @lan.get("/api/file")
     def api_file(request: Request):
@@ -929,12 +953,16 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
 
     @lan.get("/api/lan/fichier", dependencies=[Depends(exiger_copie)])
     def api_fichier(request: Request, chemin: str = Query(..., max_length=500)):
-        f = reseau.fichiers_partages(C()).get(chemin)
+        from .recherche import est_fiche
+
+        c = C()
+        f = (c.cerveau / chemin).resolve() if est_fiche(c.cerveau, chemin) else reseau.fichiers_partages(c).get(chemin)
         if not f or not f.is_file() or not permise(request, chemin):  # catégorie cachée : 404, comme une fiche absente
             raise HTTPException(404, "Fichier introuvable")
         return Response(f.read_bytes(), media_type="application/octet-stream", headers={"Cache-Control": "no-store"})
 
     lan.mount("/web", StaticFiles(directory=WEB), name="web")
+    lan.add_middleware(Allege)
     return lan
 
 
