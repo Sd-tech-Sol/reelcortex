@@ -11,6 +11,14 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.15] - 2026-12-29
+
+### Added
+
+- **Search by meaning** (Settings › Essentials). Finds a note even without the exact word: “get ready to meet an employer”
+  finds your notes on job interviews. Works in every search of the app, paired phone included. Off until you check the box;
+  a free model of about 235 MB is then downloaded once. Everything happens on your computer: no note and no question leaves it.
+
 ## [0.11.14] - 2026-12-29
 
 ### Added

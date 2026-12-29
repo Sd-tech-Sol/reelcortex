@@ -1756,7 +1756,7 @@
     bj.addEventListener('click', fenetreJournal);
     sAide.append(aide, bj);
     // quatre onglets au lieu d'une longue page : on ne voit qu'un groupe de réglages à la fois
-    const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, ...(info.windows ? [sectionDemarrage()] : []), sectionSauvegarde(), sMoteur, sTrans, sFiches]],
+    const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, ...(info.windows ? [sectionDemarrage()] : []), sectionSens(), sectionSauvegarde(), sMoteur, sTrans, sFiches]],
       ['apprendre', _t('🎓 Apprentissage'), [sectionAutodidacte(section), sVitesse, sDoub, sTri, sBoite]],
       ['cerveaux', _t('🧠 Cerveaux'), [sLobes, sSous]],
       ['avance', _t('🔒 Avancé'), [sCookies, sAide]]];
@@ -1801,6 +1801,38 @@
     c.addEventListener('change', async () => {
       c.disabled = true;
       try { montrer(await envoyer('/api/demarrage', { actif: c.checked })); toast(c.checked ? _t('ReelCortex démarrera avec Windows') : _t('ReelCortex ne démarrera plus avec Windows'), VERT); }
+      catch (e) { c.checked = !c.checked; c.disabled = false; toast(_t('Impossible : {0}', e.message), ROUGE); }
+    });
+    return s;
+  }
+
+  // ================================================================ recherche par le sens (TASK-121)
+  function sectionSens() {
+    const s = elt('section', 'reglage'); s.id = 'reglage-sens';
+    const l = elt('label', 'case'), c = document.createElement('input'); c.type = 'checkbox'; c.disabled = true;
+    l.append(c, elt('span', '', _t('Chercher aussi par le sens')));
+    const mot = elt('p', 'resultat-test'); mot.setAttribute('role', 'status');
+    const barre = elt('div', 'progression'), plein = elt('div'); barre.append(plein); barre.hidden = true;
+    const aide = elt('p', 'petit-texte', _t('Trouve une fiche même sans le mot exact : « me préparer pour un employeur » trouve tes fiches sur l’entrevue d’embauche. Tout se passe sur cet ordinateur.'));
+    s.append(elt('h2', 'sous-titre', _t('🔎 Recherche par le sens')), l, aide, barre, mot);
+    let minuterie = 0;
+    const montrer = (e) => {
+      clearTimeout(minuterie);
+      const tel = e.telechargement, lu = e.lecture, occupe = e.actif && (tel.actif || lu.actif);
+      c.checked = e.actif; c.disabled = tel.actif;
+      const pct = tel.actif ? tel.pct : lu.total ? Math.round((lu.fait * 100) / lu.total) : 0;
+      barre.hidden = !occupe; plein.style.width = `${pct}%`;
+      mot.textContent = !e.actif ? (e.modele_pret ? '' : _t('Un modèle gratuit de {0} Mo se télécharge une seule fois, quand tu coches.', e.taille_mo)) : tel.actif ? _t('Téléchargement du modèle : {0} %', tel.pct)
+        : tel.erreur || lu.erreur ? _t('Ça n’a pas marché : {0}. Décoche, puis recoche pour réessayer. La recherche par mots fonctionne toujours.', tel.erreur || lu.erreur)
+          : !e.modele_pret ? _t('Modèle absent : décoche, puis recoche pour le télécharger.')
+            : lu.actif ? _t('Lecture de tes fiches : {0} sur {1}', lu.fait, lu.total || '…')
+              : _t('Prête : {0} fiches comprises.', e.fiches);
+      if (occupe) minuterie = setTimeout(() => { if (s.isConnected) lire('/api/sens').then(montrer).catch(() => { }); }, 1200);
+    };
+    lire('/api/sens').then(montrer).catch(() => { s.hidden = true; });
+    c.addEventListener('change', async () => {
+      c.disabled = true;
+      try { montrer(await envoyer('/api/sens', { actif: c.checked })); }
       catch (e) { c.checked = !c.checked; c.disabled = false; toast(_t('Impossible : {0}', e.message), ROUGE); }
     });
     return s;

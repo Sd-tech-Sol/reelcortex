@@ -830,13 +830,13 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
     @lan.get("/api/chercher")
     def api_chercher(request: Request, q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100),
                      categorie: str = Query("", max_length=200)):
-        from .recherche import Index, est_fiche
+        from . import sens
+        from .recherche import est_fiche
 
         c = C()
-        tous = Index(c.interne / "index.sqlite").chercher(q, n=100, categorie=categorie or None)
         # chemins EXACTS des fiches réelles (sans alias ni lien) : une vieille entrée d'index ne passe jamais (revue 048-3)
-        return {"resultats": [r for r in tous if permise(request, str(r.get("chemin", "")))
-                              and est_fiche(c.cerveau, str(r.get("chemin", "")))][:n], "lobes": []}
+        return {"resultats": sens.chercher(c, q, n=n, categorie=categorie or None, permis=lambda x: permise(request, x)
+                                           and est_fiche(c.cerveau, x)), "lobes": []}
 
     @lan.get("/api/file")
     def api_file(request: Request):

@@ -41,7 +41,7 @@ DEFAUT = {"actif": False, "dossier": "", "frequence_h": 24, "videos": False, "ch
           "derniere": "", "bilan": {}, "erreur": ""}
 VIDEOS = {".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".m4v", ".flv", ".mpg", ".mpeg", ".3gp"}
 BASES_VIVANTES = {"etat.sqlite", "tri.sqlite"}
-SAUTER_INTERNE = {FICHIER, "labo", "index.sqlite", "lobes", "lobes_reseau", "apercus", "cache", "tmp"}
+SAUTER_INTERNE = {FICHIER, "labo", "index.sqlite", "sens.sqlite", "lobes", "lobes_reseau", "apercus", "cache", "tmp"}
 SAUTER_NOMS = {".git", "__pycache__", "node_modules", ".DS_Store", "Thumbs.db", "desktop.ini"}
 MORCEAU = 1 << 20                       # 1 Mio par morceau chiffré
 ENTETE = b"RCS1"

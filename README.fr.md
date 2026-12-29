@@ -183,7 +183,9 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
   *astuces, outils et informations* ont l'essentiel, les commandes et noms exacts, et un encadré **« À vérifier »**
   quand une affirmation est douteuse.
 - **Une recherche qui te comprend.** Elle ignore les accents et les pluriels simples, et fouille titres, mots-clés,
-  synonymes (« bâche » trouve « tarp »), questions types et texte complet.
+  synonymes (« bâche » trouve « tarp »), questions types et texte complet. Coche une case dans les Réglages et
+  elle cherche aussi **par le sens** : « me préparer pour un employeur » trouve tes fiches sur l'entrevue d'embauche. Le
+  modèle gratuit (environ 235 Mo) se télécharge une seule fois et tourne sur ton ordinateur.
 - **Un cerveau qui grandit.** Il commence par une cellule et grandit à chaque vidéo : régions, synapses, stades,
   ligne du temps de l'évolution, et neurones qui naissent en direct pendant le traitement.
 - **D’autres vues, si tu veux.** Sous **Plus**, les mêmes fiches en graphe de neurones (2D ou 3D) ou en Atlas spatial (étoiles et planètes).

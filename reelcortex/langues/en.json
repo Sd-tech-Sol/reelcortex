@@ -3638,5 +3638,15 @@
  "Éteint dans Windows : rallume « ReelCortex » dans Paramètres › Applications › Démarrage.": "Turned off in Windows: turn “ReelCortex” back on in Settings › Apps › Startup.",
  "Pour que ton téléphone marche : l’ordinateur allumé et ReelCortex ouvert. La page, elle, peut être fermée. Sous Windows, il peut démarrer tout seul : Essentiel › Démarrage.": "For your phone to work: the computer on and ReelCortex running. The page itself can be closed. On Windows, it can start by itself: Essentials › Startup.",
  "En commun : {0}": "In common: {0}",
- "Fiches liées": "Related notes"
+ "Fiches liées": "Related notes",
+ "Chercher aussi par le sens": "Also search by meaning",
+ "🔎 Recherche par le sens": "🔎 Search by meaning",
+ "Trouve une fiche même sans le mot exact : « me préparer pour un employeur » trouve tes fiches sur l’entrevue d’embauche. Tout se passe sur cet ordinateur.": "Finds a note even without the exact word: “get ready to meet an employer” finds your notes on job interviews. Everything happens on this computer.",
+ "Un modèle gratuit de {0} Mo se télécharge une seule fois, quand tu coches.": "A free {0} MB model is downloaded once, when you check the box.",
+ "Téléchargement du modèle : {0} %": "Downloading the model: {0}%",
+ "Ça n’a pas marché : {0}. Décoche, puis recoche pour réessayer. La recherche par mots fonctionne toujours.": "It did not work: {0}. Uncheck, then check again to retry. Search by words still works.",
+ "Modèle absent : décoche, puis recoche pour le télécharger.": "Model missing: uncheck, then check again to download it.",
+ "Lecture de tes fiches : {0} sur {1}": "Reading your notes: {0} of {1}",
+ "Prête : {0} fiches comprises.": "Ready: {0} notes understood.",
+ "le fichier reçu n’est pas celui attendu; rien n’a été gardé": "the file received is not the expected one; nothing was kept"
 }

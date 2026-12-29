@@ -177,7 +177,9 @@ Atlas.
   *Techniques* (a knot, a shelter, a repair) get numbered steps, each with its own picture. *Tips, tools and facts*
   get the key points, the exact commands and names, and a **“To verify”** box when a claim is doubtful.
 - **Search that understands you.** Ignores accents and simple plurals, and searches titles, keywords, synonyms
-  (“tarp” finds “shelter”), typical questions and the full text.
+  (“tarp” finds “shelter”), typical questions and the full text. Check one box in Settings and it also searches **by
+  meaning**: “get ready to meet an employer” finds your notes on job interviews. The free model (about 235 MB) is
+  downloaded once and runs on your computer.
 - **A brain that grows.** It starts as a single cell and grows with every video: regions, synapses, growth stages, an
   evolution timeline, and new neurons appearing live while videos are processed.
 - **Other views, if you want them.** Under **More**, the same notes as a 2D/3D graph of neurons or as the space Atlas (stars and planets).

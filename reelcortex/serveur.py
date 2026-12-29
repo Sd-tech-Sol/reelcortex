@@ -592,9 +592,30 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     @app.get("/api/chercher")
     def api_chercher(q: str = Query(..., max_length=200), n: int = Query(30, ge=1, le=100),
                      categorie: str = Query("", max_length=200)):
+        from . import sens
+
         # une connexion SQLite par requête : le serveur répond depuis plusieurs fils d'exécution
-        return {"resultats": Index(C().interne / "index.sqlite").chercher(q, n=n, categorie=categorie or None),
+        return {"resultats": sens.chercher(C(), q, n=n, categorie=categorie or None),
                 "lobes": [] if categorie else lobes.chercher(C(), q, n=n)}
+
+    # ---------- recherche par le sens (TASK-121) : modèle téléchargé une fois, sur clic; tout le calcul se fait ici
+    @app.get("/api/sens")
+    def api_sens():
+        from . import sens
+
+        return sens.etat(C())
+
+    @app.post("/api/sens", dependencies=[Depends(protection_csrf)])
+    async def api_sens_regler(request: Request):
+        from . import sens
+
+        corps = await request.json()
+        if not isinstance(corps, dict) or not isinstance(corps.get("actif"), bool):
+            raise HTTPException(400, t("Rien à enregistrer."))
+        c = Config.charger(C().cerveau)
+        r = await asyncio.to_thread(sens.regler, c, corps["actif"])
+        S["cfg"] = c
+        return r
 
     @app.get("/api/evolution")
     def api_evolution():

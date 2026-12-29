@@ -11,6 +11,15 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.15] - 2026-12-29
+
+### Nouveautés
+
+- **Recherche par le sens** (Réglages › Essentiel). Trouve une fiche même sans le mot exact : « me préparer pour un employeur »
+  trouve tes fiches sur l'entrevue d'embauche. Marche dans toutes les recherches de l'application, téléphone relié compris.
+  Éteinte tant que tu ne coches pas la case; un modèle gratuit d'environ 235 Mo se télécharge alors une seule fois. Tout se
+  passe sur ton ordinateur : aucune fiche, aucune question n'en sort.
+
 ## [0.11.14] - 2026-12-29
 
 ### Nouveautés

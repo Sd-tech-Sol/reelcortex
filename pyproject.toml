@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reelcortex"
-version = "0.11.14"
+version = "0.11.15"
 description = "Turn short videos (reels, Shorts, TikTok) into small, searchable knowledge notes, shown as a glowing 3D brain. Local-first."
 readme = "README.md"
 license = "MIT"
@@ -35,6 +35,8 @@ classifiers = [
 dependencies = [
   "yt-dlp>=2025.1.1",
   "faster-whisper>=1.1.0",
+  "onnxruntime>=1.20",  # texte des images et recherche par le sens (MIT; déjà tiré par faster-whisper et rapidocr)
+  "tokenizers>=0.20",  # recherche par le sens (Apache-2.0; déjà tiré par faster-whisper)
   "Pillow>=10.0",
   "imageio-ffmpeg>=0.5.1",
   "fastapi>=0.115",

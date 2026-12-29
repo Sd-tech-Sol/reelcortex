@@ -93,9 +93,13 @@ class Index:
 
     def chercher(self, requete: str, n: int = 10, categorie: str | None = None) -> list[dict]:
         """`categorie` (dossier) : seulement les fiches de cette catégorie."""
+        return self.chercher_detail(requete, n, categorie)[0]
+
+    def chercher_detail(self, requete: str, n: int = 10, categorie: str | None = None) -> tuple[list[dict], bool]:
+        """(résultats, ces fiches ont-elles TOUS les mots?) Sinon elles n'en ont qu'une partie."""
         mots = [m for m in re.findall(r"\w+", normaliser(requete)) if m not in MOTS_VIDES and len(m) > 1]
         if not mots:
-            return []
+            return [], False
         # pluriels simples : « baches » -> « bache* »
         racines = [(m[:-1] if len(m) > 4 and m[-1] in "sx" else m) for m in mots]
         termes = [f'"{r}"*' for r in racines]
@@ -110,7 +114,13 @@ class Index:
             resultats = self.db.execute(sql, (operateur.join(termes), *cat, n)).fetchall()
             if resultats:
                 break
-        return [dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=nettoyer_extrait(r[3])) for r in resultats]
+        return ([dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=nettoyer_extrait(r[3])) for r in resultats],
+                operateur == " AND ")
+
+    def resumes(self, chemins: list[str]) -> dict[str, tuple[str, str]]:
+        """{chemin: (catégorie, résumé)} pour des fiches trouvées autrement que par leurs mots."""
+        return {c: (cat, res) for c, cat, res in self.db.execute(
+            f"SELECT chemin, categorie, resume FROM fiches WHERE chemin IN ({','.join('?' * len(chemins))})", chemins)}
 
 
 def fiches_du_cerveau(cerveau: Path):

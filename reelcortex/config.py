@@ -95,6 +95,10 @@ DEFAUTS: dict = {
         "surveillance_minutes": 2,
         "lire_images": True,  # lire le texte des photos, captures et PDF numérisés, sur cet ordinateur (TASK-111)
     },
+    "recherche": {
+        # Trouver aussi par le sens, pas seulement par les mots (TASK-121). Éteint : rien n'est téléchargé ni calculé
+        "par_le_sens": False,
+    },
     "doublons": {
         # Avant d'ajouter une fiche, vérifier si le cerveau détient déjà la même information
         "verifier": True,
