@@ -83,6 +83,8 @@
   max-width: calc(100vw - 40px); overflow: hidden; text-overflow: ellipsis; padding: 9px 18px; border-radius: 999px; font-size: 13px; color: #9fb4cc;
   background: rgba(4, 18, 36, .5); border: 1px solid rgba(160, 230, 255, .12); backdrop-filter: blur(12px); }
 .c3d-pied b { color: #e8f3ff; font-weight: 600; }
+.c3d-pied-retour { margin: -4px -8px -4px 8px; padding: 4px 12px; border: 0; border-radius: 999px; background: var(--c3d-peau); color: #04121f; font: inherit; font-weight: 600; cursor: pointer; }
+.c3d-pied-retour:hover { background: var(--c3d-bord); }
 /* la barre de zoom (TASK-089) : en bas au centre, au-dessus du résumé; discrète, plus nette au survol */
 .c3d-zoombarre { position: absolute; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px;
   padding: 5px 8px; border-radius: 999px; background: rgba(4, 12, 24, .55); border: 1px solid rgba(140, 200, 255, .14);

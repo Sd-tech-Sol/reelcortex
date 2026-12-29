@@ -2499,7 +2499,8 @@
     setTimeout(() => t.remove(), duree + 100);
   }
   // Vue : « tout » (fiches + lobes résumés), « videos » (fiches seules) ou l'identifiant d'un lobe (lui seul, au complet).
-  etat.vue = (() => { try { return localStorage.getItem('s2b-vue') || 'tout'; } catch { return 'tout'; } })();
+  // On rouvre TOUJOURS sur son propre cerveau (TASK-126) : rouvrir sur un cerveau relié faisait croire que les fiches avaient disparu.
+  etat.vue = (() => { try { return localStorage.getItem('s2b-vue') === 'videos' ? 'videos' : 'tout'; } catch { return 'tout'; } })();
   function vueLobe(g) {
     return { vueLobe: g.lobe, noyauTitre: _t("Cerveau relié · {0}", g.lobe.nom), noyauCouleur: g.lobe.couleur, regions: g.regions,
       dossiers: g.dossiers, dossiersTotal: g.nb_dossiers, neurones: g.neurones, synapses: [], lobes: [], total: g.total, affiches: g.affiches,
@@ -2543,7 +2544,7 @@
     etat.memoVues = etat.memoVues || {};
     etat.memoVues[etat.vue] = etat.dans ? (etat.noeudsAvant || new Map()) : etat.noeuds;
     etat.vue = v;
-    try { localStorage.setItem('s2b-vue', v); } catch { /* stockage indisponible */ }
+    try { localStorage.setItem('s2b-vue', v === 'videos' ? v : 'tout'); } catch { /* stockage indisponible */ }
     $('#choix-vue').value = v;
     etat.noeuds = etat.memoVues[v] || new Map(); etat.objets.clear(); etat.ajuste = false; etat.recherche = null; focaliser(null);
     etat.dans = null; etat.noeudsAvant = null; etat.pile = []; majAriane();

@@ -1034,6 +1034,11 @@
     } else if (E.recherche) {
       pied.classList.remove('actif');
       pied.append(elt('b', '', E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 fiche trouvée') : _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
+    } else if (E.vueLobe) {  // un cerveau relié à l'écran : on dit lequel, et comment revenir au sien (jamais « Ton cerveau : 0 fiches »)
+      pied.classList.remove('actif');
+      const revenir = elt('button', 'c3d-pied-retour', _t('Revenir à mon cerveau')); revenir.type = 'button';
+      revenir.addEventListener('click', () => S().choisirVue('tout'));
+      pied.append(pouls, elt('b', '', E.vueLobe.nom), document.createTextNode(` · ${_tp(E.vueLobeTotal, 'document')}`), revenir);
     } else {
       pied.classList.remove('actif');
       pied.append(pouls, elt('span', 'c3d-pied-debut', _t('Ton cerveau : ')), elt('b', '', _t('{0} fiches', n)), document.createTextNode(` · ${k > 1 ? _t('{0} sujets', k) : _t('{0} sujet', k)}`));
@@ -1275,6 +1280,8 @@
     placerOptions();
   }
   addEventListener('resize', () => { if (E.ouvert) redimensionner(); });
+  // la vue change (un cerveau relié, ou retour au sien) : le pied le dit tout de suite
+  window.addEventListener('s2b-vue', (e) => { const lobe = e.detail && e.detail.lobe; if (!lobe && !E.vueLobe) return; E.vueLobe = lobe; E.vueLobeTotal = lobe ? ((S().donnees() || {}).total || 0) : 0; if (E.pret) majPied(); });
   window.addEventListener('s2b-atlas-catalogue', (e) => { E.donnees = e.detail; if (E.pret) lier(e.detail); });
   const MULTI_ECRANS = new URLSearchParams(location.search).has('ecran');
   // la veille montre le cerveau 3D (un seul écran) : les options s'effacent, il tourne plus large

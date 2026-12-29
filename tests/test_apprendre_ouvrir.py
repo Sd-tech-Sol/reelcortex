@@ -23,3 +23,12 @@ def test_avis_nouvelle_fiche_a_un_bouton_ouvrir():
     assert "e.chemin ? { libelle: _t('Ouvrir'), fn: () => ouvrirFiche(e.chemin) } : null" in js
     en = json.loads((WEB.parent / "langues" / "en.json").read_text(encoding="utf-8"))
     assert en["Ouvrir la fiche"] == "Open the note" and en["Ajouts récents"] == "Recently added"
+
+
+def test_on_rouvre_toujours_sur_son_propre_cerveau():
+    """OWNER, 2026-12-29 : rouvert sur un cerveau relié, l'accueil disait « 0 fiches »; il a cru ses fiches perdues (TASK-126)."""
+    app = (WEB / "app.js").read_text(encoding="utf-8")
+    assert "localStorage.getItem('s2b-vue') === 'videos' ? 'videos' : 'tout'" in app
+    assert "localStorage.setItem('s2b-vue', v === 'videos' ? v : 'tout')" in app
+    cerveau = (WEB / "cerveau3d.js").read_text(encoding="utf-8")
+    assert cerveau.index("else if (E.vueLobe)") < cerveau.index("_t('Ton cerveau : ')")

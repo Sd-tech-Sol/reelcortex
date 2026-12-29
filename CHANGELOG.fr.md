@@ -11,6 +11,13 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.20] - 2026-12-29
+
+### Corrections
+
+- **L'application rouvre toujours sur ton propre cerveau.** Rouverte sur un cerveau relié, elle affichait « 0 fiches », comme si tout
+  avait disparu. Dans un cerveau relié, le bas de l'écran dit maintenant lequel, avec « Revenir à mon cerveau ».
+
 ## [0.11.19] - 2026-12-29
 
 ### Changements

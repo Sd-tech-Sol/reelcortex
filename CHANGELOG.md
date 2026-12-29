@@ -11,6 +11,13 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.20] - 2026-12-29
+
+### Fixed
+
+- **The app always reopens on your own brain.** Reopened on a linked brain, it showed “0 notes”, as if everything were gone. In a
+  linked brain, the bottom of the screen now says which one, with “Back to my brain”.
+
 ## [0.11.19] - 2026-12-29
 
 ### Changed
