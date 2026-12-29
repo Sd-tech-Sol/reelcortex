@@ -11,6 +11,14 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.11] - 2026-12-29
+
+### Fixed
+
+- **ReelCortex always opens on the brain.** Visiting Notes or the Graph used to change the home screen without saying so,
+  even when you had chosen one. Only the Home screen setting, in the 3D brain settings, changes it now. If you had chosen
+  another home screen there, choose it once more.
+
 ## [0.11.10] - 2026-12-29
 
 ### Fixed

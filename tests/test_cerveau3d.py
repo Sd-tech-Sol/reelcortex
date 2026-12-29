@@ -69,7 +69,7 @@ def test_garde_les_fonctions_d_avant():
     assert "document.getElementById('recherche')" in js  # la recherche allume les fiches
     assert "S().ouvrirFiche" in js  # clic sur une fiche
     t = lire("tableau.js")
-    assert "VUES = ['cerveau', 'tableau', 'graphe']" in t and "s2b-accueil-v5" in t
+    assert "VUES = ['cerveau', 'tableau', 'graphe']" in t and "'s2b-ecran-accueil'" in t
 
 
 def test_pas_de_boucle_d_observateur():

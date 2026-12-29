@@ -1,19 +1,19 @@
 /* Tableau de bord (TASK-085) : l'accueil de ReelCortex. Ce que le cerveau a appris, classé et cherchable, sans 3D :
  * domaines (catégories) › sous-catégories › fiches en cartes, ou en lexique de A à Z. Une fiche s'ouvre dans le
- * panneau habituel. Le graphe et l'Atlas restent à un clic (« Graphe », « Atlas ») et le dernier choix entre Fiches
- * et Graphe est retenu. Les données sont celles du graphe (/api/graphe) et la recherche celle de l'appli (/api/chercher) :
+ * panneau habituel. Le graphe et l'Atlas restent à un clic (« Graphe », « Atlas ») ; aucun des deux ne
+ * change l'écran d'accueil (TASK-117 : c'est le cerveau, ou le choix fait dans les réglages). Les données sont celles du graphe (/api/graphe) et la recherche celle de l'appli (/api/chercher) :
  * rien de nouveau côté serveur. Le graphe ne se dessine pas sous le tableau (S2B.pauserRendu). */
 (() => {
   'use strict';
   const _t = window._t || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, i) => (a[i] != null ? a[i] : m)));
   const _tp = window._tp || ((k, mot) => `${k} ${mot}${k > 1 ? 's' : ''}`);
   const S = () => window.S2B || {};
-  const CLE = 's2b-accueil', CLE_MODE = 's2b-tableau-mode';
+  // l'écran d'accueil CHOISI dans les réglages du cerveau. (L'ancienne clé « s2b-accueil » gardait aussi la dernière vue
+  // ouverte : toucher « Fiches » changeait l'accueil sans le dire. Elle n'est plus lue.)
+  const CLE = 's2b-ecran-accueil', CLE_MODE = 's2b-tableau-mode';
   const lire = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch { /* */ } };
   const params = new URLSearchParams(location.search);
-  // TASK-088 : le cerveau 3D devient l'accueil (une seule fois : ensuite le dernier choix est retenu)
-  if (!lire('s2b-accueil-v5', '')) { ecrire(CLE, 'cerveau'); ecrire('s2b-accueil-v5', '1'); }
   const VUES = ['cerveau', 'tableau', 'graphe'];
   const accueil = () => (VUES.includes(params.get('vue')) ? params.get('vue') : (VUES.includes(lire(CLE, 'cerveau')) ? lire(CLE, 'cerveau') : 'cerveau'));
   window.S2BAccueil = accueil;  // lu par la page d'ouverture
@@ -382,11 +382,11 @@
   }
   const fermerAtlas = () => { if (window.S2BAtlas && window.S2BAtlas.ouvert && window.S2BAtlas.ouvert()) window.S2BAtlas.fermer(); };
   const c3d = () => (window.S2BCerveau3D && window.S2BCerveau3D.disponible ? window.S2BCerveau3D : null);
-  function montrerTableau() { ecrire(CLE, 'tableau'); if (c3d()) c3d().fermer(); ouvrir(); fermerAtlas(); }
-  function montrerGraphe() { ecrire(CLE, 'graphe'); if (c3d()) c3d().fermer(); fermer(); fermerAtlas(); }
+  function montrerTableau() { if (c3d()) c3d().fermer(); ouvrir(); fermerAtlas(); }
+  function montrerGraphe() { if (c3d()) c3d().fermer(); fermer(); fermerAtlas(); }
   function montrerCerveau() {
     if (!c3d()) { montrerTableau(); return; }
-    ecrire(CLE, 'cerveau'); fermer(); fermerAtlas(); c3d().ouvrir().then(majVues); majVues();
+    fermer(); fermerAtlas(); c3d().ouvrir().then(majVues); majVues();
   }
   vCerveau.addEventListener('click', montrerCerveau);
   vFiches.addEventListener('click', montrerTableau);
@@ -420,9 +420,10 @@
 
   window.S2BTableau = { ouvrir: montrerTableau, fermer: montrerGraphe, cerveau: montrerCerveau, ouvert: () => etat.ouvert, choisir, _etat: () => etat };
   installer();
+  const depart = !params.get('vue') && ouv && VUES.includes(ouv.reprise) ? ouv.reprise : accueil();
   if (params.get('braincraft') === '1') majVues();
-  else if (accueil() === 'tableau') ouvrir();
-  else if (accueil() === 'cerveau') {  // le cerveau 3D (cerveau3d.js) se charge juste après ce fichier
+  else if (depart === 'tableau') ouvrir();
+  else if (depart === 'cerveau') {  // le cerveau 3D (cerveau3d.js) se charge juste après ce fichier
     ouvrir();
     const go = () => (c3d() ? montrerCerveau() : majVues());
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else setTimeout(go, 0);

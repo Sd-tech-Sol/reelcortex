@@ -11,6 +11,14 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.11] - 2026-12-29
+
+### Corrections
+
+- **ReelCortex s'ouvre toujours sur le cerveau.** Passer par Fiches ou par le Graphe changeait l'écran d'accueil sans le
+  dire, même quand tu en avais choisi un. Seul le réglage « Écran d'accueil », dans les réglages du cerveau 3D, le change
+  maintenant. Si tu y avais choisi un autre écran, choisis-le une fois de plus.
+
 ## [0.11.10] - 2026-12-29
 
 ### Corrections

@@ -8,15 +8,20 @@
   'use strict';
   const CLE = 's2b-ouverture';
   // Quand le tableau de bord est l'accueil (TASK-085), la présentation ne joue au lancement que si on l'a cochée.
-  const accueilTableau = () => { try { const p = new URLSearchParams(location.search).get('vue'); return (p || localStorage.getItem('s2b-accueil') || 'cerveau') !== 'graphe'; } catch { return true; } };  // tableau ou cerveau 3D (qui a sa propre ouverture)
+  const accueilTableau = () => { try { const p = new URLSearchParams(location.search).get('vue'); return (p || localStorage.getItem('s2b-ecran-accueil') || 'cerveau') !== 'graphe'; } catch { return true; } };  // tableau ou cerveau 3D (qui a sa propre ouverture)
   const active = () => { try { const v = localStorage.getItem(CLE); return v ? v !== 'non' : !accueilTableau(); } catch { return true; } };
   const regler = (oui) => { try { localStorage.setItem(CLE, oui ? 'oui' : 'non'); } catch { /* */ } };
   // loin() : revenir à la page de présentation (vue de loin, étoile centrale), sans rejouer l'animation ni recharger
   // Elle se rejoue à chaque ouverture de la page, F5 compris (demande de OWNER). Seuls les rechargements faits par
   // l'appli elle-même (2D/3D, langue, cerveau, apparence, mise à jour) la sautent : sauterProchaine() juste avant.
   const SAUTER = 's2b-ouverture-sauter';
-  const sauterProchaine = () => { try { sessionStorage.setItem(SAUTER, '1'); } catch { /* */ } };
-  window.S2BOuverture = { active, regler, jouer: (force) => jouer(force), loin: () => jouer(true, true), ouverte: () => !!document.getElementById('ouverture'), sauterProchaine };
+  // ces rechargements-là reviennent aussi à la vue où on était (passer le graphe de 2D à 3D ne ramène pas au cerveau)
+  const REPRISE = 's2b-vue-reprise';
+  const vueCourante = () => { const c = document.body.classList; return c.contains('cerveau3d-ouvert') ? 'cerveau' : c.contains('tableau-ouvert') ? 'tableau' : 'graphe'; };
+  const sauterProchaine = () => { try { sessionStorage.setItem(SAUTER, '1'); sessionStorage.setItem(REPRISE, vueCourante()); } catch { /* */ } };
+  let reprise = null;
+  try { reprise = sessionStorage.getItem(REPRISE); sessionStorage.removeItem(REPRISE); } catch { /* */ }
+  window.S2BOuverture = { active, regler, jouer: (force) => jouer(force), loin: () => jouer(true, true), ouverte: () => !!document.getElementById('ouverture'), sauterProchaine, reprise };
   let dejaJoue = false;
   try { dejaJoue = sessionStorage.getItem(SAUTER) === '1'; sessionStorage.removeItem(SAUTER); sessionStorage.removeItem(CLE); } catch { /* */ }
   const params = new URLSearchParams(location.search);

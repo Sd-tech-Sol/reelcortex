@@ -35,12 +35,14 @@ def test_le_graphe_ne_se_dessine_pas_sous_le_tableau():
     assert "if (etat.pauses.size) { try { etat.graphe.pauseAnimation(); }" in app
 
 
-def test_trois_vues_et_le_dernier_choix_retenu():
+def test_trois_vues_et_l_accueil_toujours_le_cerveau():
     js = (WEB / "tableau.js").read_text(encoding="utf-8")
     for texte in ("_t('Fiches')", "_t('Graphe')", "_t('Atlas')", "_t('Cartes')", "_t('Lexique A–Z')"):
         assert texte in js
-    assert "const CLE = 's2b-accueil'" in js and "lire(CLE, 'cerveau')" in js  # TASK-088 : le cerveau 3D par défaut
-    assert "ecrire(CLE, 'graphe')" in js and "ecrire(CLE, 'tableau')" in js
+    assert "const CLE = 's2b-ecran-accueil'" in js and "lire(CLE, 'cerveau')" in js  # TASK-088 : le cerveau 3D par défaut
+    assert "ecrire(CLE," not in js  # TASK-117 (OWNER) : passer par Fiches ou Graphe ne change plus l'accueil
+    c3d = (WEB / "cerveau3d.js").read_text(encoding="utf-8")
+    assert "localStorage.setItem('s2b-ecran-accueil', v)" in c3d  # seul ce réglage le change
 
 
 def _ouverture(stocke: dict, recherche: str = "") -> bool:
@@ -70,10 +72,16 @@ process.stdout.write(JSON.stringify({ active: env.S2BOuverture.active(), jouee }
 
 def test_la_presentation_ne_joue_plus_d_office_quand_le_tableau_est_l_accueil():
     assert _ouverture({}) == {"active": False, "jouee": False}
-    assert _ouverture({"s2b-accueil": "graphe"}) == {"active": True, "jouee": True}
+    assert _ouverture({"s2b-ecran-accueil": "graphe"}) == {"active": True, "jouee": True}
     assert _ouverture({"s2b-ouverture": "oui"}) == {"active": True, "jouee": True}  # cochée dans Apparence
-    assert _ouverture({"s2b-accueil": "graphe", "s2b-ouverture": "non"})["jouee"] is False
+    assert _ouverture({"s2b-ecran-accueil": "graphe", "s2b-ouverture": "non"})["jouee"] is False
     assert _ouverture({}, "?ouverture=1")["jouee"] is True  # pour la filmer
+
+
+def test_l_ancienne_derniere_vue_n_est_plus_lue():
+    assert _ouverture({"s2b-accueil": "graphe"}) == {"active": False, "jouee": False}
+    for f in WEB.glob("*.js"):
+        assert "'s2b-accueil'" not in f.read_text(encoding="utf-8"), f.name
 
 
 def test_textes_du_tableau_traduits():

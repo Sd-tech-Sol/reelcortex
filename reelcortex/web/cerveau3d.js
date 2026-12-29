@@ -1341,11 +1341,11 @@
       });
       z.append(l); return l;
     };
-    const accueil = (() => { try { return localStorage.getItem('s2b-accueil') || 'cerveau'; } catch { return 'cerveau'; } })();
+    const accueil = (() => { try { return localStorage.getItem('s2b-ecran-accueil') || 'cerveau'; } catch { return 'cerveau'; } })();
     const lA = elt('div', 'c3d-ligne'), gA = elt('span', 'c3d-choix'); lA.append(elt('span', '', _t('Écran d’accueil')), gA);
     [['cerveau', _t('Cerveau 3D')], ['tableau', _t('Fiches')], ['graphe', _t('Graphe')]].forEach(([v, lib]) => {
       const b = elt('button', '', lib); b.type = 'button'; b.setAttribute('aria-pressed', String(accueil === v));
-      b.addEventListener('click', () => { try { localStorage.setItem('s2b-accueil', v); } catch { /* */ } remplirReglages(z); });
+      b.addEventListener('click', () => { try { localStorage.setItem('s2b-ecran-accueil', v); } catch { /* */ } remplirReglages(z); });
       gA.append(b);
     });
     z.append(lA);
