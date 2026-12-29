@@ -443,7 +443,7 @@
       boite = elt('div', 'atlas-styles');
       const tete = elt('div', 'atlas-styles-tete');
       const fermerS = elt('button', 'atlas-x-styles', '×'); fermerS.title = _t('Fermer'); fermerS.addEventListener('click', () => boite.remove());
-      const hasard = elt('button', 'atlas-action', _t('🎲 Au hasard'));
+      const hasard = elt('button', 'atlas-action', _t('Au hasard'));
       hasard.addEventListener('click', () => { const l = ST.STYLES.filter((s) => s.id !== style.id); appliquer(l[Math.floor(Math.random() * l.length)].id); });
       tete.append(elt('b', '', _t('Style du ciel')), hasard, fermerS);
       boite.appendChild(tete);
@@ -624,7 +624,7 @@
           const s = halo(T, lb.couleur || '#c9a227', 30 + graine(`${lb.nom}${k}`) * 50, 0.16);
           s.position.set((graine(`x${k}${lb.nom}`) - 0.5) * 70, (graine(`y${k}`) - 0.5) * 30, (graine(`z${k}${i}`) - 0.5) * 70); g.add(s);
         }
-        const nom = etiquette(T, lb.nom, _t("lobe · {0} · clic pour entrer", pluriel(lb.docs || 0, 'document')), lb.couleur || '#c9a227'); nom.position.y = -26; g.add(nom);
+        const nom = etiquette(T, lb.nom, _t("cerveau relié · {0} · clic pour entrer", pluriel(lb.docs || 0, 'document')), lb.couleur || '#c9a227'); nom.position.y = -26; g.add(nom);
         const coeur = new T.Mesh(new T.SphereGeometry(5, 20, 14), new T.MeshBasicMaterial({ color: new T.Color(lb.couleur || '#c9a227').offsetHSL(0, 0, 0.15) }));
         const h1 = halo(T, lb.couleur || '#c9a227', 45, 0.6); g.add(coeur, h1, eclat(T, lb.couleur || '#c9a227', 55));
         const region = { nom: `lobe:${lb.id}`, libelle: lb.nom, couleur: lb.couleur || '#c9a227', fiches: lb.docs || 0, lobe: lb };
@@ -711,7 +711,7 @@
       }
       const lignes = [`${pluriel(planetes.length, 'planète')} · ${pluriel(fiches.length, mot)}`];
       if (libres.length) lignes.push(_t("{0} : fiches sans sous-catégorie", pluriel(libres.length, 'astéroïde')));
-      if (!planetes.length && !region.lobe) lignes.push(_t('Pas encore de planètes : range cette catégorie en sous-catégories (bouton 🗂 dans le cerveau).'));
+      if (!planetes.length && !region.lobe) lignes.push(_t('Pas encore de planètes : range cette catégorie en sous-catégories (bouton « Sous-catégories » dans le cerveau).'));
       lignes.push(region.lobe ? _t('Chaque planète est un dossier : clic pour y aller.') : (tactile ? _t('Touche une planète pour y aller; un astéroïde pour ouvrir sa fiche.') : _t('Survole une planète; clic sur un astéroïde pour ouvrir sa fiche.')));
       const accesPlanetes = planetes.slice(0, 60).map(([nom, liste]) => {
         const b = elt('button', 'atlas-action', nom);
@@ -911,7 +911,7 @@
       }
       etat.sol = { objets, largeur: 140 + p.liste.length * pas, cam: 0, perso: 30, but: null, survol: null, pal, nuit,
         perso2: md ? { tenue: md.tenue, haut: md.perso.haut, bas: md.perso.bas, chapeau: md.perso.chapeau, peau: md.perso.peau || '#f2d2b0', nom: md.nom_perso } : null };
-      const remonter = elt('button', 'atlas-action', _t('⬆ Remonter en orbite')); remonter.addEventListener('click', () => vuePlanete(p.region, p.nom, p.liste));
+      const remonter = elt('button', 'atlas-action', _t('Remonter en orbite')); remonter.addEventListener('click', () => vuePlanete(p.region, p.nom, p.liste));
       panneau(_t("{0} — au sol", p.nom), [_t("{0} le long du chemin", pluriel(p.liste.length, 'fiche')), _t('Glisse ou flèches ← → pour marcher; clic sur un objet pour ouvrir sa fiche; roulette arrière pour remonter.')],
         [remonter, ...p.liste.slice(0, 60).map(lienFiche)]);
       taille();
@@ -1456,7 +1456,7 @@
         if (window.S2BAtlas && !(window.S2BOuverture && window.S2BOuverture.ouverte())) window.S2BAtlas.ouvrir();
         if (document.documentElement.hasAttribute('data-distant')) {
           fetch('/api/info', { cache: 'no-store' }).then((r) => r.json()).then((i) => {
-            if (window.S2B && window.S2B.toast) window.S2B.toast(_t('🪐 Bienvenue dans l’Atlas de {0} ! Choisis une étoile, puis une planète pour voir ses fiches.', i.appareil || ''), '#5dd39e');
+            if (window.S2B && window.S2B.toast) window.S2B.toast(_t('Bienvenue dans l’Atlas de {0} ! Choisis une étoile, puis une planète pour voir ses fiches.', i.appareil || ''), '#5dd39e');
           }).catch(() => { /* */ });
         }
         try {

@@ -57,7 +57,7 @@
       catch (err) { if (injoignable(err)) reste.push(x); /* refusé : abandonné, la mère a dit non */ }
     }
     ecrire(CLE_ATTENTE, reste); majPastille();
-    if (envoyes) toast(_t('{0} lien(s) en attente envoyé(s) à la mère', envoyes), VERT);
+    if (envoyes) toast(_t('{0} lien(s) en attente envoyé(s) à l’appareil principal', envoyes), VERT);
     return envoyes;
   }
 
@@ -100,14 +100,14 @@
       try {
         const r = await avecDelai('/api/lan/manifeste');
         if (r.status === 401 || r.status === 403) {  // oublié par la mère, ou copie retirée : rien ne reste ici
-          await effacerCopie(); etat.enLigne = true; etat.erreur = r.status === 403 ? _t('La mère ne permet pas de copie sur ce téléphone.') : '';
+          await effacerCopie(); etat.enLigne = true; etat.erreur = r.status === 403 ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.') : '';
           return;
         }
         if (!r.ok) throw new Error(String(r.status));
         man = await r.json();
       } catch (err) {
         etat.enLigne = false; etat.erreur = injoignable(err) ? '' : err.message;
-        if (manuel) toast(_t('Mère injoignable : la copie de ce téléphone reste lisible.'), ROUGE);
+        if (manuel) toast(_t('Appareil principal injoignable : la copie de ce téléphone reste lisible.'), ROUGE);
         return;
       }
       etat.enLigne = true; etat.erreur = '';
@@ -193,7 +193,7 @@
         cb.checked = !lireJSON(CLE_NON, false);
         const date = lireJSON(CLE_DATE, null);
         info.textContent = `${texteEtat().replace(/…$/, '')}. ` + (date ? _t('Dernière copie : {0}.', dateCourte(date)) : _t('Pas encore de copie.'))
-          + ' ' + _t('La copie se met à jour toute seule quand la mère est joignable (Wi-Fi ou Tailscale).');
+          + ' ' + _t('La copie se met à jour automatiquement quand l’appareil principal est joignable (Wi-Fi ou Tailscale).');
       };
     }
     const dessiner = () => f.dessiner();

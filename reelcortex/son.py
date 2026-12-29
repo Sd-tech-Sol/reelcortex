@@ -117,8 +117,8 @@ def raison_indisponible(plateforme: str | None = None) -> str:
     """Pourquoi le son de l'ordi ne peut pas être suivi sur ce système (vide = possible)."""
     plateforme = plateforme or sys.platform
     if plateforme == "darwin":
-        return t("macOS ne laisse pas capter le son de l’ordi sans un périphérique audio virtuel (ex. BlackHole) : "
-                 "utilise le micro ou le son d’un onglet")
+        return t("macOS ne laisse pas capter le son de l’ordinateur sans un périphérique audio virtuel (ex. "
+                 "BlackHole) : utilise le micro ou le son d’un onglet")
     if plateforme != "win32" and not plateforme.startswith("linux"):
         return t("pas encore possible sur ce système : utilise le micro ou le son d’un onglet")
     return ""

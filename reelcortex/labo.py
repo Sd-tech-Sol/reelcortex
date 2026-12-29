@@ -112,7 +112,7 @@ def reglages(cfg: Config) -> dict:
 def dossier(cfg: Config, ident: str) -> Path:
     """Dossier du labo d'une mutation : nom COURT (les chemins Windows sont limités à 260 caractères)."""
     if not ident or "/" in ident or "\\" in ident or ident.startswith(".") or ".." in ident:
-        raise ErreurLabo(t("Mutation introuvable"))
+        raise ErreurLabo(t("Amélioration introuvable"))
     return cfg.interne / "labo" / hashlib.sha1(ident.encode("utf-8")).hexdigest()[:10]
 
 
@@ -462,7 +462,7 @@ def preparer_copie(cfg: Config, ident: str, mode: str | None = None, racine: Pat
         if dessus and roue_dessus and fige_dessus.is_dir() and installe_exact(empreintes_roue(roue_dessus), paquet):
             n = _copier_arbre(fige_dessus, base)
             info["base_mutation"] = dessus["ident"]
-            info["origine"] = t("version {0} avec la mutation installée « {1} »", __version__, dessus["ident"])
+            info["origine"] = t("version {0} avec l'amélioration installée « {1} »", __version__, dessus["ident"])
         else:
             if pile:
                 _ecrire_pile(cfg, [])  # programme mis à jour ou réinstallé depuis : la pile ne vaut plus
@@ -978,7 +978,7 @@ def preparer_dependances(d: Path, ctl: dict, exe: str, executer, delai: float, c
     requises = roues_dep.requises_de(_chemins(paquet))
     f0 = roues_dep.fermeture(besoins, {}, deja, cible["marqueurs"], requises)
     if f0["conflits"]:
-        return {**out, "raison": t("La mutation changerait un paquet déjà installé : {0}", "; ".join(f0["conflits"][:3]))}
+        return {**out, "raison": t("L'amélioration changerait un paquet déjà installé : {0}", "; ".join(f0["conflits"][:3]))}
     if not f0["manquants"]:
         return out  # tout est déjà en service, dépendances comprises : rien à télécharger
     racine = d / "dependances"
@@ -1010,7 +1010,7 @@ def preparer_dependances(d: Path, ctl: dict, exe: str, executer, delai: float, c
             return {**out, "raison": "; ".join(refus[:3])}
         f = roues_dep.fermeture(besoins, roues, deja, cible["marqueurs"], requises)
         if f["conflits"]:
-            return {**out, "raison": t("La mutation changerait un paquet déjà installé : {0}", "; ".join(f["conflits"][:3]))}
+            return {**out, "raison": t("L'amélioration changerait un paquet déjà installé : {0}", "; ".join(f["conflits"][:3]))}
         nouveaux = [m for m in f["manquants"] if m not in demandes]
         if not f["manquants"]:
             break
@@ -1094,13 +1094,13 @@ def lire_resultats(sortie: str) -> dict:
 # ---------------------------------------------------------------------------------------------- le cycle complet
 def peut_lancer(prop: dict) -> str | None:
     if prop.get("genre") == "graphique":
-        return t("Une mutation graphique s'essaie directement (aperçu), sans labo.")
+        return t("Une amélioration visuelle s'essaie directement (aperçu), sans labo.")
     if prop.get("statut") not in ("approuvee", "labo_echec", "testee"):
-        return t("Approuve d'abord la mutation : le labo travaille sur un mandat approuvé.")
+        return t("Approuve d'abord l'amélioration : le labo travaille seulement sur une amélioration approuvée.")
     if prop.get("sante", {}).get("verdict") == "Rejeté":
-        return t("Bloquée par le système immunitaire (composant jugé malveillant) : seul un refus est possible.")
+        return t("Bloquée par le contrôle de sécurité (composant jugé malveillant) : seul un refus est possible.")
     if "en_cours" in ((prop.get("integration") or {}).get("etat"), (prop.get("annulation") or {}).get("etat")):
-        return t("Une installation de cette mutation est en cours.")
+        return t("Une installation de cette amélioration est en cours.")
     return None
 
 
@@ -1110,7 +1110,7 @@ def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=N
     """Le cycle complet, d'un seul tenant (appelé dans un fil par `lancer`)."""
     prop = mutations.lire(cfg, ident)
     if not prop:
-        raise ErreurLabo(t("Mutation introuvable"))
+        raise ErreurLabo(t("Amélioration introuvable"))
     refus = peut_lancer(prop)
     if refus:
         raise ErreurLabo(refus)
@@ -1118,7 +1118,7 @@ def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=N
     d = dossier(cfg, ident)
     prop.pop("labo", None)
     prop.pop("integration", None)
-    mutations._historique(prop, "en_labo", t("Labo lancé : l'agent code la mutation dans une copie du programme"))
+    mutations._historique(prop, "en_labo", t("Labo lancé : l'agent code l'amélioration dans une copie du programme"))
     mutations._sauver(cfg, prop)
     for f in ("rapport.json", "RAPPORT_LABO.md", "changements.diff", "tests_sortie.txt"):
         (d / f).unlink(missing_ok=True)
@@ -1127,12 +1127,12 @@ def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=N
     try:
         with _VerrouLabo(cfg, attendre=120):  # jamais pendant une intégration ou une annulation
             if (mutations.lire(cfg, ident) or {}).get("statut") == "integree":
-                raise ErreurLabo(t("Cette mutation vient d'être intégrée : le labo ne la relance pas."))
+                raise ErreurLabo(t("Cette amélioration vient d'être intégrée : le labo ne la relance pas."))
             copie = preparer_copie(cfg, ident, mode=mode, racine=racine, telecharger=telecharger, paquet=paquet)
-        _ecrire_etat(cfg, ident, etape="agent", copie=copie, note=t("L'agent code la mutation"))
+        _ecrire_etat(cfg, ident, etape="agent", copie=copie, note=t("L'agent code l'amélioration"))
         agent = lancer_agent(cfg, prop, d / "code", executer=executer_agent)
         _ecrire_etat(cfg, ident, etape="controle", agent={k: v for k, v in agent.items() if k != "sortie"},
-                     note=t("Copie figée et contrôle immunitaire des changements"))
+                     note=t("Copie figée et contrôle de sécurité des changements"))
         (d / "agent_sortie.txt").write_text(agent["sortie"], encoding="utf-8")
         with _VerrouLabo(cfg, attendre=120):
             fg = figer(d)
@@ -1183,7 +1183,7 @@ def executer_labo(cfg: Config, ident: str, executer_agent=None, executer_tests=N
                                             (t("en échec") if tests.get("lances") else t("non lancés"))))
     mutations._sauver(cfg, prop)
     evolution.evenement(cfg, "mutation", identifiant=ident, statut="testee",
-                        texte=t("Mutation testée au labo : {0}", prop.get("titre", "")))
+                        texte=t("Amélioration testée au labo : {0}", prop.get("titre", "")))
     return rapport
 
 
@@ -1191,7 +1191,7 @@ def lancer(cfg: Config, ident: str, **kw) -> dict:
     """Démarre le labo dans un fil; l'interface suit `lire_etat`."""
     prop = mutations.lire(cfg, ident)
     if not prop:
-        raise ErreurLabo(t("Mutation introuvable"))
+        raise ErreurLabo(t("Amélioration introuvable"))
     refus = peut_lancer(prop)
     if refus:
         raise ErreurLabo(refus)
@@ -1200,7 +1200,7 @@ def lancer(cfg: Config, ident: str, **kw) -> dict:
         kw["exe_conteneur"] = verifier_conteneur(cfg)  # et un conteneur qui répond, avant tout démarrage
     with _verrou:
         if actif(ident):
-            raise ErreurLabo(t("Le labo travaille déjà sur cette mutation."))
+            raise ErreurLabo(t("Le labo travaille déjà sur cette amélioration."))
 
         def travail():
             try:
@@ -1257,7 +1257,7 @@ def en_markdown(prop: dict, r: dict) -> str:
          f"- {t('Empreinte de la copie figée')} : `{r['empreinte'][:16]}`",
          f"- {t('Agent')} : {r['agent'].get('agent')} ({t('code de sortie')} {r['agent'].get('code_retour')})",
          f"- {t('Changements')} : {len(c['fichiers'])} {t('fichier(s)')}, +{c['plus']} / -{c['moins']}",
-         f"- {t('Contrôle immunitaire')} : **{immunitaire.nom_verdict(c['verdict'])}**",
+         f"- {t("Contrôle de sécurité")} : **{immunitaire.nom_verdict(c['verdict'])}**",
          f"- {t('Tests')} : " + (t("réussis") if ts.get("reussis") else t("en échec") if ts.get("lances") else
                                  ts.get("raison", t("non lancés"))) + (f" ({compte})" if compte else ""),
          "", f"## {t('Fichiers')}", ""]
@@ -1481,18 +1481,18 @@ def raison_non_integrable(rap: dict) -> str | None:
     if mode in MODES_INTEGRATION:
         return None
     if mode not in maj.MODES_AUTO:
-        return t("Cette installation (application emballée ou Python du système) ne peut pas recevoir de mutation : "
-                 "le rapport et les changements restent consultables.")
+        return t("Cette installation (application emballée ou Python du système) ne peut pas recevoir "
+                 "d'amélioration : le rapport et les changements restent consultables.")
     ctl = rap.get("controle") or {}
     if ctl.get("dependances_execution") is None and ctl.get("dependances_nouvelles"):
         return t("Rapport d'une version précédente du labo : relance le labo pour préparer les dépendances.")
     if ctl.get("dependances_execution") and not ((rap.get("tests") or {}).get("dependances") or {}).get("cible"):
         return t("Les dépendances ajoutées n'ont pas été préparées pour cet ordinateur : relance le labo.")
     if ctl.get("points_entree"):
-        return t("Cette mutation change les points d'entrée du programme : une version installée ne peut pas la "
-                 "recevoir. Utilise une copie git ou un dossier source.")
+        return t("Cette amélioration change les points d'entrée du programme : une version installée ne peut pas "
+                 "la recevoir. Utilise une copie git ou un dossier source.")
     if not (rap.get("tests") or {}).get("paquet"):
-        return t("Le paquet de la mutation n'a pas été construit et testé : relance le labo.")
+        return t("Le paquet de l'amélioration n'a pas été construit et testé : relance le labo.")
     return None
 
 
@@ -1540,19 +1540,19 @@ def _integrer_installe(cfg: Config, ident: str, prop: dict, rap: dict, info: dic
     """Version installée : la roue testée remplace la version en service, qui doit être EXACTEMENT celle d'avant."""
     roue, roue_avant = _roue(cfg, ident), _roue(cfg, ident, "paquet_origine")
     if not roue or not roue_avant:
-        raise ErreurLabo(t("Paquet de la mutation absent ou modifié : relance le labo."))
+        raise ErreurLabo(t("Paquet de l'amélioration absent ou modifié : relance le labo."))
     refus = verifier_roue(roue, dossier(cfg, ident) / "fige")
     if refus:
         raise ErreurLabo(refus)
     avant = empreintes_roue(roue_avant)
     if not installe_exact(avant, paquet):
-        raise ErreurLabo(t("La version en service a changé depuis le labo (mise à jour, autre mutation ou fichier "
+        raise ErreurLabo(t("La version en service a changé depuis le labo (mise à jour, autre amélioration ou fichier "
                            "retouché) : relance le labo."))
     autres = _roues_dependances(cfg, ident, rap, paquet)
     info.update(etat="en_cours", attendu=empreintes_roue(roue), avant=avant, roue=roue.name,
                 deps=[f.name for f in autres])
     prop["integration"] = info
-    mutations._historique(prop, "testee", t("Installation de la mutation en cours"))
+    mutations._historique(prop, "testee", t("Installation de l'amélioration en cours"))
     mutations._sauver(cfg, prop)
     inst = installer or installeur()
     res = inst(str(roue), [str(f) for f in autres]) if autres else inst(str(roue))
@@ -1561,7 +1561,7 @@ def _integrer_installe(cfg: Config, ident: str, prop: dict, rap: dict, info: dic
         mutations._historique(prop, "testee", t("L'installation n'a pas pu démarrer : rien n'a changé."))
         mutations._sauver(cfg, prop)
         raise ErreurLabo(res.get("instructions") or res.get("message") or t("Installation impossible."))
-    info["message"] = res.get("message") or t("Installation de la version mutée en cours.")
+    info["message"] = res.get("message") or t("Installation de la version améliorée en cours.")
     return info
 
 
@@ -1577,7 +1577,7 @@ def confirmer_installations(cfg: Config, paquet: Path | None = None, statut_maj:
         return faits
     try:
         for prop in mutations.lister(cfg):
-            for cle, statut, msg in (("integration", "integree", _t("Mutation installée et vérifiée")),
+            for cle, statut, msg in (("integration", "integree", _t("Amélioration installée et vérifiée")),
                                      ("annulation", "annulee", _t("Retour en arrière installé et vérifié"))):
                 info = prop.get(cle) or {}
                 if info.get("etat") != "en_cours":
@@ -1614,23 +1614,23 @@ def _integrer(cfg: Config, ident: str, empreinte: str | None, confirmer: bool, m
               racine: Path | None, installer=None, paquet: Path | None = None) -> dict:
     prop = mutations.lire(cfg, ident)
     if not prop or prop.get("statut") != "testee":
-        raise ErreurLabo(t("Seule une mutation testée au labo peut être intégrée."))
+        raise ErreurLabo(t("Seule une amélioration testée au labo peut être intégrée."))
     lab = prop.get("labo") or {}
     rap = _rapport_complet(cfg, ident)
     if not rap or not lab:
         raise ErreurLabo(t("Rapport du labo introuvable : relance le labo."))
     if (prop.get("integration") or {}).get("etat") == "en_cours":
-        raise ErreurLabo(t("Une installation de cette mutation est déjà en cours."))
+        raise ErreurLabo(t("Une installation de cette amélioration est déjà en cours."))
     refus = raison_non_integrable(rap)
     if refus:
         raise ErreurLabo(refus)
     if lab.get("verdict") == "Rejeté":
-        raise ErreurLabo(t("Bloquée par le système immunitaire : intégration impossible."))
+        raise ErreurLabo(t("Bloquée par le contrôle de sécurité : intégration impossible."))
     if not (lab.get("tests_lances") and lab.get("tests_reussis")):
-        raise ErreurLabo(t("Intégration refusée : les tests n'ont pas réussi dans le conteneur (relance le labo ou "
-                           "refuse la mutation)."))
+        raise ErreurLabo(t("Intégration refusée : les tests n'ont pas réussi dans le conteneur (relance le labo ou refuse "
+                           "l'amélioration)."))
     if lab.get("verdict") == "Douteux" and not confirmer:
-        raise ErreurLabo(t("Contrôle « douteux » : relis les signaux, puis confirme l'intégration."))
+        raise ErreurLabo(t("Contrôle « à vérifier » : relis les signaux, puis confirme l'intégration."))
     if not empreinte or len(empreinte) < 12 or not rap["empreinte"].startswith(empreinte):
         raise ErreurLabo(t("Empreinte du rapport absente ou différente : relis le rapport avant d'intégrer."))
     d = dossier(cfg, ident)
@@ -1678,7 +1678,7 @@ def _integrer(cfg: Config, ident: str, empreinte: str | None, confirmer: bool, m
                     raise ErreurLabo(t("Retour arrière incomplet, vérifie ces fichiers : {0}", ", ".join(rates))) from e
                 raise
             info["commit"] = _git(racine, "rev-parse", "HEAD")
-            info["message"] = t("Mutation intégrée dans la copie git (commit {0}). Relance le cerveau.", info["commit"][:8])
+            info["message"] = t("Amélioration intégrée dans la copie git (commit {0}). Relance le cerveau.", info["commit"][:8])
         else:
             # TOUT le programme doit être celui qui a été copié (fichiers de soutien compris), pas seulement les
             # fichiers touchés par la mutation : sinon on intégrerait une combinaison jamais testée
@@ -1694,12 +1694,12 @@ def _integrer(cfg: Config, ident: str, empreinte: str | None, confirmer: bool, m
                 shutil.rmtree(sauv)
             info["sauvegardes"] = _ecrire_avec_retour(racine, d / "fige", changes, supprimes, sauvegarde=sauv)
             info["apres"] = {r: rap["manifeste"].get(r) for r in changes + supprimes}
-            info["message"] = t("Mutation intégrée dans le dossier source (sauvegarde gardée). Relance le cerveau.")
+            info["message"] = t("Amélioration intégrée dans le dossier source (sauvegarde gardée). Relance le cerveau.")
     prop["integration"] = info
     mutations._historique(prop, "integree", info["message"])
     mutations._sauver(cfg, prop)
     evolution.evenement(cfg, "mutation", identifiant=ident, statut="integree",
-                        texte=t("Mutation intégrée : {0}", prop.get("titre", "")))
+                        texte=t("Amélioration intégrée : {0}", prop.get("titre", "")))
     return info
 
 
@@ -1708,14 +1708,14 @@ def _annuler_installe(cfg: Config, ident: str, prop: dict, info: dict, installer
     seulement si la version en service est exactement la mutation."""
     pile = pile_installees(cfg)
     if not pile or pile[-1].get("ident") != ident:
-        raise ErreurLabo(t("Annule d'abord la mutation installée la plus récente."))
+        raise ErreurLabo(t("Annule d'abord l'amélioration installée la plus récente."))
     if (prop.get("annulation") or {}).get("etat") == "en_cours":
-        raise ErreurLabo(t("Une annulation de cette mutation est déjà en cours."))
+        raise ErreurLabo(t("Une annulation de cette amélioration est déjà en cours."))
     roue_avant = _roue(cfg, ident, "paquet_origine")
     if not roue_avant:
         raise ErreurLabo(t("Paquet de la version d'avant introuvable ou modifié : réinstalle la version officielle."))
     if not installe_exact(info.get("attendu") or {}, paquet):
-        raise ErreurLabo(t("La version en service n'est plus celle de la mutation : annulation refusée."))
+        raise ErreurLabo(t("La version en service n'est plus celle de l'amélioration : annulation refusée."))
     annul = {"etat": "en_cours", "date": _maintenant(), "attendu": empreintes_roue(roue_avant),
              "avant": info.get("attendu") or {}}
     prop["annulation"] = annul
@@ -1727,14 +1727,14 @@ def _annuler_installe(cfg: Config, ident: str, prop: dict, info: dict, installer
         raise ErreurLabo(res.get("instructions") or res.get("message") or t("Installation impossible."))
     msg = res.get("message") or t("Retour à la version d'avant en cours d'installation.")
     if info.get("deps"):
-        msg += " " + t("Les paquets ajoutés par la mutation restent installés (inutilisés) : rien n'est supprimé.")
+        msg += " " + t("Les paquets ajoutés par l'amélioration restent installés (inutilisés) : rien n'est supprimé.")
     return {"message": msg}
 
 
 def annuler(cfg: Config, ident: str, racine: Path | None = None, installer=None, paquet: Path | None = None) -> dict:
     prop = mutations.lire(cfg, ident)
     if not prop or prop.get("statut") != "integree":
-        raise ErreurLabo(t("Cette mutation n'est pas intégrée."))
+        raise ErreurLabo(t("Cette amélioration n'est pas intégrée."))
     info = prop.get("integration") or {}
     racine = racine or racine_source()
     d = dossier(cfg, ident)
@@ -1743,7 +1743,7 @@ def annuler(cfg: Config, ident: str, racine: Path | None = None, installer=None,
         if mode == "git":
             if subprocess.run(["git", "-C", str(racine), "merge-base", "--is-ancestor", info["commit"], "HEAD"],
                               capture_output=True, timeout=60).returncode != 0:
-                raise ErreurLabo(t("Le commit de la mutation n'est plus dans la copie git : annulation impossible."))
+                raise ErreurLabo(t("Le commit de l'amélioration n'est plus dans la copie git : annulation impossible."))
             if _git(racine, "status", "--porcelain", "--untracked-files=no"):
                 raise ErreurLabo(t("La copie git a des changements non enregistrés : enregistre-les avant d'annuler."))
             r = subprocess.run(["git", "-C", str(racine), "revert", "--no-edit", info["commit"]], capture_output=True,
@@ -1781,18 +1781,18 @@ def annuler(cfg: Config, ident: str, racine: Path | None = None, installer=None,
     mutations._historique(prop, "annulee", msg)
     mutations._sauver(cfg, prop)
     evolution.evenement(cfg, "mutation", identifiant=ident, statut="annulee",
-                        texte=t("Mutation annulée : {0}", prop.get("titre", "")))
+                        texte=t("Amélioration annulée : {0}", prop.get("titre", "")))
     return {"message": msg}
 
 
 def refuser(cfg: Config, ident: str) -> dict:
     prop = mutations.lire(cfg, ident)
     if not prop or prop.get("statut") not in ("testee", "labo_echec", "approuvee"):
-        raise ErreurLabo(t("Cette mutation ne peut pas être refusée maintenant."))
+        raise ErreurLabo(t("Cette amélioration ne peut pas être refusée maintenant."))
     if (prop.get("integration") or {}).get("etat") == "en_cours":
-        raise ErreurLabo(t("Une installation de cette mutation est en cours."))
+        raise ErreurLabo(t("Une installation de cette amélioration est en cours."))
     mutations._historique(prop, "refusee", t("Refusée par l'usager après le labo (rien n'a été intégré)"))
     mutations._sauver(cfg, prop)
     evolution.evenement(cfg, "mutation", identifiant=ident, statut="refusee",
-                        texte=t("Mutation refusée : {0}", prop.get("titre", "")))
+                        texte=t("Amélioration refusée : {0}", prop.get("titre", "")))
     return prop

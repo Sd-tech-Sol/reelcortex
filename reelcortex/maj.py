@@ -407,8 +407,8 @@ def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None,
     if plateforme == "win32":
         relance = _commande_relance() if relancer else None
         lancer_windows(cmd, relance, lancer=executer)
-        STATUT.update(etat="relance", message=t("La mise à jour se fait dans une fenêtre à part : le cerveau se ferme, "
-                                                "puis se rouvre tout seul.") if relance else
+        STATUT.update(etat="relance", message=t("La mise à jour se fait dans une fenêtre à part : le cerveau se ferme, puis se rouvre "
+                                                "automatiquement.") if relance else
                       t("La mise à jour se fait dans une fenêtre à part, après la fin de cette commande. Rouvre "
                         "ensuite le cerveau toi-même."))
         if fermer:

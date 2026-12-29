@@ -31,7 +31,7 @@ INSTRUCTIONS = (
 LECTURE = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
 OUTILS = [
     {"name": "cerveau_partage", "title": "Ce qui est partagé",
-     "description": "Liste les sujets et lobes partagés du cerveau, ceux où l'on peut ajouter des fiches, et le modèle "
+     "description": "Liste les sujets et cerveaux reliés partagés du cerveau, ceux où l'on peut ajouter des fiches, et le modèle "
                     "de fiche à suivre. Lists the shared topics, where new notes may be added, and the note template.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}, "annotations": LECTURE},
     {"name": "cerveau_chercher", "title": "Chercher dans le cerveau",

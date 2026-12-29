@@ -211,23 +211,23 @@ def cmd_mutations(args) -> None:
     cfg = _cerveau(args)
     if args.action == "annuler":
         p = mutations.annuler_derniere(cfg)
-        print(t("Annulée : {0}", p['titre']) if p else t("Aucune mutation graphique à annuler."))
+        print(t("Annulée : {0}", p['titre']) if p else t("Aucune amélioration visuelle à annuler."))
         return
     if args.action in ("approuver", "refuser"):
         if not args.id:
-            sys.exit(t("Indique l'identifiant de la mutation (voir  s2b mutations)."))
+            sys.exit(t("Indique l'identifiant de l'amélioration (voir s2b mutations)."))
         try:
             p = mutations.decider(cfg, args.id, approuver=args.action == "approuver")
         except (KeyError, ValueError) as e:
             sys.exit(str(e))
         print(f"{p['titre']} : {p['statut']}")
         if p["statut"] == "approuvee":
-            print(t("Mandat prêt : {0}", cfg.interne / 'mutations' / p['id'] / 'MANDAT.md'))
+            print(t("Consigne prête : {0}", cfg.interne / 'mutations' / p['id'] / 'MANDAT.md'))
             print(t("Pour le faire coder et tester dans une copie : s2b labo {0}", p['id']))
         return
     liste = mutations.lister(cfg)
     if not liste:
-        print(t("Aucune mutation pour l'instant."))
+        print(t("Aucune amélioration pour l'instant."))
     for p in liste:
         print(t("[{0}] {1}\n    {2} — {3} — santé : {4}", p['statut'], p['id'], p['genre'], p['titre'], immunitaire.nom_verdict(p['sante']['verdict'])))
 
@@ -241,7 +241,7 @@ def cmd_labo(args) -> None:
         if args.action in ("rapport", "report") or args.rapport:
             labo.confirmer_installations(cfg)
             d = labo.dossier(cfg, args.id) / "RAPPORT_LABO.md"
-            print(d.read_text(encoding="utf-8") if d.is_file() else t("Pas encore de rapport pour cette mutation."))
+            print(d.read_text(encoding="utf-8") if d.is_file() else t("Pas encore de rapport pour cette amélioration."))
         elif args.action in ("integrer", "integrate"):
             print(labo.integrer(cfg, args.id, empreinte=args.empreinte, confirmer=args.confirmer)["message"])
         elif args.action in ("annuler", "undo"):
@@ -398,7 +398,7 @@ def main(argv: list[str] | None = None) -> int:
     a.set_defaults(f=cmd_maj)
     a = sp.add_parser("ouvrir", aliases=["open", "cerveau", "brain"], help=t("ouvrir le cerveau visuel dans le navigateur"))
     a.add_argument("--port", type=int, help=t("port local (défaut : 8765)"))
-    a.add_argument("--hote", "--host", default="127.0.0.1", help=t("127.0.0.1 = ton ordi seulement (défaut)"))  # autre valeur refusée : voir lancer()
+    a.add_argument("--hote", "--host", default="127.0.0.1", help=t("127.0.0.1 = ton ordinateur seulement (défaut)"))  # autre valeur refusée : voir lancer()
     a.add_argument("--pas-de-navigateur", "--no-browser", action="store_true", help=t("ne pas ouvrir le navigateur"))
     a.set_defaults(f=cmd_ouvrir)
 
@@ -408,19 +408,19 @@ def main(argv: list[str] | None = None) -> int:
     a.set_defaults(f=cmd_mutations)
 
     a = sp.add_parser("labo", aliases=["lab"],
-                      help=t("labo des mutations : l'agent code une mutation approuvée dans une copie, contrôle et tests"))
-    a.add_argument("id", help=t("identifiant de la mutation (voir  s2b mutations)"))
+                      help=t("labo : l'agent code une amélioration approuvée dans une copie, contrôle et tests"))
+    a.add_argument("id", help=t("identifiant de l'amélioration (voir s2b mutations)"))
     a.add_argument("action", nargs="?", default="lancer",
                    choices=["lancer", "rapport", "integrer", "annuler", "refuser", "run", "report", "integrate", "undo", "reject"])
     a.add_argument("--confirmer", "--confirm", action="store_true",
-                   help=t("intégrer une mutation dont le contrôle est « douteux », après avoir lu ses signaux"))
+                   help=t("intégrer une amélioration dont le contrôle est « à vérifier », après avoir lu ses signaux"))
     a.add_argument("--rapport", "--report", action="store_true", help=t("afficher le rapport (comme l'action rapport)"))
     a.add_argument("--empreinte", "--fingerprint", default=None,
                    help=t("empreinte de la copie figée lue dans le rapport (au moins 12 caractères), exigée pour intégrer"))
     a.set_defaults(f=cmd_labo)
 
     a = sp.add_parser("analyser-lien", aliases=["immunitaire", "analyze-link", "immune"],
-                      help=t("système immunitaire : analyser un dépôt GitHub ou un paquet PyPI/npm (rien n'est exécuté)"))
+                      help=t("contrôle de sécurité : analyser un dépôt GitHub ou un paquet PyPI/npm (rien n'est exécuté)"))
     a.add_argument("liens", nargs="+", help=t("ex. https://github.com/a/b, https://pypi.org/project/x/, npm:y"))
     a.set_defaults(f=cmd_analyser_lien)
 

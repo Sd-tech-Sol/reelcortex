@@ -222,7 +222,7 @@
     { cle: 'boite', nom: _t('Boîte à outils'), cote: -1,
       action: distant ? () => E2().fiches('boite', BOITE) : () => { E2().atelier && E2().atelier('boite'); clic('#btn-boite')(); } },
     { cle: 'evolution', nom: _t('Évolution'), cote: 1, action: clic('#btn-evolution') },
-    { cle: 'mutations', nom: _t('Mutations'), cote: 1, action: clic('#btn-mutations'), badge: '#badge-mutations', si: () => !distant },
+    { cle: 'mutations', nom: _t('Auto-amélioration'), cote: 1, action: clic('#btn-mutations'), badge: '#badge-mutations', si: () => !distant },
     { cle: 'reglages', nom: _t('Réglages'), cote: 1, action: clic('#btn-reglages') },
     { cle: 'plus', nom: _t('Plus'), cote: 1, action: () => menuPlus() },
   ];
@@ -231,11 +231,11 @@
   const PLUS = [
     // sur téléphone, la barre du bas garde 5 options (Fitts : de grandes cibles); Évolution et Mutations passent ici
     [_t('Suivi'), [
-      ['evolution', _t('Évolution'), _t('ce qu’il a appris, jour après jour'), clic('#btn-evolution'), 'petit'],
-      ['mutations', _t('Mutations'), _t('ses idées pour s’améliorer'), clic('#btn-mutations'), 'petit']]],
+      ['evolution', _t('Évolution'), _t('historique des ajouts'), clic('#btn-evolution'), 'petit'],
+      ['mutations', _t('Auto-amélioration'), _t('améliorations proposées'), clic('#btn-mutations'), 'petit']]],
     [_t('Ton cerveau'), [
       ['lobes', _t('Cerveaux reliés'), _t('tes autres dossiers de notes'), () => listeLobes()],
-      ['appareils', _t('Appareils'), _t('ton téléphone, tes autres ordis'), clic('#btn-appareils')],
+      ['appareils', _t('Appareils'), _t('ton téléphone, tes autres ordinateurs'), clic('#btn-appareils')],
       ['apparence', _t('Apparence'), _t('couleurs, fonds, lumière'), clic('#btn-apparence')]]],
     [_t('Autres vues'), [
       ['graphe', _t('Graphe'), _t('le cerveau en neurones, 2D ou 3D'), () => window.S2BTableau && window.S2BTableau.fermer()],
@@ -243,7 +243,7 @@
     [_t('Atelier'), [
       ['nouveau', _t('Nouveau cerveau'), _t('ou projet, depuis tes modèles'), clic('#btn-nouveau')],
       ['projets', _t('Mes projets'), _t('tes projets de code'), clic('#btn-projets')],
-      ['journal', _t('Journal'), _t('ce que le cerveau a fait'), clic('#btn-journal')]]],
+      ['journal', _t('Journal'), _t('activité et erreurs'), clic('#btn-journal')]]],
   ];
   const racine = elt('section', 'c3d'); racine.id = 'cerveau3d'; racine.hidden = true;
   racine.setAttribute('aria-label', _t('Ton cerveau en 3D : chaque point lumineux est une fiche'));
@@ -858,7 +858,7 @@
       E.travail = null;
       if (!E.seance) E.seance = { appris: 0, cats: new Set() };
       E.seance.appris += 1; if (info) E.seance.cats.add(cat);
-      feter(info ? _t('✨ Nouvelle fiche dans {0}', info.libelle) : _t('✨ Nouvelle fiche apprise'), info ? () => zoomer(cat) : null, 5200);
+      feter(info ? _t('Nouvelle fiche dans {0}', info.libelle) : _t('Nouvelle fiche apprise'), info ? () => zoomer(cat) : null, 5200);
     } else if (e.type === 'fin' || e.type === 'echec' || e.type === 'hors_sujet') {
       if (e.type === 'fin' && opt) opt.b.classList.remove('vivant');
       E.travail = null;
@@ -866,7 +866,7 @@
         // la fin d'une séance : tout le cerveau s'illumine doucement, une région après l'autre
         const n = E.seance.appris, cats = [...E.seance.cats];
         E.categories.forEach((c, i) => setTimeout(() => allumer(c.region, 0.8), 400 + i * 180));
-        setTimeout(() => feter(n > 1 ? _t('🧠 Séance finie : {0} nouvelles fiches', n) : _t('🧠 Séance finie : 1 nouvelle fiche'),
+        setTimeout(() => feter(n > 1 ? _t('Traitement terminé : {0} nouvelles fiches', n) : _t('Traitement terminé : 1 nouvelle fiche'),
           cats.length === 1 ? () => zoomer(cats[0]) : null, 7000), 900);
       }
       if (e.type === 'fin') E.seance = null;
@@ -1328,7 +1328,7 @@
   function remplirReglages(ou) {
     const z = ou instanceof Element ? ou : document.getElementById('c3d-reglages'); if (!z) return;
     z.innerHTML = ''; z.className = 'c3d-reglages';
-    z.append(elt('h3', '', _t('🧠 Cerveau 3D (accueil)')));
+    z.append(elt('h3', '', _t('Cerveau 3D (accueil)')));
     const ligne = (titre, cle, choix, apres) => {
       const l = elt('div', 'c3d-ligne'), g = elt('span', 'c3d-choix');
       l.append(elt('span', '', titre), g);

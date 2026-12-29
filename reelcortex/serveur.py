@@ -404,7 +404,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         corps = await request.json()
         source = _source_appli()
         if not source:
-            raise HTTPException(409, t("Le code de l'appli n'est pas un dépôt Git sur cet ordi : copie le journal et "
+            raise HTTPException(409, t("Le code de l'application n'est pas un dépôt Git sur cet ordinateur : copie le journal et "
                                        "donne-le à ton assistant."))
         agents = {a["id"]: a for a in passerelle.lister_agents()}
         agent = agents.get(str(corps.get("agent", "")))
@@ -419,7 +419,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             r = passerelle.lancer_agent(agent, source, consigne)
         except FileNotFoundError as e:
             raise HTTPException(404, str(e))
-        journal.ecrire(c.interne, "INFO", f"{agent['nom']} ouvert sur le code de l'appli pour lire le journal")
+        journal.ecrire(c.interne, "INFO", f"{agent['nom']} ouvert sur le code de l'application pour lire le journal")
         return r
 
     # ---------- évolution d'une catégorie (prototype : le camp de bushcraft)
@@ -744,7 +744,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             try:
                 return mutations.archiver(C(), ident, action == "archiver")
             except KeyError:
-                raise HTTPException(404, t("Mutation introuvable"))
+                raise HTTPException(404, t("Amélioration introuvable"))
             except ValueError as e:
                 raise HTTPException(409, str(e))
         if action not in ("approuver", "refuser"):
@@ -752,7 +752,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         try:
             return mutations.decider(C(), ident, approuver=action == "approuver")
         except KeyError:
-            raise HTTPException(404, t("Mutation introuvable"))
+            raise HTTPException(404, t("Amélioration introuvable"))
         except ValueError as e:
             raise HTTPException(409, str(e))
 
@@ -775,7 +775,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     def api_annuler():
         prop = mutations.annuler_derniere(C())
         if not prop:
-            raise HTTPException(409, t("Aucune mutation graphique à annuler"))
+            raise HTTPException(409, t("Aucune amélioration visuelle à annuler"))
         return {"annulee": prop["id"], "apparence": apparence.lire(C())}
 
     @app.get("/api/info")
@@ -899,7 +899,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     # ---------- apprendre : liens, vidéos, exports
     def _pas_sur_un_enfant() -> None:
         if enfant_mod.actif():
-            raise HTTPException(409, t("Sur cet appareil, c'est ta mère ({0}) qui apprend : ajoute ce fichier depuis elle.",
+            raise HTTPException(409, t("Sur cet appareil, c'est ton appareil principal ({0}) qui apprend : ajoute ce fichier depuis "
+                                       "celui-ci.",
                                        enfant_mod.etat().get("nom", "?")))
 
     verrou_cerveau = threading.RLock()  # changement de cerveau ⟂ mise en file de l'autodidacte (revue 048-2)
@@ -1533,7 +1534,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         except ValueError:
             lobe = None
         if not lobe:
-            raise HTTPException(404, t("Lobe introuvable"))
+            raise HTTPException(404, t("Cerveau relié introuvable"))
         return lobe
 
     @app.get("/api/lobes")
@@ -1980,8 +1981,8 @@ def lancer(cfg: Config | None, hote: str = "127.0.0.1", port: int = 8765, naviga
     if hote not in HOTES_LOCAUX:
         # L'API locale n'a pas d'authentification : jamais exposée au réseau. Les autres appareils passent par
         # le mode « Appareils reliés » (jumelage, jeton, HTTPS) : Réglages › Appareils.
-        raise SystemExit(t("Refusé : le cerveau n'écoute que ton ordi (127.0.0.1). Pour tes autres appareils, "
-                           "active Réglages › Appareils (jumelage sécurisé)."))
+        raise SystemExit(t("Refusé : le cerveau n'écoute que ton ordinateur (127.0.0.1). Pour tes autres appareils, active "
+                           "Réglages › Appareils (jumelage sécurisé)."))
     import threading
     import webbrowser
 

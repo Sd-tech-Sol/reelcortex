@@ -43,7 +43,7 @@
     { nom: 'anthropic', outil: null, titre: _t('Clé API Anthropic'),
       texte: _t('Sans abonnement : payé à l’usage, selon les tarifs d’Anthropic. Colle ta clé ci-dessous.') },
     { nom: 'ollama', outil: 'ollama', titre: '100 % local (Ollama)',
-      texte: _t('Gratuit et hors ligne, mais fiches moins bonnes. Il faut Ollama et, idéalement, une carte NVIDIA de 8 Go. Clique sur « Tester mon ordi ».') },
+      texte: _t('Gratuit et hors ligne, mais fiches moins bonnes. Il faut Ollama et, idéalement, une carte NVIDIA de 8 Go. Clique sur « Tester mon ordinateur ».') },
   ];
 
   function blocMoteurs(r, apresChoix) {
@@ -97,7 +97,7 @@
     });
     cle.append(champ, elt('div', 'ligne-boutons'));
     cle.lastChild.append(btnCle, btnEff);
-    cle.appendChild(elt('p', 'petit-texte', _t('La clé reste sur cet ordi, dans tes réglages personnels, jamais dans le cerveau. Elle n’est jamais réaffichée.')));
+    cle.appendChild(elt('p', 'petit-texte', _t('La clé reste sur cet ordinateur, dans tes réglages personnels, jamais dans le cerveau. Elle n’est jamais réaffichée.')));
     cle.hidden = r.valeurs['moteur.nom'] !== 'anthropic';
     const ollama = blocOllama();
     ollama.montrer(r.valeurs['moteur.nom'] === 'ollama');
@@ -158,7 +158,7 @@
   function blocParallele(r, sauver) {
     const z = elt('div', 'bloc-ia');
     z.appendChild(elt('h3', 'petit-titre', _t('Apprendre en parallèle')));
-    z.appendChild(elt('p', 'petit-texte', _t('Coche au moins deux moteurs : ils apprennent en même temps, chacun sa vidéo de la même file (environ deux fois plus vite avec deux). Une vidéo n’est jamais prise par deux moteurs, les fiches s’écrivent une à la fois (pas de doublon), et si un moteur atteint sa limite, les autres continuent. Moins de deux cochés : un seul moteur à la fois, avec les relèves ci-dessous.')));
+    z.appendChild(elt('p', 'petit-texte', _t('Coche au moins deux moteurs : ils apprennent en même temps, chacun sa vidéo de la même file (environ deux fois plus vite avec deux). Une vidéo n’est jamais prise par deux moteurs, les fiches s’écrivent une à la fois (pas de doublon), et si un moteur atteint sa limite, les autres continuent. Moins de deux cochés : un seul moteur à la fois, avec les moteurs de secours ci-dessous.')));
     const choisis = String(r.valeurs['moteur.paralleles'] || '').split(',').filter(Boolean);
     const liste = elt('div', 'releve');
     const enregistrer = () => sauver('moteur.paralleles', [...liste.querySelectorAll('input:checked')].map((c) => c.value).join(','));
@@ -173,10 +173,10 @@
     z.appendChild(liste);
     const prep = elt('label', 'curseur');
     const sel = document.createElement('select');
-    [['1', _t('1 à la fois (ordi léger)')], ['2', _t('2 à la fois')], ['3', _t('3 à la fois (ordi puissant)')]].forEach(([v, t]) => sel.appendChild(new Option(t, v)));
+    [['1', _t('1 à la fois (ordinateur léger)')], ['2', _t('2 à la fois')], ['3', _t('3 à la fois (ordinateur puissant)')]].forEach(([v, t]) => sel.appendChild(new Option(t, v)));
     sel.value = String(r.valeurs['moteur.preparations'] || 1);
     sel.addEventListener('change', () => sauver('moteur.preparations', Number(sel.value)));
-    prep.append(elt('span', '', _t('Préparations en même temps (téléchargement, voix, images : le travail de ton ordi)')), sel);
+    prep.append(elt('span', '', _t('Préparations en même temps (téléchargement, voix, images : le travail de ton ordinateur)')), sel);
     z.appendChild(prep);
     z.appendChild(elt('p', 'petit-texte', _t('S’applique au prochain « Lancer le traitement ».')));
     return z;
@@ -185,8 +185,8 @@
   // --- relève : quand le moteur choisi atteint sa limite d'utilisation, on continue avec le suivant
   function blocReleve(r, sauver) {
     const z = elt('div', 'bloc-ia');
-    z.appendChild(elt('h3', 'petit-titre', _t('Moteurs de relève')));
-    z.appendChild(elt('p', 'petit-texte', _t('Quand ton abonnement atteint sa limite, la file ne s’arrête pas : elle continue avec le premier moteur coché ci-dessous, puis revient au moteur choisi dès qu’il est rechargé. Sans relève, elle attend toute seule l’heure de reprise. Rien n’est jamais compté comme un échec.')));
+    z.appendChild(elt('h3', 'petit-titre', _t('Moteurs de secours')));
+    z.appendChild(elt('p', 'petit-texte', _t('Quand ton abonnement atteint sa limite, la file ne s’arrête pas : elle continue avec le premier moteur coché ci-dessous, puis revient au moteur choisi dès qu’il est rechargé. Sans moteur de secours, elle attend automatiquement l’heure de reprise. Rien n’est jamais compté comme un échec.')));
     const choisis = String(r.valeurs['moteur.releve'] || '').split(',').filter(Boolean);
     const liste = elt('div', 'releve');
     const enregistrer = () => sauver('moteur.releve', [...liste.querySelectorAll('input:checked')].map((c) => c.value).join(','));
@@ -199,7 +199,7 @@
       liste.appendChild(l);
     });
     z.appendChild(liste);
-    z.appendChild(elt('p', 'petit-texte', _t('Le moteur choisi en haut est toujours essayé en premier; s’il est aussi coché ici, il est simplement ignoré dans la relève.')));
+    z.appendChild(elt('p', 'petit-texte', _t('Le moteur choisi en haut est toujours essayé en premier; s’il est aussi coché ici, il est simplement ignoré comme moteur de secours.')));
     return z;
   }
 
@@ -208,8 +208,8 @@
     ['xhigh', _t('Très élevée')], ['max', _t('Maximale (Claude seulement)')]];
   function blocForce(r, sauver) {
     const z = elt('div', 'bloc-ia');
-    z.appendChild(elt('h3', 'petit-titre', _t('Modèle et force de pensée')));
-    z.appendChild(elt('p', 'petit-texte', _t('La force de pensée règle combien l’IA réfléchit avant de répondre. Plus fort = fiches plus soignées, mais plus de ton abonnement utilisé. Astuce : un modèle léger pour les petites tâches (doublons, tri) te laisse faire plus de vidéos avant la limite. Laisse vide pour garder les réglages de ton compte.')));
+    z.appendChild(elt('h3', 'petit-titre', _t('Modèle et niveau de réflexion')));
+    z.appendChild(elt('p', 'petit-texte', _t('Le niveau de réflexion règle combien l’IA réfléchit avant de répondre. Plus fort = fiches plus soignées, mais plus de ton abonnement utilisé. Astuce : un modèle léger pour les petites tâches (doublons, tri) te laisse faire plus de vidéos avant la limite. Laisse vide pour garder les réglages de ton compte.')));
     const MODELES = { claude_code: ['sonnet', 'opus', 'haiku'], codex: [] };
     for (const [moteur, nom] of [['claude_code', 'Claude Code'], ['codex', 'Codex']]) {
       const g = elt('div', 'grille-force');
@@ -240,7 +240,7 @@
   // ================================================================ tester mon ordi
   const zoneOrdi = elt('div', 'zone-ordi');
   function boutonOrdi() {
-    const b = elt('button', 'bouton petit', _t('Tester mon ordi'));
+    const b = elt('button', 'bouton petit', _t('Tester mon ordinateur'));
     b.addEventListener('click', async () => {
       b.disabled = true; zoneOrdi.replaceChildren(elt('p', 'petit-texte', _t('Analyse de l’ordinateur…')));
       try {
@@ -306,7 +306,7 @@
     });
     c.replaceChildren(
       elt('h1', '', _t('Bienvenue !')),
-      elt('p', 'resume', _t('Ton cerveau est un simple dossier sur ton ordi : chaque vidéo apprise y devient une fiche. Choisis où le ranger (le dossier proposé convient très bien).')),
+      elt('p', 'resume', _t('Ton cerveau est un simple dossier sur ton ordinateur : chaque vidéo apprise y devient une fiche. Choisis où le ranger (le dossier proposé convient très bien).')),
       ligne,
       elt('p', 'petit-texte', _t('Si tu choisis un dossier déjà rempli (comme Documents), un sous-dossier « {0} » y est créé.', _t('Cerveau_Videos'))),
       erreur, elt('div', 'ligne-boutons fin', null),
@@ -340,7 +340,7 @@
     const liste = elt('ul', 'liste-astuces');
     if (mere) liste.append(  // TASK-090 : un enfant lit sa copie; c'est la mère qui apprend
       elt('li', '', _t('Ici, tu as la copie du cerveau de {0} : tu la lis même hors ligne.', mere.nom)),
-      elt('li', '', _t('Un lien collé dans « Apprendre » part à {0}, qui en fait la fiche; elle arrive ici toute seule.', mere.nom)),
+      elt('li', '', _t('Un lien collé dans « Apprendre » part à {0}, qui en fait la fiche; elle arrive ici automatiquement.', mere.nom)),
       elt('li', '', _t('La pastille en haut à droite dit si tu es relié. Un clic dessus synchronise tout de suite.')));
     else liste.append(
       elt('li', '', _t('Clique sur « + Apprendre » et colle un lien de vidéo, ou glisse une vidéo n’importe où sur la page.')),
@@ -362,8 +362,8 @@
       champ.value = '';
       if (d.tri) { toast(_t("{0} lien(s) envoyés au tri rapide{1}", d.ajoutes, d.deja ? _t(" ({0} déjà connus)", d.deja) : ''), VERT); majCarteTri(); fenetreTri(); return; }
       if (d.enfant) {  // TASK-090 : sur un enfant, c'est la mère qui apprend
-        toast(d.enfant.envoye ? _t('{0} lien(s) envoyé(s) à ta mère {1} : elle en fera les fiches, elles arriveront ici toutes seules.', d.trouves, d.enfant.mere)
-          : _t('Ta mère {0} est injoignable : {1} lien(s) en attente ici, ils partiront dès qu’elle répondra.', d.enfant.mere, d.enfant.en_attente), d.enfant.envoye ? VERT : undefined, true);
+        toast(d.enfant.envoye ? _t('{0} lien(s) envoyé(s) à ton appareil principal {1} : il en fera les fiches, qui arriveront ici automatiquement.', d.trouves, d.enfant.mere)
+          : _t('Ton appareil principal {0} est injoignable : {1} lien(s) en attente ici, ils partiront dès qu’il répondra.', d.enfant.mere, d.enfant.en_attente), d.enfant.envoye ? VERT : undefined, true);
         if (window.S2BEnfant) window.S2BEnfant.etat().then(window.S2BEnfant.majPastille).catch(() => {});
         return;
       }
@@ -413,8 +413,8 @@
     boutons.replaceChildren();
     if (!d.ouvrier.actif && c.a_faire) boutons.appendChild(bouton(_t('Lancer le traitement'), 'vert', () => envoyer('/api/file/lancer')));
     if (d.ouvrier.actif) boutons.appendChild(bouton(d.ouvrier.source ? _t('Pause (après celle-ci)') : _t('Pause'), '', () => envoyer('/api/file/arreter').then(() => toast(_t('Pause après la vidéo en cours. « Lancer le traitement » reprend.')))));
-    const bj = bouton(_t('📋 Journal'), '', fenetreJournal);
-    bj.title = _t('Ce que l’appli a fait et les erreurs : copier, ou demander à l’IA ce qui se passe');
+    const bj = bouton(_t('Journal'), '', fenetreJournal);
+    bj.title = _t('Ce que l’application a fait et les erreurs : copier, ou demander à l’IA ce qui se passe');
     boutons.appendChild(bj);
     if (c.echec > 1) {
       const b = bouton(_t("Réessayer les {0} échecs", c.echec), '', () => envoyer('/api/file/reessayer', {})
@@ -432,11 +432,11 @@
       const resume = elt('div', 'resume-echecs');
       resume.appendChild(elt('b', '', _t("{0} échec(s) :", c.echec)));
       [...raisons].sort((a, b) => b[1] - a[1]).forEach(([k, n]) => resume.appendChild(elt('span', 'puce-raison', `${n} × ${k}`)));
-      resume.appendChild(elt('p', 'petit-texte', _t('« Réessayer » remet seulement les échecs dans la file; ce qui est déjà appris n’est jamais refait. Les échecs dus à une limite d’IA repartent tout seuls au prochain lancement.')));
+      resume.appendChild(elt('p', 'petit-texte', _t('« Réessayer » remet seulement les échecs dans la file; ce qui est déjà appris n’est jamais refait. Les échecs dus à une limite d’IA repartent automatiquement au prochain lancement.')));
       liste.appendChild(resume);
     }
     // TASK-093 : comme les téléchargements d'un navigateur, ce qui vient d'être appris est en haut, prêt à ouvrir
-    const groupes = [['fait', _t('✓ Apprises récemment')], ['a_faire', _t('En attente')], ['echec', _t('À vérifier')]];
+    const groupes = [['fait', _t('Ajouts récents')], ['a_faire', _t('En attente')], ['echec', _t('À vérifier')]];
     const recent = (e) => e.traite_le || e.ajoute_le || '';
     for (const [statut, titre] of groupes) {
       let items = d.elements.filter((e) => e.statut === statut && e.source !== d.ouvrier.source);
@@ -511,11 +511,11 @@
   function carteLimite(o) {
     const l = o.limite;
     const carte = elt('div', 'carte en-cours limite');
-    carte.appendChild(elt('b', '', _t("⏳ Limite d’utilisation atteinte sur {0}", l.moteur)));
+    carte.appendChild(elt('b', '', _t("Limite d’utilisation atteinte sur {0}", l.moteur)));
     carte.appendChild(elt('p', '', o.actif
-      ? _t("Rien n’est perdu : les vidéos restent dans la file et le traitement repart tout seul à {0}. Tu peux laisser l’appli ouverte.", heureTexte(l.reprise))
+      ? _t("Rien n’est perdu : les vidéos restent dans la file et le traitement repart automatiquement à {0}. Tu peux laisser l’application ouverte.", heureTexte(l.reprise))
       : _t("Rien n’est perdu : les vidéos restent dans la file. Relance après {0}.", heureTexte(l.reprise))));
-    carte.appendChild(elt('p', 'petit-texte', _t('Pour ne pas attendre : ajoute un moteur de relève (Réglages › Moteur IA). Pour faire plus de vidéos avant la limite : choisis un modèle plus léger pour les petites tâches.')));
+    carte.appendChild(elt('p', 'petit-texte', _t('Pour ne pas attendre : ajoute un moteur de secours (Réglages › Moteur IA). Pour faire plus de vidéos avant la limite : choisis un modèle plus léger pour les petites tâches.')));
     const det = elt('details');
     det.append(elt('summary', '', _t('Message de l’IA')), elt('code', 'erreur', court(l.message || '', 300)));
     carte.appendChild(det);
@@ -558,7 +558,7 @@
     const base = Object.entries(d.par_moteur || {}).map(([n, c]) => [n, c.fait || 0]).sort((a, b) => (a[0] === 'inconnu') - (b[0] === 'inconnu') || b[1] - a[1]);
     if (!base.some(([n, v]) => v && n !== 'inconnu') && !(seance.some(([, n]) => n) && !(d.ouvrier.actif && d.ouvrier.paralleles))) return null;
     const carte = elt('div', 'carte partage');
-    carte.appendChild(elt('b', '', _t('Qui apprend quoi')));
+    carte.appendChild(elt('b', '', _t('Répartition du travail')));
     if (seance.some(([, n]) => n) && !(d.ouvrier.actif && d.ouvrier.paralleles)) {  // en parallèle : déjà dans la carte des voies
       const parN = Object.fromEntries(seance.map(([n, , c]) => [n, c]));
       carte.appendChild(barrePartage(_t('Cette séance'), seance.map(([n, v]) => [n, v]), (nom) => {
@@ -590,7 +590,7 @@
       tete.appendChild(puceMoteur(nom));
       if (fait) tete.appendChild(elt('span', 'petit-texte', _t("✓ {0} apprise{1} cette séance{2}", fait.ok || 0, (fait.ok || 0) > 1 ? 's' : '', fait.echecs ? _t(" · {0} échec{1}", fait.echecs, fait.echecs > 1 ? 's' : '') : '')));
       ligne.appendChild(tete);
-      if (v.limite) ligne.appendChild(elt('span', 'petit-texte', _t("⏳ limite atteinte, reprise à {0} — les autres continuent", heureTexte(v.limite.reprise))));
+      if (v.limite) ligne.appendChild(elt('span', 'petit-texte', _t("Limite atteinte, reprise à {0} — les autres continuent", heureTexte(v.limite.reprise))));
       else if (v.source) {
         const titre = v.source.startsWith('http') ? affiche({ source: v.source }) : v.source.split(/[\\/]/).pop();
         const barre = elt('div', 'progression'); const rempli = elt('div'); rempli.style.width = `${Math.max(4, ((v.etape || 0) / 5) * 100)}%`; barre.appendChild(rempli);
@@ -636,7 +636,7 @@
       ? _t("Limite atteinte sur {0} : les autres moteurs continuent, {1} reprendra à {2}.", e.moteur, e.moteur, heureTexte(e.reprise))
       : e.releve
       ? _t("Limite atteinte sur {0} : on continue avec {1}. Rien n’est perdu.", e.moteur, e.releve)
-      : _t("Limite atteinte sur {0} : pause automatique, reprise toute seule à {1}. Rien n’est perdu.", e.moteur, heureTexte(e.reprise)), ORANGE, true);
+      : _t("Limite atteinte sur {0} : pause automatique, reprise à {1}. Rien n’est perdu.", e.moteur, heureTexte(e.reprise)), ORANGE, true);
     if (e.genre === 'echec') toast(_t("Échec : {0}", e.conseil), ORANGE);
     if (e.genre === 'erreur') toast(`${e.message} ${e.conseil || ''}`, ROUGE, true);
     if (e.genre === 'info') toast(e.texte, '#9b7bff');
@@ -715,7 +715,7 @@
     fil.id = 'fil-tri';
     if (s.dernier && s.dernier.titre) fil.appendChild(elt('span', 'puce-tri', court(s.dernier.titre, 60)));
     const blocs = [etapesTri(s.phase === 'classement' ? 2 : 1), scene, fil];
-    if (r.continu) blocs.push(elt('p', 'bandeau-continu', _t("⚡ Mode continu : les vidéos sûres partent à l’apprentissage au fil du classement. {0}", r.revoir_seuls ? _t("{0} « à revoir » t’attendent déjà.", r.revoir_seuls) : '')));
+    if (r.continu) blocs.push(elt('p', 'bandeau-continu', _t("Mode continu : les vidéos sûres partent à l’apprentissage au fil du classement. {0}", r.revoir_seuls ? _t("{0} « à revoir » t’attendent déjà.", r.revoir_seuls) : '')));
     if (r.continu && r.revoir_seuls) {
       const dec = elt('button', 'bouton petit', _t("🃏 Décider les {0} « à revoir » maintenant", r.revoir_seuls));
       dec.addEventListener('click', () => deciderRevoirContinu(d));
@@ -728,7 +728,7 @@
       p.addEventListener('click', async () => { p.disabled = true; await envoyer('/api/tri/pause').catch((e) => toast(e.message, ROUGE)); toast(_t('Pause après le paquet en cours.')); });
       ligne.appendChild(p);
       if (!r.continu) {
-        const cont = elt('button', 'bouton petit principal', _t('⚡ Commencer à apprendre pendant le tri'));
+        const cont = elt('button', 'bouton petit principal', _t('Commencer à apprendre pendant le tri'));
         cont.title = _t('Les vidéos que l’IA met dans « garder » (et « écarter ») partent tout de suite. Tu décideras les « à revoir » pendant que ça apprend.');
         cont.addEventListener('click', async () => {
           try { const res = await envoyer('/api/tri/appliquer_surs', { continu: true }); toast(_t("Mode continu : {0} vidéo(s) déjà en apprentissage; les prochaines partiront au fil du classement.", res.gardes), VERT, true); chargerFile(); fenetreTri(); }
@@ -754,7 +754,7 @@
   // les trois étapes du tri, avec le pourquoi : l'usager sait toujours où on en est et ce qui suit
   function etapesTri(courante) {
     const defs = [
-      [_t('Lecture des cartes'), _t('Pour chaque vidéo, je vais chercher son titre, son auteur, sa durée et son image, sans télécharger la vidéo. Environ 1 seconde par vidéo : c’est l’étape la plus longue.')],
+      [_t('Lecture des cartes'), _t('Lecture du titre, de l’auteur, de la durée et de l’image de chaque vidéo, sans la télécharger. Environ 1 seconde par vidéo : c’est l’étape la plus longue.')],
       [_t('Classement par l’IA'), _t('L’IA lit ces cartes par paquets de 40 et propose garder, à revoir ou écarter, selon tes critères (Réglages › Tri rapide). Les vidéos sans titre ou inaccessibles vont directement dans « À revoir ». L’anneau repart à zéro pour cette étape : c’est normal.')],
       [_t('Ta décision'), _t('Tu regardes ce que l’IA propose, une à une ou en grille, et tu décides. Rien n’est effacé : ce que tu écartes est mis de côté et peut revenir.')],
     ];
@@ -833,13 +833,13 @@
       const ap = elt('button', 'bouton principal', _t("Appliquer et apprendre les {0} vidéo(s)", gardes));
       ap.addEventListener('click', () => appliquerTri(ap));
       if (r.revoir_seuls) {  // apprendre les sûres tout de suite, décider les « à revoir » pendant ce temps
-        const vite = elt('button', 'bouton principal', _t("⚡ Apprendre les sûres tout de suite, je décide les {0} « à revoir » pendant ce temps", r.revoir_seuls));
+        const vite = elt('button', 'bouton principal', _t("Traiter maintenant les vidéos retenues ({0} restent à valider)", r.revoir_seuls));
         vite.title = _t('Tes choix et les avis « garder » / « écarter » de l’IA partent maintenant. Les « à revoir » sans choix restent ici : tu les regardes une à une pendant que l’apprentissage tourne, et chaque décision part aussitôt.');
         vite.addEventListener('click', async () => {
           vite.disabled = true;
           try {
             const res = await envoyer('/api/tri/appliquer_surs', { continu: true });
-            toast(_t("{0} vidéo(s) en apprentissage, {1} mise(s) de côté. À toi les « à revoir » !", res.gardes, res.ecartes), VERT, true);
+            toast(_t("{0} vidéo(s) en apprentissage, {1} mise(s) de côté. Des vidéos restent à valider.", res.gardes, res.ecartes), VERT, true);
             chargerFile(); deciderRevoirContinu(d);
           } catch (e) { vite.disabled = false; toast(e.message, ROUGE); }
         });
@@ -850,7 +850,7 @@
       pied.appendChild(ap);
       blocs.push(pied);
     }
-    ouvrirFenetre(_t('Tri rapide : à toi de décider'), blocs, true);
+    ouvrirFenetre(_t('Tri terminé : à valider'), blocs, true);
   }
   // --- lire la vidéo dans la carte : petite copie préparée par le programme (jamais gardée dans le cerveau)
   function boutonLecture(conteneur, x) {
@@ -905,7 +905,7 @@
     boutons.append(bNon, bAnnuler, bOui);
     const aide = elt('p', 'petit-texte une-aide', _t('Clavier : ← écarter · → garder · Retour arrière pour annuler. Ou glisse la carte.'));
     zone.append(barre, compteur, scene, boutons, aide);
-    if (continu) zone.prepend(elt('p', 'bandeau-continu', _t('⚡ Pendant que ça apprend : chaque « garder » part tout de suite à l’apprentissage, chaque « écarter » est mis de côté (récupérable).')));
+    if (continu) zone.prepend(elt('p', 'bandeau-continu', _t('Pendant que ça apprend : chaque « garder » part tout de suite à l’apprentissage, chaque « écarter » est mis de côté (récupérable).')));
     const retour = elt('button', 'bouton petit', _t('← Retour à la grille'));
     retour.addEventListener('click', () => { quitterUneAUne(); vueDecisionTri(d); });
     const piedRetour = elt('div', 'ligne-boutons fin'); piedRetour.appendChild(retour);
@@ -1116,10 +1116,10 @@
     carte.appendChild(anneau(total ? fait / total : (d.actif ? 0 : 1), d.actif ? (total ? `${Math.round((fait / total) * 100)} %` : '…') : '✓', ''));
     const txt = elt('div', '');
     const etape = s.phase === 'classement' ? _t('étape 2 sur 3 : classement par l’IA') : _t('étape 1 sur 3 : lecture des cartes');
-    txt.appendChild(elt('b', '', d.actif ? _t("Tri rapide · {0}", etape) : (r.a_lire || r.a_classer) ? _t('Tri en pause') : _t('Tri prêt : à toi de décider')));
+    txt.appendChild(elt('b', '', d.actif ? _t("Tri rapide · {0}", etape) : (r.a_lire || r.a_classer) ? _t('Tri en pause') : _t('Tri terminé : à valider')));
     txt.appendChild(elt('div', 'petit-texte', d.actif ? `${fait} / ${total} · ${dureeTexte(s.restant_s) || 'calcul…'}` : _t("{0} à garder · {1} à revoir · {2} à écarter", r.garder, r.revoir, r.ecarter)));
     if (d.actif) txt.appendChild(elt('div', 'petit-texte', s.phase === 'classement' ? _t('Ensuite : tu décides ce qu’on garde.') : _t('Ensuite : l’IA classe (l’anneau repartira à zéro), puis tu décides.')));
-    if (r.continu) txt.appendChild(elt('div', 'petit-texte', _t('⚡ Mode continu : les vidéos sûres partent à l’apprentissage au fil du tri.')));
+    if (r.continu) txt.appendChild(elt('div', 'petit-texte', _t('Mode continu : les vidéos sûres partent à l’apprentissage au fil du tri.')));
     const lb = elt('div', 'ligne-boutons');
     if (r.revoir_seuls && (r.continu || !d.actif)) {
       const dec = elt('button', 'bouton petit principal', _t("🃏 Décider les {0} « à revoir »", r.revoir_seuls));
@@ -1145,7 +1145,7 @@
         if (!e.actif || !e.derniers) { clearTimeout(window.__majTri); window.__majTri = setTimeout(fenetreTri, e.actif ? 900 : 200); }
         else { clearTimeout(window.__majTri); window.__majTri = setTimeout(fenetreTri, 1800); }
       }
-      if (!e.actif && e.phase === 'fini') toast(_t('Tri terminé : à toi de décider ce qu’on garde.'), VERT, true);
+      if (!e.actif && e.phase === 'fini') toast(_t('Tri terminé : choisis les vidéos à garder.'), VERT, true);
       if (!e.actif && e.phase === 'erreur') toast(_t("Tri interrompu : {0} « Reprendre le tri » repartira où il était.", e.erreur), ORANGE, true);
       majCarteTri();
     }
@@ -1166,7 +1166,7 @@
   async function fenetreJournal() {
     let d;
     try { d = await lire('/api/journal?n=500'); } catch (e) { toast(e.message, ROUGE); return; }
-    const blocs = [elt('p', 'resume', _t('Ce que l’appli a fait et les erreurs, du plus ancien au plus récent. Tu peux le copier pour le donner à quelqu’un, ou demander à ton IA de le lire et de t’expliquer le problème. Les cookies, clés et jetons sont masqués.'))];
+    const blocs = [elt('p', 'resume', _t('Ce que l’application a fait et les erreurs, du plus ancien au plus récent. Tu peux le copier pour le donner à quelqu’un, ou demander à ton IA de le lire et de t’expliquer le problème. Les cookies, clés et jetons sont masqués.'))];
     const zone = elt('div', 'journal-lignes');
     if (!d.lignes.length) zone.appendChild(elt('p', 'vide-liste', _t('Le journal est vide pour l’instant.')));
     d.lignes.forEach((l) => {
@@ -1175,7 +1175,7 @@
     });
     blocs.push(elt('p', 'petit-texte', _t('{0} ligne(s) · {1} erreur(s) · fichier : {2}', d.lignes.length, d.erreurs, d.chemin)), zone);
     const lb = elt('div', 'ligne-boutons');
-    const copier = elt('button', 'bouton petit', _t('📋 Copier le journal'));
+    const copier = elt('button', 'bouton petit', _t('Copier le journal'));
     copier.addEventListener('click', async () => {
       const texte = d.lignes.join('\n');
       try { await navigator.clipboard.writeText(texte); toast(_t('Journal copié : colle-le où tu veux (Ctrl+V).'), VERT); }
@@ -1187,7 +1187,7 @@
     lb.appendChild(copier);
     const resultat = elt('div', 'diag-resultat');
     for (const [nom, lib] of [['claude-code', 'Claude Code'], ['codex', 'Codex']]) {
-      const b = elt('button', 'bouton petit principal', _t("🩺 Demander à {0}", lib));
+      const b = elt('button', 'bouton petit principal', _t("Demander à {0}", lib));
       b.title = _t("{0} lit les dernières lignes du journal et t’explique le problème en clair (quelques secondes à une minute; utilise ton abonnement).", lib);
       b.addEventListener('click', async () => {
         lb.querySelectorAll('button').forEach((x) => { x.disabled = true; });
@@ -1203,14 +1203,14 @@
       const lb2 = elt('div', 'ligne-boutons');
       lb2.appendChild(elt('span', 'petit-texte', _t('Pour corriger le programme lui-même :')));
       for (const [id, lib] of [['claude', 'Claude Code'], ['codex', 'Codex']]) {
-        const b = elt('button', 'bouton petit', _t("Ouvrir {0} sur l’appli", lib));
-        b.title = _t("Ouvre {0} dans une console, dans le dossier du code de l’appli, avec le journal à lire. Il proposera une correction et attendra ton accord.", lib);
-        b.addEventListener('click', async () => { try { const r = await envoyer('/api/journal/agent', { agent: id }); toast(_t("{0} est ouvert sur le code de l’appli.", r.ouvert), VERT); } catch (e) { toast(e.message, ROUGE); } });
+        const b = elt('button', 'bouton petit', _t("Ouvrir {0} sur l’application", lib));
+        b.title = _t("Ouvre {0} dans une console, dans le dossier du code de l’application, avec le journal à lire. Il proposera une correction et attendra ton accord.", lib);
+        b.addEventListener('click', async () => { try { const r = await envoyer('/api/journal/agent', { agent: id }); toast(_t("{0} est ouvert sur le code de l’application.", r.ouvert), VERT); } catch (e) { toast(e.message, ROUGE); } });
         lb2.appendChild(b);
       }
       blocs.push(lb2);
     }
-    ouvrirFenetre(_t('Journal de l’appli'), blocs, true);
+    ouvrirFenetre(_t('Journal de l’application'), blocs, true);
     zone.scrollTop = zone.scrollHeight;
   }
   function afficherDiagnostic(z, r, lib) {
@@ -1356,7 +1356,7 @@
   window.addEventListener('s2b-travail', (ev) => {
     const e = ev.detail;
     if (e.genre !== 'sous_categories') return;
-    if (e.fini) toast(e.erreur ? _t("Sous-catégories : {0}", e.erreur) : _t('Proposition de sous-catégories prête : à toi de voir.'), e.erreur ? ORANGE : VERT, true);
+    if (e.fini) toast(e.erreur ? _t("Sous-catégories : {0}", e.erreur) : _t('Proposition de sous-catégories prête : à valider.'), e.erreur ? ORANGE : VERT, true);
     if (sousVue === e.categorie && !$('#fenetre').hidden && $('#fenetre-titre').textContent.startsWith(_t('Sous-catégories'))) {
       clearTimeout(window.__majSous); window.__majSous = setTimeout(() => fenetreSousCategories(e.categorie), e.fini ? 50 : 400);
     }
@@ -1412,7 +1412,7 @@
       grille.replaceChildren();
       if (filtreProjets === 'github') {
         if (ghAbsents == null) {
-          grille.appendChild(elt('p', 'vide-liste', _t('Je demande la liste à GitHub…')));
+          grille.appendChild(elt('p', 'vide-liste', _t('Chargement de la liste depuis GitHub…')));
           try {
             const g = await lire('/api/projets/github');
             if (!g.ok) { grille.replaceChildren(elt('p', 'resultat-test ko', g.message)); return; }
@@ -1489,7 +1489,7 @@
       b.addEventListener('click', () => ouvrirAgentProjet(p, a));
       actions.appendChild(b);
     });
-    const dos = elt('button', 'bouton petit', _t('📁 Dossier'));
+    const dos = elt('button', 'bouton petit', _t('Dossier'));
     dos.addEventListener('click', () => envoyer('/api/projets/dossier', { chemin: p.chemin }).catch((er) => toast(er.message, ROUGE)));
     actions.appendChild(dos);
     if (d.vscode) {
@@ -1505,7 +1505,7 @@
     if (p.github) item(_t('Vérifier GitHub (fetch)'), async () => {
       try { const r = await envoyer('/api/projets/verifier', { chemin: p.chemin }); toast(r.en_retard ? _t("{0} : {1} commit(s) sur GitHub pas encore ici", r.nom, r.en_retard) : _t("{0} : à jour avec GitHub", r.nom), r.en_retard ? ORANGE : VERT, true); fenetreProjets(); } catch (er) { toast(er.message, ROUGE, true); }
     });
-    if (info.pret) item(_t('Relier comme lobe (chercher dans ses docs)'), async () => {
+    if (info.pret) item(_t('Relier ce cerveau (chercher dans ses documents)'), async () => {
       try { await envoyer('/api/projets/lobe', { chemin: p.chemin }); toast(_t("{0} relié au cerveau (lecture seule)", p.nom), VERT); S().rafraichir(); } catch (er) { toast(er.message, ROUGE); }
     });
     item(p.masque ? _t('Ne plus masquer') : _t('Masquer (copie, sauvegarde…)'), async () => { await envoyer('/api/projets/masquer', { chemin: p.chemin, masque: !p.masque }); fenetreProjets(); });
@@ -1522,10 +1522,10 @@
     c.appendChild(elt('div', 'petit-texte', _t("GitHub · pas sur ce PC{0}", a.archive ? _t(' · archivé') : '')));
     if (a.description) c.appendChild(elt('p', 'desc-projet', a.description));
     const actions = elt('div', 'actions-projet');
-    const b = elt('button', 'bouton petit principal', _t('⬇ Cloner dans mes projets'));
+    const b = elt('button', 'bouton petit principal', _t('Cloner dans mes projets'));
     b.addEventListener('click', async () => {
       b.disabled = true; b.textContent = _t('Clonage…');
-      try { const r = await envoyer('/api/projets/cloner', { depot: a.depot }); toast(_t("{0} cloné dans {1}", a.nom, r.chemin), VERT, true); ghAbsents = null; filtreProjets = 'actifs'; fenetreProjets(true); } catch (e) { b.disabled = false; b.textContent = _t('⬇ Cloner dans mes projets'); toast(e.message, ROUGE, true); }
+      try { const r = await envoyer('/api/projets/cloner', { depot: a.depot }); toast(_t("{0} cloné dans {1}", a.nom, r.chemin), VERT, true); ghAbsents = null; filtreProjets = 'actifs'; fenetreProjets(true); } catch (e) { b.disabled = false; b.textContent = _t('Cloner dans mes projets'); toast(e.message, ROUGE, true); }
     });
     actions.appendChild(b);
     c.appendChild(actions);
@@ -1598,7 +1598,7 @@
     const section = (titre, texte) => { const s = elt('section', 'reglage'); s.appendChild(elt('h2', 'sous-titre', titre)); if (texte) s.appendChild(elt('p', 'petit-texte', texte)); return s; };
 
     // Langue (réglage de l'usager, pas du cerveau) : les deux noms sont toujours écrits dans leur langue
-    const sLangue = section('🌐 Language · Langue', null);
+    const sLangue = section('Language · Langue', null);
     const selLangue = document.createElement('select'); selLangue.className = 'champ-texte';
     const LG = window.S2B_LANGUE || { choix: 'auto', systeme: 'en' };
     [['auto', `${_t('Automatique (langue du système)')} — ${LG.systeme === 'fr' ? 'Français' : 'English'}`], ['en', 'English'], ['fr', 'Français']]
@@ -1630,10 +1630,10 @@
 
     const sMoteur = section(_t('Moteur IA'), _t('L’IA qui regarde chaque vidéo et écrit la fiche.'));
     sMoteur.appendChild(blocMoteurs(r));
-    const sVitesse = section(_t('Vitesse et relève'), _t('Plusieurs moteurs en même temps, relève quand un abonnement atteint sa limite, et force de pensée de l’IA.'));
+    const sVitesse = section(_t('Vitesse et secours'), _t('Plusieurs moteurs en même temps, secours quand un abonnement atteint sa limite, et niveau de réflexion de l’IA.'));
     sVitesse.append(blocParallele(r, sauver), blocReleve(r, sauver), blocForce(r, sauver));
 
-    const sSous = section(_t('Sous-catégories'), _t('Ranger une grosse catégorie en sous-catégories (l’IA propose, tu décides; aucun fichier déplacé). Aussi accessible en cliquant sur une région du cerveau, puis « 🗂 Sous-catégories ».'));
+    const sSous = section(_t('Sous-catégories'), _t('Ranger une grosse catégorie en sous-catégories (l’IA propose, tu décides; aucun fichier déplacé). Aussi accessible en cliquant sur une région du cerveau, puis « Sous-catégories ».'));
     try {
       const ds = await lire('/api/sous_categories');
       const liste = elt('div', 'liste-sous');
@@ -1707,7 +1707,7 @@
     sTri.appendChild(lblSeuil);
     let critDefaut = {};
     try { critDefaut = (await lire('/api/tri')).criteres || {}; } catch { /* rien */ }
-    for (const [cle, lib] of [['garder', _t('Ce que je veux garder')], ['ecarter', _t('Ce que je veux écarter')]]) {
+    for (const [cle, lib] of [['garder', _t('Sujets à garder')], ['ecarter', _t('Sujets à écarter')]]) {
       const ta = document.createElement('textarea'); ta.rows = 2; ta.className = 'champ-texte'; ta.maxLength = 600;
       ta.value = r.valeurs[`tri.${cle}`] || ''; ta.placeholder = _t("Par défaut : {0}", critDefaut[cle] || '');
       ta.addEventListener('change', () => sauver(`tri.${cle}`, ta.value.trim()));
@@ -1718,9 +1718,9 @@
     const sCookies = section(_t('Vidéos privées ou avec restriction d\u2019âge'),
       _t('Certaines vidéos exigent d’être connecté. Le cerveau utilise alors tes « cookies » : la clé de ta session, comme si tu étais connecté.'));
     const etapes = elt('ol', 'etapes-illustrees');
-    [['🌐', _t('Ouvre Facebook (ou Instagram) dans ton navigateur et connecte-toi.')],
-      ['📤', _t('Exporte tes cookies au format « cookies.txt » (Netscape) avec un outil de confiance.')],
-      ['📥', _t('Dépose ce fichier ici. Il reste sur cet ordi, rangé hors du cerveau, et n’est jamais affiché.')]]
+    [['1', _t('Ouvre Facebook (ou Instagram) dans ton navigateur et connecte-toi.')],
+      ['2', _t('Exporte tes cookies au format « cookies.txt » (Netscape) avec un outil de confiance.')],
+      ['3', _t('Dépose ce fichier ici. Il reste sur cet ordinateur, rangé hors du cerveau, et n’est jamais affiché.')]]
       .forEach(([ic, t]) => { const li = elt('li'); li.append(elt('span', 'icone-etape', ic), elt('span', '', t)); etapes.appendChild(li); });
     const statut = elt('p', `resultat-test ${r.cookies ? 'ok' : ''}`, r.cookies ? _t('✓ Cookies enregistrés') : _t('Aucun fichier de cookies.'));
     const fichier = document.createElement('input'); fichier.type = 'file'; fichier.accept = '.txt'; fichier.hidden = true; fichier.id = 'fichier-cookies';
@@ -1751,17 +1751,17 @@
     sLobes.querySelector('div').id = 'reglages-lobes';
     const aide = elt('button', 'bouton petit', _t('Ouvrir l\u2019aide'));
     aide.addEventListener('click', () => S().basculerPanneau('panneau-aide', true));
-    const bj = elt('button', 'bouton petit', _t('📋 Journal de l’appli'));
+    const bj = elt('button', 'bouton petit', _t('Journal de l’application'));
     bj.title = _t('Voir les erreurs, les copier, ou demander à Claude ou Codex ce qui se passe');
     bj.addEventListener('click', fenetreJournal);
     sAide.append(aide, bj);
     // quatre onglets au lieu d'une longue page : on ne voit qu'un groupe de réglages à la fois
-    const ONGLETS = [['essentiel', _t('⭐ Essentiel'), [sLangue, sCerveau, ...(info.windows ? [sectionDemarrage()] : []), sectionSens(), sectionSauvegarde(), sMoteur, sTrans, sFiches]],
-      ['apprendre', _t('🎓 Apprentissage'), [sectionAutodidacte(section), sVitesse, sDoub, sTri, sBoite]],
-      ['cerveaux', _t('🧠 Cerveaux'), [sLobes, sSous]],
-      ['avance', _t('🔒 Avancé'), [sCookies, sAide]]];
-    if (window.S2BAppareils) ONGLETS.splice(3, 0, ['appareils', _t('📱 Appareils'), [window.S2BAppareils.section()]]);  // TASK-030
-    if (window.S2BPartageIA) ONGLETS.splice(ONGLETS.length - 1, 0, ['ia', _t('🤝 IA'), [window.S2BPartageIA.section()]]);  // TASK-108
+    const ONGLETS = [['essentiel', _t('Essentiel'), [sLangue, sCerveau, ...(info.windows ? [sectionDemarrage()] : []), sectionSens(), sectionSauvegarde(), sMoteur, sTrans, sFiches]],
+      ['apprendre', _t('Apprentissage'), [sectionAutodidacte(section), sVitesse, sDoub, sTri, sBoite]],
+      ['cerveaux', _t('Cerveaux'), [sLobes, sSous]],
+      ['avance', _t('Avancé'), [sCookies, sAide]]];
+    if (window.S2BAppareils) ONGLETS.splice(3, 0, ['appareils', _t('Appareils'), [window.S2BAppareils.section()]]);  // TASK-030
+    if (window.S2BPartageIA) ONGLETS.splice(ONGLETS.length - 1, 0, ['ia', _t('IA'), [window.S2BPartageIA.section()]]);  // TASK-108
     let actif = 'essentiel';
     try { actif = localStorage.getItem('s2b-reglages-onglet') || actif; } catch { /* */ }
     if (!ONGLETS.some(([id]) => id === actif)) actif = 'essentiel';
@@ -1814,7 +1814,7 @@
     const mot = elt('p', 'resultat-test'); mot.setAttribute('role', 'status');
     const barre = elt('div', 'progression'), plein = elt('div'); barre.append(plein); barre.hidden = true;
     const aide = elt('p', 'petit-texte', _t('Trouve une fiche même sans le mot exact : « me préparer pour un employeur » trouve tes fiches sur l’entrevue d’embauche. Tout se passe sur cet ordinateur.'));
-    s.append(elt('h2', 'sous-titre', _t('🔎 Recherche par le sens')), l, aide, barre, mot);
+    s.append(elt('h2', 'sous-titre', _t('Recherche par le sens')), l, aide, barre, mot);
     let minuterie = 0;
     const montrer = (e) => {
       clearTimeout(minuterie);
@@ -1823,10 +1823,10 @@
       const pct = tel.actif ? tel.pct : lu.total ? Math.round((lu.fait * 100) / lu.total) : 0;
       barre.hidden = !occupe; plein.style.width = `${pct}%`;
       mot.textContent = !e.actif ? (e.modele_pret ? '' : _t('Un modèle gratuit de {0} Mo se télécharge une seule fois, quand tu coches.', e.taille_mo)) : tel.actif ? _t('Téléchargement du modèle : {0} %', tel.pct)
-        : tel.erreur || lu.erreur ? _t('Ça n’a pas marché : {0}. Décoche, puis recoche pour réessayer. La recherche par mots fonctionne toujours.', tel.erreur || lu.erreur)
+        : tel.erreur || lu.erreur ? _t('Échec : {0}. Décoche, puis recoche pour réessayer. La recherche par mots reste disponible.', tel.erreur || lu.erreur)
           : !e.modele_pret ? _t('Modèle absent : décoche, puis recoche pour le télécharger.')
-            : lu.actif ? _t('Lecture de tes fiches : {0} sur {1}', lu.fait, lu.total || '…')
-              : _t('Prête : {0} fiches comprises.', e.fiches);
+            : lu.actif ? _t('Indexation des fiches : {0} sur {1}', lu.fait, lu.total || '…')
+              : _t('Active : {0} fiches indexées', e.fiches);
       if (occupe) minuterie = setTimeout(() => { if (s.isConnected) lire('/api/sens').then(montrer).catch(() => { }); }, 1200);
     };
     lire('/api/sens').then(montrer).catch(() => { s.hidden = true; });
@@ -1841,7 +1841,7 @@
   // ================================================================ sauvegarde dans un dossier de nuage (TASK-103)
   function sectionSauvegarde() {
     const s = elt('section', 'reglage bloc-sauvegarde');
-    s.append(elt('h2', 'sous-titre', _t('☁️ Sauvegarde dans ton nuage')),
+    s.append(elt('h2', 'sous-titre', _t('Sauvegarde dans le nuage')),
       elt('p', 'petit-texte', _t('Une copie de ton cerveau dans un dossier synchronisé (OneDrive, Google Drive, Dropbox, iCloud Drive ou une clé USB). C’est ton service de nuage qui l’envoie sur Internet : rien ne passe par un serveur à nous. Seul ce qui a changé est recopié; rien n’est jamais effacé de la sauvegarde.')));
     const corps = elt('div', 'svg-corps');
     s.appendChild(corps);
@@ -1868,7 +1868,7 @@
       corps.appendChild(lbl);
       if (d.suggestions && d.suggestions.length) {
         const puces = elt('div', 'svg-suggestions');
-        puces.appendChild(elt('span', 'svg-trouves', _t('Trouvés sur cet ordi :')));
+        puces.appendChild(elt('span', 'svg-trouves', _t('Trouvés sur cet ordinateur :')));
         d.suggestions.forEach((x) => {
           const b = elt('button', `puce-onglet${x.chemin === d.dossier ? ' actif' : ''}`, x.nom); b.type = 'button'; b.title = x.chemin;
           b.addEventListener('click', () => poster({ dossier: x.chemin }));
@@ -1881,7 +1881,7 @@
       // 2. quand et quoi
       const auto = document.createElement('input'); auto.type = 'checkbox'; auto.checked = !!d.actif; auto.disabled = !d.dossier;
       auto.addEventListener('change', () => poster({ actif: auto.checked }));
-      const lAuto = elt('label', 'case'); lAuto.append(auto, document.createTextNode(_t(' Sauvegarder tout seul')));
+      const lAuto = elt('label', 'case'); lAuto.append(auto, document.createTextNode(_t(' Sauvegarde automatique')));
       const freq = document.createElement('select');
       (d.frequences || [24]).forEach((h) => freq.appendChild(new Option(nomFreq[h] || `${h} h`, String(h))));
       freq.value = String(d.frequence_h); freq.disabled = !d.actif;
@@ -1899,11 +1899,11 @@
       const mdp = document.createElement('input'); mdp.type = 'password'; mdp.className = 'champ-texte'; mdp.autocomplete = 'new-password';
       mdp.placeholder = d.mot_de_passe ? _t('Changer le mot de passe (8 caractères ou plus)') : _t('Mot de passe (8 caractères ou plus)');
       const mdp2 = document.createElement('input'); mdp2.type = 'password'; mdp2.className = 'champ-texte'; mdp2.autocomplete = 'new-password';
-      mdp2.placeholder = _t('Le même, encore une fois');
+      mdp2.placeholder = _t('Confirmer le mot de passe');
       const ok = elt('button', 'bouton petit vert', d.mot_de_passe ? _t('Changer') : _t('Chiffrer'));
       ok.addEventListener('click', () => {
         if (mdp.value.length < 8) { toast(_t('Le mot de passe doit avoir au moins 8 caractères.'), ORANGE); return; }
-        if (mdp.value !== mdp2.value) { toast(_t('Les deux mots de passe ne sont pas pareils.'), ORANGE); return; }
+        if (mdp.value !== mdp2.value) { toast(_t('Les mots de passe ne correspondent pas.'), ORANGE); return; }
         poster({ mot_de_passe: mdp.value, chiffrer: true });
       });
       zoneMdp.append(mdp, mdp2, ok,
@@ -1915,14 +1915,14 @@
       });
       corps.appendChild(zoneMdp);
       if (d.mot_de_passe) {
-        const changer = elt('button', 'bouton petit', d.chiffrer ? _t('Changer le mot de passe…') : _t('Un mot de passe est gardé sur cet ordi'));
+        const changer = elt('button', 'bouton petit', d.chiffrer ? _t('Changer le mot de passe…') : _t('Un mot de passe est gardé sur cet ordinateur'));
         changer.type = 'button';
         changer.addEventListener('click', () => { zoneMdp.hidden = false; mdp.focus(); });
         corps.appendChild(changer);
       }
       // 4. état et bouton
       const etat = elt('p', `resultat-test svg-etat ${d.erreur ? 'ko' : d.derniere ? 'ok' : ''}`);
-      if (d.erreur) etat.textContent = _t('✗ Dernier essai raté : {0}', d.erreur);
+      if (d.erreur) etat.textContent = _t('Échec de la dernière sauvegarde : {0}', d.erreur);
       else if (d.derniere) {
         const b = d.bilan || {};
         etat.textContent = _t('✓ Dernière sauvegarde : {0} — {1} fichiers, {2} recopiés ({3})', quand(d.derniere), b.fichiers ?? '?', b.copies ?? 0, taille(b.octets || 0));
@@ -1949,7 +1949,7 @@
   }
 
   function fenetreRestaurer() {
-    const intro = elt('p', 'resultat-test', _t('Pour un nouvel ordi ou après une perte : la sauvegarde est recopiée dans un dossier vide, qui devient un cerveau complet. Ton cerveau actuel n’est pas touché.'));
+    const intro = elt('p', 'resultat-test', _t('Pour un nouvel ordinateur ou après une perte : la sauvegarde est recopiée dans un dossier vide, qui devient un cerveau complet. Ton cerveau actuel n’est pas touché.'));
     const champ = (ph) => { const i = document.createElement('input'); i.type = 'text'; i.className = 'champ-texte'; i.spellcheck = false; i.placeholder = ph; return i; };
     const src = champ(_t('Dossier de la sauvegarde (ex. …\\OneDrive\\ReelCortex-sauvegarde)'));
     const cib = champ(_t('Dossier vide où la recopier (ex. …\\Documents\\Mon cerveau)'));
@@ -1972,7 +1972,7 @@
           etat.className = 'resultat-test'; etat.textContent = _t('Plusieurs sauvegardes ici : choisis laquelle.');
           r.choix.forEach((x) => {
             let date = x.date; try { date = new Date(x.date).toLocaleString(); } catch { /* */ }
-            const b = elt('button', 'puce-onglet', `${x.chiffree ? '🔒 ' : ''}${x.nom} · ${date}`); b.type = 'button'; b.title = x.chemin;
+            const b = elt('button', 'puce-onglet', `${x.nom} · ${date}${x.chiffree ? ` · ${_t('chiffrée')}` : ''}`); b.type = 'button'; b.title = x.chemin;
             b.addEventListener('click', () => { src.value = x.chemin; src.dispatchEvent(new Event('change')); });
             choix.appendChild(b);
           });
@@ -2031,7 +2031,7 @@
   const NOMS_ETAT_LOBE = { a_faire: _t('à lire'), en_cours: 'lecture en cours…', fini: _t('à jour'), interrompu: 'lecture interrompue' };
   function sectionLobes(z) {
     const s = elt('section', 'reglage');
-    s.append(elt('h2', 'sous-titre', _t('Lobes : tes autres cerveaux')),
+    s.append(elt('h2', 'sous-titre', _t('Cerveaux reliés')),
       elt('p', 'petit-texte', _t('Relie un dossier que tu as déjà (ex. un cerveau de projet). Il est lu sur place : jamais déplacé, renommé ni modifié. Tu continues de le travailler avec Codex ou Claude Code comme avant.')));
     const liste = elt('div');
     s.appendChild(liste);
@@ -2051,7 +2051,7 @@
       try {
         const l = await envoyer('/api/lobes', { chemin: chemin.value, nom: nom.value });
         chemin.value = ''; nom.value = '';
-        toast(_t("Lobe « {0} » relié : lecture des documents en cours…", l.nom), l.couleur, true);
+        toast(_t("Cerveau « {0} » relié : lecture des documents en cours…", l.nom), l.couleur, true);
         dessinerLobes(liste); S().rafraichir();
       } catch (e) { toast(e.message, ROUGE); }
       relier.disabled = false;
@@ -2082,14 +2082,14 @@
     let d;
     try { d = await lire('/api/lobes'); } catch { return; }
     liste.replaceChildren();
-    if (!d.lobes.length) { liste.appendChild(elt('p', 'vide-liste', _t('Aucun lobe relié pour l\u2019instant.'))); return; }
+    if (!d.lobes.length) { liste.appendChild(elt('p', 'vide-liste', _t('Aucun cerveau relié pour l’instant.'))); return; }
     d.lobes.forEach((l) => {
       const carte = elt('div', 'carte lobe-carte');
       carte.style.setProperty('--c', l.couleur);
       const tete = elt('div', 'tete');
-      const couleur = document.createElement('input'); couleur.type = 'color'; couleur.value = l.couleur; couleur.title = _t('Couleur du lobe');
+      const couleur = document.createElement('input'); couleur.type = 'color'; couleur.value = l.couleur; couleur.title = _t('Couleur du cerveau relié');
       couleur.addEventListener('change', async () => {
-        try { await envoyer(`/api/lobes/${l.id}/reglage`, { couleur: couleur.value }); S().rafraichir(); toast(_t('Couleur du lobe changée'), couleur.value); }
+        try { await envoyer(`/api/lobes/${l.id}/reglage`, { couleur: couleur.value }); S().rafraichir(); toast(_t('Couleur du cerveau relié changée'), couleur.value); }
         catch (e) { toast(e.message, ROUGE); }
       });
       tete.append(couleur, elt('b', '', l.nom));
@@ -2101,15 +2101,15 @@
       if (im.lus || im.en_cours) {
         const total = (im.lus || 0) + (im.reste || 0);
         carte.appendChild(elt('p', 'pia-note', im.reste
-          ? _t('🖼 Texte des images : {0} sur {1} vérifiés, la lecture continue en arrière-plan', im.lus || 0, total)
-          : _t('🖼 Texte des images : {0} vérifiés, {1} avec du texte à chercher', im.lus, im.avec_texte)));
+          ? _t('Texte des images : {0} sur {1} vérifiés, la lecture continue en arrière-plan', im.lus || 0, total)
+          : _t('Texte des images : {0} vérifiés, {1} avec du texte à chercher', im.lus, im.avec_texte)));
       }
       const ia = document.createElement('input'); ia.type = 'checkbox'; ia.checked = !!l.ia_peut_lire;
       ia.addEventListener('change', async () => {
         try { await envoyer(`/api/lobes/${l.id}/reglage`, { ia_peut_lire: ia.checked }); toast(_t('Enregistré'), VERT); }
         catch (e) { toast(e.message, ROUGE); }
       });
-      const lbl = elt('label', 'case'); lbl.append(ia, document.createTextNode(_t(' L\u2019IA peut lire ce lobe (pour les futures questions au cerveau). Décoche pour « local seulement ».')));
+      const lbl = elt('label', 'case'); lbl.append(ia, document.createTextNode(_t(' L’IA peut lire ce cerveau relié (pour les futures questions au cerveau). Décoche pour « local seulement ».')));
       const actions = elt('div', 'ligne-boutons');
       const voir = elt('button', 'bouton petit vert', _t('Voir ce cerveau seul'));
       voir.addEventListener('click', () => { S().basculerPanneau('panneau-reglages', false); S().choisirVue(l.id); });
@@ -2119,7 +2119,7 @@
       retirer.title = _t('Retire le lien et l\u2019index. Ton dossier n\u2019est pas touché.');
       retirer.addEventListener('click', async () => {
         if (retirer.dataset.confirme !== '1') { retirer.dataset.confirme = '1'; retirer.textContent = _t('Confirmer : délier (ton dossier reste intact)'); return; }
-        try { await envoyer(`/api/lobes/${l.id}/retirer`); toast(_t("Lobe « {0} » délié. Ton dossier n’a pas été touché.", l.nom)); if (S().vue() === l.id) S().choisirVue('tout'); else S().rafraichir(); dessinerLobes(liste); }
+        try { await envoyer(`/api/lobes/${l.id}/retirer`); toast(_t("Cerveau « {0} » délié. Ton dossier n’a pas été touché.", l.nom)); if (S().vue() === l.id) S().choisirVue('tout'); else S().rafraichir(); dessinerLobes(liste); }
         catch (e) { toast(e.message, ROUGE); }
       });
       actions.append(voir, relire, retirer);
@@ -2138,7 +2138,7 @@
     if (!d) return;
     const puce = $('#lobe-puce');
     const point = elt('i'); point.style.background = d.couleur;
-    puce.replaceChildren(point, _t('Lobe relié · lu sur place'));
+    puce.replaceChildren(point, _t('Cerveau relié · lu sur place'));
     $('#lobe-titre').textContent = d.nom;
     $('#lobe-resume').textContent = `${d.docs} documents · ${d.chemin}`;
     const chips = $('#lobe-dossiers');
@@ -2229,8 +2229,8 @@
       [c.deplaces, _t('déplacé'), _t('déplacés')], [c.supprimes, _t('supprimé'), _t('supprimés')], [c.dossiers, _t('dossier ajouté ou retiré'), _t('dossiers ajoutés ou retirés')]]
       .filter(([k]) => k).map(([k, un, plus]) => `${k} ${k > 1 ? plus : un}`);
     if (e.etape === 'fin' && morceaux.length) toast(`${e.nom} : ${morceaux.join(', ')}`, '#5dd39e', true);
-    else if (e.etape === 'fin' && e.lus && !morceaux.length && e.lus === e.total) toast(_t("Lobe « {0} » : {1} documents prêts à chercher", e.nom, e.total), VERT);
-    if (e.etape === 'erreur') toast(_t("Lobe « {0} » : {1}", e.nom, e.message), ROUGE);
+    else if (e.etape === 'fin' && e.lus && !morceaux.length && e.lus === e.total) toast(_t("Cerveau relié « {0} » : {1} documents prêts à chercher", e.nom, e.total), VERT);
+    if (e.etape === 'erreur') toast(_t("Cerveau relié « {0} » : {1}", e.nom, e.message), ROUGE);
     if (e.etape === 'images' && e.complet && e.avec_texte) toast(_t('« {0} » : texte lu dans {1} image(s) ou PDF, prêts à chercher', e.nom, e.avec_texte), VERT);
     const ouvert = $('#panneau-reglages').classList.contains('ouvert') && $('#reglages-lobes');
     if (ouvert && Date.now() - rafraichirLobes > 1500) { rafraichirLobes = Date.now(); dessinerLobes($('#reglages-lobes')); }
@@ -2305,7 +2305,7 @@
   function reglagesFigures() {
     const FG = window.S2BFigures, r = FG.reglages();
     const z = elt('details', 'reglages-figures');
-    z.appendChild(elt('summary', '', _t('✨ Réglages des figures (œil, arbre de vie, spirale…)')));
+    z.appendChild(elt('summary', '', _t('Réglages des figures (œil, arbre de vie, spirale…)')));
     const coul = document.createElement('input'); coul.type = 'color'; coul.value = r.couleur || '#9b7bff';
     const auto = document.createElement('input'); auto.type = 'checkbox'; auto.checked = !r.couleur;
     coul.addEventListener('input', () => { auto.checked = false; FG.regler('couleur', coul.value); });
@@ -2326,7 +2326,7 @@
   }
   // mode autodidacte (TASK-042) : un sujet, et le cerveau cherche seul des vidéos chaque jour
   function sectionAutodidacte(section) {
-    const s = section(_t('🎓 Apprendre seul un sujet'), _t('Donne un sujet : chaque jour, ton cerveau cherche des vidéos courtes sur YouTube (sans compte ni clé) et te les propose. Par défaut, elles attendent ton ✓ avant d’être apprises.'));
+    const s = section(_t('Suivre un sujet automatiquement'), _t('Donne un sujet : chaque jour, ton cerveau cherche des vidéos courtes sur YouTube (sans compte ni clé) et te les propose. Par défaut, elles attendent ton ✓ avant d’être apprises.'));
     const corps = elt('div'); s.appendChild(corps);
     const dessiner = async () => {
       let d; try { d = await lire('/api/autodidacte'); } catch (e) { corps.replaceChildren(elt('p', 'resultat-test ko', e.message)); return; }
@@ -2336,7 +2336,7 @@
       const sous = Object.assign(elt('input', 'champ-texte'), { placeholder: _t('sous-sujets, séparés par des virgules (facultatif) : marinade, fumage…'), maxLength: 400 });
       const ajouter = elt('button', 'bouton petit vert', _t('Apprendre ce sujet')); ajouter.type = 'button';
       ajouter.addEventListener('click', async () => {
-        try { await envoyer('/api/autodidacte', { sujet: sujet.value, sous_sujets: sous.value }); toast(_t('C’est parti : je cherche des vidéos sur « {0} »…', sujet.value), VERT); setTimeout(dessiner, 4000); }
+        try { await envoyer('/api/autodidacte', { sujet: sujet.value, sous_sujets: sous.value }); toast(_t('Recherche de vidéos en cours : « {0} »…', sujet.value), VERT); setTimeout(dessiner, 4000); }
         catch (e) { toast(e.message, ROUGE); }
         dessiner();
       });
@@ -2355,7 +2355,7 @@
         const du = Object.assign(elt('input', 'champ-texte court'), { type: 'number', min: 15, max: 1200, value: sj.duree_max });
         du.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { duree_max: parseInt(du.value, 10) || 180 }).catch((e) => toast(e.message, ROUGE)));
         const mode = elt('select', 'champ-texte');
-        mode.append(new Option(_t('À valider (je décide)'), 'a_valider'), new Option(_t('Direct (apprendre tout de suite)'), 'direct')); mode.value = sj.mode;
+        mode.append(new Option(_t('À valider avant l’apprentissage'), 'a_valider'), new Option(_t('Direct (apprendre tout de suite)'), 'direct')); mode.value = sj.mode;
         mode.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mode: mode.value }).catch((e) => toast(e.message, ROUGE)));
         const ex = Object.assign(elt('input', 'champ-texte'), { value: (sj.mots_exclus || []).join(', '), placeholder: _t('mots exclus (ex. publicité, réaction)') });
         ex.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mots_exclus: ex.value }).catch((e) => toast(e.message, ROUGE)));
@@ -2363,7 +2363,7 @@
         r.append(l(_t('Vidéos par jour '), nb), l(_t('Durée max (s) '), du), l(_t('Mode '), mode), l(_t('Mots exclus '), ex));
         c.appendChild(r);
         const boutons = elt('div', 'ligne-boutons');
-        const bc = elt('button', 'bouton petit', _t('🔎 Chercher maintenant')); bc.type = 'button';
+        const bc = elt('button', 'bouton petit', _t('Chercher maintenant')); bc.type = 'button';
         bc.addEventListener('click', async () => { bc.disabled = true; try { const x = await envoyer(`/api/autodidacte/${sj.id}/chercher`); toast(_t('{0} vidéo(s) trouvée(s)', x.trouves || 0), VERT); } catch (e) { toast(e.message, ROUGE); } dessiner(); });
         const br = elt('button', 'bouton petit rouge', _t('Retirer ce sujet')); br.type = 'button';
         br.addEventListener('click', async () => { if (!await window.S2BQuestion.confirmer(_t('Retirer le sujet « {0} » ? Les fiches déjà apprises restent.', sj.sujet), { oui: _t('Retirer ce sujet'), danger: true })) return; await envoyer(`/api/autodidacte/${sj.id}/retirer`).catch(() => {}); dessiner(); });
@@ -2383,7 +2383,7 @@
           });
         }
         const err = (sj.journal || []).find((j) => j.erreur);
-        if (err && sj.journal[0] === err) c.appendChild(elt('p', 'resultat-test ko', _t('Dernière recherche ratée : {0}', err.erreur)));
+        if (err && sj.journal[0] === err) c.appendChild(elt('p', 'resultat-test ko', _t('Échec de la dernière recherche : {0}', err.erreur)));
         z.push(c);
       });
       corps.replaceChildren(...z);
@@ -2423,7 +2423,7 @@
       F.mettreImage(f).then(() => { toast(_t('Fond : ton image'), VERT); dessiner(); }).catch((e) => toast(e.message, ROUGE));
       choix.value = '';
     });
-    const bImage = elt('button', 'bouton petit', _t('🖼️ Choisir une image…')); bImage.type = 'button';
+    const bImage = elt('button', 'bouton petit', _t('Choisir une image…')); bImage.type = 'button';
     bImage.addEventListener('click', () => choix.click());
     const r = F.reglages();
     const intens = elt('label', 'curseur');
@@ -2464,10 +2464,10 @@
     const rl = document.createElement('input'); rl.type = 'range'; rl.min = '0.3'; rl.max = '1.3'; rl.step = '0.05'; rl.value = S().luminosite();
     const vl = elt('span', 'valeur', `${Math.round(S().luminosite() * 100)} %`);
     rl.addEventListener('input', () => { S().appliquerLuminosite(rl.value); vl.textContent = `${Math.round(rl.value * 100)} %`; });
-    lum.append(elt('span', '', _t('☀ Luminosité générale (cet ordi)')), rl, vl);
+    lum.append(elt('span', '', _t('Luminosité générale (cet ordinateur)')), rl, vl);
     det.appendChild(lum);
-    det.appendChild(elt('p', 'petit-texte', _t('Baisse-la si le cerveau éblouit. De près (dans une région), la lueur baisse encore toute seule.')));
-    const b23 = elt('button', 'bouton petit', S().mode3d() ? _t('⬜ Passer en 2D (plus léger)') : _t('🧊 Passer en 3D'));
+    det.appendChild(elt('p', 'petit-texte', _t('Baisse-la si le cerveau éblouit. De près (dans une région), la lueur baisse encore automatiquement.')));
+    const b23 = elt('button', 'bouton petit', S().mode3d() ? _t('Passer en 2D (plus léger)') : _t('Passer en 3D'));
     b23.addEventListener('click', () => S().basculer2D3D());
     det.appendChild(b23);
     const casNoms = elt('label', 'case');
@@ -2630,7 +2630,7 @@
       det.appendChild(g2);
     }
     // préférences de cet ordi (navigateur)
-    det.appendChild(elt('h3', 'groupe', _t('Sur cet ordi')));
+    det.appendChild(elt('h3', 'groupe', _t('Sur cet ordinateur')));
     const prefCase = (cle, texte, rechargement, inverse) => {
       const c = document.createElement('input'); c.type = 'checkbox';
       const v = (() => { try { return localStorage.getItem(cle); } catch { return null; } })();
@@ -2642,7 +2642,7 @@
       const lbl = elt('label', 'case'); lbl.append(c, document.createTextNode(` ${texte}`));
       return lbl;
     };
-    det.append(prefCase('s2b-2d', _t('Affichage 2D (pour un ordi lent ou sans carte graphique)'), true),
+    det.append(prefCase('s2b-2d', _t('Affichage 2D (pour un ordinateur lent ou sans carte graphique)'), true),
       prefCase('s2b-sans-lueur', _t('Sans effet de lueur (plus léger)'), true),
       prefCase('s2b-legende', _t('Afficher la légende des régions'), false, true));
     const modeGrand = document.createElement('select');
@@ -2742,7 +2742,7 @@
         try { const r = await envoyer(`/api/lobes/${lobeId}/deposer_texte`, { texte: texte.value, titre: titre.value }); texte.value = ''; titre.value = ''; toast(_t("Déposé : {0}", r.fichier), VERT); fenetreDeposer(lobeId); }
         catch (err) { toast(err.message, ROUGE); }
       });
-      const vocal = elt('button', 'bouton petit', _t('🎙 Enregistrer un vocal'));
+      const vocal = elt('button', 'bouton petit', _t('Enregistrer un vocal'));
       vocal.id = 'btn-vocal';
       vocal.addEventListener('click', () => (enregistreur ? arreterVocal(false) : demarrerVocal(vocal)));
       const lt = elt('div', 'ligne-boutons'); lt.append(envoyerTexte, vocal);
@@ -2805,7 +2805,7 @@
       enregistreur.start();
       const debut = Date.now();
       bouton.classList.add('rouge');
-      minuterie = setInterval(() => { const s = Math.round((Date.now() - debut) / 1000); bouton.textContent = _t("⏹ Arrêter et déposer ({0}:{1})", Math.floor(s / 60), String(s % 60).padStart(2, '0')); }, 500);
+      minuterie = setInterval(() => { const s = Math.round((Date.now() - debut) / 1000); bouton.textContent = _t("Arrêter et déposer ({0}:{1})", Math.floor(s / 60), String(s % 60).padStart(2, '0')); }, 500);
     } catch (err) { toast(_t("Micro indisponible : {0}", err.message), ROUGE); }
   }
   function arreterVocal(annuler) {
@@ -2842,7 +2842,7 @@
     let refl = [];
     try { refl = (await lire('/api/reflexes')).reflexes; } catch { /* */ }
     const puceRefl = elt('div', 'puces');
-    refl.forEach((x) => { const b = elt('button', 'etiquette bouton-etiquette reflexe', `⚡ ${x.titre}`); b.title = x.texte; b.addEventListener('click', () => { consigne.value = x.texte; }); puceRefl.appendChild(b); });
+    refl.forEach((x) => { const b = elt('button', 'etiquette bouton-etiquette reflexe', x.titre); b.title = x.texte; b.addEventListener('click', () => { consigne.value = x.texte; }); puceRefl.appendChild(b); });
     const gerer = elt('details');
     gerer.appendChild(elt('summary', 'petit-texte', _t('Modifier les phrases toutes prêtes de ce cerveau')));
     const listeP = document.createElement('textarea'); listeP.rows = 4; listeP.value = (e.choix.phrases || []).join('\n');
@@ -2864,7 +2864,7 @@
     });
     const lo = elt('div', 'ligne-boutons fin'); lo.appendChild(ouvrir);
     blocs.push(la, ld, lr, elt('h3', 'groupe', _t('Consigne')), puces);
-    if (refl.length) blocs.push(elt('h3', 'groupe', _t('Réflexes')), puceRefl);
+    if (refl.length) blocs.push(elt('h3', 'groupe', _t('Consignes enregistrées')), puceRefl);
     blocs.push(consigne);
     if (info.windows) blocs.push(elt('p', 'astuce', _t('Astuce : Windows + H pour dicter la consigne.')));
     blocs.push(gerer, lo);
@@ -2875,7 +2875,7 @@
   window.addEventListener('s2b-vue', (ev) => {
     const lobe = ev.detail.lobe;
     $('#btn-apprendre span').textContent = lobe ? _t('Déposer') : _t('Apprendre');
-    $('#btn-apprendre').title = lobe ? _t("Déposer dans « {0} »", lobe.nom) : _t('Donner des vidéos à apprendre');
+    $('#btn-apprendre').title = lobe ? _t("Déposer dans « {0} »", lobe.nom) : _t('Ajouter des vidéos à apprendre');
     $('#btn-agent').hidden = !lobe;
   });
   $('#btn-agent').addEventListener('click', () => { const v = S().vue(); if (v && v !== 'tout' && v !== 'videos') fenetreAgent(v); });
@@ -2913,7 +2913,7 @@
     genre.append(new Option(_t('Programme (terminal)'), 'terminal'), new Option(_t('Site web'), 'web'));
     const cmd = document.createElement('input'); cmd.className = 'champ-texte'; cmd.placeholder = _t('Commande (ex. gemini) ou adresse https://…');
     const mode = document.createElement('select');
-    mode.append(new Option(_t('La consigne est passée au programme'), 'argument'), new Option(_t('La consigne est copiée (je la colle)'), 'presse-papiers'));
+    mode.append(new Option(_t('La consigne est passée au programme'), 'argument'), new Option(_t('La consigne est copiée (à coller)'), 'presse-papiers'));
     genre.addEventListener('change', () => { mode.hidden = genre.value === 'web'; });
     const ajouter = elt('button', 'bouton petit vert', _t('Ajouter cet agent'));
     ajouter.addEventListener('click', async () => {
@@ -2998,7 +2998,7 @@
     lP.appendChild(parcourir);
     blocs.push(lP);
     const relier = document.createElement('input'); relier.type = 'checkbox'; relier.checked = true;
-    const lRel = elt('label', 'case'); lRel.append(relier, document.createTextNode(_t(' Le relier au cerveau visuel (il apparaît comme un lobe)')));
+    const lRel = elt('label', 'case'); lRel.append(relier, document.createTextNode(_t(' Le relier au cerveau visuel (il apparaît comme un cerveau relié)')));
     const depot = document.createElement('input'); depot.type = 'checkbox'; depot.checked = true;
     const lDep = elt('label', 'case'); lDep.append(depot, document.createTextNode(_t(' Autoriser le dépôt dans sa boîte de dépôt depuis l’interface')));
     blocs.push(lRel);
@@ -3072,7 +3072,7 @@
   async function fenetreBoite() {
     let d;
     try { d = await lire('/api/boite'); } catch (err) { toast(err.message, ROUGE); return; }
-    const blocs = [elt('p', 'resume', _t('Les prompts, skills, plugins, modes et serveurs MCP tirés de tes vidéos ou ajoutés par toi. Rien n’est installé ni exécuté : tout entre « à essayer », et tu adoptes ce qui te sert. Un prompt adopté devient un réflexe.'))];
+    const blocs = [elt('p', 'resume', _t('Les prompts, skills, plugins, modes et serveurs MCP tirés de tes vidéos ou ajoutés par toi. Rien n’est installé ni exécuté : tout entre « à essayer », et tu adoptes ce qui te sert. Un prompt adopté devient une consigne enregistrée.'))];
     const filtres = elt('div', 'ligne-boutons');
     const compte = (f) => d.elements.filter((x) => f === 'tout' || (f === 'reverifier' ? x.a_reverifier : x.etat === f)).length;
     [['tout', _t('Tout')], ['a_essayer', _t('À essayer')], ['adopte', _t('Adoptés')], ['reverifier', _t('À revérifier')]].forEach(([f, lib]) => {
@@ -3084,8 +3084,8 @@
     const outils = elt('div', 'ligne-boutons');
     const bAjout = elt('button', 'bouton principal petit', _t('＋ Ajouter un prompt ou un skill…')); bAjout.addEventListener('click', fenetreAjoutOutil);
     outils.appendChild(bAjout);
-    const bSkill = elt('button', 'bouton petit', _t('🧠 Skill pour tous mes projets…')); bSkill.addEventListener('click', fenetreSkill);
-    const bMenage = elt('button', 'bouton petit', _t('🧹 Ménage du classement…')); bMenage.addEventListener('click', fenetreMenage);
+    const bSkill = elt('button', 'bouton petit', _t('Skill pour tous mes projets…')); bSkill.addEventListener('click', fenetreSkill);
+    const bMenage = elt('button', 'bouton petit', _t('Réorganiser les catégories…')); bMenage.addEventListener('click', fenetreMenage);
     outils.append(bSkill, bMenage);
     blocs.push(outils);
     const liste = d.elements.filter((x) => filtreBoite === 'tout' || (filtreBoite === 'reverifier' ? x.a_reverifier : x.etat === filtreBoite));
@@ -3239,7 +3239,7 @@
     const ligne = elt('div', 'ligne-boutons fin');
     const retour = elt('button', 'bouton petit', _t('← Boîte à outils')); retour.addEventListener('click', fenetreBoite);
     ligne.appendChild(retour); blocs.push(ligne);
-    ouvrirFenetre(_t('Ménage du classement'), blocs);
+    ouvrirFenetre(_t('Réorganiser les catégories'), blocs);
   }
   async function adopterElement(x) {
     let confirmer = false;
@@ -3247,12 +3247,12 @@
       if (!await window.S2BQuestion.confirmer(_t("Cet élément porte des signes de consigne piégée ({0}).\n\nL’as-tu lu et veux-tu vraiment l’adopter ?", x.alerte.join('; ')))) return;
       confirmer = true;
     } else if (x.genre === 'prompt') {
-      if (!await window.S2BQuestion.confirmer(_t("Ce prompt vient d’une vidéo et deviendra un réflexe donné à ton agent. La détection de pièges n’est qu’indicative.\n\nL’as-tu lu en entier ?"))) return;
+      if (!await window.S2BQuestion.confirmer(_t("Ce prompt vient d’une vidéo et deviendra une consigne donnée à ton agent. La détection de pièges n’est qu’indicative.\n\nL’as-tu lu en entier ?"))) return;
       confirmer = true;
     }
     try {
       const r = await envoyer('/api/boite/adopter', { chemin: x.chemin, confirmer });
-      toast(r.reflexe ? _t('Adopté : il est maintenant dans tes réflexes ⚡') : _t('Adopté'), VERT);
+      toast(r.reflexe ? _t('Adopté : il est maintenant dans tes consignes enregistrées') : _t('Adopté'), VERT);
       S().rafraichir();
       fenetreBoite();
     } catch (e) { toast(e.message, ROUGE); }
@@ -3262,8 +3262,8 @@
   // ================================================================ réglages : modèles et réflexes
   async function sectionModelesReflexes() {
     const s = elt('section', 'reglage');
-    s.append(elt('h2', 'sous-titre', _t('Modèles et réflexes')),
-      elt('p', 'petit-texte', _t('Modèles : les dossiers _MODELE_… de Documents sont trouvés tout seuls (jamais modifiés). Réflexes : tes consignes réutilisables, proposées dans la fenêtre Agent de chaque cerveau.')));
+    s.append(elt('h2', 'sous-titre', _t('Modèles et consignes enregistrées')),
+      elt('p', 'petit-texte', _t('Modèles : les dossiers _MODELE_… de Documents sont trouvés automatiquement (jamais modifiés). Consignes enregistrées : tes consignes réutilisables, proposées dans la fenêtre Agent de chaque cerveau.')));
     let m, r;
     try { m = await lire('/api/modeles'); r = await lire('/api/reflexes'); } catch { return s; }
     m.modeles.forEach((x) => s.appendChild(elt('div', 'petit-texte', `• ${x.nom} (${x.genre}) — ${x.chemin}`)));
@@ -3274,7 +3274,7 @@
     aj.addEventListener('click', async () => { try { await envoyer('/api/modeles/ajouter', { chemin: ch.value }); toast(_t('Modèle ajouté'), VERT); chargerReglages(); } catch (err) { toast(err.message, ROUGE); } });
     const l1 = elt('div', 'ligne-boutons'); l1.append(ch, parc, aj);
     s.appendChild(l1);
-    s.appendChild(elt('h3', 'groupe', _t('Réflexes')));
+    s.appendChild(elt('h3', 'groupe', _t('Consignes enregistrées')));
     const liste = elt('div');
     let reflexes = r.reflexes;
     const sauver = async (nouvelle) => {
@@ -3295,11 +3295,11 @@
     dessiner();
     const ti = document.createElement('input'); ti.className = 'champ-texte'; ti.placeholder = _t('Titre (ex. Résumé de la semaine)');
     const tx = document.createElement('input'); tx.className = 'champ-texte'; tx.placeholder = _t('Consigne (ex. Résume ce qui s’est passé cette semaine selon la chronologie)');
-    const ajR = elt('button', 'bouton petit vert', _t('Ajouter le réflexe'));
+    const ajR = elt('button', 'bouton petit vert', _t('Ajouter la consigne'));
     ajR.addEventListener('click', () => { sauver([...reflexes, { titre: ti.value, texte: tx.value }]); ti.value = ''; tx.value = ''; });
     const imp = elt('button', 'bouton petit', _t('Importer les prompts de mes modèles'));
     imp.addEventListener('click', async () => {
-      try { const x = await envoyer('/api/reflexes', { importer: true }); reflexes = x.reflexes; dessiner(); toast(_t("{0} réflexe(s) importé(s)", x.importes), VERT); }
+      try { const x = await envoyer('/api/reflexes', { importer: true }); reflexes = x.reflexes; dessiner(); toast(_t("{0} consigne(s) importée(s)", x.importes), VERT); }
       catch (err) { toast(err.message, ROUGE); }
     });
     const l2 = elt('div', 'ligne-boutons'); l2.append(ti);

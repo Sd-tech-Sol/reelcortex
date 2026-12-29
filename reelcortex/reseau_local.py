@@ -618,17 +618,19 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         emp = reseau.certificats().empreinte()
         corps = (
             f"<h1>{html.escape(t('Jumeler avec {0}', moi['nom']))}</h1>"
-            f"<p>{html.escape(t('Tape le code à 6 chiffres affiché sur l’ordi (Réglages › Appareils). Avec le QR, il est déjà rempli.'))}</p>"
+            f"<p>{html.escape(t("Tape le code à 6 chiffres affiché sur l’ordinateur (Réglages › Appareils). Avec le QR, il est "
+                                "déjà rempli."))}</p>"
             '<form id="f"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" '
             f'aria-label="{html.escape(t("Code de jumelage"))}" required>'
             f'<input id="nom" maxlength="40" aria-label="{html.escape(t("Nom de cet appareil"))}" '
             f'placeholder="{html.escape(t("Nom de cet appareil (ex. Mon téléphone)"))}" style="letter-spacing:0;margin-top:10px">'
             f'<button type="submit">{html.escape(t("Jumeler"))}</button></form>'
             '<p id="msg" role="status"></p>'
-            f"<details><summary>{html.escape(t('Vérifier ou installer le certificat (pour l’appli et le partage)'))}</summary>"
-            f"<p class='petit'>{html.escape(t('Empreinte attendue (doit être pareille à celle de l’ordi) :'))}</p>"
+            f"<details><summary>{html.escape(t("Vérifier ou installer le certificat (pour l’application et le partage)"))}</summary>"
+            f"<p class='petit'>{html.escape(t("Empreinte attendue (doit être identique à celle de l’ordinateur) :"))}</p>"
             f"<p class='empreinte'>{html.escape(lisible(emp, 16))}</p>"
-            f"<p class='petit'>{html.escape(t('Pour installer le cerveau comme une appli et y partager des vidéos, installe ce certificat comme autorité de confiance. Il ne vaut que pour les adresses de ton réseau local.'))}</p>"
+            f"<p class='petit'>{html.escape(t("Pour installer le cerveau comme une application et y partager des vidéos, installe ce "
+                                              "certificat comme autorité de confiance. Il ne vaut que pour les adresses de ton réseau local."))}</p>"
             f'<a class="bouton" href="/certificat.crt">{html.escape(t("Télécharger le certificat"))}</a></details>'
             f'<div id="textes" hidden data-ok="{html.escape(t("Jumelé ! Ouverture du cerveau…"))}" '
             f'data-ko="{html.escape(t("Refusé : {0}"))}"></div>')
@@ -661,8 +663,8 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         ok, raison = reseau.jumelage.essayer(corps.get("code"), ip)
         if not ok:
             messages = {"trop_d_essais": t("Trop d'essais : attends 5 minutes."),
-                        "aucun_code": t("Aucun code en cours : affiche un nouveau code sur l'ordi."),
-                        "verrouille": t("Code verrouillé après 5 essais : affiche un nouveau code sur l'ordi."),
+                        "aucun_code": t("Aucun code en cours : affiche un nouveau code sur l'ordinateur."),
+                        "verrouille": t("Code verrouillé après 5 essais : affiche un nouveau code sur l'ordinateur."),
                         "mauvais_code": t("Mauvais code.")}
             raise HTTPException(429 if raison == "trop_d_essais" else 403, messages.get(raison, raison))
         appareil = bool(corps.get("appareil"))
@@ -937,7 +939,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                  f'data-ok="{html.escape(t("Ajoutée à la file d’apprentissage ✓"))}" '
                  f'data-deja="{html.escape(t("Déjà dans le cerveau ou dans la file."))}" '
                  f'data-aucun="{html.escape(t("Aucun lien dans ce partage."))}" '
-                 f'data-attente="{html.escape(t("Mère injoignable : le lien est gardé sur ce téléphone et partira à son retour."))}" '
+                 f'data-attente="{html.escape(t("Appareil principal injoignable : le lien est gardé sur ce téléphone et partira à son retour."))}" '
                  f'data-ko="{html.escape(t("Refusé : {0}"))}"></div>')
         return _page(t("Envoyer au cerveau — ReelCortex"), corps, "/web/appareils_partage.js")
 
@@ -987,7 +989,8 @@ def _evenement_permis(droits: dict, e: dict) -> bool:
 def _page_non_jumele(reseau: Reseau) -> HTMLResponse:
     moi = appareils.lire()
     corps = (f"<h1>{html.escape(moi['nom'])}</h1>"
-             f"<p>{html.escape(t('Cet appareil n’est pas encore jumelé. Sur l’ordi : Réglages › Appareils › Jumeler un appareil, puis scanne le QR ou tape le code.'))}</p>"
+             f"<p>{html.escape(t("Cet appareil n’est pas encore jumelé. Sur l’ordinateur : Réglages › Appareils › Jumeler un "
+                                 "appareil, puis scanne le QR ou tape le code."))}</p>"
              f'<a class="bouton" href="/jumeler">{html.escape(t("J’ai un code"))}</a>')
     return _page("reelcortex", corps, statut=401)
 
@@ -999,7 +1002,7 @@ def rafraichir_lobe(cfg: Config, lobe: dict) -> dict:
 
     d = appareils.distant(str(lobe.get("appareil", "")))
     if not d:
-        raise cli.ErreurAppareil("Appareil oublié : le lobe garde sa dernière copie.")
+        raise cli.ErreurAppareil("Appareil oublié : le cerveau relié garde sa dernière copie.")
     cache = Path(lobe["chemin"]).resolve()
     if (cfg.interne / "lobes_reseau").resolve() not in cache.parents:
         raise ValueError("cache de lobe inattendu")

@@ -86,6 +86,6 @@ def test_l_ancienne_derniere_vue_n_est_plus_lue():
 
 def test_textes_du_tableau_traduits():
     en = json.loads((RACINE / "reelcortex" / "langues" / "en.json").read_text(encoding="utf-8"))
-    for fr, attendu in (("Ce que tu as appris", "What you have learned"), ("Lexique A–Z", "A–Z index"),
-                        ("Récemment appris", "Recently learned"), ("recettes", "recipes"), ("Fiches", "Notes")):
+    for fr, attendu in (("Toutes les fiches", "All notes"), ("Lexique A–Z", "A–Z index"),
+                        ("Ajouts récents", "Recently added"), ("recettes", "recipes"), ("Fiches", "Notes")):
         assert en[fr] == attendu

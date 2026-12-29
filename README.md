@@ -66,14 +66,14 @@ hundreds of MB for a documentary), so a thousand notes fit in about 100 MB.
 | A document (PDF, Word, OpenDocument) | Reads the text page by page and the pictures inside a PDF; a long document is read in parts | The file name, the number of pages, the date; markers like `[p. 4]` |
 | A prompt or a skill of your own (pasted text, `.md`, `.prompt`, a `SKILL.md`, a `.skill` package) | Your AI picks its type and domain in the AI toolbox (an existing one or a new one) and writes a short how-to; the text itself is never rewritten, installed or run | What it's for, when and how to use it, what to fill in first, an example, and the exact text |
 | A Messenger or Facebook export | Finds every video link inside and adds them to the queue | (each link becomes its own note) |
-| A folder you already have (Obsidian vault, notes, documents) | Links it as a read-only *lobe*: indexed and searchable, never moved or changed | (your files stay as they are) |
+| A folder you already have (Obsidian vault, notes, documents) | Links it as a read-only *linked brain*: indexed and searchable, never moved or changed | (your files stay as they are) |
 
 ## Everything stays on your computer
 
 - **Your notes are plain files in a folder you choose.** Markdown with small WebP pictures, one folder per topic. Open
   them in any editor or in [Obsidian](https://obsidian.md), back them up by copying the folder, sync them however you
   like. Uninstalling ReelCortex leaves them where they are.
-- **A copy in your own cloud, if you want one.** Settings › Essentials › *Backup to your cloud*: pick your OneDrive,
+- **A copy in your own cloud, if you want one.** Settings › Essentials › *Cloud backup*: pick your OneDrive,
   Google Drive, Dropbox or iCloud Drive folder (or a USB drive). Only what changed is copied, nothing is ever deleted
   from the backup, and it can be encrypted with a password so the cloud can't read it. *Restore a backup* rebuilds the
   brain on a new computer. Your cloud service does the uploading: nothing goes through a server of ours.
@@ -92,7 +92,7 @@ hundreds of MB for a documentary), so a thousand notes fit in about 100 MB.
 
 ## Your other second brains
 
-Already keep notes somewhere? In Settings › Brains, link any folder as a *lobe*: an Obsidian vault, a folder of
+Already keep notes somewhere? In Settings › Brains, link any folder: an Obsidian vault, a folder of
 Markdown or text notes, PDFs, Word documents, e-mails (`.eml`) or web pages. ReelCortex reads it **in place**: nothing
 is moved, renamed or changed, and new files are picked up automatically. Its documents are searched together with
 your video notes, listed under *Linked brains* in Notes, and shown in the graph. Unlinking only removes the index;
@@ -119,7 +119,7 @@ ReelCortex opens on **Brain**: a real human brain in 3D, seen from the front, tr
 topic lives in its own region and each note is a point of light there. Names appear only when you hover; click a note
 to open it, or click a region to dive into it and list its notes. While videos are being learned, you see the
 activity travel live from region to region, step by step. Everything else is in seven options around the brain:
-**Learn**, Notes, Toolbox, Evolution, Mutations, Settings and **More** (linked brains, devices, appearance, other views).
+**Learn**, Notes, Toolbox, Evolution, Self-improvement, Settings and **More** (linked brains, devices, appearance, other views).
 
 | | |
 |---|---|
@@ -155,7 +155,7 @@ Atlas.
 | ![A recipe note with estimated quantities and steps](docs/images/note.webp) | <img src="docs/images/phone_offline.webp" alt="The phone app, offline, with its copy of the brain" width="230"> |
 | **A recipe note.** Estimated quantities are marked ≈. | **Phone.** Browse, search and send videos; it keeps a copy you can read offline. |
 | ![Quick sort: decide one video at a time](docs/images/quick_sort.webp) | ![Learning settings: several AI engines in parallel](docs/images/learn_night.webp) |
-| **Quick sort.** Hundreds of links? Decide before learning. | **All night.** Several AI engines side by side; it resumes by itself. |
+| **Quick sort.** Hundreds of links? Decide before learning. | **All night.** Several AI engines side by side; it resumes automatically. |
 | ![A topic: new short videos suggested every day](docs/images/learn_topic.webp) | ![The AI toolbox: prompts and skills from your videos](docs/images/toolbox.webp) |
 | **Learn a topic.** It suggests new videos every day; you approve them. | **AI toolbox.** Prompts and skills your videos teach, to try and adopt. |
 | ![Linked brains: other folders of notes beside your brain](docs/images/linked_brains.webp) | ![Search finds a note from a word inside it](docs/images/search.webp) |
@@ -164,8 +164,8 @@ Atlas.
 | **A second computer.** Its own copy, updated every few minutes. | **Devices.** Pair with a QR code or a six-digit code. |
 | ![The Atlas: one star per topic](docs/images/atlas.webp) | ![A topic as a solar system of subtopics](docs/images/atlas_system.webp) |
 | **The Atlas.** Your topics as stars. | **A topic as a solar system.** Each planet is a subtopic. |
-| ![Mutations: ideas to improve the app](docs/images/mutations.webp) | ![New brain: a brain of notes or a code project from a template](docs/images/new_project.webp) |
-| **Mutations.** Ideas to improve the app; nothing changes without your OK. | **New brains and projects.** From your templates. |
+| ![Self-improvement: ideas to improve the app](docs/images/mutations.webp) | ![New brain: a brain of notes or a code project from a template](docs/images/new_project.webp) |
+| **Self-improvement.** Ideas to improve the app; nothing changes without your OK. | **New brains and projects.** From your templates. |
 
 ## Features
 
@@ -190,21 +190,21 @@ Atlas.
   read part by part and one note is written from all the parts, with time or page markers.
 - **The source, always.** Every note shows where it comes from: the video's link in plain sight, or the file's name,
   length, size and date.
-- **Linked brains.** Show another brain, an Obsidian vault or any folder as a read-only *lobe* of yours. Text in its photos,
+- **Linked brains.** Show another brain, an Obsidian vault or any folder inside yours, read-only. Text in its photos,
   screenshots and scanned PDFs is read on your computer, so you can search it too.
 - **Open what you just learned.** Notes appear at the top of Learn as soon as they are written, with *Open the note*.
-- **Learns all night, and on its own.** Several AI engines side by side, resuming by itself after a usage limit or a
+- **Learns all night, automatically.** Several AI engines side by side, resuming automatically after a usage limit or a
   restart; give it a topic and it suggests new videos every day, for you to approve.
 - **AI toolbox.** Prompts and skills your videos teach, kept to try and adopt; add your own by pasting them in Learn.
 - **Phone companion.** Pair your phone with a QR code; it browses, searches, sends videos and keeps a copy you can
   read offline.
-- **Backup to your cloud.** An automatic copy in your OneDrive, Google Drive, Dropbox or iCloud Drive folder, optionally
+- **Cloud backup.** An automatic copy in your OneDrive, Google Drive, Dropbox or iCloud Drive folder, optionally
   encrypted, and restored in one step on a new computer.
 - **A second computer.** Link a laptop to your main ReelCortex: its own copy, updated every few minutes.
 - **Choose your AI.** Claude Code, Codex, the Anthropic API, or a 100% local Ollama model.
-- **Self-improvement, safely.** When a video shows a useful tool or idea, the brain can suggest a *mutation*. Linked
-  repositories and packages are first checked by an *immune system*. A visual mutation can be previewed and undone;
-  a tool mutation goes to the **lab**: your AI agent (Claude Code, Codex) codes it in a copy of the program, the
+- **Self-improvement, safely.** When a video shows a useful tool or idea, the brain can suggest an improvement. Linked
+  repositories and packages are first checked by a *security check*. A visual improvement can be previewed and undone;
+  a tool improvement goes to the **lab**: your AI agent (Claude Code, Codex) codes it in a copy of the program, the
   changes are checked, and the test suite runs in an isolated container (Docker Desktop or Podman, no network). You
   read the diff before you integrate it (or undo it later), in a git checkout, a source folder, or an installed
   version (uv, pipx, pip). Nothing is ever installed or run on your computer without you.
@@ -253,7 +253,7 @@ the note from all of them.
 | **Security** | Listens on `127.0.0.1` only by default; DNS-rebinding and CSRF protection; file access confined to the brain folder; video content treated as data, never as instructions; secrets kept outside the brain; no telemetry. See the [threat model](SECURITY.md#threat-model-summary) |
 | **Devices** | Phone and second computer paired by one-time code or QR, over the local network or Tailscale, with revocable tokens; the phone keeps an offline copy |
 | **Backup** | Incremental copy to a cloud-synced folder; optional AES-256-GCM encryption with a scrypt-derived key, file names hidden too; never deletes |
-| **Self-improvement** | Suggested “mutations” are checked by a static *immune system*, then built and tested in an isolated container before you review the diff |
+| **Self-improvement** | Suggested improvements go through a static *security check*, then built and tested in an isolated container before you review the diff |
 | **Languages** | English and French, interface and notes |
 | **Releases** | Windows installer, install scripts and Python packages built by CI, with `SHA256SUMS.txt`; updates never touch your notes |
 
@@ -539,7 +539,7 @@ app, please [open an issue](https://github.com/Sd-tech-Sol/reelcortex/issues).
 
 1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) downloads it to a temporary folder (720p at most, 480p for a video
    longer than 20 minutes).
-2. Whisper turns the speech into text **on your computer**. It detects the language by itself.
+2. Whisper turns the speech into text **on your computer**. It detects the language automatically.
 3. About one picture per second is taken (fewer on long videos), near-duplicates are removed, and up to 16 are kept
    for the AI (one every 3 minutes or so on a long video, up to 32).
 4. Your AI engine receives the transcript, the title, author, description and link, those pictures and your list
@@ -611,8 +611,8 @@ between 48 and 71 seconds). Ollama on a computer without a graphics card is slow
 - **To the video platforms:** the download itself, and the video's details and thumbnail for the quick sort.
 - **To GitHub:** the update check, at most once a day. It only asks for the latest release. You can turn it off in
   Settings.
-- **To GitHub, PyPI or npm:** when a video shows a tool and the AI suggests it as an idea for your brain (a
-  *mutation*), the immune system downloads that repository or package to read it. It is never run or installed.
+- **To GitHub, PyPI or npm:** when a video shows a tool and the AI suggests it as an improvement for your
+  brain, the security check downloads that repository or package to read it. It is never run or installed.
 
 Nothing else goes out unless you turn it on: linked devices, self-learning topics (a daily YouTube search on a
 subject you choose), or fetching the full source of a toolbox item (off by default, one click per item). There is no
@@ -641,7 +641,7 @@ at all, use Ollama: nothing leaves your computer.
 Not when writing notes. Claude Code is started with the **Read** tool only, Codex in its **read-only** sandbox, and
 the API and Ollama only receive text and pictures. They return the note as text, and ReelCortex writes the file.
 
-The optional *mutations* (ideas the brain suggests to improve itself) never apply without your click. Tool mutations
+The optional improvements the brain suggests never apply without your click. Tool improvements
 are coded in a copy of the program, and their tests run in a container with no network. You read the changes before
 you integrate them, and you can undo them.
 </details>
@@ -722,7 +722,7 @@ you can change it with `langue_fiches` in the brain's settings (`s2b config --op
 <summary><b>Can I have several brains?</b></summary>
 
 Yes. Switch in **Settings → Brain → Change folder…**, or open one directly with `s2b --cerveau <folder> open`. You
-can also show another brain or folder inside yours as a read-only *lobe*.
+can also show another brain or folder inside yours, read-only.
 </details>
 
 <details>

@@ -11,6 +11,24 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.17] - 2026-12-29
+
+### Changements
+
+- **Des textes plus clairs et plus professionnels** partout dans l'application, en français et en anglais : plus de mots
+  familiers, plus d'emojis devant les titres et les boutons.
+- **De nouveaux noms** : « Mutations » devient « Auto-amélioration », « Système immunitaire » devient « Contrôle de sécurité »,
+  « Lobes » devient « Cerveaux reliés », « Réflexes » devient « Consignes enregistrées », et la « mère » devient l'« appareil
+  principal ». Rien ne change dans leur fonctionnement, ni dans les commandes `s2b`.
+
+### Corrections
+
+- **Chercher avec un cerveau relié** : des documents qui n'avaient en commun qu'un petit mot (« pour », « avec ») remplissaient la
+  liste, avant tes fiches un peu moins proches. Ceux qui ont tous tes mots restent en haut; ceux qui en ont la plupart passent
+  dans le groupe du bas, quelques-uns seulement; les autres disparaissent.
+- **Les vrais titres** des fiches s'affichent dans la liste de recherche même quand tu regardes un cerveau relié, au lieu de
+  noms de fichiers.
+
 ## [0.11.16] - 2026-12-29
 
 ### Changements

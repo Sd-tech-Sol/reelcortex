@@ -435,7 +435,7 @@ def adopter(cfg: Config, f: Path, confirmer_alerte: bool = False) -> dict:
         raise PermissionError(tl("Cet élément porte des signes de consigne piégée : confirme après l'avoir lu."))
     if _genre(e.get("genre")) == "prompt" and not confirmer_alerte:
         # les motifs de détection ne sont qu'indicatifs : un prompt devient un réflexe seulement après lecture
-        raise PermissionError(tl("Un prompt adopté devient un réflexe donné à ton agent : lis-le, puis confirme."))
+        raise PermissionError(tl("Un prompt adopté devient une consigne donnée à ton agent : lis-le, puis confirme."))
     aujourd = date.today().isoformat()
     _maj_entete(f, etat="adopte", adopte_le=aujourd, verifie_le=aujourd)
     fait = {"adopte": True, "reflexe": False, "remplace": ""}

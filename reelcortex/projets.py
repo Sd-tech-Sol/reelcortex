@@ -310,7 +310,7 @@ def consigne_depart(p: dict, agent_id: str) -> str:
 def ouvrir_vscode(d: Path) -> None:
     exe = shutil.which("code")
     if not exe:
-        raise FileNotFoundError(t("VS Code (commande « code ») introuvable sur cet ordi."))
+        raise FileNotFoundError(t("VS Code (commande « code ») introuvable sur cet ordinateur."))
     subprocess.Popen([exe, str(d)], stdin=subprocess.DEVNULL)
 
 

@@ -190,7 +190,7 @@ def test_dependance_transitive_douteuse_demande_confirmation(tmp_path, monkeypat
         return immunitaire.Rapport(cible=lien, genre="pypi", verdict=v, resume="")
     cfg, site, r, _ = cycle(tmp_path, analyser=analyser)
     assert r["tests"]["reussis"] and r["controle"]["verdict"] == "Douteux"
-    with pytest.raises(labo.ErreurLabo, match="douteux"):
+    with pytest.raises(labo.ErreurLabo, match="à vérifier"):
         labo.integrer(cfg, "m1", empreinte=r["empreinte"], mode="uv", paquet=site,
                       installer=lambda *a: pytest.fail("rien ne doit être installé"))
 

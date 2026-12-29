@@ -51,13 +51,13 @@ Réglages que tu peux changer (tout autre champ sera ignoré) :
 Traduis l'idée en une nouvelle apparence cohérente et belle. Change seulement ce qui sert l'idée.
 Réponds UNIQUEMENT avec un objet JSON valide :
 {{"apparence": {{...seulement les réglages modifiés...}},
-  "titre": "nom court de la mutation (ex. « Lueur aurore boréale »)",
+  "titre": "nom court de l'amélioration (ex. « Lueur aurore boréale »)",
   "explication": "2 ou 3 phrases : ce qui change à l'écran et pourquoi"}}
 """
 
-MANDAT = """# Mandat proposé par le cerveau — {titre}
+MANDAT = """# Consigne proposée par le cerveau — {titre}
 
-- **Origine** : mutation `{id}` approuvée par l'usager le {date}
+- **Origine** : amélioration `{id}` approuvée par l'usager le {date}
 - **Genre** : {genre}
 - **Fiche source** : `{fiche}` ({source})
 
@@ -193,7 +193,7 @@ def creer(cfg: Config, analyse: dict, fiche_rel: str, source: str, moteur=None,
         else "# Rapport de santé\n\nAucun composant externe cité.\n", encoding="utf-8")
     if prop["statut"] == "proposee":
         evolution.evenement(cfg, "mutation", identifiant=ident, statut="proposee",
-                            texte=t("Idée d'évolution ({0}) : {1}", genre, prop['titre']))
+                            texte=t("Amélioration proposée ({0}) : {1}", genre, prop['titre']))
     return prop
 
 
@@ -295,9 +295,9 @@ def noter_stock(cfg: Config) -> int:
 def archiver(cfg: Config, ident: str, archiver_: bool = True) -> dict:
     prop = lire(cfg, ident)
     if not prop:
-        raise KeyError(t("Mutation introuvable"))
+        raise KeyError(t("Amélioration introuvable"))
     if prop["statut"] not in ("proposee", "archivee"):
-        raise ValueError(t("Mutation déjà traitée ({0})", prop['statut']))
+        raise ValueError(t("Amélioration déjà traitée ({0})", prop['statut']))
     _historique(prop, "archivee" if archiver_ else "proposee", t("Archivée par l'usager") if archiver_ else t("Remise par l'usager"))
     _sauver(cfg, prop)
     return prop
@@ -313,23 +313,23 @@ def _rapport_depuis(d: dict) -> immunitaire.Rapport:
 def decider(cfg: Config, ident: str, approuver: bool) -> dict:
     prop = lire(cfg, ident)
     if not prop:
-        raise KeyError(t("Mutation introuvable"))
+        raise KeyError(t("Amélioration introuvable"))
     if prop["statut"] not in ("proposee", "archivee"):
-        raise ValueError(t("Mutation déjà traitée ({0})", prop['statut']))
+        raise ValueError(t("Amélioration déjà traitée ({0})", prop['statut']))
     if not approuver:
         _historique(prop, "refusee", t("Refusée par l'usager"))
         _sauver(cfg, prop)
         evolution.evenement(cfg, "mutation", identifiant=ident, statut="refusee",
-                            texte=t("Mutation refusée : {0}", prop['titre']))
+                            texte=t("Amélioration refusée : {0}", prop['titre']))
         return prop
     graphique = prop["genre"] == "graphique" and prop.get("apparence_proposee")
     if not graphique and prop["sante"]["verdict"] == "Rejeté":
         # Une mutation graphique ne change que des réglages bornés : sans risque. Le reste dépend de code tiers.
-        raise ValueError(t("Bloquée par le système immunitaire (composant jugé malveillant) : seul un refus est possible."))
+        raise ValueError(t("Bloquée par le contrôle de sécurité (composant jugé malveillant) : seul un refus est possible."))
     if graphique:
         apparence.ecrire(cfg, prop["apparence_proposee"], raison=ident)
         _historique(prop, "appliquee", t("Approuvée et appliquée"))
-        texte = t("Mutation appliquée : {0}", prop['titre'])
+        texte = t("Amélioration appliquée : {0}", prop['titre'])
     else:
         sante = "\n".join(f"- {r['verdict']} — {r['cible']} : {r['resume']}" for r in prop["sante"]["rapports"]) \
             or "- Aucun composant externe cité."
@@ -337,8 +337,8 @@ def decider(cfg: Config, ident: str, approuver: bool) -> dict:
             titre=prop["titre"], id=ident, date=datetime.now().strftime("%Y-%m-%d"), genre=prop["genre"],
             fiche=prop["fiche"], source=prop["source"], idee=prop["idee"],
             pour_le_cerveau=prop["pour_le_cerveau"] or "(non précisé)", sante=sante), encoding="utf-8")
-        _historique(prop, "approuvee", t("Approuvée : mandat préparé pour un agent"))
-        texte = t("Idée approuvée, mandat préparé : {0}", prop['titre'])
+        _historique(prop, "approuvee", t("Approuvée : consigne préparée pour un agent"))
+        texte = t("Amélioration approuvée, consigne préparée : {0}", prop['titre'])
     _sauver(cfg, prop)
     evolution.evenement(cfg, "mutation", identifiant=ident, statut=prop["statut"], texte=texte)
     return prop
@@ -353,5 +353,5 @@ def annuler_derniere(cfg: Config) -> dict | None:
     _historique(prop, "annulee", t("Annulée par l'usager (apparence précédente restaurée)"))
     _sauver(cfg, prop)
     evolution.evenement(cfg, "mutation", identifiant=prop["id"], statut="annulee",
-                        texte=t("Mutation annulée : {0}", prop['titre']))
+                        texte=t("Amélioration annulée : {0}", prop['titre']))
     return prop

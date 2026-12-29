@@ -137,7 +137,7 @@
         ok.disabled = true; msg.textContent = '…';
         try {
           const d = window.S2BTelephone ? await window.S2BTelephone.envoyerLien(zone.value) : await envoyer('/api/apprendre', { texte: zone.value });
-          msg.textContent = d.attente ? _t('Mère injoignable : le lien est gardé sur ce téléphone et partira à son retour.')
+          msg.textContent = d.attente ? _t('Appareil principal injoignable : le lien est gardé sur ce téléphone et partira à son retour.')
             : d.ajoutes ? _t('Ajoutée à la file d’apprentissage ✓') : _t('Déjà dans le cerveau ou dans la file.');
           zone.value = '';
         } catch (e) { msg.textContent = _t('Refusé : {0}', e.message); }
@@ -171,16 +171,16 @@
   function section() {
     const s = elt('section', 'reglage');
     s.append(elt('h2', 'sous-titre', _t('Appareils reliés')),
-      elt('p', 'petit-texte', _t('Relie ton téléphone et tes autres ordis sur le même Wi-Fi : voir ce cerveau, lui envoyer des vidéos, en garder une copie. Désactivé tant que tu ne l’actives pas; chaque appareil doit être jumelé avec un code, et tu peux lui retirer l’accès à tout moment.')));
+      elt('p', 'petit-texte', _t('Relie ton téléphone et tes autres ordinateurs sur le même Wi-Fi : voir ce cerveau, lui envoyer des vidéos, en garder une copie. Désactivé tant que tu ne l’actives pas; chaque appareil doit être jumelé avec un code, et tu peux lui retirer l’accès à tout moment.')));
     if (ouvertAuDemarrage) {  // ouvert tout seul : on dit pourquoi, et comment ne plus le voir
       ouvertAuDemarrage = false;
       const note = elt('div', 'appareils-demarrage');
       const non = elt('button', 'bouton petit', _t('Ne plus l’ouvrir au démarrage')); non.type = 'button';
-      non.addEventListener('click', () => { try { localStorage.setItem('s2b-appareils-demarrage', 'non'); } catch { /* */ } note.remove(); toast(_t('D’accord : l’icône 📱 en haut reste là quand tu voudras.'), VERT); });
-      note.append(elt('p', 'appareils-demarrage-texte', _t('📱 Aucun appareil n’est encore relié : jumelle ton téléphone pour voir ton cerveau dessus et lui envoyer des vidéos.')), non);
+      non.addEventListener('click', () => { try { localStorage.setItem('s2b-appareils-demarrage', 'non'); } catch { /* */ } note.remove(); toast(_t('L’icône Appareils, en haut, reste disponible.'), VERT); });
+      note.append(elt('p', 'appareils-demarrage-texte', _t('Aucun appareil n’est encore relié : jumelle ton téléphone pour voir ton cerveau dessus et lui envoyer des vidéos.')), non);
       s.appendChild(note);
     }
-    s.appendChild(elt('p', 'petit-texte', _t('Pour que ton téléphone marche : l’ordinateur allumé et ReelCortex ouvert. La page, elle, peut être fermée. Sous Windows, il peut démarrer tout seul : Essentiel › Démarrage.')));
+    s.appendChild(elt('p', 'petit-texte', _t('Pour que ton téléphone marche : l’ordinateur allumé et ReelCortex ouvert. La page, elle, peut être fermée. Sous Windows, il peut démarrer automatiquement : Essentiel › Démarrage.')));
     const tableauAcces = window.S2BAcces && !distant ? window.S2BAcces.tableau() : null;  // TASK-048
     if (tableauAcces) s.appendChild(tableauAcces);
     const corps = elt('div'); s.appendChild(corps);
@@ -222,7 +222,7 @@
         bloc.appendChild(bJ);
         if (dernierCode && e.code.actif) {
           const q = elt('div', 'appareils-qr');
-          const NOMS_RESEAU = { local: _t('📶 Même Wi-Fi'), tailscale: _t('🌐 Tailscale (partout, si le téléphone a Tailscale)') };
+          const NOMS_RESEAU = { local: _t('Même Wi-Fi'), tailscale: _t('Tailscale (partout, si le téléphone a Tailscale)') };
           const qrs = dernierCode.qrs || [{ genre: 'local', qr: dernierCode.qr }];
           const images = elt('div', 'appareils-qrs');
           qrs.forEach((x) => {
@@ -246,7 +246,7 @@
           annuler.addEventListener('click', async () => { await envoyer('/api/appareils/code/annuler').catch(() => {}); dernierCode = null; dessiner(); });
           bloc.appendChild(annuler);
         } else if (dernierCode && e.code.verrouille) {
-          bloc.appendChild(elt('p', 'resultat-test ko', _t('Code verrouillé après 5 essais ratés. Affiche un nouveau code.')));
+          bloc.appendChild(elt('p', 'resultat-test ko', _t('Code verrouillé après 5 essais incorrects. Affiche un nouveau code.')));
         }
         z.push(bloc);
       }
@@ -254,7 +254,7 @@
       if (!tableauAcces) e.jumeles.forEach((j) => z.push(elt('div', 'appareils-ligne', j.nom)));
       // téléphone : Android (partage) et iPhone (Raccourci)
       if (e.en_ligne) {
-        const det = elt('details'); det.appendChild(elt('summary', '', _t('📱 Envoyer des vidéos depuis le téléphone')));
+        const det = elt('details'); det.appendChild(elt('summary', '', _t('Envoyer des vidéos depuis le téléphone')));
         det.append(elt('p', 'petit-texte', _t('Android : jumelle le téléphone (QR), installe le certificat proposé sur la page de jumelage, puis « Ajouter à l’écran d’accueil ». ReelCortex apparaît alors dans le menu Partager de TikTok et d’Instagram.')),
           elt('p', 'petit-texte', _t('iPhone : crée un Raccourci qui envoie le lien partagé à ce PC. Il te faut un jeton à part (affiché une seule fois).')));
         const bR = elt('button', 'bouton petit', _t('Créer le Raccourci iPhone…')); bR.type = 'button';
@@ -335,11 +335,11 @@
   function ligneDistant(d, redessiner) {
     const l = elt('div', 'appareils-ligne');
     l.append(elt('b', '', d.nom), elt('span', 'petit-texte', `${d.adresse}:${d.port}`));
-    const bLobe = elt('button', 'bouton petit', _t('Afficher comme lobe')); bLobe.type = 'button';
+    const bLobe = elt('button', 'bouton petit', _t('Afficher comme cerveau relié')); bLobe.type = 'button';
     bLobe.title = _t('Ses fiches en lecture seule, comme tes autres cerveaux reliés (copie gardée ici, rafraîchie quand il est joignable)');
     bLobe.addEventListener('click', async () => {
       bLobe.disabled = true;
-      try { const r = await envoyer(`/api/appareils/distants/${encodeURIComponent(d.id)}/lobe`); toast(_t('Lobe « {0} » : {1} fiche(s)', r.lobe.nom, r.synchro.fichiers), VERT); if (window.S2B) window.S2B.rafraichir(); }
+      try { const r = await envoyer(`/api/appareils/distants/${encodeURIComponent(d.id)}/lobe`); toast(_t('Cerveau relié « {0} » : {1} fiche(s)', r.lobe.nom, r.synchro.fichiers), VERT); if (window.S2B) window.S2B.rafraichir(); }
       catch (err) { toast(err.message, ROUGE); }
       bLobe.disabled = false;
     });
@@ -355,7 +355,7 @@
     });
     const bOub = elt('button', 'bouton petit rouge', _t('Oublier')); bOub.type = 'button';
     bOub.addEventListener('click', async () => {
-      if (!await window.S2BQuestion.confirmer(_t('Oublier {0} ? (sa copie et son lobe restent sur ce PC)', d.nom), { oui: _t('Oublier'), danger: true })) return;
+      if (!await window.S2BQuestion.confirmer(_t('Oublier {0} ? (sa copie reste sur ce PC, comme cerveau relié)', d.nom), { oui: _t('Oublier'), danger: true })) return;
       try { await envoyer(`/api/appareils/distants/${encodeURIComponent(d.id)}/oublier`); } catch (err) { toast(err.message, ROUGE); }
       redessiner();
     });

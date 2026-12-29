@@ -22,4 +22,4 @@ def test_avis_nouvelle_fiche_a_un_bouton_ouvrir():
     assert "function toast(texte, couleur, grand, action)" in js
     assert "e.chemin ? { libelle: _t('Ouvrir'), fn: () => ouvrirFiche(e.chemin) } : null" in js
     en = json.loads((WEB.parent / "langues" / "en.json").read_text(encoding="utf-8"))
-    assert en["Ouvrir la fiche"] == "Open the note" and en["✓ Apprises récemment"] == "✓ Recently learned"
+    assert en["Ouvrir la fiche"] == "Open the note" and en["Ajouts récents"] == "Recently added"

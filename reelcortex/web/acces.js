@@ -33,7 +33,7 @@
   }
   const nomCat = (c) => c.replace(/_/g, ' ');
   const GENRES = () => ({ navigateur: _t('navigateur'), appareil: _t('autre ReelCortex'), raccourci: _t('Raccourci iPhone'), invite: _t('invité') });
-  const NOMS_RESEAU = () => ({ internet: _t('🌍 Internet (de partout, rien à installer)'), local: _t('📶 Même Wi-Fi'), tailscale: _t('🌐 Tailscale') });
+  const NOMS_RESEAU = () => ({ internet: _t('Internet (de partout, rien à installer)'), local: _t('Même Wi-Fi'), tailscale: _t('Tailscale') });
   const DUREES = () => ({ 1: _t('1 heure'), 24: _t('1 jour'), 72: _t('3 jours'), 168: _t('1 semaine'), 720: _t('30 jours') });
 
   function resumeDroits(d, total) {
@@ -82,7 +82,7 @@
   function afficherInvitation(z, r) {
     const nomsR = NOMS_RESEAU();
     const boite = elt('div', 'acces-invitation-pret');
-    boite.appendChild(elt('h4', '', _t('✉️ Invitation pour {0}', r.invitation.nom)));
+    boite.appendChild(elt('h4', '', _t('Invitation pour {0}', r.invitation.nom)));
     const images = elt('div', 'appareils-qrs');
     r.qrs.forEach((x) => {
       const fig = elt('figure', 'appareils-qr-un');
@@ -110,7 +110,7 @@
     const dessiner = async () => {
       let e;
       try { e = await lire('/api/appareils'); } catch (err) { s.replaceChildren(elt('p', 'resultat-test ko', err.message)); return; }
-      const z = [elt('h3', 'sous-titre', _t('👥 Qui peut voir mon cerveau'))];
+      const z = [elt('h3', 'sous-titre', _t('Personnes ayant accès'))];
       if (!e.en_ligne) {
         const b = bouton(_t('Ouvrir mon cerveau à mes invités'), 'vert');
         b.addEventListener('click', async () => {
@@ -134,7 +134,7 @@
         (e.durees || [72]).forEach((h) => { const o = elt('option', '', noms[h] || `${h} h`); o.value = String(h); if (h === 72) o.selected = true; duree.appendChild(o); });
         const lDur = elt('label', 'etiquette-champ', _t('Le lien reste valable : ')); lDur.appendChild(duree);
         const bc = document.createElement('input'); bc.type = 'checkbox';
-        const lBc = elt('label', 'etiquette-champ'); lBc.append(bc, document.createTextNode(' ' + _t('🪐 Arriver directement dans l’Atlas (les étoiles et les planètes de mon cerveau)')));
+        const lBc = elt('label', 'etiquette-champ'); lBc.append(bc, document.createTextNode(' ' + _t('Arriver directement dans l’Atlas (les étoiles et les planètes de mon cerveau)')));
         const ok = bouton(_t('Créer l’invitation'), 'vert'); const non = bouton(_t('Annuler'));
         const sortie = elt('div');
         non.addEventListener('click', () => { edition = Math.max(0, edition - 1); dessiner(); });
@@ -158,16 +158,16 @@
       // personnes et appareils
       const total = (e.categories || []).length;
       const genres = GENRES();
-      if (!e.jumeles.length) z.push(elt('p', 'petit-texte', _t('Personne pour l’instant. Invite quelqu’un, ou jumelle ton téléphone plus bas.')));
+      if (!e.jumeles.length) z.push(elt('p', 'petit-texte', _t('Aucun invité. Invite quelqu’un, ou jumelle ton téléphone plus bas.')));
       e.jumeles.forEach((j) => {
         const c = elt('div', 'acces-carte');
         const vu = j.vu ? new Date(j.vu) : null;
         const recent = vu && Date.now() - vu.getTime() < 5 * 60 * 1000;
         const tete = elt('div', 'acces-tete');
         tete.append(elt('span', 'acces-point' + (recent ? ' actif' : ''), '●'), elt('b', '', j.nom),
-          elt('span', 'petit-texte', `${genres[j.genre] || j.genre} · ${vu ? _t('vu : {0}', vu.toLocaleString(window.S2B_LOCALE)) : _t('jamais venu')}`));
+          elt('span', 'petit-texte', `${genres[j.genre] || j.genre} · ${vu ? _t('vu : {0}', vu.toLocaleString(window.S2B_LOCALE)) : _t('aucune visite')}`));
         const resume = elt('p', 'petit-texte acces-resume', resumeDroits(j.droits, total));
-        const bMod = bouton(_t('Modifier ce qu’il voit'));
+        const bMod = bouton(_t('Modifier l’accès'));
         const bRet = bouton(_t('Retirer l’accès'), 'rouge');
         bRet.addEventListener('click', async () => {
           if (!await window.S2BQuestion.confirmer(_t('Retirer l’accès de {0} ? Il faudra une nouvelle invitation pour revenir.', j.nom), { oui: _t('Retirer l’accès'), danger: true })) return;
@@ -212,8 +212,8 @@
     function sectionInternet(e, redessiner) {
       const det = elt('details', 'acces-internet');
       det.open = !!e.distance.actif || internetOuvert;
-      det.appendChild(elt('summary', '', e.distance.actif ? _t('🌍 Accès par Internet : ouvert ({0})', e.distance.hote) : _t('🌍 Accès par Internet (pour inviter quelqu’un de chez lui)')));
-      det.appendChild(elt('p', 'petit-texte', _t('Tes invités ouvrent un simple lien https dans leur navigateur : rien à installer chez eux. Ton ordi sert tout; Tailscale Funnel (gratuit) ne fait que relayer. Seules les invitations personnelles entrent par là, jamais le code à 6 chiffres.')));
+      det.appendChild(elt('summary', '', e.distance.actif ? _t('Accès par Internet : ouvert ({0})', e.distance.hote) : _t('Accès par Internet (pour inviter quelqu’un de chez lui)')));
+      det.appendChild(elt('p', 'petit-texte', _t('Tes invités ouvrent un simple lien https dans leur navigateur : rien à installer chez eux. Ton ordinateur sert tout; Tailscale Funnel (gratuit) ne fait que relayer. Seules les invitations personnelles entrent par là, jamais le code à 6 chiffres.')));
       const etat = elt('div', 'acces-etapes'); etat.appendChild(elt('p', 'petit-texte', _t('Vérification de Tailscale…')));
       det.appendChild(etat);
       const remplir = async () => {
@@ -248,11 +248,11 @@
           av = av || elt('div', 'resultat-test ko');
           av.append(elt('p', '', _t('Un ancien relais Funnel vise encore le réseau local de ce PC (réglage de la version 0.7.0). Ferme-le avec cette commande, puis rouvre-le ici :')), ligneCopie('tailscale funnel --https=443 --set-path=/ off'));
         }
-        const etape = (fait, texte, ...extra) => { const li = elt('li', fait ? 'fait' : ''); li.append(elt('span', '', (fait ? '✅ ' : '⬜ ') + texte), ...extra); ol.appendChild(li); };
+        const etape = (fait, texte, ...extra) => { const li = elt('li', fait ? 'fait' : ''); li.append(elt('span', '', (fait ? '✓ ' : '○ ') + texte), ...extra); ol.appendChild(li); };
         // 1. Tailscale
         if (!ts.installe) {
           const a = elt('a', 'bouton petit', _t('Télécharger Tailscale')); a.href = 'https://tailscale.com/download'; a.target = '_blank'; a.rel = 'noopener noreferrer';
-          etape(false, _t('Installe Tailscale sur CET ordi et connecte-toi (une seule fois).'), a);
+          etape(false, _t('Installe Tailscale sur CET ordinateur et connecte-toi (une seule fois).'), a);
         } else etape(ts.connecte, ts.connecte ? _t('Tailscale est installé et connecté ({0}).', ts.nom) : _t('Tailscale est installé mais pas connecté : ouvre-le et connecte-toi.'));
         // 2. interrupteur + adresse publique : la porte de ReelCortex (point d'entrée Internet sur ce PC)
         const hote = document.createElement('input'); hote.type = 'text'; hote.className = 'champ-texte'; hote.placeholder = 'mon-pc.mon-reseau.ts.net';

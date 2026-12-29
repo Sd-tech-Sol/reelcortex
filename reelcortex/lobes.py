@@ -95,9 +95,9 @@ def ajouter(cfg: Config, chemin: str, nom: str = "") -> dict:
     for l in lobes:
         deja = Path(l["chemin"])
         if deja == p:
-            raise ValueError(tl("Ce dossier est déjà relié (lobe « {0} »).", l['nom']))
+            raise ValueError(tl("Ce dossier est déjà relié (« {0} »).", l['nom']))
         if deja in p.parents or p in deja.parents:
-            raise ValueError(tl("Ce dossier recoupe le lobe « {0} » déjà relié.", l['nom']))
+            raise ValueError(tl("Ce dossier recoupe le cerveau « {0} » déjà relié.", l['nom']))
     lobe = {
         "id": uuid.uuid4().hex[:10],
         "nom": (nom or p.name).strip()[:60] or p.name,
@@ -140,7 +140,7 @@ def modifier(cfg: Config, ident: str, **champs) -> dict:
     if not lobe:
         raise KeyError(ident)
     if lobe.get("genre") == "reseau" and champs.get("depot_autorise"):
-        raise ValueError("Un lobe réseau est en lecture seule : pas de dépôt.")
+        raise ValueError("Un cerveau relié par le réseau est en lecture seule : pas de dépôt.")
     if "ia_peut_lire" in champs:
         if not isinstance(champs["ia_peut_lire"], bool):
             raise ValueError(tl("oui/non attendu"))
@@ -203,7 +203,7 @@ def retirer(cfg: Config, ident: str) -> bool:
 # ------------------------------------------------------------------ index d'un lobe
 def _fichier_index(cfg: Config, ident: str) -> Path:
     if not re.fullmatch(r"[0-9a-f]{10}", ident):
-        raise ValueError(tl("identifiant de lobe invalide"))
+        raise ValueError(tl("identifiant de cerveau relié invalide"))
     return cfg.interne / "lobes" / f"{ident}.sqlite"
 
 
@@ -332,7 +332,7 @@ def indexer(cfg: Config, lobe: dict, arret: threading.Event | None = None,
             pass
     racine = Path(lobe["chemin"])
     if not racine.is_dir():
-        raise FileNotFoundError(tl("Le dossier du lobe « {0} » est introuvable : {1}", lobe['nom'], racine))
+        raise FileNotFoundError(tl("Le dossier du cerveau relié « {0} » est introuvable : {1}", lobe['nom'], racine))
     db = _base(cfg, lobe["id"])
     connus = {r[0]: (r[1], r[2]) for r in db.execute("SELECT chemin, mtime, taille FROM docs")}
     meta = dict(db.execute("SELECT cle, valeur FROM meta"))
@@ -553,8 +553,25 @@ def graphe_lobe(cfg: Config, lobe: dict, maximum: int = 2500, max_dossiers: int 
             "nb_dossiers": len(chemins_dossiers), "nouveaux": nv.get("", 0), "present": Path(lobe["chemin"]).is_dir()}
 
 
+PARTIELS_MAX = 8
+
+
+def _presque_tous(db: sqlite3.Connection, termes: list[str]) -> set[int]:
+    """Documents qui ont la plupart des mots (deux au moins, et la moitié ou plus). Un seul mot commun ne dit rien."""
+    compte: dict[int, int] = {}
+    for terme in termes:
+        for rowid, in db.execute("SELECT rowid FROM textes WHERE textes MATCH ?", (terme,)):
+            compte[rowid] = compte.get(rowid, 0) + 1
+    return {r for r, k in compte.items() if k >= 2 and 2 * k >= len(termes)}
+
+
 def chercher(cfg: Config, requete: str, n: int = 20) -> list[dict]:
-    mots = [m for m in re.findall(r"\w+", sans_accents(requete).lower()) if len(m) > 1]
+    """Les documents qui ont tous les mots utiles; sinon, quelques-uns qui en ont la plupart, marqués `moins: True`
+    (TASK-123 : montrés à part, après les autres). « pour », « avec », « un » ne comptent pas."""
+    from .recherche_ia import VIDES  # ici : ce module importe déjà celui-ci
+
+    tous = [m for m in re.findall(r"\w+", sans_accents(requete).lower()) if len(m) > 1]
+    mots = [m for m in tous if m not in VIDES] or tous
     if not mots:
         return []
     racines = [(m[:-1] if len(m) > 4 and m[-1] in "sx" else m) for m in mots]
@@ -564,19 +581,20 @@ def chercher(cfg: Config, requete: str, n: int = 20) -> list[dict]:
         if not _fichier_index(cfg, l["id"]).exists():
             continue
         db = _base(cfg, l["id"])
-        for operateur in (" AND ", " OR "):
-            lignes = db.execute(
-                "SELECT t.chemin, d.titre, d.genre, snippet(textes, 2, '[', ']', ' … ', 14), bm25(textes, 0, 8.0, 1.0) s "
-                "FROM textes t JOIN docs d ON d.chemin = t.chemin WHERE textes MATCH ? ORDER BY s LIMIT ?",
-                (operateur.join(termes), n)).fetchall()
-            if lignes:
-                break
+        sql = ("SELECT t.rowid, t.chemin, d.titre, d.genre, snippet(textes, 2, '[', ']', ' … ', 14), bm25(textes, 0, 8.0, 1.0) s "
+               "FROM textes t JOIN docs d ON d.chemin = t.chemin WHERE textes MATCH ? ORDER BY s LIMIT ?")
+        lignes, moins = db.execute(sql, (" AND ".join(termes), n)).fetchall(), False
+        if not lignes and len(termes) > 1:
+            gardes, moins = _presque_tous(db, termes), True
+            if gardes:
+                lignes = [x for x in db.execute(sql, (" OR ".join(termes), max(n, 400))) if x[0] in gardes][:PARTIELS_MAX]
         db.close()
-        for chemin, titre, genre, extrait, score in lignes:
+        for _, chemin, titre, genre, extrait, score in lignes:
             resultats.append({"lobe": l["id"], "lobe_nom": l["nom"], "couleur": l["couleur"], "chemin": chemin,
-                              "titre": titre, "genre": genre, "extrait": extrait, "score": score})
-    resultats.sort(key=lambda r: r["score"])
-    return resultats[:n]
+                              "titre": titre, "genre": genre, "extrait": extrait, "score": score, **({"moins": True} if moins else {})})
+    resultats.sort(key=lambda r: (bool(r.get("moins")), r["score"]))
+    complets = [r for r in resultats if not r.get("moins")]
+    return (complets + [r for r in resultats if r.get("moins")][:PARTIELS_MAX])[:n]
 
 
 def documents(cfg: Config, lobe: dict, dossier: str | None = None, n: int = 60) -> list[dict]:

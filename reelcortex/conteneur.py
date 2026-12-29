@@ -58,8 +58,8 @@ def trouver(choix: str = "auto", trouver_exe=shutil.which, executer=subprocess.r
     if vus:
         raise ErreurConteneur(t("{0} est installé mais ne répond pas : ouvre Docker Desktop (ou démarre Podman), "
                                 "puis relance le labo.", " / ".join(vus)))
-    raise ErreurConteneur(t("Le labo exécute le code d'une mutation seulement dans un conteneur isolé : installe "
-                            "Docker Desktop ou Podman, puis relance le labo. Rien n'a été exécuté."))
+    raise ErreurConteneur(t("Le labo exécute le code d'une amélioration seulement dans un conteneur isolé : installe Docker "
+                            "Desktop ou Podman, puis relance le labo. Rien n'a été exécuté."))
 
 
 def nom_image(exigences: list[str], depart: str = IMAGE_DEPART, contraintes: list[str] = ()) -> str:

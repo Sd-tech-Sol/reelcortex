@@ -221,7 +221,7 @@ def fermeture(exigences: list[Requirement], roues: dict[str, list[dict]], deja: 
             except InvalidVersion:
                 ok = False
             if not ok:
-                conflits.append(t("{0} {1} est en service; la mutation demande {2}", nom, deja[nom], str(req)))
+                conflits.append(t("{0} {1} est en service; l'amélioration demande {2}", nom, deja[nom], str(req)))
                 continue
             for x in requises_installees(nom):  # ses exigences, avec les marqueurs de CET ordinateur
                 r2 = _exigence_installee(x)

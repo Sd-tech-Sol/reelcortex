@@ -37,7 +37,7 @@ def test_mutation_graphique_proposee_appliquee_annulee(tmp_path):
     assert apparence.lire(cfg)["forme_neurone"] == "sphere"
     assert mutations.lire(cfg, p["id"])["statut"] == "annulee"
     textes = [e["texte"] for e in evolution.lire(cfg) if e["type"] == "mutation"]
-    assert len(textes) == 3 and textes[1].startswith("Mutation appliquée")
+    assert len(textes) == 3 and textes[1].startswith("Amélioration appliquée")
 
 
 def test_mutation_outil_prepare_un_mandat_sans_rien_installer(tmp_path):

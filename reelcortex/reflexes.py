@@ -30,7 +30,7 @@ def _valider(r: dict) -> dict:
     titre = " ".join(str(r.get("titre", "")).split())[:80]
     texte = " ".join(str(r.get("texte", "")).split())[:2000]
     if not titre or not texte:
-        raise ValueError(t("Un réflexe a besoin d'un titre et d'une consigne."))
+        raise ValueError(t("Une consigne enregistrée a besoin d'un titre et d'un texte."))
     ident = str(r.get("id") or uuid.uuid4().hex[:10])
     if not re.fullmatch(r"[a-z0-9]{1,20}", ident):
         ident = uuid.uuid4().hex[:10]
@@ -46,7 +46,7 @@ def lister() -> list[dict]:
 
 def enregistrer(liste: list) -> list[dict]:
     if not isinstance(liste, list) or len(liste) > 200:
-        raise ValueError(t("Liste de réflexes invalide."))
+        raise ValueError(t("Liste de consignes invalide."))
     propres = [_valider(r) for r in liste]
     _fichier().parent.mkdir(parents=True, exist_ok=True)
     _fichier().write_text(json.dumps(propres, ensure_ascii=False, indent=1), encoding="utf-8")

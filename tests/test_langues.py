@@ -197,7 +197,7 @@ def test_cli_alias_anglais(tmp_path, monkeypatch, capsys, reglages):
     assert cli.main(["--brain", str(cerveau), "status"]) == 0
     assert "Fiches faites" in capsys.readouterr().out
     assert cli.main(["--brain", str(cerveau), "mutations", "list"]) == 0
-    assert "Aucune mutation" in capsys.readouterr().out
+    assert "Aucune amélioration" in capsys.readouterr().out
     assert cli.main(["--brain", str(cerveau), "ouvrir", "--pas-de-navigateur"]) == 0  # le français marche encore
 
 

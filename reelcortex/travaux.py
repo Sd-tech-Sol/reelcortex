@@ -30,8 +30,9 @@ CONSEILS = [
     (("timed out", "timeout", "getaddrinfo", "connection", "network", "temporary failure"),
      _t("Problème de connexion Internet. Vérifie ta connexion, puis Réessayer.")),
     (("limite d'utilisation atteinte", "usage limit reached on"),
-     _t("Ton abonnement d'IA a atteint sa limite. Ce n'est pas un échec de la vidéo : elle reste dans la file et "
-        "repartira toute seule à l'heure de reprise (ou avec un moteur de relève, Réglages › Moteur IA).")),
+     _t("Ton abonnement d'IA a atteint sa limite. Ce n'est pas un échec de la vidéo : elle reste dans la "
+        "file et repartira automatiquement à l'heure de reprise (ou avec un moteur de secours, Réglages "
+        "› Moteur IA).")),
     (("usage limit", "hour limit", "out of usage credits", "rate limit", "hit your limit"),
      _t("Limite d'utilisation de l'IA atteinte (ancien essai). Réessayer quand l'abonnement est rechargé.")),
     (("claude code", "`claude`"), _t("Le moteur Claude Code ne répond pas : ouvre Réglages › Moteur IA et clique sur Tester.")),
@@ -166,7 +167,8 @@ class Ouvrier:
                     pipeline.verrou_traitement(cfg) as rafraichir:
                 self._traiter(cfg, rafraichir)
         except pipeline.DejaEnCours as e:
-            self.publier("erreur", message=str(e), conseil=t("Regarde s’il y a une autre fenêtre « ReelCortex » ouverte. Si rien n’avance nulle part, réessaie dans 3 minutes : un traitement figé est remplacé tout seul."))
+            self.publier("erreur", message=str(e), conseil=t("Regarde s’il y a une autre fenêtre « ReelCortex » ouverte. Si rien n’avance nulle part, "
+                                                             "réessaie dans 3 minutes : un traitement figé est remplacé automatiquement."))
         except Exception as e:  # le moteur ne démarre pas, etc. : rien n'est marqué en échec
             import traceback
             self.publier("erreur", message=str(e), conseil=conseil(str(e)),
@@ -198,7 +200,7 @@ class Ouvrier:
                 m.verifier()
                 return leger(m)
             for c in mondes.proposer_nouveaux(cfg, categories, fabrique):
-                self.publier("info", source=None, texte=t("✨ Nouveau monde proposé pour « {0} » : ouvre son monde pour le voir.", c))
+                self.publier("info", source=None, texte=t("Nouveau monde proposé pour « {0} » : ouvre son monde pour le voir.", c))
         except Exception:  # noqa: BLE001 — jamais bloquant
             return
 
@@ -231,7 +233,7 @@ class Ouvrier:
                 if nom == noms[0] and not epuises:
                     raise  # le moteur de cette voie ne démarre pas du tout : erreur claire, rien en échec
                 refuses.add(nom)
-                self.publier("info", source=None, voie=voie, texte=t("Relève {0} indisponible : {1}", nom, e))
+                self.publier("info", source=None, voie=voie, texte=t("Moteur de secours {0} indisponible : {1}", nom, e))
                 continue
             return nom, m
         return None, None

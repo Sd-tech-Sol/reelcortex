@@ -104,6 +104,20 @@ def test_relier_indexer_chercher_sans_rien_modifier(client):
     assert (cfg.interne / "lobes" / f"{lobe['id']}.sqlite").exists()
 
 
+def test_un_mot_en_commun_ne_suffit_pas(client):
+    """TASK-123 : « pour », « avec », « un » faisaient sortir 50 documents sans rapport, avant les fiches un peu moins proches."""
+    c, cfg, dossier = client
+    c.post("/api/lobes", json={"chemin": str(dossier)}, headers=H)
+    c.app.state.indexeur.attendre(20)
+    cherche = lambda q: c.get("/api/chercher", params={"q": q}).json()["lobes"]  # noqa: E731
+    assert cherche("un jugement pour nous avec une girafe") == []  # un seul mot utile commun
+    exact = cherche("le jugement est favorable")
+    assert exact and exact[0]["chemin"] == "pieces/jugement.pdf"
+    partiel = cherche("jugement favorable demain")  # deux mots sur trois : montré, mais à part
+    assert [(x["chemin"], x["moins"]) for x in partiel] == [("pieces/jugement.pdf", True)]
+    assert "moins" not in cherche("jugement favorable")[0]
+
+
 def test_ouvrir_et_montrer_seulement_des_documents(client, monkeypatch):
     c, cfg, dossier = client
     lobe = c.post("/api/lobes", json={"chemin": str(dossier)}, headers=H).json()

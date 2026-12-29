@@ -220,9 +220,9 @@ def test_lisez_moi_nomme_les_vrais_menus():
     js = (racine / "web" / "atelier.js").read_text(encoding="utf-8")
     en = json.loads((racine / "langues" / "en.json").read_text(encoding="utf-8"))
     onglet = next(l for l in js.splitlines() if "sectionSauvegarde()" in l and "ONGLETS" in l)
-    assert "_t('⭐ Essentiel')" in onglet
-    for fr, nom in (("⭐ Essentiel", "Essentiel"), ("☁️ Sauvegarde dans ton nuage", "Sauvegarde dans ton nuage"),
+    assert "_t('Essentiel')" in onglet
+    for fr, nom in (("Essentiel", "Essentiel"), ("Sauvegarde dans le nuage", "Sauvegarde dans le nuage"),
                     ("Restaurer une sauvegarde…", "Restaurer une sauvegarde…")):
         assert f"_t('{fr}')" in js and nom in s.LISEZ_MOI
-        assert en[fr].lstrip("⭐☁️ ").strip() in s.LISEZ_MOI
+        assert en[fr] in s.LISEZ_MOI
     assert "Cerveaux" not in s.LISEZ_MOI and "Brains" not in s.LISEZ_MOI

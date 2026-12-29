@@ -205,7 +205,7 @@ def test_gestes_risques_signales_et_confirmation_exigee(tmp_path):
     c = r["controle"]
     assert c["verdict"] == "Douteux"
     assert any("shell" in s["texte"] and s["ligne"].startswith("os.system") for s in c["signaux"])
-    with pytest.raises(labo.ErreurLabo, match="douteux"):
+    with pytest.raises(labo.ErreurLabo, match="à vérifier"):
         labo.integrer(cfg, "m1", empreinte=_empreinte(cfg), mode="source", racine=racine)
     assert labo.integrer(cfg, "m1", empreinte=_empreinte(cfg), confirmer=True, mode="source", racine=racine)["mode"] == "source"
 
@@ -311,7 +311,7 @@ def test_mutation_non_approuvee_ou_graphique_refusee(tmp_path):
     with pytest.raises(labo.ErreurLabo):
         labo.executer_labo(cfg, "m1")
     cfg2 = _cerveau(tmp_path / "b", genre="graphique")
-    assert "graphique" in labo.peut_lancer(mutations.lire(cfg2, "m1"))
+    assert "visuelle" in labo.peut_lancer(mutations.lire(cfg2, "m1"))
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="liens symboliques souvent interdits sans droits sous Windows")

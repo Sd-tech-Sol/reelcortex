@@ -60,7 +60,7 @@
 
   // ------------------------------------------------------------ squelette
   const racine = elt('section', 'tableau'); racine.id = 'tableau'; racine.hidden = true;
-  racine.setAttribute('aria-label', _t('Tableau de bord : ce que tu as appris'));
+  racine.setAttribute('aria-label', _t('Tableau de bord : toutes les fiches'));
   const cote = elt('nav', 'tb-cote'); cote.setAttribute('aria-label', _t('Domaines'));
   const principal = elt('div', 'tb-principal');
   const tete = elt('header', 'tb-tete');
@@ -155,7 +155,7 @@
   function carteDocument(x) {
     const b = bouton('tb-carte'); b.style.setProperty('--c', x.couleur || 'var(--accent)');
     const corps = elt('div', 'tb-carte-corps');
-    const ligne = elt('div', 'tb-carte-ligne'); ligne.append(elt('span', 'tb-type', _t('Lobe {0}', x.lobe_nom || '')));
+    const ligne = elt('div', 'tb-carte-ligne'); ligne.append(elt('span', 'tb-type', _t('Cerveau relié · {0}', x.lobe_nom || '')));
     corps.append(ligne, elt('h3', '', x.titre || x.chemin));
     if (x.extrait) corps.append(elt('p', '', x.extrait));
     const v = elt('div', 'tb-vignette sans-image'); v.append(icone('document'));
@@ -235,7 +235,7 @@
       cote.append(elt('div', 'tb-cote-titre', _t('Cerveaux reliés')));
       for (const l of lobes) {
         const b = entree(l.nom, l.docs, false, () => { if (S().choisirVue) S().choisirVue(l.id); montrerGraphe(); }, l.couleur, 'tb-lobe');
-        b.title = _t('Voir ce lobe dans le graphe'); cote.append(b);
+        b.title = _t('Voir ce cerveau relié dans le graphe'); cote.append(b);
       }
     }
   }
@@ -254,7 +254,7 @@
   }
   function vide() {
     titre.textContent = _t('Ton cerveau est encore vide');
-    sousTitre.textContent = _t('Donne-lui une vidéo : colle un lien ou glisse un fichier n’importe où sur la page.');
+    sousTitre.textContent = _t('Ajoute une vidéo : colle un lien ou glisse un fichier n’importe où sur la page.');
     filtres.replaceChildren(); outils.hidden = true;
     const b = bouton('bouton principal tb-apprendre', _t('+ Apprendre une vidéo'));
     b.addEventListener('click', () => document.getElementById('btn-apprendre')?.click());
@@ -275,29 +275,34 @@
     if (etat.requete) {  // résultats de recherche, tous domaines confondus
       const fichesDe = (ids) => (ids || []).map((id) => ns.find((n) => n.id === id)).filter(Boolean);
       const fiches = fichesDe(etat.resultats && etat.resultats.fiches), moins = fichesDe(etat.resultats && etat.resultats.moins);
-      const docs = etat.resultats ? etat.resultats.docs : [];
+      const tousDocs = etat.resultats ? etat.resultats.docs : [], docs = tousDocs.filter((x) => !x.moins), docsMoins = tousDocs.filter((x) => x.moins);
       titre.textContent = _t('Résultats pour « {0} »', etat.requete);
       const k = fiches.length + docs.length;
-      sousTitre.textContent = !etat.resultats ? _t('Recherche…') : k ? _t('{0} trouvé{1} dans tes fiches et tes lobes', k, k > 1 ? 's' : '') : moins.length ? _t('Rien de très proche. Peut-être :') : _t('Aucune fiche ne correspond. Essaie un autre mot ou un synonyme.');
+      sousTitre.textContent = !etat.resultats ? _t('Recherche…') : k ? _t('{0} trouvé{1} dans tes fiches et tes cerveaux reliés', k, k > 1 ? 's' : '') : moins.length || docsMoins.length ? _t('Aucun résultat exact. Suggestions :') : _t('Aucune fiche ne correspond. Essaie un autre mot ou un synonyme.');
       filtresTypes([...fiches, ...moins]);
       const l = parType(fiches);
       if (l.length) contenu.append(etat.mode === 'lexique' ? lexique(l, true) : grille(l));
-      if (docs.length && !etat.type) { const g = elt('div', 'tb-grille'); docs.forEach((x) => g.append(carteDocument(x))); contenu.append(section(_t('Dans tes lobes'), docs.length, [g])); }
+      if (docs.length && !etat.type) { const g = elt('div', 'tb-grille'); docs.forEach((x) => g.append(carteDocument(x))); contenu.append(section(_t('Dans tes cerveaux reliés'), docs.length, [g])); }
       const lm = parType(moins);  // un peu moins proches (TASK-122) : après tout le reste, plus discrètes
-      if (lm.length) { const s = k ? section(_t('Un peu moins proches'), lm.length, [montrer(lm)]) : montrer(lm); s.classList.add('tb-moins'); contenu.append(s); }
+      const dm = etat.type ? [] : docsMoins;
+      if (lm.length || dm.length) {
+        const blocs = lm.length ? [montrer(lm)] : [];
+        if (dm.length) { const g = etat.mode !== 'lexique' && lm.length ? blocs[0] : elt('div', 'tb-grille'); dm.forEach((x) => g.append(carteDocument(x))); if (g !== blocs[0]) blocs.push(g); }
+        const s = elt('div', 'tb-moins'); s.append(...(k ? [section(_t('Autres résultats'), lm.length + dm.length, blocs)] : blocs)); contenu.append(s);
+      }
       return;
     }
 
     if (etat.portee === 'tout') {
       const rs = regions();
-      titre.textContent = _t('Ce que tu as appris');
+      titre.textContent = _t('Toutes les fiches');
       const derniere = [...ns].sort(parDate)[0];
       sousTitre.textContent = [_t('{0} dans {1}', _tp(ns.length, 'fiche'), _tp(rs.length, 'domaine')),
         derniere && derniere.date ? _t('dernière ajoutée le {0}', jour(derniere.date)) : ''].filter(Boolean).join(' · ');
       filtresTypes(ns);
       if (etat.type || etat.mode === 'lexique') { contenu.append(montrer(parType(ns))); return; }
       const recentes = [...ns].sort(parDate).slice(0, 4);
-      contenu.append(section(_t('Récemment appris'), null, [grille(recentes)]));
+      contenu.append(section(_t('Ajouts récents'), null, [grille(recentes)]));
       for (const r of rs) {
         const liste = ns.filter((n) => n.categorie === r.nom).sort(parDate);
         const voir = bouton('tb-voir', _t('Tout voir ({0}) ›', liste.length)); voir.addEventListener('click', () => choisir(r.nom));

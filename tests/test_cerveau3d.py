@@ -111,7 +111,7 @@ def test_lois_d_interface():
     assert "width: 66px; height: 66px" in css and "min-height: 52px" in css  # Fitts : grandes cibles
     assert ".c3d-attente" in css and ".c3d.c3d-pret .c3d-attente" in css  # Doherty : jamais d'écran vide
     assert "étape {0} sur 5" in js and ".c3d-progres" in css  # goal-gradient
-    assert "function feter(" in js and "Séance finie" in js  # peak-end
+    assert "function feter(" in js and "Traitement terminé" in js  # peak-end
     assert "if (!plusBoite.hidden) { e.preventDefault(); fermerPlus();" in js  # Jakob : Échap ferme le menu
     t = lire("tableau.js")
     assert "vue-autres" in t and "vGraphe.hidden = !(!etat.ouvert && !atlas && !c3d)" in t  # Graphe et Atlas derrière « ⋯ »

@@ -35,3 +35,13 @@ def test_premier_argument_toujours_litteral():
 def test_cles_sans_echappement_casse():
     for fr in EN:
         assert not re.search(r"[a-z]u20[0-9a-f]{2}", fr), f"échappement unicode cassé : {fr!r}"
+
+
+def test_les_textes_restent_professionnels():
+    """Choix d'OWNER (TASK-124) : pas de mots familiers ni d'emojis colorés dans les textes de l'application."""
+    interdits = re.compile(r"\bordis?\b|\bapplis?\b|\bta mère\b|\bla mère\b|\btoute?s? seule?s?\b|réflexe|immunitaire|\bmutations?\b|"
+                           "[\U0001F300-\U0001FAFF⚡⏳⏹✨⭐☁✅]", re.I)
+    lobes = re.compile(r"\blobes?\b(?! (frontal|occipital|pariétal|temporal))", re.I)
+    fautifs = [k for k in cles.toutes()
+               if interdits.search(k.replace("s2b mutations", "")) or (lobes.search(k) and "hémisphères" not in k)]
+    assert not fautifs, fautifs[:10]

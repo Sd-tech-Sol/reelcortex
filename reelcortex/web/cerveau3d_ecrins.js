@@ -47,7 +47,7 @@
 
   // chaque option : sa lueur, son titre, une phrase, et ce qu'elle dit d'elle en ce moment
   const OPTIONS = {
-    apprendre: { teinte: '#f2c94c', titre: _t('Apprendre'), phrase: _t('Donne-lui des liens, des vidéos ou des documents : il les lit et les range.'),
+    apprendre: { teinte: '#f2c94c', titre: _t('Apprendre'), phrase: _t('Ajoute des liens, des vidéos ou des documents.'),
       chiffres: async () => {
         const tr = (C3D()._etat && C3D()._etat().travail) || null, n = nombre('#badge-file');
         const lignes = [];
@@ -61,24 +61,24 @@
         lignes.push(n ? _t('{0} en attente', n) : _t('Rien en attente'));
         return lignes;
       } },
-    fiches: { teinte: '#6fe3ff', titre: _t('Fiches'), phrase: _t('Tout ce que ton cerveau a retenu.'),
+    fiches: { teinte: '#6fe3ff', titre: _t('Fiches'), phrase: _t('Toutes tes fiches, par domaine.'),
       chiffres: () => { const d = (S().donnees && S().donnees()) || {}; return [_t('{0} fiches', (d.neurones || []).length), _t('{0} domaines', (d.regions || []).length)]; } },
     boite: { teinte: '#b69cff', titre: _t('Boîte à outils'), phrase: _t('Les prompts, skills et outils tirés de tes vidéos ou ajoutés par toi.'),
       chiffres: async () => {
         try { const d = await fetch('/api/boite').then((r) => r.json()); const e = d.elements || [];
           return [_t('{0} outils', e.length), _t('{0} adoptés', e.filter((x) => x.etat === 'adopte').length)]; } catch { return []; }
       } },
-    evolution: { teinte: '#6ee7a8', titre: _t('Évolution'), phrase: _t('Ce qu’il a appris, jour après jour.'),
-      chiffres: () => { const s = ((S().donnees && S().donnees()) || {}).stade; return s ? [_t('Stade {0} : {1}', s.niveau, s.nom), s.prochain_seuil ? _t('prochain stade à {0} fiches', s.prochain_seuil) : _t('stade le plus haut')] : []; } },
-    mutations: { teinte: '#ff8fd0', titre: _t('Mutations'), phrase: _t('Ses idées pour améliorer l’application. Rien ne change sans ton accord.'), garderResume: true,
-      chiffres: () => { const n = nombre('#badge-mutations'); return [n ? _t('{0} idées à regarder', n) : _t('Aucune nouvelle idée')]; } },
+    evolution: { teinte: '#6ee7a8', titre: _t('Évolution'), phrase: _t('Historique des ajouts.'),
+      chiffres: () => { const s = ((S().donnees && S().donnees()) || {}).stade; return s ? [_t('Niveau {0} : {1}', s.niveau, s.nom), s.prochain_seuil ? _t('prochain niveau à {0} fiches', s.prochain_seuil) : _t('niveau maximal')] : []; } },
+    mutations: { teinte: '#ff8fd0', titre: _t('Auto-amélioration'), phrase: _t('Améliorations proposées. Rien ne change sans ton accord.'), garderResume: true,
+      chiffres: () => { const n = nombre('#badge-mutations'); return [n ? _t('{0} propositions', n) : _t('Aucune nouvelle proposition')]; } },
     reglages: { teinte: '#9fb4ff', titre: _t('Réglages'), phrase: _t('Tout s’enregistre dès que tu changes quelque chose.'), chiffres: () => [] },
     apparence: { teinte: '#ffb38a', titre: _t('Apparence'), phrase: _t('Couleurs, fonds et lumière : seulement la façon de montrer tes fiches.'), chiffres: () => [] },
-    plus: { teinte: '#cfe6ff', titre: _t('Plus'), phrase: _t('Le reste de ton cerveau, rangé par usage.'), chiffres: () => [] },
+    plus: { teinte: '#cfe6ff', titre: _t('Plus'), phrase: _t('Autres outils.'), chiffres: () => [] },
     fiche: { teinte: '#6fe3ff', titre: null, phrase: null, chiffres: () => [] },
     lobes: { teinte: '#8fe3ff', titre: null, phrase: null, chiffres: () => [] },
     aide: { teinte: '#cfe6ff', titre: null, phrase: null, chiffres: () => [] },
-    journal: { teinte: '#9fb4ff', titre: _t('Journal'), phrase: _t('Ce que le cerveau a fait, et ses erreurs.'), chiffres: () => [] },
+    journal: { teinte: '#9fb4ff', titre: _t('Journal'), phrase: _t('Activité et erreurs.'), chiffres: () => [] },
     projets: { teinte: '#7fd6ff', titre: _t('Mes projets'), phrase: _t('Tes projets de code et leur cerveau.'), chiffres: () => [] },
     nouveau: { teinte: '#6ee7a8', titre: _t('Nouveau cerveau'), phrase: _t('Un cerveau ou un projet de plus, depuis tes modèles.'), chiffres: () => [] },
     fenetre: { teinte: '#8fe3ff', titre: null, phrase: null, chiffres: () => [] },
@@ -302,7 +302,7 @@
     let liste = [], montrees = 0;
     function montrerMoins(l) {
       titreMoins.hidden = grilleMoins.hidden = !l.length;
-      titreMoins.textContent = liste.length ? _t('Un peu moins proches') : _t('Rien de très proche. Peut-être :');
+      titreMoins.textContent = liste.length ? _t('Autres résultats') : _t('Aucun résultat exact. Suggestions :');
       if (l.length) { vide.hidden = true; sousTitre.hidden = sousTitre.hidden || !liste.length; }
       grilleMoins.replaceChildren(...l.map((f) => carte(f, couleur.get(f.categorie), dom ? f.sous_categorie || nomDom : libelle.get(f.categorie))));
     }
@@ -317,7 +317,7 @@
       domaines.hidden = !!q; sousTitre.hidden = !!dom && !q;
       sousTitre.textContent = q ? _t('Résultats') : _t('Les plus récentes');
       vide.hidden = !!l.length;
-      vide.textContent = !fiches.length ? _t('Ton cerveau est encore vide. Donne-lui une vidéo à apprendre : sa première fiche apparaîtra ici.')
+      vide.textContent = !fiches.length ? _t('Ton cerveau est encore vide. Ajoute une vidéo : la première fiche apparaîtra ici.')
         : !q ? (galerieCle === 'boite' ? _t('Ta boîte à outils est encore vide.') : _t('Aucune fiche ici pour l’instant.'))
           : dom ? _t('Rien dans {0} pour « {1} ».', nomDom, q) : _t('Aucune fiche ne correspond. Essaie un autre mot.');
       const dehors = dom && q ? fiches.filter((f) => !ici(f) && contient(f, mots)).length : 0;

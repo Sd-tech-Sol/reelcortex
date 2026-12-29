@@ -8,7 +8,7 @@
 
 Le deuxième cerveau libre (open source) qui regarde et lit pour toi. Garde un Reel, un cours de deux heures ou un PDF
 « pour plus tard » : ReelCortex en fait une fiche claire et cherchable, et l'allume comme un point dans un cerveau 3D
-que tu peux explorer. Local d'abord et privé : des fichiers Markdown, sur ton ordi.
+que tu peux explorer. Local d'abord et privé : des fichiers Markdown, sur ton ordinateur.
 
 [![Télécharger](https://img.shields.io/github/v/release/Sd-tech-Sol/reelcortex?label=T%C3%A9l%C3%A9charger&style=for-the-badge&color=7c5cff&logo=github)](https://github.com/Sd-tech-Sol/reelcortex/releases/latest)
 [![Démo en direct](https://img.shields.io/badge/D%C3%A9mo_en_direct-rien_%C3%A0_installer-2dd4bf?style=for-the-badge&logo=googlechrome&logoColor=white)](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)
@@ -39,7 +39,7 @@ que tu peux explorer. Local d'abord et privé : des fichiers Markdown, sur ton o
 <td width="33%" valign="top"><b>🧠 Un cerveau à explorer</b><br>Chaque fiche est un point lumineux dans un vrai cerveau humain en 3D, une région par sujet. Un tableau, un graphe et un atlas sont à un clic.</td>
 </tr>
 <tr>
-<td valign="top"><b>🔒 À toi, et privé</b><br>Du Markdown sur ton disque, sans compte ni télémétrie. La transcription se fait sur ton ordi; l'IA, tu la choisis, jusqu'au 100 % hors ligne.</td>
+<td valign="top"><b>🔒 À toi, et privé</b><br>Du Markdown sur ton disque, sans compte ni télémétrie. La transcription se fait sur ton ordinateur; l'IA, tu la choisis, jusqu'au 100 % hors ligne.</td>
 <td valign="top"><b>🔗 Tes autres seconds cerveaux</b><br>Relie un coffre Obsidian ou n'importe quel dossier : lu sur place, jamais modifié, cherché avec le reste.</td>
 <td valign="top"><b>☁️ Téléphone, portable, nuage</b><br>Un compagnon téléphone qui marche hors ligne, un 2e ordinateur tenu à jour, et une sauvegarde chiffrée dans ton propre nuage.</td>
 </tr>
@@ -61,40 +61,40 @@ tiennent dans environ 100 Mo.
 
 | Tu lui donnes | Ce que fait ReelCortex | Ce que la fiche garde |
 |---|---|---|
-| Un lien de vidéo courte (Reel, TikTok, Short) | La télécharge un moment, transcrit la voix sur ton ordi, choisit des images clés, fait écrire la fiche par ton IA | Le lien bien visible, le créateur, la durée |
+| Un lien de vidéo courte (Reel, TikTok, Short) | La télécharge un moment, transcrit la voix sur ton ordinateur, choisit des images clés, fait écrire la fiche par ton IA | Le lien bien visible, le créateur, la durée |
 | Un lien de vidéo longue (YouTube, documentaire, cours, conférence) | Pareil, en 480p au plus après 20 minutes; une longue transcription est lue par parties, puis une seule fiche est écrite à partir de toutes, avec plus d'images | Le lien, le créateur, la durée, la date de publication; des sections avec des repères comme `[12:30]` |
 | Un fichier vidéo (MP4, AVI, MKV, MOV…) | Pareil, sans rien télécharger | Le nom du fichier, sa durée et son poids, la date d'ajout |
 | Un document (PDF, Word, OpenDocument) | Lit le texte page par page et les images contenues dans un PDF; un long document est lu par parties | Le nom du fichier, le nombre de pages, la date; des repères comme `[p. 4]` |
 | Un prompt ou un skill à toi (texte collé, `.md`, `.prompt`, un `SKILL.md`, un paquet `.skill`) | Ton IA choisit son genre et son domaine dans la boîte à outils IA (un existant ou un nouveau) et écrit un court mode d'emploi; le texte lui-même n'est jamais réécrit, installé ni exécuté | À quoi il sert, quand et comment t'en servir, ce qu'il faut remplir avant, un exemple, et le texte exact |
 | Un export Messenger ou Facebook | Trouve tous les liens de vidéo qu'il contient et les met dans la file | (chaque lien devient sa propre fiche) |
-| Un dossier que tu as déjà (coffre Obsidian, notes, documents) | Le relie comme *lobe* en lecture seule : indexé et cherchable, jamais déplacé ni modifié | (tes fichiers restent tels quels) |
+| Un dossier que tu as déjà (coffre Obsidian, notes, documents) | Le relie en lecture seule : indexé et cherchable, jamais déplacé ni modifié | (tes fichiers restent tels quels) |
 
-## Tout reste sur ton ordi
+## Tout reste sur ton ordinateur
 
 - **Tes fiches sont de simples fichiers, dans un dossier que tu choisis.** Du Markdown avec de petites images WebP, un
   dossier par domaine. Ouvre-les dans n'importe quel éditeur ou dans [Obsidian](https://obsidian.md), sauvegarde-les en
   copiant le dossier, synchronise-les comme tu veux. Désinstaller ReelCortex les laisse où elles sont.
-- **Une copie dans ton propre nuage, si tu veux.** Réglages › Essentiel › *Sauvegarde dans ton nuage* : choisis ton
+- **Une copie dans ton propre nuage, si tu veux.** Réglages › Essentiel › *Sauvegarde dans le nuage* : choisis ton
   dossier OneDrive, Google Drive, Dropbox ou iCloud Drive (ou une clé USB). Seul ce qui a changé est recopié, rien
   n'est jamais effacé de la sauvegarde, et elle peut être chiffrée avec un mot de passe pour que le nuage ne puisse pas
-  la lire. *Restaurer une sauvegarde* refait le cerveau sur un nouvel ordi. C'est ton service de nuage qui envoie les
+  la lire. *Restaurer une sauvegarde* refait le cerveau sur un nouvel ordinateur. C'est ton service de nuage qui envoie les
   fichiers : rien ne passe par un serveur à nous.
-- **Lire, chercher et parcourir marchent hors ligne.** L'application tourne sur ton propre ordi (`127.0.0.1`); le
+- **Lire, chercher et parcourir marchent hors ligne.** L'application tourne sur ton propre ordinateur (`127.0.0.1`); le
   tableau, la recherche, le graphe et l'atlas n'ont pas besoin d'Internet.
-- **Apprendre peut aussi être 100 % local.** La voix est transcrite sur ton ordi par Whisper. Avec le moteur gratuit
-  [Ollama](https://ollama.com), la fiche est écrite sur ton ordi aussi : dépose des fichiers vidéo ou des PDF et rien ne
+- **Apprendre peut aussi être 100 % local.** La voix est transcrite sur ton ordinateur par Whisper. Avec le moteur gratuit
+  [Ollama](https://ollama.com), la fiche est écrite sur ton ordinateur aussi : dépose des fichiers vidéo ou des PDF et rien ne
   sort de la machine. Un lien a besoin d'Internet seulement pour télécharger sa vidéo; Claude et Codex sont des services
   en ligne que tu choisis d'utiliser.
 - **Pas de compte, pas de serveur à nous, pas de télémétrie.** De lui-même, le programme cherche seulement une mise à
   jour une fois par jour (tu peux l'éteindre) et, quand une vidéo propose un outil, lit ce dépôt ou ce paquet sans
   jamais l'exécuter. La liste complète est dans la [FAQ](#faq).
 - **Ton téléphone et tes invités n'accèdent à ton cerveau que si tu actives les appareils reliés**, sur le Wi-Fi de
-  la maison après jumelage (ou par Tailscale si tu le mets en place toi-même). C'est ton ordi qui sert tout; rien n'est
+  la maison après jumelage (ou par Tailscale si tu le mets en place toi-même). C'est ton ordinateur qui sert tout; rien n'est
   copié dans un nuage.
 
 ## Tes autres seconds cerveaux
 
-Tu gardes déjà des notes ailleurs ? Dans Réglages › Cerveaux, relie n'importe quel dossier comme *lobe* : un coffre
+Tu gardes déjà des notes ailleurs ? Dans Réglages › Cerveaux, relie n'importe quel dossier : un coffre
 Obsidian, un dossier de notes Markdown ou texte, des PDF, des documents Word, des courriels (`.eml`) ou des pages web.
 ReelCortex le lit **sur place** : rien n'est déplacé, renommé ni modifié, et les nouveaux fichiers sont repris tout
 seuls. Ses documents sont cherchés avec tes fiches vidéo, listés sous *Cerveaux reliés* dans Fiches et montrés dans le
@@ -107,7 +107,7 @@ Dans Réglages › 🤝 IA, coche ce qu'une autre IA peut voir : sujet par sujet
 **Brancher à Claude Desktop**, ou copie la commande affichée pour Claude Code. Claude peut alors chercher dans ton
 cerveau avant d'aller ailleurs, lire ce que tu as partagé, et ajouter des fiches neuves au modèle de ReelCortex,
 marquées de son nom. Il ne modifie et n'efface jamais une fiche, et décocher coupe l'accès tout de suite. Le
-connecteur tourne seulement sur ton ordi (`s2b mcp`) : rien n'est ouvert sur le réseau.
+connecteur tourne seulement sur ton ordinateur (`s2b mcp`) : rien n'est ouvert sur le réseau.
 
 ## Du lien à la fiche
 
@@ -122,7 +122,7 @@ ReelCortex s’ouvre sur **Cerveau** : un vrai cerveau humain en 3D, vu de face,
 Chaque domaine vit dans sa région et chaque fiche y est un point de lumière. Les noms n’apparaissent qu’au survol;
 clique une fiche pour l’ouvrir, ou une région pour y plonger et voir la liste de ses fiches. Pendant qu’une vidéo
 s’apprend, l’activité voyage en direct d’une région à l’autre, étape par étape. Tout le reste est dans sept options
-autour du cerveau : **Apprendre**, Fiches, Boîte à outils, Évolution, Mutations, Réglages et **Plus** (cerveaux reliés,
+autour du cerveau : **Apprendre**, Fiches, Boîte à outils, Évolution, Auto-amélioration, Réglages et **Plus** (cerveaux reliés,
 appareils, apparence, autres vues).
 
 | | |
@@ -156,20 +156,20 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
 
 | | |
 |---|---|
-| ![Une fiche recette avec quantités estimées et étapes](docs/images/note.webp) | <img src="docs/images/phone_offline.webp" alt="L’appli du téléphone, hors ligne, avec sa copie du cerveau" width="230"> |
+| ![Une fiche recette avec quantités estimées et étapes](docs/images/note.webp) | <img src="docs/images/phone_offline.webp" alt="L’application du téléphone, hors ligne, avec sa copie du cerveau" width="230"> |
 | **Une fiche recette.** Les quantités estimées sont marquées ≈. | **Téléphone.** Parcours, cherche et envoie des vidéos; il garde une copie lisible hors ligne. |
 | ![Tri rapide : décide une vidéo à la fois](docs/images/quick_sort.webp) | ![Réglages d’apprentissage : plusieurs moteurs d’IA en parallèle](docs/images/learn_night.webp) |
-| **Tri rapide.** Des centaines de liens? Décide avant d’apprendre. | **Toute la nuit.** Plusieurs moteurs d’IA côte à côte; il reprend tout seul. |
+| **Tri rapide.** Des centaines de liens? Décide avant d’apprendre. | **Toute la nuit.** Plusieurs moteurs d’IA côte à côte; il reprend automatiquement. |
 | ![Un sujet : de nouvelles vidéos proposées chaque jour](docs/images/learn_topic.webp) | ![La boîte à outils IA : prompts et skills de tes vidéos](docs/images/toolbox.webp) |
 | **Apprendre un sujet.** Il propose de nouvelles vidéos chaque jour; tu les approuves. | **Boîte à outils IA.** Les prompts et skills de tes vidéos, à essayer et adopter. |
 | ![Cerveaux reliés : d’autres dossiers de notes à côté de ton cerveau](docs/images/linked_brains.webp) | ![La recherche trouve une fiche à partir d’un mot qu’elle contient](docs/images/search.webp) |
 | **Cerveaux reliés.** Un coffre Obsidian ou n’importe quel dossier, lu sur place. | **Recherche.** Trouve une fiche à partir de n’importe quel mot qu’elle contient. |
-| ![Un 2e ordinateur relié au ReelCortex principal](docs/images/second_computer.webp) | ![Appareils : jumeler un téléphone ou un ordi avec un code QR](docs/images/devices.webp) |
+| ![Un 2e ordinateur relié au ReelCortex principal](docs/images/second_computer.webp) | ![Appareils : jumeler un téléphone ou un ordinateur avec un code QR](docs/images/devices.webp) |
 | **Un 2e ordinateur.** Sa propre copie, mise à jour aux quelques minutes. | **Appareils.** Jumelage par code QR ou code à six chiffres. |
 | ![L’Atlas : une étoile par domaine](docs/images/atlas.webp) | ![Un domaine en système solaire de sous-domaines](docs/images/atlas_system.webp) |
 | **L’Atlas.** Tes domaines en étoiles. | **Un domaine, un système solaire.** Chaque planète est un sous-domaine. |
-| ![Mutations : des idées pour améliorer l’appli](docs/images/mutations.webp) | ![Nouveau cerveau : un cerveau de fiches ou un projet de code](docs/images/new_project.webp) |
-| **Mutations.** Des idées pour améliorer l’appli; rien ne change sans ton accord. | **Autres cerveaux et projets.** À partir de tes modèles. |
+| ![Auto-amélioration : des idées pour améliorer l’application](docs/images/mutations.webp) | ![Nouveau cerveau : un cerveau de fiches ou un projet de code](docs/images/new_project.webp) |
+| **Auto-amélioration.** Des idées pour améliorer l’application; rien ne change sans ton accord. | **Autres cerveaux et projets.** À partir de tes modèles. |
 
 ## Fonctions
 
@@ -189,7 +189,7 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
 - **Un cerveau qui grandit.** Il commence par une cellule et grandit à chaque vidéo : régions, synapses, stades,
   ligne du temps de l'évolution, et neurones qui naissent en direct pendant le traitement.
 - **D’autres vues, si tu veux.** Sous **Plus**, les mêmes fiches en graphe de neurones (2D ou 3D) ou en Atlas spatial (étoiles et planètes).
-- **Veille.** Le cerveau 3D en plein écran, qui s’illumine au son de la musique de ton ordi.
+- **Veille.** Le cerveau 3D en plein écran, qui s’illumine au son de la musique de ton ordinateur.
 - **File d'apprentissage facile.** Colle des liens ou glisse des vidéos, des documents et des exports Messenger
   n'importe où sur la page. Voies parallèles, tri rapide, doublons détectés, messages d'erreur clairs avec un bouton
   *Réessayer*.
@@ -198,34 +198,33 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
   temps ou de page.
 - **La source, toujours.** Chaque fiche montre d'où elle vient : le lien de la vidéo bien visible, ou le nom, la
   durée, le poids et la date du fichier.
-- **Cerveaux reliés.** Affiche un autre cerveau, un coffre Obsidian ou n'importe quel dossier comme *lobe* du tien,
-  en lecture seule.
-  Le texte de ses photos, captures d'écran et PDF numérisés est lu sur ton ordinateur, pour pouvoir le chercher aussi.
+- **Cerveaux reliés.** Affiche un autre cerveau, un coffre Obsidian ou n'importe quel dossier dans le tien,
+  en lecture seule. Le texte de ses photos, captures d'écran et PDF numérisés est lu sur ton ordinateur, pour pouvoir le chercher aussi.
 - **Ouvre tout de suite ce que tu viens d’apprendre.** Les fiches arrivent en haut d’Apprendre dès qu’elles sont
   écrites, avec *Ouvrir la fiche*.
-- **Il apprend toute la nuit, et tout seul.** Plusieurs moteurs d’IA côte à côte, qui reprennent d’eux-mêmes après une
+- **Il apprend toute la nuit, automatiquement.** Plusieurs moteurs d’IA côte à côte, qui reprennent d’eux-mêmes après une
   limite d’utilisation ou un redémarrage; donne-lui un sujet et il te propose de nouvelles vidéos chaque jour, à
   approuver.
 - **Boîte à outils IA.** Les prompts et skills que tes vidéos enseignent, gardés pour les essayer et les adopter;
   ajoute les tiens en les collant dans Apprendre.
 - **Compagnon téléphone.** Jumelle ton téléphone par code QR; il parcourt, cherche, envoie des vidéos et garde une
   copie lisible hors ligne.
-- **Sauvegarde dans ton nuage.** Une copie automatique dans ton dossier OneDrive, Google Drive, Dropbox ou iCloud
-  Drive, chiffrée si tu veux, et restaurée d'un coup sur un nouvel ordi.
+- **Sauvegarde dans le nuage.** Une copie automatique dans ton dossier OneDrive, Google Drive, Dropbox ou iCloud
+  Drive, chiffrée si tu veux, et restaurée d'un coup sur un nouvel ordinateur.
 - **Un 2e ordinateur.** Relie un portable à ton ReelCortex principal : sa propre copie, mise à jour aux quelques
   minutes.
 - **Ton IA, ton choix.** Claude Code, Codex, l'API Anthropic ou un modèle Ollama 100 % local.
 - **S'améliorer, en sécurité.** Quand une vidéo montre un outil ou une idée utile, le cerveau peut proposer une
-  *mutation*. Dépôts et paquets cités passent d'abord par un *système immunitaire*. Une mutation d'apparence
-  s'essaie et s'annule; une mutation d'outil passe au **labo** : ton agent d'IA (Claude Code, Codex) la code dans une
+  amélioration. Dépôts et paquets cités passent d'abord par un *contrôle de sécurité*. Une amélioration d'apparence
+  s'essaie et s'annule; une amélioration d'outil passe au **labo** : ton agent d'IA (Claude Code, Codex) la code dans une
   copie du programme, les changements sont contrôlés et les tests roulent dans un conteneur isolé (Docker Desktop ou
   Podman, sans réseau). Tu lis le diff avant de l'intégrer (ou de l'annuler plus tard), dans une copie git, un dossier
-  source ou une version installée (uv, pipx, pip). Rien n'est jamais installé ni lancé sur ton ordi sans toi.
+  source ou une version installée (uv, pipx, pip). Rien n'est jamais installé ni lancé sur ton ordinateur sans toi.
 - **Anglais et français**, selon la langue de ton système.
 
 ## Sous le capot
 
-ReelCortex est une appli web locale : un serveur Python sur `127.0.0.1` et une interface dans le navigateur, emballée
+ReelCortex est une application web locale : un serveur Python sur `127.0.0.1` et une interface dans le navigateur, emballée
 pour Windows, macOS et Linux.
 
 ```mermaid
@@ -234,7 +233,7 @@ flowchart LR
         A["Lien ou fichier vidéo"]
         P["PDF, Word, OpenDocument"]
     end
-    subgraph Local["Sur ton ordi"]
+    subgraph Local["Sur ton ordinateur"]
         B["yt-dlp<br/>téléchargement temporaire"]
         C["Whisper<br/>voix → texte"]
         D["Images clés<br/>doublons retirés"]
@@ -266,7 +265,7 @@ lecture sur chaque partie, puis écrit la fiche à partir de toutes.
 | **Sécurité** | N'écoute que `127.0.0.1` par défaut; protections contre le DNS rebinding et le CSRF; accès aux fichiers limité au dossier du cerveau; le contenu des vidéos est une donnée, jamais une consigne; secrets gardés hors du cerveau; aucune télémétrie. Voir le [modèle de menace](SECURITY.fr.md#modèle-de-menace-résumé) |
 | **Appareils** | Téléphone et 2e ordinateur jumelés par code à usage unique ou QR, sur le réseau local ou Tailscale, avec jetons révocables; le téléphone garde une copie hors ligne |
 | **Sauvegarde** | Copie incrémentale vers un dossier synchronisé; chiffrement AES-256-GCM facultatif avec une clé tirée par scrypt, noms de fichiers cachés aussi; n'efface jamais |
-| **Auto-amélioration** | Les « mutations » proposées passent par un *système immunitaire* statique, puis sont codées et testées dans un conteneur isolé avant que tu lises le diff |
+| **Auto-amélioration** | Les améliorations proposées passent par un *contrôle de sécurité* statique, puis sont codées et testées dans un conteneur isolé avant que tu lises le diff |
 | **Langues** | Français et anglais, interface et fiches |
 | **Versions** | Installateur Windows, scripts d'installation et paquets Python fabriqués par la CI, avec `SHA256SUMS.txt`; les mises à jour ne touchent jamais tes fiches |
 
@@ -466,9 +465,9 @@ s2b --help                  toutes les commandes
 </details>
 
 <details>
-<summary><b>Veille : son de l’ordi et plein écran sur tous les écrans</b></summary>
+<summary><b>Veille : son de l’ordinateur et plein écran sur tous les écrans</b></summary>
 
-La veille peut suivre la musique qui joue sur l’ordi : sous Windows (WASAPI) et Linux (PulseAudio/PipeWire). Sur
+La veille peut suivre la musique qui joue sur l’ordinateur : sous Windows (WASAPI) et Linux (PulseAudio/PipeWire). Sur
 Mac, utilise le micro ou le son d’un onglet. Pour un vrai plein écran sur tous tes écrans d’un coup, applique la
 politique Chrome/Edge de ton système dans `outils/chrome/` (`.reg` sous Windows, `linux/`, `macos/`).
 </details>
@@ -480,7 +479,7 @@ Les téléphones (iPhone et Android) sont des **compagnons** d'un ordinateur de 
 
 1. Sur l'ordinateur : **Réglages → Appareils**, active **Relier mes appareils**, puis clique sur **Jumeler un appareil**.
 2. Scanne le **code QR** avec ton téléphone, sur le même Wi-Fi (loin de la maison : Tailscale).
-3. Ajoute la page à ton écran d'accueil : elle s'utilise comme une appli.
+3. Ajoute la page à ton écran d'accueil : elle s'utilise comme une application.
 
 Depuis le téléphone, tu parcours et cherches ton cerveau, lis tes fiches et envoies des vidéos à l'ordinateur
 (Android : menu *Partager*; iPhone : un Raccourci iOS). Quand l'ordinateur le permet, le téléphone **garde aussi une
@@ -502,19 +501,19 @@ choisis dans les Réglages.
 | **Claude Code** (par défaut) | Un forfait Claude qui inclut Claude Code, et Claude Code installé | Compris dans l'usage de ton forfait | Images choisies, transcription et métadonnées envoyées à Anthropic |
 | **Codex** | Un forfait ChatGPT qui inclut Codex, et Codex installé | Compris dans l'usage de ton forfait | Pareil, vers OpenAI |
 | **API Anthropic** | Une clé API | À l'usage (facturé par Anthropic) | Pareil, vers Anthropic |
-| **Ollama** | [Ollama](https://ollama.com) et un modèle de vision | Gratuit | **Rien ne quitte ton ordi** |
+| **Ollama** | [Ollama](https://ollama.com) et un modèle de vision | Gratuit | **Rien ne quitte ton ordinateur** |
 
-La transcription (Whisper) se fait toujours sur ton ordi. Quand un abonnement atteint sa limite d'usage, la file peut
+La transcription (Whisper) se fait toujours sur ton ordinateur. Quand un abonnement atteint sa limite d'usage, la file peut
 se mettre en pause et reprendre plus tard d'elle-même.
 
 **Ollama sans terminal :** choisis Ollama dans les Réglages. S'il n'est pas installé, un bouton ouvre sa page de
 téléchargement officielle; une fois lancé, un autre bouton télécharge le modèle de vision (environ 6 Go) avec une barre
 de progression. Les fiches sont moins bonnes qu'avec Claude ou Codex, et une carte NVIDIA de 8 Go est idéale
-(**Tester mon ordi** te le dit).
+(**Tester mon ordinateur** te le dit).
 
 ## Confidentialité
 
-- **Local d'abord.** Tes fiches sont des fichiers sur ton ordi. Pas de compte, pas de nuage, aucun serveur à nous.
+- **Local d'abord.** Tes fiches sont des fichiers sur ton ordinateur. Pas de compte, pas de nuage, aucun serveur à nous.
 - **Aucune télémétrie, aucune statistique.** À part ton moteur IA et les plateformes vidéo, l'application ne contacte
   GitHub que pour les mises à jour (désactivable) et pour lire un outil qu'une vidéo suggère, sans l'exécuter. Voir la
   [FAQ](#faq) pour la liste complète.
@@ -530,12 +529,12 @@ Détails et modèle de menace : [SECURITY.fr.md](SECURITY.fr.md).
 | Fonction | Windows | Linux | macOS | Téléphone |
 |---|---|---|---|---|
 | Cerveau 3D, graphe, atlas, recherche | ✅ | ✅ | ✅ | ✅ 2D par défaut, 3D si l'appareil suit |
-| Ajouter des vidéos | ✅ | ✅ | ✅ | Partager → envoyé à l'ordi jumelé |
-| Moteur IA (Claude Code, Codex, API, Ollama) | ✅ | ✅ | ✅ | Par l'ordi jumelé |
-| Veille au son de l'ordi | ✅ (WASAPI) | ✅ (PulseAudio/PipeWire) | Micro ou onglet seulement, sauf outil en plus (BlackHole) | Micro seulement |
+| Ajouter des vidéos | ✅ | ✅ | ✅ | Partager → envoyé à l'ordinateur jumelé |
+| Moteur IA (Claude Code, Codex, API, Ollama) | ✅ | ✅ | ✅ | Par l'ordinateur jumelé |
+| Veille au son de l'ordinateur | ✅ (WASAPI) | ✅ (PulseAudio/PipeWire) | Micro ou onglet seulement, sauf outil en plus (BlackHole) | Micro seulement |
 | Veille plein écran multi-écrans | ✅ (politique `.reg`) | ✅ (politique Chrome JSON, `sudo`) | ✅ (profil / `defaults`), non testé | Un écran |
-| Partage direct depuis l'appli vidéo | — | — | — | Android : menu *Partager* · iPhone : Raccourci iOS |
-| Installation | Installeur `.exe` ou une commande | Une commande | Une commande | Lien ou QR depuis l'ordi |
+| Partage direct depuis l'application vidéo | — | — | — | Android : menu *Partager* · iPhone : Raccourci iOS |
+| Installation | Installeur `.exe` ou une commande | Une commande | Une commande | Lien ou QR depuis l'ordinateur |
 
 macOS et iPhone n'ont pas encore été testés par les mainteneurs sur de vrais appareils (les tests tournent sur macOS
 dans l'intégration continue). Tes retours sont les bienvenus.
@@ -558,7 +557,7 @@ l'application, [ouvre un ticket](https://github.com/Sd-tech-Sol/reelcortex/issue
 
 1. [yt-dlp](https://github.com/yt-dlp/yt-dlp) la télécharge dans un dossier temporaire (720p au plus, 480p pour une
    vidéo de plus de 20 minutes).
-2. Whisper transforme la parole en texte **sur ton ordinateur**. Il reconnaît la langue tout seul.
+2. Whisper transforme la parole en texte **sur ton ordinateur**. Il reconnaît la langue automatiquement.
 3. Environ une image par seconde est prise (moins sur une vidéo longue), les quasi-doublons sont retirés, et jusqu'à
    16 images sont gardées pour l'IA (environ une toutes les 3 minutes sur une vidéo longue, jusqu'à 32).
 4. Ton moteur d'IA reçoit la transcription, le titre, l'auteur, la description et le lien, ces images et la liste de
@@ -573,7 +572,7 @@ l'application, [ouvre un ticket](https://github.com/Sd-tech-Sol/reelcortex/issue
 <summary><b>Et un PDF ou un document Word ?</b></summary>
 
 Glisse-le sur la page (ou dans le dossier de dépôt). ReelCortex lit son texte page par page et, pour un PDF, les
-images qu'il contient (schémas, photos; les petites icônes et les logos répétés sont ignorés), tout sur ton ordi. Ton
+images qu'il contient (schémas, photos; les petites icônes et les logos répétés sont ignorés), tout sur ton ordinateur. Ton
 moteur d'IA reçoit ce texte, avec des repères de page `[p. N]`, et jusqu'à 16 de ces images, et écrit une seule fiche
 (par parties quand le document est long). Le document n'est pas recopié dans la fiche : celui que tu glisses sur la
 page est ensuite rangé dans le dossier des traités, comme une vidéo, et la fiche dit de quel fichier et de combien de
@@ -633,8 +632,8 @@ Claude Code et Codex en parallèle, les 218 dernières vraies vidéos ont donné
   le tri rapide.
 - **Vers GitHub :** la recherche de mise à jour, au plus une fois par jour. Elle demande seulement la dernière
   version publiée. Tu peux l'éteindre dans les Réglages.
-- **Vers GitHub, PyPI ou npm :** quand une vidéo montre un outil et que l'IA le propose comme idée pour ton cerveau
-  (une *mutation*), le système immunitaire télécharge ce dépôt ou ce paquet pour le lire. Il n'est jamais exécuté ni
+- **Vers GitHub, PyPI ou npm :** quand une vidéo montre un outil et que l'IA le propose comme amélioration pour
+  ton cerveau, le contrôle de sécurité télécharge ce dépôt ou ce paquet pour le lire. Il n'est jamais exécuté ni
   installé.
 
 Rien d'autre ne sort sans que tu l'actives : appareils reliés, sujets en mode autodidacte (une recherche YouTube
@@ -666,7 +665,7 @@ Pas pendant l'écriture des fiches. Claude Code est lancé avec le seul outil **
 sable **en lecture seule**, et l'API et Ollama ne reçoivent que du texte et des images. Ils renvoient la fiche sous
 forme de texte, et c'est ReelCortex qui écrit le fichier.
 
-Les *mutations* (idées que le cerveau propose pour s'améliorer) ne s'appliquent jamais sans ton clic. Les mutations
+Les améliorations que le cerveau propose ne s'appliquent jamais sans ton clic. Les améliorations
 d'outil sont codées dans une copie du programme, et leurs tests tournent dans un conteneur sans réseau. Tu lis les
 changements avant de les intégrer, et tu peux les annuler.
 </details>
@@ -740,7 +739,7 @@ contient un `AGENTS.md` qui explique comment chercher).
 <summary><b>Quelles langues comprend-il ?</b></summary>
 
 L'interface est en français et en anglais. Les vidéos peuvent être dans toute langue que Whisper comprend; il la
-reconnaît tout seul. Les fiches sont écrites dans la langue des fiches du cerveau (la langue de l'interface au moment
+reconnaît automatiquement. Les fiches sont écrites dans la langue des fiches du cerveau (la langue de l'interface au moment
 de sa création); tu peux la changer avec `langue_fiches` dans les réglages du cerveau (`s2b config --ouvrir`).
 </details>
 
@@ -748,7 +747,7 @@ de sa création); tu peux la changer avec `langue_fiches` dans les réglages du 
 <summary><b>Puis-je avoir plusieurs cerveaux ?</b></summary>
 
 Oui. Change dans **Réglages → Cerveau → Changer de dossier…**, ou ouvre-en un directement avec
-`s2b --cerveau <dossier> ouvrir`. Tu peux aussi afficher un autre cerveau ou dossier dans le tien comme *lobe*, en
+`s2b --cerveau <dossier> ouvrir`. Tu peux aussi afficher un autre cerveau ou dossier dans le tien, en
 lecture seule.
 </details>
 
@@ -795,7 +794,7 @@ modèle Whisper `base` (Réglages) est plus rapide que le `small` par défaut.
 <details>
 <summary><b>Ça marche sur Mac et Linux ?</b></summary>
 
-Oui, avec les mêmes fonctions sauf une : sous macOS, l'écran de veille ne peut pas suivre le son de l'ordi sans un
+Oui, avec les mêmes fonctions sauf une : sous macOS, l'écran de veille ne peut pas suivre le son de l'ordinateur sans un
 périphérique audio virtuel comme BlackHole; il utilise alors le micro ou le son d'un onglet (voir
 [Plateformes](#plateformes)). Les tests automatiques tournent sous Windows, macOS
 et Linux, mais les mainteneurs ne l'ont pas encore essayé sur un vrai Mac. Tes retours sont les bienvenus.

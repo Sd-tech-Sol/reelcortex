@@ -63,7 +63,7 @@ def devenir(ident: str, dossier: str | Path | None = None) -> dict:
     """Cet appareil suit la mère `ident` (déjà jumelée). Le dossier de copie devient son cerveau."""
     d = appareils.distant(ident)
     if not d:
-        raise ValueError("Appareil inconnu : jumelle d'abord cet appareil avec ta mère.")
+        raise ValueError("Appareil inconnu : jumelle d'abord cet appareil avec ton appareil principal.")
     chemin = Path(dossier).expanduser() if dossier else dossier_defaut()
     if not chemin.is_absolute():
         raise ValueError("Choisis un dossier complet (ex. C:\\Users\\toi\\Documents\\ReelCortex).")
@@ -92,7 +92,7 @@ def _clients(m: dict, delai: float):
     """Un client par adresse connue de la mère, la dernière qui a marché d'abord (autorité toujours épinglée)."""
     d = appareils.distant(m["id"])
     if not d:
-        raise cli.ErreurAppareil("La mère n'est plus jumelée : jumelle-la de nouveau dans Réglages › Appareils.")
+        raise cli.ErreurAppareil("L'appareil principal n'est plus jumelé : jumelle-le de nouveau dans Réglages › Appareils.")
     vues, adresses = set(), [d["adresse"], *(m.get("adresses") or [])]
     for a in adresses:
         if a in vues:

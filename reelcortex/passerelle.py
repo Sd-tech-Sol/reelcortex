@@ -76,7 +76,7 @@ def _nom_sur(nom: str) -> str:
 
 def _dossier_depot(cfg: Config, lobe: dict) -> Path:
     if not lobe.get("depot_autorise"):
-        raise PermissionError(tl("Le dépôt n'est pas autorisé pour ce cerveau (Réglages › Lobes ou fenêtre de dépôt)."))
+        raise PermissionError(tl("Le dépôt n'est pas autorisé pour ce cerveau (Réglages › Cerveaux ou fenêtre de dépôt)."))
     rel = lobe.get("depot")
     if rel is None:
         raise ValueError(tl("Choisis d'abord la boîte de dépôt de ce cerveau."))
@@ -249,8 +249,8 @@ def lancer_agent(agent: dict, dossier: Path, consigne: str) -> dict:
         return {"ouvert": agent["nom"], "copier": consigne}
     exe = shutil.which(agent["commande"])
     if not exe:
-        raise FileNotFoundError(tl("« {0} » est introuvable sur cet ordi. Installe {1} "
-                                   "ou corrige sa commande dans Réglages › Agents IA.", agent['commande'], agent['nom']))
+        raise FileNotFoundError(tl("« {0} » est introuvable sur cet ordinateur. Installe {1} ou corrige sa commande dans Réglages › "
+                                   "Agents IA.", agent['commande'], agent['nom']))
     script = Path(exe).suffix.lower() in (".cmd", ".bat")
     args = [exe, *agent.get("arguments", [])]
     copier = None
@@ -269,7 +269,7 @@ def lancer_agent(agent: dict, dossier: Path, consigne: str) -> dict:
     else:
         terminal = shutil.which("x-terminal-emulator") or shutil.which("gnome-terminal") or shutil.which("konsole")
         if not terminal:
-            raise FileNotFoundError(tl("Aucun terminal trouvé sur cet ordi."))
+            raise FileNotFoundError(tl("Aucun terminal trouvé sur cet ordinateur."))
         subprocess.Popen([terminal, "-e", *args], cwd=str(dossier))
     return {"ouvert": agent["nom"], "copier": copier}
 

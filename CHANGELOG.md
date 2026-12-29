@@ -11,6 +11,22 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.17] - 2026-12-29
+
+### Changed
+
+- **Clearer, more professional wording** across the app, in English and French: no more slang, and no more emojis in front of
+  titles and buttons.
+- **New names**: “Mutations” is now “Self-improvement”, “Immune system” is now “Security check”, “Lobes” are now “Linked
+  brains” and “Reflexes” are now “Saved instructions”. They work exactly as before, and so do the `s2b` commands.
+
+### Fixed
+
+- **Searching with a linked brain**: documents sharing only a small word (“for”, “with”) filled the list, ahead of your
+  slightly less close notes. Documents with all your words stay on top; those with most of them go to the lower group, a few
+  only; the rest are gone.
+- **Real titles** of notes are shown in the search list even while you are viewing a linked brain, instead of file names.
+
 ## [0.11.16] - 2026-12-29
 
 ### Changed

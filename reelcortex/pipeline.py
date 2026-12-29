@@ -391,7 +391,7 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
         try:
             prop = mutations.creer(cfg, analyse, fiche.relative_to(cfg.cerveau).as_posix(), source, moteur)
             if prop:
-                progres(0, t("Idée d'évolution pour le cerveau ({0}) : {1} — santé : {2}. À voir dans l'onglet Mutations.",
+                progres(0, t("Amélioration proposée ({0}) : {1} — contrôle de sécurité : {2}. À voir dans Auto-amélioration.",
                              prop['genre'], prop['titre'], immunitaire.nom_verdict(prop['sante']['verdict'])))
         except Exception as e:  # une idée d'évolution ne doit jamais faire échouer une fiche
             print(t("  (idée d'évolution non enregistrée : {0})", e))

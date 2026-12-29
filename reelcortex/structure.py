@@ -18,7 +18,7 @@ INDEX = "00_INDEX_GLOBAL.md"
 ENTETE_LIENS = """# Liens à traiter
 
 Colle ici les liens de vidéos (un par ligne, ou n'importe comment : le programme
-trouve les liens tout seul). Ensuite, lance `s2b traiter`.
+trouve les liens automatiquement). Ensuite, lance `s2b traiter`.
 Les liens sont retirés de ce fichier une fois pris en charge.
 
 <!-- colle sous cette ligne -->
@@ -71,7 +71,7 @@ MODE_EMPLOI = """# Mode d'emploi — Cerveau vidéos
 Tu sauvegardes des vidéos courtes qui t'apprennent quelque chose. Le programme `s2b` :
 
 1. télécharge la vidéo temporairement ;
-2. transcrit la voix sur ton ordi (Whisper) ;
+2. transcrit la voix sur ton ordinateur (Whisper) ;
 3. extrait les images clés (en enlevant les doublons) ;
 4. fait lire le tout à l'IA, qui écrit une fiche : recette avec quantités, étapes illustrées
    d'un nœud, points clés d'une astuce de sécurité, etc. ;

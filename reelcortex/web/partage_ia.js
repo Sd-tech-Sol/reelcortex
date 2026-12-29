@@ -40,18 +40,18 @@
 
   function resume(choix) {
     const n = choix.categories.length, e = choix.ecriture.length, l = Object.keys(choix.lobes).length;
-    if (!n && !l) return _t('🔒 Rien n’est partagé : une IA branchée ne voit rien de ton cerveau.');
+    if (!n && !l) return _t('Rien n’est partagé : une IA connectée ne voit rien de ton cerveau.');
     const parts = [];
     if (n) parts.push(_t('{0} sujet(s) en lecture', n));
     if (e) parts.push(_t('{0} où elle peut ajouter des fiches', e));
     if (l) parts.push(_t('{0} cerveau(x) relié(s)', l));
-    return _t('🤝 Partagé : {0}.', parts.join(', '));
+    return _t('Partagé : {0}.', parts.join(', '));
   }
 
   function section() {
     const s = elt('section', 'reglage bloc-partage-ia');
-    s.append(elt('h2', 'sous-titre', _t('🤝 Partage avec les IA')),
-      elt('p', 'pia-intro', _t('Une autre IA (Claude sur ton ordi, Claude Code…) peut chercher dans ton cerveau avant d’aller ailleurs, et y ajouter des fiches au bon format. Elle ne voit que ce que tu coches ici. Rien n’est coché au départ, et décocher coupe l’accès tout de suite.')));
+    s.append(elt('h2', 'sous-titre', _t('Partage avec les IA')),
+      elt('p', 'pia-intro', _t('Une autre IA (Claude sur ton ordinateur, Claude Code…) peut chercher dans ton cerveau avant d’aller ailleurs, et y ajouter des fiches au bon format. Elle ne voit que ce que tu coches ici. Rien n’est coché au départ, et décocher coupe l’accès tout de suite.')));
     const etat = elt('p', 'pia-etat');
     const corps = elt('div', 'pia-corps');
     const brancher = elt('div', 'pia-brancher');
@@ -141,7 +141,7 @@
 
     function dessinerBrancher(d) {
       const cd = d.claude_desktop;
-      const z = [elt('h3', 'pia-titre', _t('Brancher une IA'))];
+      const z = [elt('h3', 'pia-titre', _t('Connecter une IA'))];
       const carte = elt('div', 'pia-appli');
       carte.appendChild(elt('b', '', 'Claude Desktop'));
       const msg = elt('p', 'pia-etat-appli');
@@ -149,8 +149,8 @@
       const montrer = (e) => {
         if (!e.installe) { msg.textContent = _t('Claude Desktop n’est pas trouvé sur cet ordinateur. Installe-le (claude.ai/download), ouvre-le une fois, puis reviens ici.'); bouton.hidden = true; return; }
         bouton.hidden = false;
-        msg.textContent = e.branche ? _t('✅ Branché. Dans Claude, demande par exemple : « Cherche dans mon cerveau ReelCortex… »') : _t('Pas encore branché.');
-        bouton.textContent = e.branche ? _t('Débrancher') : _t('🔌 Brancher à Claude Desktop');
+        msg.textContent = e.branche ? _t('Connecté. Dans Claude, demande par exemple : « Cherche dans mon cerveau ReelCortex… »') : _t('Pas encore connecté.');
+        bouton.textContent = e.branche ? _t('Déconnecter') : _t('Connecter à Claude Desktop');
         bouton.dataset.action = e.branche ? 'retirer' : 'brancher';
       };
       bouton.addEventListener('click', async () => {
@@ -158,7 +158,7 @@
         try {
           const e = await envoyer(`/api/partage_ia/claude_desktop/${bouton.dataset.action}`);
           montrer(e);
-          toast(e.branche ? _t('Branché : ferme complètement Claude Desktop puis rouvre-le.') : _t('Débranché : ferme et rouvre Claude Desktop.'), VERT);
+          toast(e.branche ? _t('Connecté : ferme complètement Claude Desktop, puis rouvre-le.') : _t('Déconnecté : ferme et rouvre Claude Desktop.'), VERT);
         } catch (err) { toast(err.message, ROUGE); } finally { bouton.disabled = false; }
       });
       montrer(cd);

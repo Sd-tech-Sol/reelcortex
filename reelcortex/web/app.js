@@ -1308,14 +1308,14 @@
     if (!etat.dans && lobeVisite) {
       const c = elt('button', 'ariane-racine', _t('Cerveau')); c.title = _t('Revenir au cerveau (Échap)'); c.addEventListener('click', revenirDuLobe);
       const pt = elt('i'); pt.style.background = etat.donnees.noyauCouleur || '#c9a227';
-      const info = elt('button', 'ariane-ranger', _t('ℹ Infos du lobe'));
+      const info = elt('button', 'ariane-ranger', _t('Infos du cerveau relié'));
       info.addEventListener('click', () => window.dispatchEvent(new CustomEvent('s2b-lobe', { detail: { lobe: etat.vue, dossier: null } })));
       const x = elt('button', 'ariane-x', '✕'); x.title = _t('Revenir au cerveau (Échap)'); x.addEventListener('click', revenirDuLobe);
       z.replaceChildren(c, elt('span', 'ariane-sep', '›'), pt, elt('b', '', etat.donnees.vueLobe.nom), info, x);
       z.hidden = false; return;
     }
     if (!etat.dans) { z.hidden = true; return; }
-    const racine = elt('button', 'ariane-racine', etat.donnees && etat.donnees.vueLobe ? _t("Lobe {0}", etat.donnees.vueLobe.nom) : _t('Cerveau'));
+    const racine = elt('button', 'ariane-racine', etat.donnees && etat.donnees.vueLobe ? _t("Cerveau relié · {0}", etat.donnees.vueLobe.nom) : _t('Cerveau'));
     racine.title = _t('Ressortir (Échap, ou dézoome)');
     racine.addEventListener('click', () => { const k = (etat.pile || []).length; for (let j = 0; j < Math.max(1, k); j++) setTimeout(sortir, j * 30); });
     if (lobeVisite) {
@@ -1334,14 +1334,14 @@
     z.append(elt('span', 'ariane-sep', '›'), point, ici);
     if (etat.dans.type === 'region') {
       const nb = etat.donnees.neurones.filter((x) => x.categorie === etat.dans.categorie).length;
-      const r = elt('button', 'ariane-ranger', _t('🗂 Sous-catégories'));
+      const r = elt('button', 'ariane-ranger', _t('Sous-catégories'));
       r.title = nb >= 12 ? _t('Ranger cette catégorie en sous-catégories (l’IA propose, tu décides)') : _t('Il faut au moins 12 fiches pour ranger en sous-catégories');
       r.disabled = nb < 12;
       r.addEventListener('click', () => window.dispatchEvent(new CustomEvent('s2b-sous-categories', { detail: { categorie: etat.dans.categorie } })));
       z.appendChild(r);
     }
     if (etat.dans.type === 'region' || etat.dans.type === 'sousregion') {  // le monde de la catégorie (cuisine, gym, serveurs…)
-      const mo = elt('button', 'ariane-ranger', _t('🪐 Atlas'));  // TASK-050 : un seul chemin (ciel › planète › blocs › bâtisse)
+      const mo = elt('button', 'ariane-ranger', _t('Atlas'));  // TASK-050 : un seul chemin (ciel › planète › blocs › bâtisse)
       mo.title = _t('Voir cette catégorie dans l’Atlas, puis descendre dans son monde');
       mo.addEventListener('click', () => { if (!window.S2BAtlas) return; const cat = etat.dans.categorie; window.S2BAtlas.ouvrir().then(() => window.S2BAtlas.aller(cat)); });
       z.appendChild(mo);
@@ -1383,9 +1383,9 @@
       : neurone ? `${reg ? reg.libelle : n.categorie} · ${n.type ? nomType(n.type) : _t('fiche')}`
       : n.genre === 'region' ? _t("{0}{1} · clic : entrer dedans", pluriel(n.fiches, 'fiche'), n.sous ? ` · ${pluriel(n.sous, 'sous-catégorie')}` : '')
       : n.genre === 'sousregion' ? _t("Sous-catégorie · {0}", pluriel(n.fiches, 'fiche'))
-      : n.genre === 'lobe' ? _t("Lobe relié · {0}{1} · clic : entrer dedans", pluriel(n.docs, 'document'), n.present === false ? _t(' · dossier introuvable') : '')
+      : n.genre === 'lobe' ? _t("Cerveau relié · {0}{1} · clic : ouvrir", pluriel(n.docs, 'document'), n.present === false ? _t(' · dossier introuvable') : '')
       : n.genre === 'lobedoc' ? _t("Documents de « {0} » ({1}) · clic : entrer dedans", n.dossier, pluriel(n.docs, 'document'))
-      : n.genre === 'dossier' ? `${n.chemin && n.chemin.includes('/') ? n.chemin : _t('Dossier du lobe')} · ${pluriel(n.docs, 'document')}${etat.donnees && etat.donnees.vueLobe ? _t(' · clic : entrer dedans') : ''}`
+      : n.genre === 'dossier' ? `${n.chemin && n.chemin.includes('/') ? n.chemin : _t('Dossier du cerveau relié')} · ${pluriel(n.docs, 'document')}${etat.donnees && etat.donnees.vueLobe ? _t(' · clic : entrer dedans') : ''}`
       : etat.dans ? _t('Clic : ressortir') : _t('Clique pour voir l\'évolution');
     b.appendChild(elt('small', '', sous));
     if (n.nouveaux > 0) b.appendChild(elt('small', 'apercu-nouveau', _t('{0} nouveauté{1} non vue{2}', n.nouveaux, n.nouveaux > 1 ? 's' : '', n.nouveaux > 1 ? 's' : '')));
@@ -1649,7 +1649,7 @@
     const types = { fichier: _t('fichier'), image: _t('image'), média: _t('média'), bureautique: _t('bureautique'),
       code: _t('code'), texte: _t('texte'), pdf: _t('pdf'), document: _t('document'), courriel: _t('courriel') };
     const type = Object.hasOwn(types, d.genre) ? types[d.genre] : d.genre;
-    puce.replaceChildren(point, _t('Lobe {0} · {1}', d.lobe_nom, type));
+    puce.replaceChildren(point, _t('Cerveau relié · {0} · {1}', d.lobe_nom, type));
     $('#fiche-titre').textContent = d.titre;
     $('#fiche-resume').textContent = d.chemin;
     etat.ouvert = { genre: 'document', lobe, chemin };
@@ -1701,7 +1701,7 @@
   function afficherStatut(d) {
     majFonds();  // couleurs des régions connues : le fond s'y accorde
     const s = d.stade;
-    $('#stade').textContent = d.vueLobe ? s.nom : _t("Stade {0} · {1}", s.niveau, s.nom);
+    $('#stade').textContent = d.vueLobe ? s.nom : _t("Niveau {0} · {1}", s.niveau, s.nom);
     const c = $('#compteurs');
     c.replaceChildren();
     const ajout = (n, mot) => { c.append(elt('b', '', String(n)), ` ${_tm(n, mot)}`); };
@@ -1715,7 +1715,7 @@
       ajout(d.regions.length, 'région'); c.append(' · ');
       ajout(d.synapses.length, 'synapse');
       c.append(document.createElement('br'),
-        s.prochain_seuil ? _t("Prochain stade à {0} fiches", s.prochain_seuil) : _t('Stade maximal atteint'));
+        s.prochain_seuil ? _t("Prochain niveau à {0} fiches", s.prochain_seuil) : _t('Niveau maximal atteint'));
     }
     const seuils = [0, 1, 10, 50, 200];
     const bas = seuils[s.niveau] || 0;
@@ -1734,7 +1734,7 @@
     if (etat.dans) {
       const haut = (etat.pile || []).length ? etat.pile[etat.pile.length - 1].dans : null;
       const retour = elt('li', 'legende-retour');
-      retour.append(elt('span', 'fleche', '↑'), elt('span', '', haut ? haut.titre : (d.vueLobe ? _t("Lobe {0}", d.vueLobe.nom) : _t('Tout le cerveau'))));
+      retour.append(elt('span', 'fleche', '↑'), elt('span', '', haut ? haut.titre : (d.vueLobe ? _t("Cerveau relié · {0}", d.vueLobe.nom) : _t('Tout le cerveau'))));
       retour.title = _t('Remonter d’un niveau (Échap)'); retour.addEventListener('click', sortir);
       ul.appendChild(retour);
       const ici = elt('li', 'legende-ici');
@@ -1784,7 +1784,7 @@
       const cl = couleurLobe(l);
       const p = elt('span', 'point'); p.style.background = cl; p.style.boxShadow = `0 0 8px ${cl}`;
       li.append(p, elt('span', '', l.nom), elt('span', 'nb', String(l.docs)));
-      li.title = _t('Lobe relié (autre cerveau)');
+      li.title = _t('Cerveau relié');
       li.addEventListener('click', () => cliquer(etat.noeuds.get(`lobe:${l.id}`)));
       ul.appendChild(li);
     }
@@ -1799,13 +1799,13 @@
       const r = await api(`/api/chercher?q=${encodeURIComponent(q)}&n=50`);
       const docs = r.lobes || [];
       etat.recherche = etat.donnees && etat.donnees.vueLobe
-        ? new Set(docs.filter((x) => x.lobe === etat.vue).map((x) => x.chemin))
+        ? new Set(docs.filter((x) => x.lobe === etat.vue && (!x.moins || docs.every((y) => y.moins))).map((x) => x.chemin))
         : new Set((r.resultats.some((x) => !x.moins) ? r.resultats.filter((x) => !x.moins) : r.resultats).map((x) => x.chemin));
-      const n = r.resultats.filter((x) => !x.moins).length + docs.length || r.resultats.length;
+      const n = [...r.resultats, ...docs].filter((x) => !x.moins).length || r.resultats.length + docs.length;
       $('#compteur-recherche').textContent = n ? _t("{0} trouvé{1}", n, n > 1 ? 's' : '') : _t('aucun résultat');
       // les fiches un peu moins proches (TASK-122) toujours à la fin, dans un groupe à part
-      const fiches = r.resultats.map((x) => ({ ...x, genre: 'fiche' }));
-      etat.resultats = [...fiches.filter((x) => !x.moins), ...docs.map((x) => ({ ...x, genre: 'document', type: x.genre })), ...fiches.filter((x) => x.moins)];
+      const ensemble = [...r.resultats.map((x) => ({ ...x, genre: 'fiche' })), ...docs.map((x) => ({ ...x, genre: 'document', type: x.genre }))];
+      etat.resultats = [...ensemble.filter((x) => !x.moins), ...ensemble.filter((x) => x.moins)];
       etat.requete = q;
       afficherResultats();
       if ($('#panneau-resultats').classList.contains('ouvert')) remplirListe();
@@ -1817,7 +1817,7 @@
     if (x.genre === 'fiche') { const n = etat.noeuds.get(x.chemin); if (n) voler(n); ouvrirFiche(x.chemin); }
     else ouvrirDocument(x.lobe, x.chemin);
   }
-  const titreMoins = (forts) => (forts ? _t('Un peu moins proches') : _t('Rien de très proche. Peut-être :'));
+  const titreMoins = (forts) => (forts ? _t('Autres résultats') : _t('Aucun résultat exact. Suggestions :'));
   function afficherResultats() {
     const liste = $('#resultats-recherche');
     liste.replaceChildren();
@@ -1826,10 +1826,12 @@
     for (const x of montres) {
       if (x.moins && x === moins[0]) liste.appendChild(elt('li', 'titre-moins', titreMoins(forts.length)));
       const li = elt('li', x.moins ? 'moins' : '');
-      const titre = x.genre === 'fiche' ? ((etat.noeuds.get(x.chemin) || {}).titre || x.chemin) : x.titre;
-      const etiquette = elt('span', 'source-resultat', x.genre === 'fiche' ? _t('Fiche vidéo') : _t("Lobe {0}", x.lobe_nom));
+      const etiquette = elt('span', 'source-resultat', x.genre === 'fiche' ? _t('Fiche vidéo') : _t("Cerveau relié · {0}", x.lobe_nom));
       etiquette.style.setProperty('--c', x.genre === 'fiche' ? couleurRegion(x.categorie) : x.couleur);
-      li.append(etiquette, elt('b', '', titre));
+      const titre = elt('b', '', titreResultat(x));
+      // la vue montre un cerveau relié : le graphe ne connaît pas les fiches, leur vrai titre vient d'elles
+      if (x.genre === 'fiche' && !etat.noeuds.has(x.chemin)) apercuFiche(x.chemin).then((a) => { if (a.titre) titre.textContent = a.titre; });
+      li.append(etiquette, titre);
       if (x.extrait) li.appendChild(elt('small', '', x.extrait.replace(/[\[\]]/g, '')));
       li.addEventListener('mousedown', (e) => { e.preventDefault(); ouvrirResultat(x); });
       liste.appendChild(li);
@@ -1911,7 +1913,7 @@
     const n = L2.items.length;
     $('#resultats-titre').textContent = `« ${L2.requete} »`;
     const nMoins = L2.items.filter((x) => x.moins).length, forts = n - nMoins;
-    $('#resultats-compte').textContent = !n ? _t('Aucun résultat') : [forts ? _t("{0} résultat{1}", forts, forts > 1 ? 's' : '') : '', nMoins ? _t('{0} un peu moins proches', nMoins) : ''].filter(Boolean).join(' · ');
+    $('#resultats-compte').textContent = !n ? _t('Aucun résultat') : [forts ? _t("{0} résultat{1}", forts, forts > 1 ? 's' : '') : '', nMoins ? _t('{0} autres résultats', nMoins) : ''].filter(Boolean).join(' · ');
     const ul = $('#liste-resultats');
     ul.replaceChildren();
     L2.items.forEach((x, i) => {
@@ -1923,7 +1925,7 @@
       const region = x.genre === 'fiche' && etat.donnees && (etat.donnees.regions || []).find((r) => r.nom === x.categorie);
       const vignette = elt('div', 'vignette', x.genre === 'fiche' ? '' : (x.chemin.split('.').pop() || '').toUpperCase().slice(0, 4));
       const texte = elt('div', 'texte');
-      texte.append(elt('span', 'source-resultat', x.genre === 'fiche' ? (region ? region.libelle : (x.categorie || _t('Fiche vidéo'))) : _t("Lobe {0}", x.lobe_nom)),
+      texte.append(elt('span', 'source-resultat', x.genre === 'fiche' ? (region ? region.libelle : (x.categorie || _t('Fiche vidéo'))) : _t("Cerveau relié · {0}", x.lobe_nom)),
         elt('b', '', titreResultat(x)));
       const extrait = (x.extrait || x.resume || '').replace(/[\[\]]/g, '').replace(/(^|\s)[>#*_]+(?=\s)/g, ' ').replace(/\s+/g, ' ').trim();
       if (extrait) texte.appendChild(elt('small', '', extrait));
@@ -2032,7 +2034,7 @@
 
   // ---- effets lumineux : complets ou légers, d'un clic
   const majEffets = () => { const b = $('#btn-effets'); b.setAttribute('aria-pressed', String(etat.effets === 'complet')); b.title = etat.effets === 'complet' ? _t('Effets complets (clic : légers, plus rapide)') : _t('Effets légers (clic : complets, plus beau)'); };
-  $('#btn-effets').addEventListener('click', () => { choisirEffets(etat.effets === 'complet' ? 'leger' : 'complet'); majEffets(); toast(etat.effets === 'complet' ? _t('✨ Effets complets') : _t('✨ Effets légers')); });
+  $('#btn-effets').addEventListener('click', () => { choisirEffets(etat.effets === 'complet' ? 'leger' : 'complet'); majEffets(); toast(etat.effets === 'complet' ? _t('Effets complets') : _t('Effets légers')); });
   majEffets();
 
   // ---- lumière : un petit curseur sous le bouton
@@ -2150,7 +2152,7 @@
   const NOMS_STATUTS = { proposee: _t('En attente'), appliquee: _t('Appliquée'), approuvee: _t('Approuvée (prête pour le labo)'), refusee: _t('Refusée'), annulee: _t('Annulée'), archivee: _t('Archivée'),
     en_labo: _t('Au labo'), testee: _t('Testée au labo'), labo_echec: _t('Labo en échec'), integree: _t('Intégrée') };
   const classeVerdict = (v) => ({ Sain: 'sain', Douteux: 'douteux', 'Rejeté': 'rejete' }[v] || '');
-  const nomVerdict = (v) => ({ Sain: _t('Sain'), Douteux: _t('Douteux'), 'Rejeté': _t('Rejeté'), 'Impossible à vérifier': _t('Impossible à vérifier'), 'Non analysé': _t('Non analysé'), 'Aucun composant externe': _t('Aucun composant externe') }[v] || v);
+  const nomVerdict = (v) => ({ Sain: _t('Aucun problème détecté'), Douteux: _t('À vérifier'), 'Rejeté': _t('Bloqué'), 'Impossible à vérifier': _t('Impossible à vérifier'), 'Non analysé': _t('Non analysé'), 'Aucun composant externe': _t('Aucun composant externe') }[v] || v);
   const NOMS_PARTIES = { interface: _t('interface'), 'graphe 3D': _t('graphe 3D'), 'analyse des vidéos': _t('analyse des vidéos'), transcription: _t('transcription'), recherche: _t('recherche'), 'organisation des fiches': _t('organisation des fiches'), 'boîte à outils': _t('boîte à outils'), 'moteur IA': _t('moteur IA'), installation: _t('installation') };
   const nomPartie = (p) => NOMS_PARTIES[p] || p;
   etat.apercu = null;
@@ -2165,13 +2167,13 @@
     liste.replaceChildren();
     $('#btn-annuler-apparence').hidden = !d.mutations.some((m) => m.statut === 'appliquee');
     if (!d.mutations.length) {
-      liste.appendChild(elt('p', 'vide-liste', _t('Aucune mutation pour l\'instant. Quand une vidéo montrera un outil, un effet visuel ou une technique utile à ton application, une proposition apparaîtra ici.')));
+      liste.appendChild(elt('p', 'vide-liste', _t('Aucune amélioration pour l\'instant. Quand une vidéo montrera un outil, un effet visuel ou une technique utile à ton application, une proposition apparaîtra ici.')));
       return;
     }
     // filtres : utiles d'abord; le reste n'est jamais supprimé, seulement rangé
     const groupes = {
       utiles: [_t('Utiles au projet'), d.mutations.filter((m) => m.statut === 'proposee')],
-      archivees: [_t('Peu utiles (archivées)'), d.mutations.filter((m) => m.statut === 'archivee')],
+      archivees: [_t('Archivées'), d.mutations.filter((m) => m.statut === 'archivee')],
       faites: [_t('Décidées'), d.mutations.filter((m) => !['proposee', 'archivee'].includes(m.statut))],
     };
     if (!groupes[etat.filtreMut]) etat.filtreMut = 'utiles';
@@ -2181,7 +2183,7 @@
       b.addEventListener('click', () => { etat.filtreMut = k; chargerMutations(); });
       barre.appendChild(b);
     });
-    const re = elt('button', 'bouton petit', _t('🔎 Réévaluer avec l’IA'));
+    const re = elt('button', 'bouton petit', _t('Réévaluer avec l’IA'));
     re.title = _t('L’IA relit chaque idée ouverte et dit si elle améliore vraiment ton application, et quelle partie. Les peu utiles sont archivées (rien n’est supprimé).');
     re.addEventListener('click', async () => {
       re.disabled = true; re.textContent = _t('Réévaluation en cours…');
@@ -2199,7 +2201,7 @@
     const c = elt('div', 'carte');
     const puces = elt('div', 'puces');
     puces.append(elt('span', 'etiquette', NOMS_GENRES[m.genre] || m.genre), elt('span', 'etiquette', NOMS_STATUTS[m.statut] || m.statut));
-    puces.appendChild(elt('span', `etiquette ${classeVerdict(m.sante && m.sante.verdict)}`, _t("Santé : {0}", m.sante ? nomVerdict(m.sante.verdict) : '?')));
+    puces.appendChild(elt('span', `etiquette ${classeVerdict(m.sante && m.sante.verdict)}`, _t("Contrôle de sécurité : {0}", m.sante ? nomVerdict(m.sante.verdict) : '?')));
     if (m.partie) puces.appendChild(elt('span', 'etiquette partie', _t("Partie : {0}", nomPartie(m.partie))));
     const etoiles = elt('span', 'etoiles', '★'.repeat(m.pertinence || 0) + '☆'.repeat(5 - (m.pertinence || 0)));
     etoiles.title = _t("Utilité pour ton application : {0} sur 5", m.pertinence || '?');
@@ -2214,12 +2216,12 @@
     // références vérifiables : dépôt, paquet, page; et la vidéo d'où vient l'idée
     const refs = elt('div', 'refs-mutation');
     (m.references || []).forEach((r) => {
-      if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'ref'; a.textContent = `🔗 ${r.texte}`; refs.appendChild(a); }
-      else refs.appendChild(elt('span', 'ref', `🔗 ${r.texte}`));
+      if (r.url) { const a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'ref'; a.textContent = r.texte; refs.appendChild(a); }
+      else refs.appendChild(elt('span', 'ref', r.texte));
     });
     if (!(m.references || []).length) refs.appendChild(elt('span', 'ref sans', _t('Aucune référence citée dans la vidéo')));
     if (m.source && /^https?:/.test(m.source)) { const a = document.createElement('a'); a.href = m.source; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.className = 'ref'; a.textContent = _t('▶ La vidéo d’origine'); refs.appendChild(a); }
-    if (m.fiche) { const b = elt('button', 'ref bouton-ref', _t('📄 Lire la fiche')); b.addEventListener('click', () => ouvrirFiche(m.fiche)); refs.appendChild(b); }
+    if (m.fiche) { const b = elt('button', 'ref bouton-ref', _t('Lire la fiche')); b.addEventListener('click', () => ouvrirFiche(m.fiche)); refs.appendChild(b); }
     c.appendChild(refs);
     if (m.explication) c.appendChild(elt('p', '', m.explication));
     if (m.changements && Object.keys(m.changements).length) {
@@ -2232,7 +2234,7 @@
     }
     if (m.sante && m.sante.rapports && m.sante.rapports.length) {
       const det = elt('details');
-      det.appendChild(elt('summary', '', _t("Rapport du système immunitaire ({0} composant{1})", m.sante.rapports.length, m.sante.rapports.length > 1 ? 's' : '')));
+      det.appendChild(elt('summary', '', _t("Rapport du contrôle de sécurité ({0} composant{1})", m.sante.rapports.length, m.sante.rapports.length > 1 ? 's' : '')));
       for (const r of m.sante.rapports) {
         det.appendChild(elt('p', '', `${nomVerdict(r.verdict)} — ${r.cible}`));
         det.appendChild(elt('p', '', r.resume));
@@ -2256,9 +2258,9 @@
       }
       const graphique = m.genre === 'graphique' && m.apparence_proposee;
       if (!graphique && m.sante && m.sante.verdict === 'Rejeté') {
-        c.appendChild(elt('p', '', _t('Bloquée par le système immunitaire : un composant cité semble malveillant. Seul un refus est possible.')));
+        c.appendChild(elt('p', '', _t('Bloquée par le contrôle de sécurité : un composant cité semble malveillant. Seul un refus est possible.')));
       } else {
-        const ok = elt('button', 'bouton petit vert', graphique ? _t('Approuver') : _t('Approuver (préparer un mandat)'));
+        const ok = elt('button', 'bouton petit vert', graphique ? _t('Approuver') : _t('Approuver'));
         ok.addEventListener('click', () => decider(m, true));
         actions.appendChild(ok);
       }
@@ -2276,8 +2278,8 @@
   }
 
   // ---------------------------------------------------------------- labo des mutations (TASK-033)
-  const ETAPES_LABO = [['copie', _t('Copie du programme')], ['agent', _t("L'agent code la mutation")],
-    ['controle', _t('Contrôle immunitaire')], ['tests', _t('Tests dans un conteneur isolé')]];
+  const ETAPES_LABO = [['copie', _t('Copie du programme')], ['agent', _t("L'agent code l'amélioration")],
+    ['controle', _t('Contrôle de sécurité')], ['tests', _t('Tests dans un conteneur isolé')]];
   const NOMS_GRAVITE = { critique: _t('critique'), eleve: _t('élevé'), moyen: _t('moyen'), info: _t('info') };
   const nomGravite = (g) => NOMS_GRAVITE[g] || g;
   async function posterJSON(url, corps) {
@@ -2287,13 +2289,13 @@
   }
   function sectionLabo(m) {
     const s = elt('div', 'labo');
-    s.appendChild(elt('h4', '', _t('🧪 Labo')));
+    s.appendChild(elt('h4', '', _t('Labo')));
     const corps = elt('div', 'labo-corps');
     s.appendChild(corps);
     const url = `/api/mutations/${encodeURIComponent(m.id)}/labo`;
     if (m.statut === 'approuvee') {
       corps.appendChild(elt('p', 'labo-aide', _t("Ton agent (Claude Code, Codex…) code cette idée dans une copie du programme. Le labo fige la copie, contrôle ses changements et lance les tests dans un conteneur isolé (Docker ou Podman). Rien n'est intégré sans ton clic.")));
-      const go = elt('button', 'bouton petit vert', _t('🧪 Lancer le labo'));
+      const go = elt('button', 'bouton petit vert', _t('Lancer le labo'));
       go.addEventListener('click', async () => {
         go.disabled = true;
         try { await posterJSON(`${url}/lancer`); chargerMutations(); } catch (e) { go.disabled = false; toast(_t("Impossible : {0}", e.message)); }
@@ -2315,7 +2317,7 @@
         const fini = e.statut === 'pret' || e.etape === 'fini' || (ici > i);
         const actuel = en_cours && e.etape === k;
         const rate = e.statut === 'echec' && e.etape === k;
-        ol.appendChild(elt('li', fini ? 'fait' : actuel ? 'actuel' : rate ? 'rate' : '', `${fini ? '✓' : actuel ? '⏳' : rate ? '✗' : '·'} ${lib}`));
+        ol.appendChild(elt('li', fini ? 'fait' : actuel ? 'actuel' : rate ? 'rate' : '', `${fini ? '✓' : actuel ? '…' : rate ? '✗' : '·'} ${lib}`));
       });
       corps.appendChild(ol);
       if (en_cours) {
@@ -2380,15 +2382,15 @@
       }
       if (m.statut === 'testee' && !installEnCours) {
         const bloque = r && r.controle.verdict === 'Rejeté';
-        if (bloque) corps.appendChild(elt('p', 'labo-erreur', _t('Bloquée par le système immunitaire : intégration impossible.')));
+        if (bloque) corps.appendChild(elt('p', 'labo-erreur', _t('Bloquée par le contrôle de sécurité : intégration impossible.')));
         else if (r && r.tests.reussis && !r.integrable) corps.appendChild(elt('p', 'labo-aide', r.raison_non_integrable || ''));
         else if (r && r.tests.reussis) {
           const ok = elt('button', 'bouton petit vert', _t('Intégrer'));
           ok.addEventListener('click', async () => {
             const douteux = r.controle.verdict === 'Douteux';
-            if (douteux && !await window.S2BQuestion.confirmer(_t('Contrôle « douteux » : as-tu lu les signaux ? Intégrer quand même ?'))) return;
+            if (douteux && !await window.S2BQuestion.confirmer(_t('Contrôle « à vérifier » : as-tu lu les signaux ? Intégrer quand même ?'))) return;
             ok.disabled = true;
-            try { const res = await posterJSON(`${url}/integrer`, { empreinte: r.empreinte, confirmer: douteux }); toast(res.message || _t('Mutation intégrée'), '#5dd39e', true); }
+            try { const res = await posterJSON(`${url}/integrer`, { empreinte: r.empreinte, confirmer: douteux }); toast(res.message || _t('Amélioration intégrée'), '#5dd39e', true); }
             catch (err) { toast(_t("Impossible : {0}", err.message)); }
             chargerMutations();
           });
@@ -2403,7 +2405,7 @@
         acts.append(re, non);
       }
       if (m.statut === 'integree' && !installEnCours) {
-        corps.appendChild(elt('p', 'labo-aide', (m.integration && m.integration.message) || _t('Mutation intégrée')));
+        corps.appendChild(elt('p', 'labo-aide', (m.integration && m.integration.message) || _t('Amélioration intégrée')));
         const an = elt('button', 'bouton petit', _t("Annuler l'intégration"));
         an.addEventListener('click', async () => {
           an.disabled = true;
@@ -2461,7 +2463,7 @@
       await poster(`/api/mutations/${encodeURIComponent(m.id)}/${approuver ? 'approuver' : 'refuser'}`);
       finApercu(!approuver);
       if (approuver && m.genre === 'graphique') { await chargerApparence(); appliquerApparence(etat.apparence); }
-      toast(approuver ? _t("Mutation approuvée : {0}", m.titre) : _t("Mutation refusée : {0}", m.titre), approuver ? '#5dd39e' : '#ef5b5b');
+      toast(approuver ? _t("Amélioration approuvée : {0}", m.titre) : _t("Amélioration refusée : {0}", m.titre), approuver ? '#5dd39e' : '#ef5b5b');
     } catch (e) { toast(_t("Impossible : {0}", e.message)); }
     chargerMutations();
   }
@@ -2472,7 +2474,7 @@
     try {
       const r = await poster('/api/apparence/annuler');
       appliquerApparence(r.apparence);
-      toast(_t('Dernière mutation annulée : apparence précédente restaurée.'));
+      toast(_t('Dernière amélioration annulée : apparence précédente restaurée.'));
     } catch (e) { toast(_t("Impossible : {0}", e.message)); }
     chargerMutations();
   });
@@ -2499,9 +2501,9 @@
   // Vue : « tout » (fiches + lobes résumés), « videos » (fiches seules) ou l'identifiant d'un lobe (lui seul, au complet).
   etat.vue = (() => { try { return localStorage.getItem('s2b-vue') || 'tout'; } catch { return 'tout'; } })();
   function vueLobe(g) {
-    return { vueLobe: g.lobe, noyauTitre: _t("Lobe {0}", g.lobe.nom), noyauCouleur: g.lobe.couleur, regions: g.regions,
+    return { vueLobe: g.lobe, noyauTitre: _t("Cerveau relié · {0}", g.lobe.nom), noyauCouleur: g.lobe.couleur, regions: g.regions,
       dossiers: g.dossiers, dossiersTotal: g.nb_dossiers, neurones: g.neurones, synapses: [], lobes: [], total: g.total, affiches: g.affiches,
-      stade: { niveau: 0, nom: _t("Lobe {0}", g.lobe.nom), fiches: g.total, prochain_seuil: null } };
+      stade: { niveau: 0, nom: _t("Cerveau relié · {0}", g.lobe.nom), fiches: g.total, prochain_seuil: null } };
   }
   async function rafraichir() {
     let d;
@@ -2531,7 +2533,7 @@
     const s = $('#choix-vue');
     const valeur = etat.vue;
     s.replaceChildren(new Option(_t('Tout'), 'tout'), new Option(_t('Vidéos seulement'), 'videos'),
-      ...liste.map((l) => new Option(_t('Lobe : {0}', l.nom), l.id)));
+      ...liste.map((l) => new Option(_t('Cerveau relié : {0}', l.nom), l.id)));
     s.value = [...s.options].some((o) => o.value === valeur) ? valeur : 'tout';
     s.parentElement.hidden = !liste.length && valeur === 'tout';
   }
@@ -2567,7 +2569,7 @@
       if (e.type === 'stade') toast(e.texte, '#5dd39e', true);
       else if (e.type === 'region') toast(e.texte, couleurRegion(e.categorie));
       else if (e.type === 'neurone') toast(e.texte, couleurRegion(e.categorie), false, e.chemin ? { libelle: _t('Ouvrir'), fn: () => ouvrirFiche(e.chemin) } : null);
-      else if (e.type === 'outil_ia') toast(_t("🧩 Boîte à outils IA : {0} (à essayer)", e.texte), '#9b7bff', true);
+      else if (e.type === 'outil_ia') toast(_t("Boîte à outils IA : {0} (à essayer)", e.texte), '#9b7bff', true);
       if (e.type === 'mutation') {
         if (e.statut === 'proposee') toast(e.texte, '#9b7bff', true);
         if ((e.statut === 'appliquee' || e.statut === 'annulee') && !etat.apercu) chargerApparence().then(() => appliquerApparence(etat.apparence));

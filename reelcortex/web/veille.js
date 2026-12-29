@@ -65,8 +65,8 @@
     S().reglerAudio(son); majBoutons(); requestAnimationFrame(analyser);
     // au bout de 8 s sans aucun son : on le dit (sinon on croit que ça ne marche pas)
     const s0 = son; setTimeout(() => { if (son === s0 && !son.entendu) toast(source === 'ordi'
-      ? _t('Je n’entends rien : mets de la musique (Spotify, YouTube…) et vérifie que le son sort bien des haut-parleurs par défaut.')
-      : _t('Je n’entends rien : vérifie que le son est bien partagé (Écran entier + « Partager l’audio du système »).')); }, 8000);
+      ? _t('Aucun son détecté : lance de la musique (Spotify, YouTube…) et vérifie que le son sort bien des haut-parleurs par défaut.')
+      : _t('Aucun son détecté : vérifie que le son est bien partagé (Écran entier + « Partager l’audio du système »).')); }, 8000);
   }
   // le son de l'ordi capté par le serveur, sur place : pas de partage d'écran, ça suit Spotify comme le reste
   async function sonDeLOrdi() {
@@ -83,9 +83,9 @@
         if (m.c != null) { if (coups != null && m.c !== coups && son) { son.coup = 1; son.dernierCoup = performance.now(); } coups = m.c; }  // battement vu par le serveur
       } catch { /* */ }
     };
-    es.addEventListener('erreur', (e) => { toast(_t("Son de l’ordi : {0}", (() => { try { return JSON.parse(e.data); } catch { return 'erreur'; } })())); arreterMusique(true); });
+    es.addEventListener('erreur', (e) => { toast(_t("Son de l’ordinateur : {0}", (() => { try { return JSON.parse(e.data); } catch { return 'erreur'; } })())); arreterMusique(true); });
     nouveauSon('ordi', { es, brut });
-    toast(_t('🎵 Le cerveau suit le son de l’ordi'));
+    toast(_t('Le cerveau suit le son de l’ordinateur'));
     return null;
   }
   async function demarrerMusique(source) {
@@ -93,7 +93,7 @@
     if (source === 'ordi' || source === 'auto') {
       const pourquoi = await sonDeLOrdi();
       if (!pourquoi) return;
-      if (source === 'ordi') { toast(_t("Son de l’ordi indisponible : {0}", pourquoi)); majBoutons(); return; }
+      if (source === 'ordi') { toast(_t("Son de l’ordinateur indisponible : {0}", pourquoi)); majBoutons(); return; }
       source = 'ecran';  // pas de capture sur place : partage d'écran avec l'audio
     }
     // l'AudioContext se crée tout de suite, pendant le clic (sinon Chrome peut le laisser muet)
@@ -114,7 +114,7 @@
     ctx.createMediaStreamSource(new MediaStream(pistes)).connect(analyseur);  // pas branché aux haut-parleurs : aucun écho
     nouveauSon(source, { ctx, flux, analyseur, donnees: new Uint8Array(analyseur.frequencyBinCount) });
     pistes[0].addEventListener('ended', () => arreterMusique());
-    toast(source === 'micro' ? _t('🎤 Le cerveau suit le micro') : _t('🎵 Le cerveau suit la musique'));
+    toast(source === 'micro' ? _t('Le cerveau suit le micro') : _t('Le cerveau suit la musique'));
   }
   function arreterMusique(silence) {
     if (!son) return;
@@ -270,7 +270,7 @@
     majBoutonMode(v);
   }
   function majBoutonMode(v) {
-    if (v.boutonMode) v.boutonMode.textContent = v.mode === 'atlas' ? _t('🧠 Cerveau') : '🪐 Atlas';
+    if (v.boutonMode) v.boutonMode.textContent = v.mode === 'atlas' ? _t('Cerveau') : _t('Atlas');
   }
   function choisirMode(mode) {
     const v = veille; if (!v) return;
@@ -304,16 +304,16 @@
     const barre = elt('div', 'veille-barre');
     const b = (texte, titre, action) => { const x = elt('button', '', texte); x.title = titre; x.addEventListener('click', (e) => { e.stopPropagation(); action(); }); barre.appendChild(x); return x; };
     if (role !== 'suiveur') {
-      b(_t('🎵 Musique'), _t('Suivre le son de l’ordi (Spotify, YouTube…) — capté sur place, rien n’est enregistré'), () => (son && son.source !== 'micro' ? arreterMusique() : demarrerMusique('auto')));
-      b(_t('🎤 Micro'), _t('Suivre ce que le micro entend'), () => (son && son.source === 'micro' ? arreterMusique() : demarrerMusique('micro')));
+      b(_t('Musique'), _t('Suivre le son de l’ordinateur (Spotify, YouTube…) — capté sur place, rien n’est enregistré'), () => (son && son.source !== 'micro' ? arreterMusique() : demarrerMusique('auto')));
+      b(_t('Micro'), _t('Suivre ce que le micro entend'), () => (son && son.source === 'micro' ? arreterMusique() : demarrerMusique('micro')));
       const niveau = elt('span', 'veille-niveau'); niveau.title = _t('Ce que le cerveau entend');
       for (let i = 0; i < NB; i++) niveau.appendChild(elt('i'));
       barre.appendChild(niveau); veille.niveau = niveau;
-      veille.boutonMode = b('🪐 Atlas', _t('Ce que montre la veille : le cerveau, ou l’atlas spatial (tes catégories en étoiles et planètes, en voyage automatique)'),
+      veille.boutonMode = b(_t('Atlas'), _t('Ce que montre la veille : le cerveau, ou l’atlas spatial (tes catégories en étoiles et planètes, en voyage automatique)'),
         () => choisirMode(veille.mode === 'atlas' ? 'cerveau' : 'atlas'));
-      if (role === 'seul') b(_t('🖥 Tous les écrans'), _t('Une fenêtre en plein écran sur chacun de tes écrans; le cerveau voyage de l’un à l’autre'), tousLesEcrans);
+      if (role === 'seul') b(_t('Tous les écrans'), _t('Une fenêtre en plein écran sur chacun de tes écrans; le cerveau voyage de l’un à l’autre'), tousLesEcrans);
     }
-    b(_t('✕ Quitter (Échap)'), _t('Revenir à l’appli'), () => quitterVeille(true));
+    b(_t('✕ Quitter (Échap)'), _t('Revenir à l’application'), () => quitterVeille(true));
     if (window.S2BAppareils?.distant) barre.firstChild.hidden = true;  // la musique s'écoute sur l'ordinateur
     document.body.appendChild(barre); veille.barre = barre;
     const indice = elt('div', 'veille-indice', _t('Clique pour le plein écran sur cet écran')); indice.hidden = true;
@@ -449,7 +449,7 @@
     if (!veille) entrerVeille(false, 'meneur');
     veille.role = 'meneur'; veille.multi = true;
     ouvrirCanal(veille);
-    const bouton = [...veille.barre.children].find((x) => x.textContent.startsWith('🖥')); if (bouton) bouton.remove();
+    const bouton = [...veille.barre.children].find((x) => x.textContent === _t('Tous les écrans')); if (bouton) bouton.remove();
     veille.geo = await geometrie(true);
     if (veille.mode === 'atlas') appliquerMode(veille);
     if (veille.prom) { veille.prom.i = Math.max(0, veille.geo.moi); veille.prom.voyage = null; veille.prom.x = veille.geo.ox + innerWidth / 2; veille.prom.y = veille.geo.oy + innerHeight / 2; }
@@ -468,7 +468,7 @@
   function majBoutons() {
     const m = $('#btn-musique'); if (m) { m.classList.toggle('actif', !!son); m.title = son ? _t('Le cerveau suit la musique — clic pour arrêter') : _t('Faire suivre la musique au cerveau'); }
     const v = $('#btn-veille'); if (v) v.classList.toggle('actif', !!veille);
-    if (veille && veille.barre) veille.barre.firstChild.textContent = son && son.source !== 'micro' ? _t('🎵 Arrêter la musique') : _t('🎵 Musique');
+    if (veille && veille.barre) veille.barre.firstChild.textContent = son && son.source !== 'micro' ? _t('Arrêter la musique') : _t('Musique');
   }
   function brancher() {
     const v = $('#btn-veille'), m = $('#btn-musique');

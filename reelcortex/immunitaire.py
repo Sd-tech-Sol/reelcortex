@@ -269,7 +269,7 @@ def identifier(lien: str) -> tuple[str, tuple]:
     return "lien", (lien,)
 
 
-NOMS_VERDICTS = {"Sain": _t("Sain"), "Douteux": _t("Douteux"), "Rejeté": _t("Rejeté"),
+NOMS_VERDICTS = {"Sain": _t("Aucun problème détecté"), "Douteux": _t("À vérifier"), "Rejeté": _t("Bloqué"),
                  "Impossible à vérifier": _t("Impossible à vérifier"), "Non analysé": _t("Non analysé"),
                  "Aucun composant externe": _t("Aucun composant externe")}
 
@@ -342,7 +342,7 @@ def couverture(r: Rapport) -> str:
 
 
 def en_markdown(rapports: list[Rapport]) -> str:
-    lignes = [tl("# Rapport de santé (système immunitaire)"), "",
+    lignes = [tl("# Rapport du contrôle de sécurité"), "",
               tl("Analyse statique : rien n'a été exécuté ni installé. Ce rapport aide à décider, il ne garantit rien."), ""]
     for r in rapports:
         lignes += [f"## {nom_verdict(r.verdict)} — {r.cible}", "", r.resume, ""]

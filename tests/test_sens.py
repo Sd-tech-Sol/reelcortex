@@ -223,6 +223,6 @@ def test_chaque_recherche_montre_le_second_groupe_a_part():
     web = Path(sens.__file__).parent / "web"
     for nom in ("app.js", "tableau.js", "cerveau3d_ecrins.js"):
         js = (web / nom).read_text(encoding="utf-8")
-        assert "Un peu moins proches" in js and "filter((x) => x.moins)" in js, nom
+        assert "Autres résultats" in js and "filter((x) => x.moins)" in js, nom
     assert "!x.moins" in (web / "cerveau3d.js").read_text(encoding="utf-8")  # le cerveau n'allume que les bonnes
     assert "children[etat.liste.i]" not in (web / "app.js").read_text(encoding="utf-8")  # le titre du groupe n'est pas un résultat
