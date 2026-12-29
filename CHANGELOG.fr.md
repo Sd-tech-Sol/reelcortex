@@ -11,6 +11,13 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.14] - 2026-12-29
+
+### Nouveautés
+
+- **Fiches liées** : au bas d'une fiche, celles qui parlent du même sujet, avec ce qu'elles ont en commun. Un clic l'ouvre.
+  Les liens trop faibles ne sont pas montrés, et rien n'est écrit dans tes fiches.
+
 ## [0.11.13] - 2026-12-29
 
 ### Nouveautés

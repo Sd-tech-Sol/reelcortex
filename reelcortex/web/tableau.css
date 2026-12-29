@@ -158,6 +158,17 @@ body.veille #tableau { display: none; }
 a.fiche-source-lien { text-decoration: underline; text-underline-offset: 3px; }
 a.fiche-source-lien:hover { color: var(--accent); }
 .fiche-source-details { flex-basis: 100%; color: var(--texte-doux); font-size: 12.5px; }
+/* fiches liées (TASK-120) : au bas de la fiche, un bouton par fiche voisine */
+.fiche-liees:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 26px 0 8px; padding-top: 18px; border-top: 1px solid var(--bord); }
+.fiche-liees h3 { margin: 0 0 4px; font-size: 1rem; }
+.fiche-liee { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; text-align: left;
+  color: var(--texte); background: transparent; border: 1px solid var(--bord); border-radius: 10px; cursor: pointer; }
+#panneau-fiche .fiche-liee { white-space: normal; }  /* les autres boutons d'une fiche tiennent sur une ligne */
+.fiche-liee:hover, .fiche-liee:focus-visible { border-color: var(--accent); }
+.fiche-liee i { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; }
+.fiche-liee-texte { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.fiche-liee b { font-weight: 600; line-height: 1.35; }
+.fiche-liee small { color: var(--texte-doux); font-size: 12.5px; }
 
 /* TASK-087 : le texte d'un prompt ou d'un skill se lit en entier, sans défilement de côté */
 #fiche-contenu pre code.language-text, #fiche-contenu pre.language-text { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -3636,5 +3636,7 @@
  "Une autre copie de ReelCortex démarre avec Windows. Coche pour que ce soit celle-ci.": "Another copy of ReelCortex starts with Windows. Check the box to use this one.",
  "Windows a refusé : {0}": "Windows refused: {0}",
  "Éteint dans Windows : rallume « ReelCortex » dans Paramètres › Applications › Démarrage.": "Turned off in Windows: turn “ReelCortex” back on in Settings › Apps › Startup.",
- "Pour que ton téléphone marche : l’ordinateur allumé et ReelCortex ouvert. La page, elle, peut être fermée. Sous Windows, il peut démarrer tout seul : Essentiel › Démarrage.": "For your phone to work: the computer on and ReelCortex running. The page itself can be closed. On Windows, it can start by itself: Essentials › Startup."
+ "Pour que ton téléphone marche : l’ordinateur allumé et ReelCortex ouvert. La page, elle, peut être fermée. Sous Windows, il peut démarrer tout seul : Essentiel › Démarrage.": "For your phone to work: the computer on and ReelCortex running. The page itself can be closed. On Windows, it can start by itself: Essentials › Startup.",
+ "En commun : {0}": "In common: {0}",
+ "Fiches liées": "Related notes"
 }

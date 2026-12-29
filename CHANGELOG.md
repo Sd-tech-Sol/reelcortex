@@ -11,6 +11,13 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.14] - 2026-12-29
+
+### Added
+
+- **Related notes**: at the bottom of a note, the ones about the same subject, with what they have in common. Click to open one.
+  Weak links are left out, and nothing is written in your notes.
+
 ## [0.11.13] - 2026-12-29
 
 ### Added

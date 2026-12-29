@@ -1535,10 +1535,40 @@
       else a.removeAttribute('href');
     });
     encadres(c);
+    afficherLiees(chemin);
     $('#panneau-fiche').scrollTop = 0;
     basculerPanneau('panneau-fiche', true);
     majNavResultats();
     return true;
+  }
+
+  // Fiches liées (TASK-120, née d'une mutation proposée) : les liens déjà calculés pour le graphe, lisibles au bas de la
+  // fiche. Rien n'est écrit dans les fiches. Un lien faible (« code », « prompts » en commun) n'est pas montré.
+  const LIEN_FORT = 4;
+  function afficherLiees(chemin) {
+    let z = $('#fiche-liees');
+    if (!z) { z = elt('nav', 'fiche-liees'); z.id = 'fiche-liees'; $('#fiche-contenu').after(z); }
+    z.replaceChildren(); z.hidden = true;
+    const d = etat.donnees;
+    if (!chemin || !d || !d.synapses || d.vueLobe) return;
+    const id = (x) => (x && typeof x === 'object' ? x.id : x), parId = new Map(d.neurones.map((n) => [n.id, n]));
+    const liees = d.synapses.filter((s) => s.poids >= LIEN_FORT && (id(s.source) === chemin || id(s.target) === chemin))
+      .sort((a, b) => b.poids - a.poids)
+      .map((s) => ({ n: parId.get(id(s.source) === chemin ? id(s.target) : id(s.source)), communs: s.communs || [] })).filter((x) => x.n);
+    if (!liees.length) return;
+    z.setAttribute('aria-label', _t('Fiches liées'));
+    z.append(elt('h3', '', _t('Fiches liées')));
+    liees.forEach(({ n, communs }) => {
+      const b = elt('button', 'fiche-liee'); b.type = 'button';
+      const point = elt('i'); point.style.background = couleurRegion(n.categorie);
+      const texte = elt('span', 'fiche-liee-texte');
+      texte.append(elt('b', '', n.titre));
+      if (communs.length) texte.append(elt('small', '', _t('En commun : {0}', communs.slice(0, 4).join(', '))));
+      b.append(point, texte);
+      b.addEventListener('click', () => { const m = etat.noeuds && etat.noeuds.get(n.id); if (m) voler(m); ouvrirFiche(n.id); });
+      z.append(b);
+    });
+    z.hidden = false;
   }
 
   // d'où vient la fiche (TASK-086) : le lien de la vidéo en clair, ou le fichier reçu (nom, durée, poids, date)
@@ -1623,6 +1653,7 @@
     $('#fiche-titre').textContent = d.titre;
     $('#fiche-resume').textContent = d.chemin;
     etat.ouvert = { genre: 'document', lobe, chemin };
+    afficherLiees(null);
     $('#fiche-sous-zone').hidden = true;
     $('#btn-ouvrir-document').hidden = !d.ouvrable;
     $('#btn-copier-chemin').hidden = false;
