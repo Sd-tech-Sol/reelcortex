@@ -1257,7 +1257,7 @@ def en_markdown(prop: dict, r: dict) -> str:
          f"- {t('Empreinte de la copie figée')} : `{r['empreinte'][:16]}`",
          f"- {t('Agent')} : {r['agent'].get('agent')} ({t('code de sortie')} {r['agent'].get('code_retour')})",
          f"- {t('Changements')} : {len(c['fichiers'])} {t('fichier(s)')}, +{c['plus']} / -{c['moins']}",
-         f"- {t("Contrôle de sécurité")} : **{immunitaire.nom_verdict(c['verdict'])}**",
+         f"- {t('Contrôle de sécurité')} : **{immunitaire.nom_verdict(c['verdict'])}**",
          f"- {t('Tests')} : " + (t("réussis") if ts.get("reussis") else t("en échec") if ts.get("lances") else
                                  ts.get("raison", t("non lancés"))) + (f" ({compte})" if compte else ""),
          "", f"## {t('Fichiers')}", ""]

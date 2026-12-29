@@ -618,19 +618,17 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         emp = reseau.certificats().empreinte()
         corps = (
             f"<h1>{html.escape(t('Jumeler avec {0}', moi['nom']))}</h1>"
-            f"<p>{html.escape(t("Tape le code à 6 chiffres affiché sur l’ordinateur (Réglages › Appareils). Avec le QR, il est "
-                                "déjà rempli."))}</p>"
+            f"<p>{html.escape(t('Tape le code à 6 chiffres affiché sur l’ordinateur (Réglages › Appareils). Avec le QR, il est déjà rempli.'))}</p>"
             '<form id="f"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" '
             f'aria-label="{html.escape(t("Code de jumelage"))}" required>'
             f'<input id="nom" maxlength="40" aria-label="{html.escape(t("Nom de cet appareil"))}" '
             f'placeholder="{html.escape(t("Nom de cet appareil (ex. Mon téléphone)"))}" style="letter-spacing:0;margin-top:10px">'
             f'<button type="submit">{html.escape(t("Jumeler"))}</button></form>'
             '<p id="msg" role="status"></p>'
-            f"<details><summary>{html.escape(t("Vérifier ou installer le certificat (pour l’application et le partage)"))}</summary>"
-            f"<p class='petit'>{html.escape(t("Empreinte attendue (doit être identique à celle de l’ordinateur) :"))}</p>"
+            f"<details><summary>{html.escape(t('Vérifier ou installer le certificat (pour l’application et le partage)'))}</summary>"
+            f"<p class='petit'>{html.escape(t('Empreinte attendue (doit être identique à celle de l’ordinateur) :'))}</p>"
             f"<p class='empreinte'>{html.escape(lisible(emp, 16))}</p>"
-            f"<p class='petit'>{html.escape(t("Pour installer le cerveau comme une application et y partager des vidéos, installe ce "
-                                              "certificat comme autorité de confiance. Il ne vaut que pour les adresses de ton réseau local."))}</p>"
+            f"<p class='petit'>{html.escape(t('Pour installer le cerveau comme une application et y partager des vidéos, installe ce certificat comme autorité de confiance. Il ne vaut que pour les adresses de ton réseau local.'))}</p>"
             f'<a class="bouton" href="/certificat.crt">{html.escape(t("Télécharger le certificat"))}</a></details>'
             f'<div id="textes" hidden data-ok="{html.escape(t("Jumelé ! Ouverture du cerveau…"))}" '
             f'data-ko="{html.escape(t("Refusé : {0}"))}"></div>')
@@ -989,8 +987,7 @@ def _evenement_permis(droits: dict, e: dict) -> bool:
 def _page_non_jumele(reseau: Reseau) -> HTMLResponse:
     moi = appareils.lire()
     corps = (f"<h1>{html.escape(moi['nom'])}</h1>"
-             f"<p>{html.escape(t("Cet appareil n’est pas encore jumelé. Sur l’ordinateur : Réglages › Appareils › Jumeler un "
-                                 "appareil, puis scanne le QR ou tape le code."))}</p>"
+             f"<p>{html.escape(t('Cet appareil n’est pas encore jumelé. Sur l’ordinateur : Réglages › Appareils › Jumeler un appareil, puis scanne le QR ou tape le code.'))}</p>"
              f'<a class="bouton" href="/jumeler">{html.escape(t("J’ai un code"))}</a>')
     return _page("reelcortex", corps, statut=401)
 

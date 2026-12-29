@@ -437,3 +437,17 @@ def test_les_tests_ne_touchent_jamais_les_vrais_reglages():
     for plateforme in ("win32", "linux", "darwin"):
         assert tmp in config.dossier_config_utilisateur(plateforme).resolve().parents, plateforme
     assert tmp in config.dossier_cache_utilisateur().resolve().parents
+
+
+def test_le_code_se_lit_avec_python_3_11():
+    """La plus vieille version promise (3.11) refuse les mêmes guillemets dans une f-string et dans son {…}."""
+    import shutil
+    import subprocess
+
+    py = shutil.which("python3.11")
+    if not py:
+        pytest.skip("Python 3.11 absent de cet ordinateur (la CI le couvre)")
+    racine = Path(cli.__file__).parent
+    code = "import sys\nfor f in sys.argv[1:]: compile(open(f, encoding='utf-8').read(), f, 'exec')"
+    r = subprocess.run([py, "-c", code, *map(str, sorted(racine.glob("*.py")))], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-600:]

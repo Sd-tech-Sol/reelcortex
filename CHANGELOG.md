@@ -11,7 +11,7 @@ are always kept.
 
 ## [Unreleased]
 
-## [0.11.17] - 2026-12-29
+## [0.11.18] - 2026-12-29
 
 ### Changed
 

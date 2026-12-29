@@ -269,7 +269,7 @@ class _Memoire:
         self._verrou = threading.Lock()
         self._cle = None
         self._chemins, self._table, self._milieu = [], None, None
-        self._reperes: dict[int, object] = {}
+        self._reperes: tuple = (None, None)  # (modèle, ses repères) : le modèle lui-même, son id() peut resservir
 
     def lire(self, cfg: Config, encodeur):
         import numpy as np
@@ -286,10 +286,10 @@ class _Memoire:
                     db.close()
                 if not lignes:
                     return [], None, None
-                if id(encodeur) not in self._reperes:
-                    self._reperes = {id(encodeur): encodeur.encoder(list(REPERES))}
+                if self._reperes[0] is not encodeur:
+                    self._reperes = (encodeur, encodeur.encoder(list(REPERES)))
                 brut = np.stack([np.frombuffer(v, np.float32) for _, v in lignes])
-                self._milieu = np.concatenate([brut, self._reperes[id(encodeur)]]).mean(0)
+                self._milieu = np.concatenate([brut, self._reperes[1]]).mean(0)
                 self._chemins, self._table, self._cle = [c for c, _ in lignes], _unitaire(brut - self._milieu), cle
             return self._chemins, self._table, self._milieu
 
