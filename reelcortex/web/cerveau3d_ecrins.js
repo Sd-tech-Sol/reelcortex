@@ -286,7 +286,9 @@
     ailleurs.addEventListener('click', () => { const t = filtre.texte; galerieCle = 'fiches'; filtre = { texte: t, domaine: null, haut: 0 }; dessinerGalerie(); galerie.focus({ preventScroll: true }); });
     const grille = elt('div', 'ecrin-grille'), vide = elt('p', 'ecrin-vide'); vide.hidden = true;
     const suite = elt('button', 'bouton petit ecrin-suite'); suite.type = 'button'; suite.hidden = true;
-    corps.append(sousTitre, vide, ailleurs, grille, suite);
+    const titreMoins = elt('h3', 'ecrin-sous-titre ecrin-titre-moins'), grilleMoins = elt('div', 'ecrin-grille ecrin-moins');  // un peu moins proches (TASK-122)
+    titreMoins.hidden = grilleMoins.hidden = true;
+    corps.append(sousTitre, vide, ailleurs, grille, suite, titreMoins, grilleMoins);
     const pied = elt('div', 'ecrin-pied'), compte = elt('span', 'ecrin-compte'); compte.setAttribute('role', 'status');
     const tout = elt('button', 'bouton petit', _t('Ouvrir le tableau complet')); tout.type = 'button';
     tout.addEventListener('click', () => { fermerGalerie(); majVoile(); window.S2BTableau && window.S2BTableau.ouvrir(); });
@@ -298,6 +300,12 @@
     const ici = (f) => !dom || f.categorie === dom;
     const contient = (f, mots) => { const t = normal(`${f.titre} ${f.resume} ${f.sous_categorie}`); return mots.every((m) => t.includes(m)); };
     let liste = [], montrees = 0;
+    function montrerMoins(l) {
+      titreMoins.hidden = grilleMoins.hidden = !l.length;
+      titreMoins.textContent = liste.length ? _t('Un peu moins proches') : _t('Rien de très proche. Peut-être :');
+      if (l.length) { vide.hidden = true; sousTitre.hidden = sousTitre.hidden || !liste.length; }
+      grilleMoins.replaceChildren(...l.map((f) => carte(f, couleur.get(f.categorie), dom ? f.sous_categorie || nomDom : libelle.get(f.categorie))));
+    }
     function ajouter(n) {
       const lot = liste.slice(montrees, montrees + n); montrees += lot.length;
       grille.append(...lot.map((f) => carte(f, couleur.get(f.categorie), dom ? f.sous_categorie || nomDom : libelle.get(f.categorie))));
@@ -322,14 +330,18 @@
     function remplir(n) {
       const q = filtre.texte.trim(), mots = normal(q).split(/\s+/).filter(Boolean), moi = ++tour;
       const proches = tri(fiches.filter((f) => ici(f) && contient(f, mots)));
-      montrer(proches, n);
+      montrer(proches, n); montrerMoins([]);
       if (q.length < 2) return;
       minuterie = setTimeout(async () => {
         try {
           const r = await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=100${dom ? `&categorie=${encodeURIComponent(dom)}` : ''}`, { cache: 'no-store' });
           if (!r.ok || moi !== tour) return;
-          const vus = new Set(proches.map((f) => f.id)), plus = ((await r.json()).resultats || []).map((x) => parId.get(x.chemin)).filter((f) => f && ici(f) && !vus.has(f.id));
-          if (plus.length && moi === tour) montrer([...proches, ...plus], Math.max(LOT, montrees));
+          const vus = new Set(proches.map((f) => f.id)), recus = (await r.json()).resultats || [];
+          const fichesDe = (l) => l.map((x) => parId.get(x.chemin)).filter((f) => f && ici(f) && !vus.has(f.id));
+          const plus = fichesDe(recus.filter((x) => !x.moins)), moins = fichesDe(recus.filter((x) => x.moins));
+          if (moi !== tour) return;
+          if (plus.length) montrer([...proches, ...plus], Math.max(LOT, montrees));
+          montrerMoins(moins);
         } catch { /* hors ligne : ce qu'on a déjà suffit */ }
       }, 260);
     }

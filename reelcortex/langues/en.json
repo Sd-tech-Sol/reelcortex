@@ -3648,5 +3648,8 @@
  "Modèle absent : décoche, puis recoche pour le télécharger.": "Model missing: uncheck, then check again to download it.",
  "Lecture de tes fiches : {0} sur {1}": "Reading your notes: {0} of {1}",
  "Prête : {0} fiches comprises.": "Ready: {0} notes understood.",
- "le fichier reçu n’est pas celui attendu; rien n’a été gardé": "the file received is not the expected one; nothing was kept"
+ "le fichier reçu n’est pas celui attendu; rien n’a été gardé": "the file received is not the expected one; nothing was kept",
+ "Un peu moins proches": "A little less close",
+ "Rien de très proche. Peut-être :": "Nothing very close. Maybe:",
+ "{0} un peu moins proches": "{0} a little less close"
 }

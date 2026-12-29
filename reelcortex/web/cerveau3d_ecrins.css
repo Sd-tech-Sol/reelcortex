@@ -256,3 +256,10 @@ body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item:hover, body.cerveau3d-o
 }
 @keyframes ecrin-leger { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes ecrin-leger-sort { from { transform: none; } to { opacity: 0; transform: translateY(14px); } }
+
+/* résultats un peu moins proches (TASK-122) : plus petits et voilés, pleins dès qu'on s'y arrête */
+.ecrin-titre-moins:not([hidden]) { margin-top: 30px; padding-top: 18px; border-top: 1px solid rgba(140, 200, 255, .14); }
+.ecrin-moins:not([hidden]) { grid-template-columns: repeat(auto-fill, minmax(min(160px, 42vw - 16px), 1fr)); gap: 12px; }
+.ecrin-moins[hidden] { display: none; }
+.ecrin-moins .ecrin-vue { opacity: .5; transition: opacity .2s; }
+.ecrin-moins .ecrin-carte:hover .ecrin-vue, .ecrin-moins .ecrin-carte:focus-visible .ecrin-vue { opacity: 1; }

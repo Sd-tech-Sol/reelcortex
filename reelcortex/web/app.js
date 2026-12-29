@@ -1800,10 +1800,12 @@
       const docs = r.lobes || [];
       etat.recherche = etat.donnees && etat.donnees.vueLobe
         ? new Set(docs.filter((x) => x.lobe === etat.vue).map((x) => x.chemin))
-        : new Set(r.resultats.map((x) => x.chemin));
-      const n = r.resultats.length + docs.length;
+        : new Set((r.resultats.some((x) => !x.moins) ? r.resultats.filter((x) => !x.moins) : r.resultats).map((x) => x.chemin));
+      const n = r.resultats.filter((x) => !x.moins).length + docs.length || r.resultats.length;
       $('#compteur-recherche').textContent = n ? _t("{0} trouvé{1}", n, n > 1 ? 's' : '') : _t('aucun résultat');
-      etat.resultats = [...r.resultats.map((x) => ({ ...x, genre: 'fiche' })), ...docs.map((x) => ({ ...x, genre: 'document', type: x.genre }))];
+      // les fiches un peu moins proches (TASK-122) toujours à la fin, dans un groupe à part
+      const fiches = r.resultats.map((x) => ({ ...x, genre: 'fiche' }));
+      etat.resultats = [...fiches.filter((x) => !x.moins), ...docs.map((x) => ({ ...x, genre: 'document', type: x.genre })), ...fiches.filter((x) => x.moins)];
       etat.requete = q;
       afficherResultats();
       if ($('#panneau-resultats').classList.contains('ouvert')) remplirListe();
@@ -1815,11 +1817,15 @@
     if (x.genre === 'fiche') { const n = etat.noeuds.get(x.chemin); if (n) voler(n); ouvrirFiche(x.chemin); }
     else ouvrirDocument(x.lobe, x.chemin);
   }
+  const titreMoins = (forts) => (forts ? _t('Un peu moins proches') : _t('Rien de très proche. Peut-être :'));
   function afficherResultats() {
     const liste = $('#resultats-recherche');
     liste.replaceChildren();
-    for (const x of etat.resultats.slice(0, 12)) {
-      const li = elt('li');
+    const forts = etat.resultats.filter((x) => !x.moins), moins = etat.resultats.filter((x) => x.moins);
+    const montres = [...forts.slice(0, 12), ...moins.slice(0, forts.length ? 4 : 8)];
+    for (const x of montres) {
+      if (x.moins && x === moins[0]) liste.appendChild(elt('li', 'titre-moins', titreMoins(forts.length)));
+      const li = elt('li', x.moins ? 'moins' : '');
       const titre = x.genre === 'fiche' ? ((etat.noeuds.get(x.chemin) || {}).titre || x.chemin) : x.titre;
       const etiquette = elt('span', 'source-resultat', x.genre === 'fiche' ? _t('Fiche vidéo') : _t("Lobe {0}", x.lobe_nom));
       etiquette.style.setProperty('--c', x.genre === 'fiche' ? couleurRegion(x.categorie) : x.couleur);
@@ -1904,11 +1910,13 @@
     const L2 = etat.liste; if (!L2) return;
     const n = L2.items.length;
     $('#resultats-titre').textContent = `« ${L2.requete} »`;
-    $('#resultats-compte').textContent = n ? _t("{0} résultat{1}", n, n > 1 ? 's' : '') : _t('Aucun résultat');
+    const nMoins = L2.items.filter((x) => x.moins).length, forts = n - nMoins;
+    $('#resultats-compte').textContent = !n ? _t('Aucun résultat') : [forts ? _t("{0} résultat{1}", forts, forts > 1 ? 's' : '') : '', nMoins ? _t('{0} un peu moins proches', nMoins) : ''].filter(Boolean).join(' · ');
     const ul = $('#liste-resultats');
     ul.replaceChildren();
     L2.items.forEach((x, i) => {
-      const li = elt('li', 'carte-resultat' + (i === L2.i ? ' courante' : ''));
+      if (x.moins && i === forts) ul.appendChild(elt('li', 'titre-moins', titreMoins(forts)));
+      const li = elt('li', 'carte-resultat' + (x.moins ? ' moins' : '') + (i === L2.i ? ' courante' : ''));
       li.tabIndex = 0; li._x = x;
       const c = x.genre === 'fiche' ? couleurRegion(x.categorie) : x.couleur;
       li.style.setProperty('--c', c);
@@ -1946,7 +1954,7 @@
     if (!etat.liste) return;
     remplirListe();
     basculerPanneau('panneau-resultats', true);
-    const cur = $('#liste-resultats').children[etat.liste.i];
+    const cur = $('#liste-resultats').querySelectorAll('.carte-resultat')[etat.liste.i];
     if (cur) cur.scrollIntoView({ block: 'center' });
   }
   $('#nav-liste').addEventListener('click', revenirListe);

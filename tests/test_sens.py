@@ -149,6 +149,80 @@ def test_le_seuil_suit_la_taille_du_cerveau():
     assert sens.seuil(10) == sens.seuil(100) == sens.SEUIL_PETIT < sens.seuil(400) < sens.seuil(1000) == sens.seuil(9000)
 
 
-def test_des_mots_partiels_ne_noient_pas_les_fiches_de_meme_sens():
-    r = sens._melanger([f"mot{i}" for i in range(30)], False, ["a", "b", "c"], False)
-    assert r[:3] == ["a", "b", "c"] and len(r) == 3 + sens.MOTS_PARTIELS
+class Regle:
+    """Un faux modèle dont on choisit la note de chaque texte avec la question « pêcher la truite » (autres axes : sujets)."""
+
+    def __init__(self, notes, question):
+        self.notes, self.question = notes, question
+
+    def encoder(self, textes):
+        v = np.zeros((len(textes), 6), np.float32)
+        for i, x in enumerate(textes):
+            if x == self.question:
+                v[i, 0] = 1
+                continue
+            a, cousin = next((n for debut, n in self.notes.items() if x.startswith(debut)), (0.0, 0.0))
+            v[i, 0], v[i, 1] = a, cousin
+            v[i, 2 + i % 4] = (1 if i % 8 < 4 else -1) * max(0.0, 1 - a * a - cousin * cousin) ** 0.5
+        return v
+
+
+def _regle(tmp_path, question="pêcher la truite"):
+    cfg = cerveau_factice(tmp_path / "c", n=0)
+    fiche(cfg.cerveau, "06_PECHE", "forte", "Forte en rivière", ["ligne"])
+    fiche(cfg.cerveau, "06_PECHE", "cousine", "Cousine du même genre", ["ligne"])
+    fiche(cfg.cerveau, "06_PECHE", "loin", "Loin de tout", ["autre"])
+    f = fiche(cfg.cerveau, "07_CUISINE", "passage", "Passage en cuisine", ["four"])
+    f.write_text(f.read_text(encoding="utf-8") + "\nOn peut aussi pêcher une truite puis la cuire.\n", encoding="utf-8")
+    index = Index(cfg.interne / "index.sqlite")
+    index.reconstruire(cfg.cerveau)
+    index.db.close()
+    faux = Regle({"Forte": (0.6, 0.6), "Cousine": (0.17, 0.8), "Loin": (0.02, 0.0), "Passage": (0.02, 0.0)}, question)
+    sens.synchroniser(cfg, faux)
+    return cfg, faux
+
+
+def test_deux_groupes_les_moins_proches_toujours_apres(tmp_path):
+    cfg, faux = _regle(tmp_path)
+    r = sens.chercher(cfg, "pêcher la truite", encodeur=faux)
+    noms = [(x["chemin"].split("/")[1][:-3], bool(x.get("moins"))) for x in r]
+    assert noms[0] == ("forte", False)
+    assert ("cousine", True) in noms  # ressemble à la meilleure, un peu à la question
+    assert ("passage", True) in noms  # a les mots, mais au passage, dans une fiche qui parle d'autre chose
+    assert "loin" not in dict(noms)
+    assert [m for _, m in noms] == sorted(m for _, m in noms)
+
+
+def test_un_mot_du_titre_n_est_jamais_relegue(tmp_path):
+    cfg, faux = _regle(tmp_path, "passage")
+    r = sens.chercher(cfg, "passage", encodeur=faux)
+    assert r[0]["chemin"] == "07_CUISINE/passage.md" and "moins" not in r[0]
+
+
+def test_une_partie_des_mots_seulement_va_dans_le_second_groupe(cerveau):
+    cfg, faux = cerveau
+    r = sens.chercher(cfg, "choisir un employeur demain", encodeur=faux)
+    assert r[0]["chemin"] == "05_EMPLOI/cv.md" and "moins" not in r[0]
+    assert "06_PECHE/hamecon.md" not in chemins(r)  # « choisir » seulement, et un autre sujet : un intrus
+    assert len([x for x in r if x.get("moins")]) <= sens.MOINS_MAX + sens.MOTS_PARTIELS
+
+
+def test_rien_de_proche_quelques_pistes_plutot_que_rien(tmp_path):
+    cfg = cerveau_factice(tmp_path / "c", n=0)
+    fiche(cfg.cerveau, "06_PECHE", "loin", "Loin de tout", ["autre"])
+    index = Index(cfg.interne / "index.sqlite")
+    index.reconstruire(cfg.cerveau)
+    index.db.close()
+    faux = Regle({}, "loin demain matin")
+    sens.synchroniser(cfg, faux)
+    assert [(x["chemin"], x.get("moins")) for x in sens.chercher(cfg, "loin demain matin", encodeur=faux)] == [("06_PECHE/loin.md", True)]
+
+
+def test_chaque_recherche_montre_le_second_groupe_a_part():
+    from pathlib import Path
+    web = Path(sens.__file__).parent / "web"
+    for nom in ("app.js", "tableau.js", "cerveau3d_ecrins.js"):
+        js = (web / nom).read_text(encoding="utf-8")
+        assert "Un peu moins proches" in js and "filter((x) => x.moins)" in js, nom
+    assert "!x.moins" in (web / "cerveau3d.js").read_text(encoding="utf-8")  # le cerveau n'allume que les bonnes
+    assert "children[etat.liste.i]" not in (web / "app.js").read_text(encoding="utf-8")  # le titre du groupe n'est pas un résultat

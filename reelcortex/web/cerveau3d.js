@@ -986,7 +986,7 @@
     const q = champ.value.trim();
     minuterieRecherche = setTimeout(async () => {
       if (!q) { appliquerRecherche(null); return; }
-      try { const r = await (await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=60`, { cache: 'no-store' })).json(); appliquerRecherche((r.resultats || r.fiches || []).map((x) => x.chemin || x.id)); } catch { /* */ }
+      try { const r = await (await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=60`, { cache: 'no-store' })).json(); const l = r.resultats || r.fiches || [], forts = l.filter((x) => !x.moins); appliquerRecherche((forts.length ? forts : l).map((x) => x.chemin || x.id)); } catch { /* */ }
     }, 260);
   });
   function appliquerRecherche(ids) {

@@ -172,3 +172,20 @@ a.fiche-source-lien:hover { color: var(--accent); }
 
 /* TASK-087 : le texte d'un prompt ou d'un skill se lit en entier, sans défilement de côté */
 #fiche-contenu pre code.language-text, #fiche-contenu pre.language-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* résultats un peu moins proches (TASK-122) : en arrière-plan, sans devenir illisibles; pleins dès qu'on s'y arrête */
+.liste-resultats .titre-moins, .resultats-recherche li.titre-moins { display: block; margin-top: 10px; padding: 12px 4px 2px; border-top: 1px solid var(--bord);
+  color: var(--texte-doux); font-size: 13px; cursor: default; background: none; }
+.resultats-recherche li.titre-moins { margin-top: 4px; padding: 10px 12px 4px; }
+.resultats-recherche { background: color-mix(in srgb, var(--fond) 94%, transparent); }  /* les boutons derrière ne se lisent plus au travers */
+.resultats-recherche li.moins { padding-block: 5px; }
+.resultats-recherche li.moins small, .resultats-recherche li.moins .source-resultat { display: none; }
+.resultats-recherche li.moins b, .carte-resultat.moins b { font-weight: 450; color: var(--texte-doux); }
+.carte-resultat.moins { grid-template-columns: 72px 1fr; padding: 7px 10px; }
+.carte-resultat.moins .vignette { width: 72px; height: 54px; opacity: .6; }
+.carte-resultat.moins small { -webkit-line-clamp: 1; }
+.tb-moins .tb-carte .tb-vignette { opacity: .55; }
+.tb-moins .tb-carte h3 { font-weight: 450; color: var(--texte-doux); }
+.tb-moins .tb-carte p { display: none; }
+.carte-resultat.moins:hover .vignette, .carte-resultat.moins:focus-visible .vignette, .tb-moins .tb-carte:hover .tb-vignette, .tb-moins .tb-carte:focus-visible .tb-vignette { opacity: 1; }
+.carte-resultat.moins:hover b, .resultats-recherche li.moins:hover b, .tb-moins .tb-carte:hover h3, .tb-moins .tb-carte:focus-visible h3 { color: var(--texte); }

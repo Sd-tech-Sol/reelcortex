@@ -95,14 +95,17 @@ class Index:
         """`categorie` (dossier) : seulement les fiches de cette catégorie."""
         return self.chercher_detail(requete, n, categorie)[0]
 
+    @staticmethod
+    def _termes(requete: str) -> list[str]:
+        mots = [m for m in re.findall(r"\w+", normaliser(requete)) if m not in MOTS_VIDES and len(m) > 1]
+        # pluriels simples : « baches » -> « bache* »
+        return [f'"{m[:-1] if len(m) > 4 and m[-1] in "sx" else m}"*' for m in mots]
+
     def chercher_detail(self, requete: str, n: int = 10, categorie: str | None = None) -> tuple[list[dict], bool]:
         """(résultats, ces fiches ont-elles TOUS les mots?) Sinon elles n'en ont qu'une partie."""
-        mots = [m for m in re.findall(r"\w+", normaliser(requete)) if m not in MOTS_VIDES and len(m) > 1]
-        if not mots:
+        termes = self._termes(requete)
+        if not termes:
             return [], False
-        # pluriels simples : « baches » -> « bache* »
-        racines = [(m[:-1] if len(m) > 4 and m[-1] in "sx" else m) for m in mots]
-        termes = [f'"{r}"*' for r in racines]
         sql = (
             "SELECT chemin, categorie, resume, snippet(fiches, 4, '', '', ' … ', 12) extrait, "
             "bm25(fiches, 0, 10.0, 5.0, 4.0, 1.0) score FROM fiches WHERE fiches MATCH ? "
@@ -116,6 +119,14 @@ class Index:
                 break
         return ([dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=nettoyer_extrait(r[3])) for r in resultats],
                 operateur == " AND ")
+
+    def en_vue(self, requete: str) -> set[str]:
+        """Fiches qui ont tous les mots de la question dans leur titre, leurs mots-clés ou leurs questions types."""
+        termes = self._termes(requete)
+        if not termes:
+            return set()
+        return {c for c, in self.db.execute("SELECT chemin FROM fiches WHERE fiches MATCH ?",
+                                            ("{titre mots questions} : (" + " AND ".join(termes) + ")",))}
 
     def resumes(self, chemins: list[str]) -> dict[str, tuple[str, str]]:
         """{chemin: (catégorie, résumé)} pour des fiches trouvées autrement que par leurs mots."""

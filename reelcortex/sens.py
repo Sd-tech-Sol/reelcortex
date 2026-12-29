@@ -43,6 +43,10 @@ VERSION = f"{MODELE}/1"  # changer ce numéro refait tous les nombres
 MOTS_MAX = 256
 SEUIL_PETIT, SEUIL_GROS, RELATIF = 0.20, 0.27, 0.7  # en dessous : rien à voir avec la question
 MOTS_PARTIELS = 8
+# deuxième groupe, « un peu moins proches » (TASK-122), en parts du seuil : cousines des meilleures fiches, avec un minimum
+# de rapport avec la question elle-même
+COUSINES, RAPPORT, MOINS_MAX = 1.3, 0.6, 12
+SANS_FORTE, SANS_FORTE_MAX = 0.8, 5  # rien de proche : quelques pistes seulement
 MAX_SENS = 30
 REPOS_S = 600  # modèle retiré de la mémoire après 10 minutes sans question
 RAFRAICHIR_S = 60
@@ -299,16 +303,32 @@ def seuil(n: int) -> float:
     return SEUIL_PETIT + (SEUIL_GROS - SEUIL_PETIT) * part
 
 
-def proches(cfg: Config, question: str, permis: Callable[[str], bool] = lambda c: True, encodeur=None) -> list[str]:
-    """Les fiches permises qui parlent de la même chose, de la plus proche à la moins proche. Souvent aucune : c'est voulu."""
+def comparer(cfg: Config, question: str, permis: Callable[[str], bool] = lambda c: True, encodeur=None) -> tuple[list[str], list[str], set[str]]:
+    """(proches, un peu moins proches, sans rapport) parmi les fiches permises, chaque liste de la plus proche à la moins
+    proche. Le deuxième groupe part des meilleures fiches : ce qui leur ressemble ET a un lien avec la question. Mesuré sur
+    1200 fiches : une sur deux y est utile, contre une sur trois en baissant simplement le seuil."""
     encodeur = encodeur or ENCODEUR
     chemins, table, milieu = _MEMOIRE.lire(cfg, encodeur)
     if not chemins:
-        return []
-    notes = table @ _unitaire(encodeur.encoder([question])[0] - milieu)
-    mini = seuil(len(chemins))
+        return [], [], set()
+    mini, vise = seuil(len(chemins)), _unitaire(encodeur.encoder([question])[0] - milieu)
+    notes = table @ vise
     ordre = [int(i) for i in (-notes).argsort() if notes[i] >= mini and permis(chemins[i])]
-    return [chemins[i] for i in ordre if notes[i] >= RELATIF * notes[ordre[0]]][:MAX_SENS]
+    fortes = [i for i in ordre if notes[i] >= RELATIF * notes[ordre[0]]][:MAX_SENS]
+    if fortes:
+        cousines = table @ _unitaire(vise + table[fortes[:3]].mean(0))
+        gardees = set(fortes)
+        moins = [int(i) for i in (-cousines).argsort() if cousines[i] >= COUSINES * mini and notes[i] >= RAPPORT * mini
+                 and i not in gardees and permis(chemins[i])][:MOINS_MAX]
+    else:
+        moins = [int(i) for i in (-notes).argsort()[:200] if notes[i] >= SANS_FORTE * mini and permis(chemins[i])][:SANS_FORTE_MAX]
+    loin = {chemins[i] for i in (notes < RAPPORT * mini).nonzero()[0]}
+    return [chemins[i] for i in fortes], [chemins[i] for i in moins], loin
+
+
+def proches(cfg: Config, question: str, permis: Callable[[str], bool] = lambda c: True, encodeur=None) -> list[str]:
+    """Les fiches permises qui parlent de la même chose. Souvent aucune : c'est voulu."""
+    return comparer(cfg, question, permis, encodeur)[0]
 
 
 # ------------------------------------------------------------------ mise à jour en arrière-plan
@@ -350,11 +370,8 @@ ENTRETIEN = Entretien()
 
 # ------------------------------------------------------------------ la recherche de l'application
 def _melanger(mots: list[str], tous_les_mots: bool, sens: list[str], courte: bool) -> list[str]:
-    """Fusion par rang (RRF). Un ou deux mots exacts : ils passent d'abord. Une phrase : le sens compte un peu plus. Des
-    fiches qui n'ont qu'une PARTIE des mots de la question passent après celles qui ont le même sens."""
+    """Fusion par rang (RRF). Un ou deux mots exacts : ils passent d'abord. Une phrase : le sens compte un peu plus."""
     poids = (1.5 if courte else 0.8) if tous_les_mots else 0.1
-    if not tous_les_mots:
-        mots = mots[:MOTS_PARTIELS]
     notes: dict[str, float] = {}
     for liste, p in ((mots, poids), (sens, 1.0)):
         for rang, c in enumerate(liste):
@@ -364,7 +381,8 @@ def _melanger(mots: list[str], tous_les_mots: bool, sens: list[str], courte: boo
 
 def chercher(cfg: Config, requete: str, n: int = 30, categorie: str | None = None,
              permis: Callable[[str], bool] = lambda c: True, encodeur=None) -> list[dict]:
-    """Même forme que `Index.chercher`. Une fiche trouvée seulement par le sens porte `sens: True`."""
+    """Même forme que `Index.chercher`. Une fiche trouvée seulement par le sens porte `sens: True`. Les fiches un peu moins
+    proches viennent APRÈS toutes les autres et portent `moins: True` : l'interface les montre à part, plus discrètes."""
     index = Index(cfg.interne / "index.sqlite")
     try:
         lignes, tous = index.chercher_detail(requete, n=max(n, 100), categorie=categorie)
@@ -378,17 +396,30 @@ def chercher(cfg: Config, requete: str, n: int = 30, categorie: str | None = Non
             if encodeur is None:
                 ENTRETIEN.demander(cfg)
             dans = f"{categorie}/" if categorie else ""
-            sens = [c for c in proches(cfg, requete, lambda c: c.startswith(dans) and permis(c), encodeur) if est_fiche(cfg.cerveau, c)]
+            fortes, moins, loin = (
+                x if isinstance(x, set) else [c for c in x if est_fiche(cfg.cerveau, c)]
+                for x in comparer(cfg, requete, lambda c: c.startswith(dans) and permis(c), encodeur))
         except Exception as e:  # le modèle ne doit jamais empêcher de chercher
             _log.warning("recherche par le sens : %s", e)
             return lignes[:n]
-        if not sens:
-            return lignes[:n]
         par_mots = {r["chemin"]: r for r in lignes}
-        ordre = _melanger([r["chemin"] for r in lignes], tous, sens, len(utiles) <= 2)[:n]
-        resumes = index.resumes([c for c in ordre if c not in par_mots])
-        return [par_mots.get(c) or {"chemin": c, "categorie": resumes[c][0], "resume": resumes[c][1], "extrait": "", "sens": True}
-                for c in ordre if c in par_mots or c in resumes]
+        exactes = [r["chemin"] for r in lignes]
+        # à part : les fiches qui n'ont qu'une partie des mots, ou qui les ont seulement au fil du texte en parlant d'autre chose
+        if tous:
+            en_vue = index.en_vue(requete)
+            au_passage = [c for c in exactes if c in loin and c not in en_vue]
+        else:
+            au_passage = [c for c in exactes if not (fortes and c in loin)][:MOTS_PARTIELS]  # un seul mot commun, autre sujet : non
+        au_passage = [c for c in au_passage if c not in fortes]
+        a_part = set(au_passage) if tous else set(exactes) - set(fortes)
+        ordre = _melanger([c for c in exactes if c not in a_part], tous, fortes, len(utiles) <= 2)[:n]
+        suite = _melanger(au_passage, True, [c for c in moins if c not in ordre], False)[:max(0, min(n - len(ordre), MOINS_MAX + MOTS_PARTIELS))]
+        resumes = index.resumes([c for c in [*ordre, *suite] if c not in par_mots])
+
+        def ligne(c: str) -> dict:
+            return par_mots.get(c) or {"chemin": c, "categorie": resumes[c][0], "resume": resumes[c][1], "extrait": "", "sens": True}
+        connues = par_mots.keys() | resumes.keys()
+        return [ligne(c) for c in ordre if c in connues] + [{**ligne(c), "moins": True} for c in suite if c in connues]
     finally:
         index.db.close()
 

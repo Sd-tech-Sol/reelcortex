@@ -11,6 +11,14 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.16] - 2026-12-29
+
+### Changements
+
+- **La recherche par le sens montre deux groupes.** En haut, les fiches qui répondent bien; en dessous, plus discrètes,
+  celles qui sont « un peu moins proches » : elles ressemblent aux meilleures, ou contiennent tes mots en passant. Le cerveau
+  n'allume que les premières. Partout où tu cherches, téléphone relié compris.
+
 ## [0.11.15] - 2026-12-29
 
 ### Nouveautés

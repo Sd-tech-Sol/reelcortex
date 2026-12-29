@@ -11,6 +11,14 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.16] - 2026-12-29
+
+### Changed
+
+- **Search by meaning now shows two groups.** On top, the notes that answer well; below, more discreet, the ones that are
+  “a little less close”: they resemble the best ones, or mention your words in passing. The brain lights up only the first
+  group. Everywhere you search, paired phone included.
+
 ## [0.11.15] - 2026-12-29
 
 ### Added

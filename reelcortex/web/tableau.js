@@ -273,15 +273,18 @@
     const parType = (l) => (etat.type ? l.filter((n) => (n.type || '') === etat.type) : l);
 
     if (etat.requete) {  // résultats de recherche, tous domaines confondus
-      const fiches = (etat.resultats ? etat.resultats.fiches : []).map((id) => ns.find((n) => n.id === id)).filter(Boolean);
+      const fichesDe = (ids) => (ids || []).map((id) => ns.find((n) => n.id === id)).filter(Boolean);
+      const fiches = fichesDe(etat.resultats && etat.resultats.fiches), moins = fichesDe(etat.resultats && etat.resultats.moins);
       const docs = etat.resultats ? etat.resultats.docs : [];
       titre.textContent = _t('Résultats pour « {0} »', etat.requete);
       const k = fiches.length + docs.length;
-      sousTitre.textContent = !etat.resultats ? _t('Recherche…') : k ? _t('{0} trouvé{1} dans tes fiches et tes lobes', k, k > 1 ? 's' : '') : _t('Aucune fiche ne correspond. Essaie un autre mot ou un synonyme.');
-      filtresTypes(fiches);
+      sousTitre.textContent = !etat.resultats ? _t('Recherche…') : k ? _t('{0} trouvé{1} dans tes fiches et tes lobes', k, k > 1 ? 's' : '') : moins.length ? _t('Rien de très proche. Peut-être :') : _t('Aucune fiche ne correspond. Essaie un autre mot ou un synonyme.');
+      filtresTypes([...fiches, ...moins]);
       const l = parType(fiches);
       if (l.length) contenu.append(etat.mode === 'lexique' ? lexique(l, true) : grille(l));
       if (docs.length && !etat.type) { const g = elt('div', 'tb-grille'); docs.forEach((x) => g.append(carteDocument(x))); contenu.append(section(_t('Dans tes lobes'), docs.length, [g])); }
+      const lm = parType(moins);  // un peu moins proches (TASK-122) : après tout le reste, plus discrètes
+      if (lm.length) { const s = k ? section(_t('Un peu moins proches'), lm.length, [montrer(lm)]) : montrer(lm); s.classList.add('tb-moins'); contenu.append(s); }
       return;
     }
 
@@ -335,7 +338,7 @@
       if (!r.ok) throw new Error(String(r.status));
       const d = await r.json();
       if (moi !== jeton) return;
-      etat.resultats = { fiches: (d.resultats || []).map((x) => x.chemin), docs: d.lobes || [] };
+      etat.resultats = { fiches: (d.resultats || []).filter((x) => !x.moins).map((x) => x.chemin), moins: (d.resultats || []).filter((x) => x.moins).map((x) => x.chemin), docs: d.lobes || [] };
     } catch {  // serveur occupé : on cherche au moins dans les titres et les résumés
       if (moi !== jeton) return;
       const m = plat(q).split(/\s+/).filter(Boolean);
