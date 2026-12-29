@@ -1367,11 +1367,11 @@
         const img = new Image();
         img.alt = '';
         img.onload = () => placerInfobulle();
-        img.onerror = () => { img.remove(); cadre.appendChild(elt('span', 'apercu-icone', ICONES_TYPES[n.type] || '✦')); };
+        img.onerror = () => { img.remove(); cadre.appendChild(dessinType(n.type)); };
         img.src = `/api/image?chemin=${encodeURIComponent(n.image)}`;
         cadre.appendChild(img);
       } else {
-        cadre.appendChild(elt('span', 'apercu-icone', ICONES_TYPES[n.type] || '✦'));
+        cadre.appendChild(dessinType(n.type));
       }
       b.appendChild(cadre);
     }
@@ -1393,7 +1393,7 @@
     if (neurone && n.resume) b.appendChild(elt('p', 'apercu-resume', n.resume));
     b.hidden = false; placerInfobulle();
   }
-  const ICONES_TYPES = { element_ia: '🧩', recette: '🍳', technique: '🛠️', astuce: '💡', outil: '🧰', tutoriel: '📘', info: 'ℹ️' };
+  const dessinType = (type) => { const e = elt('span', 'apercu-icone'); if (window.S2BIconeType) e.appendChild(window.S2BIconeType(type)); return e; };
   function placerInfobulle() {
     const b = $('#infobulle');
     if (b.hidden) return;
@@ -2043,7 +2043,7 @@
   const valeurL = elt('b', '', '');
   const majL = () => { curseurL.value = etat.luminosite; valeurL.textContent = `${Math.round(etat.luminosite * 100)} %`; };
   curseurL.addEventListener('input', () => { appliquerLuminosite(curseurL.value); majL(); });
-  popLumiere.append(elt('span', '', '💡'), curseurL, valeurL);
+  popLumiere.append(elt('span', '', _t('Lumière')), curseurL, valeurL);
   document.body.appendChild(popLumiere);
   $('#btn-lumiere').addEventListener('click', (e) => {
     e.stopPropagation();

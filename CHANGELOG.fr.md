@@ -11,6 +11,13 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.19] - 2026-12-29
+
+### Changements
+
+- **Une apparence plus sobre** : une seule couleur, celle du cerveau; des boutons pleins, des onglets clairs, un seul cadre par
+  fenêtre, moins de lueurs, des textes et des espaces réguliers, des dessins au trait au lieu des emojis. Le cerveau est intact.
+
 ## [0.11.18] - 2026-12-29
 
 ### Changements

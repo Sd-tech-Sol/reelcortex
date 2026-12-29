@@ -360,7 +360,7 @@
     const b = elt('button', 'ecrin-carte'); b.type = 'button'; b.style.setProperty('--d', c || '#6fe3ff');
     const vue = elt('div', 'ecrin-vue');
     if (f.image) { const im = elt('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.src = `/api/image?chemin=${encodeURIComponent(f.image)}`; im.addEventListener('error', () => im.remove()); vue.append(im); }
-    else vue.append(elt('span', 'ecrin-initiale', (f.titre || '?').trim().charAt(0).toUpperCase()));
+    else { const d = elt('span', 'ecrin-dessin'); if (window.S2BIconeType) d.append(window.S2BIconeType(f.type)); vue.append(d); }
     const txt = elt('div', 'ecrin-carte-texte');
     txt.append(elt('b', '', f.titre || ''));
     const meta = elt('small'); meta.append(elt('i'), elt('span', 'ecrin-ou', lib || f.categorie || ''));

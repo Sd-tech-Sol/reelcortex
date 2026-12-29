@@ -2536,8 +2536,8 @@
         b.dataset.scene = sc.id; b.title = sc.texte;
         if (sc.figure && window.S2BFigures) {  // figures (TASK-041) : aperçu animé de la vraie disposition
           const ap = elt('span', 'apercu-figure'); ap.appendChild(window.S2BFigures.apercu(sc, 150, 84)); b.classList.add('scene-figure');
-          b.append(ap, elt('b', '', `${sc.icone} ${sc.nom}`), elt('span', 'petit-texte', sc.texte));
-        } else b.append(elt('span', 'icone-scene', sc.icone), elt('b', '', sc.nom), elt('span', 'petit-texte', sc.texte));
+          b.append(ap, elt('b', '', sc.nom), elt('span', 'petit-texte', sc.texte));
+        } else b.append(elt('b', '', sc.nom), elt('span', 'petit-texte', sc.texte));
         b.addEventListener('click', () => {
           grilleSc.querySelectorAll('.scene-choix').forEach((x) => x.classList.remove('active')); b.classList.add('active');
           S().choisirScene(sc.id); toast(_t("Scène : {0}", sc.nom));
@@ -2936,11 +2936,9 @@
     try { d = await lire('/api/modeles'); } catch (err) { toast(err.message, ROUGE); return; }
     const blocs = [elt('p', 'resume', _t('Choisis un de tes modèles. Le programme copie le modèle (sans jamais le modifier), remplit les champs, crée les dossiers, puis relie le nouveau dossier au cerveau visuel.'))];
     if (!d.modeles.length) blocs.push(elt('p', 'vide-liste', _t('Aucun modèle trouvé dans Documents (dossiers _MODELE_…). Ajoute-en un dans Réglages › Modèles.')));
-    const ICONES = { cerveau: '🧠', code: '💻', generique: '📁' };
     const TYPES = { cerveau: _t('Nouveau cerveau (dossier)'), code: _t('Nouveau projet de code'), generique: _t('Nouveau dossier') };
     d.modeles.forEach((m) => {
       const carte = elt('button', 'carte choix-modele');
-      carte.append(elt('span', 'icone-modele', ICONES[m.genre] || '📁'));
       const t = elt('div'); t.append(elt('b', '', TYPES[m.genre]), elt('small', '', m.nom));
       if (m.description) t.appendChild(elt('p', '', m.description));
       carte.appendChild(t);

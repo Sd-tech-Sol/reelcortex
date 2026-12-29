@@ -28,24 +28,14 @@ body.cerveau3d-ouvert.ecrin-ouvert .c3d .c3d-rayons, body.cerveau3d-ouvert.ecrin
 /* ---------- la vitre : un écran holographique ---------- */
 body.cerveau3d-ouvert .c3d-ecrin {
   --abysse: #050d18; --membrane: #0d2233; --plancton: #e6f4ff; --brume: #8aa7bd;
-  --fond: var(--abysse); --texte: var(--plancton); --texte-doux: var(--brume); --accent: var(--ecrin, #8fe3ff);
+  --fond: var(--abysse); --texte: var(--plancton); --texte-doux: var(--brume); --accent: var(--ecrin, #8fe3ff); --sur-accent: #04121f;
   --bord: color-mix(in srgb, var(--ecrin, #8fe3ff) 30%, rgba(140, 200, 255, .1)); --verre: rgba(5, 13, 24, .9);
-  --coin: color-mix(in srgb, var(--ecrin, #8fe3ff) 85%, #fff);
   color: var(--texte); color-scheme: dark;
-  /* quatre coins lumineux, des lignes de balayage très fines, et une vitre teintée qu'on voit à travers */
+  /* une vitre teintée qu'on voit à travers : un seul cadre, rien derrière le texte */
   background:
-    linear-gradient(var(--coin), var(--coin)) left 12px top 12px / 26px 1.5px no-repeat,
-    linear-gradient(var(--coin), var(--coin)) left 12px top 12px / 1.5px 26px no-repeat,
-    linear-gradient(var(--coin), var(--coin)) right 12px top 12px / 26px 1.5px no-repeat,
-    linear-gradient(var(--coin), var(--coin)) right 12px top 12px / 1.5px 26px no-repeat,
-    linear-gradient(var(--coin), var(--coin)) left 12px bottom 12px / 26px 1.5px no-repeat,
-    linear-gradient(var(--coin), var(--coin)) left 12px bottom 12px / 1.5px 26px no-repeat,
-    linear-gradient(var(--coin), var(--coin)) right 12px bottom 12px / 26px 1.5px no-repeat,
-    linear-gradient(var(--coin), var(--coin)) right 12px bottom 12px / 1.5px 26px no-repeat,
-    repeating-linear-gradient(0deg, rgba(200, 235, 255, .022) 0 1px, transparent 1px 4px),
     linear-gradient(180deg, color-mix(in srgb, var(--ecrin, #8fe3ff) 10%, rgba(6, 20, 36, .72)) 0, rgba(4, 11, 21, .7) 280px);
   -webkit-backdrop-filter: blur(5px) saturate(1.15); backdrop-filter: blur(5px) saturate(1.15);
-  border: 1px solid var(--bord); border-radius: 18px;
+  border: 1px solid var(--bord); border-radius: 16px;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ecrin, #8fe3ff) 35%, transparent), inset 0 0 60px color-mix(in srgb, var(--ecrin, #8fe3ff) 5%, transparent),
     0 0 0 1px rgba(0, 0, 0, .25), 0 0 50px color-mix(in srgb, var(--ecrin, #8fe3ff) 14%, transparent);
   scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ecrin, #8fe3ff) 40%, transparent) transparent;
@@ -91,20 +81,18 @@ body.cerveau3d-ouvert .c3d-ecrin.ecrin-sort { animation: ecrin-replie .36s cubic
 /* ---------- l'en-tête : emblème, titre, phrase, chiffres ---------- */
 body.cerveau3d-ouvert .c3d-ecrin > .ecrin-tete { display: grid; grid-template-columns: 84px 1fr; gap: 24px; align-items: center; margin: 0 56px 28px 0; }
 .ecrin-embleme { width: 84px; height: 84px; overflow: visible; fill: none; stroke: var(--ecrin, #8fe3ff); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ecrin, #8fe3ff) 70%, transparent)) drop-shadow(0 0 16px color-mix(in srgb, var(--ecrin, #8fe3ff) 30%, transparent)); }
+  }
 .ecrin-embleme .g { fill: var(--ecrin, #8fe3ff); stroke: none; }
 .ecrin-entre .ecrin-embleme > :not(.g) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ecrin-trace 1.15s cubic-bezier(.45, 0, .2, 1) forwards; animation-delay: calc(var(--i, 0) * 75ms + 620ms); }
 .ecrin-entre .ecrin-embleme > .g { opacity: 0; animation: ecrin-grain .45s ease-out forwards; animation-delay: calc(var(--i, 0) * 75ms + 1100ms); }
 @keyframes ecrin-trace { to { stroke-dashoffset: 0; } }
 @keyframes ecrin-grain { from { opacity: 0; } to { opacity: 1; } }
-.ecrin-titre { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 300; letter-spacing: .01em; color: var(--plancton);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--ecrin, #8fe3ff) 35%, transparent); }
+.ecrin-titre { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 300; letter-spacing: .01em; color: var(--plancton); }
 .ecrin-phrase { margin: 8px 0 0; max-width: 62ch; font-size: 15px; line-height: 1.55; color: var(--brume); }
 .ecrin-chiffres { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 12px 0 0; font-size: 13px; color: color-mix(in srgb, var(--ecrin, #8fe3ff) 62%, var(--plancton)); }
 .ecrin-chiffres[hidden] { display: none; }
 .ecrin-chiffres span { position: relative; padding-left: 14px; }
-.ecrin-chiffres span::before { content: ''; position: absolute; left: 0; top: .52em; width: 6px; height: 6px; border-radius: 50%; background: var(--ecrin, #8fe3ff);
-  box-shadow: 0 0 8px var(--ecrin, #8fe3ff); }
+.ecrin-chiffres span::before { content: ''; position: absolute; left: 0; top: .52em; width: 6px; height: 6px; border-radius: 50%; background: var(--ecrin, #8fe3ff); }
 /* l'en-tête remplace le titre et la phrase d'avant (Mutations garde la sienne : elle dit ce qui est promis) */
 body.cerveau3d-ouvert .panneau.c3d-ecrin > .ecrin-tete ~ h1 { display: none; }
 body.cerveau3d-ouvert .panneau.c3d-ecrin:not(.ecrin-garde-resume) > .ecrin-tete ~ h1 + .resume { display: none; }
@@ -131,6 +119,8 @@ body.cerveau3d-ouvert .c3d-ecrin > .ecrin-retour::before { content: '‹'; font-
 body.cerveau3d-ouvert .c3d-ecrin > .ecrin-retour[hidden] { display: none; }
 body.cerveau3d-ouvert .c3d-ecrin > .ecrin-retour:hover { color: var(--plancton); border-color: var(--ecrin); }
 
+body.cerveau3d-ouvert .c3d-ecrin .puce-onglet { padding-inline: 14px; }
+
 /* ---------- la fenêtre d'atelier (Boîte à outils, Journal, Mes projets, Nouveau) ---------- */
 /* son fond plein écran laisse passer les clics vers le cerveau : on change d'option sans la fermer d'abord */
 body.cerveau3d-ouvert .assistant.ecrin-fond { background: none; pointer-events: none; padding-top: var(--ecrin-haut); padding-bottom: var(--ecrin-bas); }
@@ -146,8 +136,8 @@ body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { width: 100%; height: 50
 .ecrin-domaines { display: flex; flex-wrap: wrap; gap: 8px; }
 .ecrin-domaine { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px 0 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px;
   color: var(--brume); background: transparent; border: 1px solid rgba(140, 200, 255, .14); transition: border-color .2s, background .2s, color .2s; }
-.ecrin-domaine i { width: 8px; height: 8px; border-radius: 50%; background: var(--d); box-shadow: 0 0 8px var(--d); }
-.ecrin-domaine small { font-size: 11.5px; opacity: .7; }
+.ecrin-domaine i { width: 8px; height: 8px; border-radius: 50%; background: var(--d); }
+.ecrin-domaine small { font-size: 12px; opacity: .7; }
 .ecrin-domaine:hover { color: var(--plancton); border-color: color-mix(in srgb, var(--d) 45%, transparent); }
 .ecrin-domaine[aria-pressed="true"] { color: var(--plancton); border-color: var(--d); background: color-mix(in srgb, var(--d) 14%, transparent); }
 .ecrin-domaine:focus-visible, .ecrin-carte:focus-visible { outline: 2px solid var(--ecrin); outline-offset: 2px; }
@@ -158,7 +148,7 @@ body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { width: 100%; height: 50
 .ecrin-domaines[hidden] + .ecrin-sous-titre { margin-top: 4px; }
 .ecrin-dedans { margin: 0 56px 20px 0; }
 .ecrin-dedans .ecrin-titre { display: flex; align-items: center; gap: 14px; margin-top: 14px; overflow-wrap: anywhere; }
-.ecrin-dedans .ecrin-titre i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--d); box-shadow: 0 0 12px var(--d); }
+.ecrin-dedans .ecrin-titre i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--d); }
 .ecrin-remonter { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 14px;
   color: var(--plancton); background: rgba(13, 34, 51, .55); border: 1px solid var(--bord); }
 .ecrin-remonter::before { content: '‹'; font-size: 20px; line-height: 1; margin-top: -2px; }
@@ -171,12 +161,12 @@ body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { width: 100%; height: 50
   display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-rows: max-content; gap: 16px; align-content: start; }
 .ecrin-carte { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: left; cursor: pointer; font: inherit; color: inherit;
   background: rgba(13, 34, 51, .38); border: 1px solid rgba(140, 200, 255, .1); border-radius: 12px; transition: border-color .2s, background .2s, box-shadow .2s; }
-.ecrin-carte:hover { border-color: color-mix(in srgb, var(--d) 60%, transparent); background: rgba(13, 34, 51, .6); box-shadow: 0 0 22px color-mix(in srgb, var(--d) 18%, transparent); }
+.ecrin-carte:hover { border-color: color-mix(in srgb, var(--d) 60%, transparent); background: rgba(13, 34, 51, .6); }
 .ecrin-vue { position: relative; flex: none; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden;
-  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--d) 34%, #0a1c2e), var(--abysse, #050d18) 72%); }
-.ecrin-vue::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--d); opacity: .55; box-shadow: 0 0 10px var(--d); }
+  background: color-mix(in srgb, var(--d) 14%, var(--abysse, #050d18)); }
 .ecrin-vue img { width: 100%; height: 100%; object-fit: cover; opacity: .9; }
-.ecrin-initiale { font-size: 44px; font-weight: 200; color: var(--d); text-shadow: 0 0 18px var(--d); }
+.ecrin-dessin { color: var(--d); }
+.ecrin-dessin svg { display: block; width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ecrin-carte-texte { display: grid; gap: 7px; padding: 12px 14px 14px; }
 .ecrin-carte-texte b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 500; font-size: 14px; line-height: 1.38; }
 .ecrin-carte-texte small { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; color: var(--brume); }
@@ -186,7 +176,7 @@ body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { width: 100%; height: 50
 .ecrin-vide { margin: 40px auto; max-width: 46ch; text-align: center; color: var(--brume); line-height: 1.6; }
 .ecrin-vide[hidden] { display: none; }
 .ecrin-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid rgba(140, 200, 255, .08); }
-.ecrin-compte { font-size: 12.5px; color: var(--brume); }
+.ecrin-compte { font-size: 13px; color: var(--brume); }
 
 /* ---------- « Plus » : une vitre, ses groupes en colonnes, de grandes cibles ---------- */
 body.cerveau3d-ouvert .c3d-plus.c3d-ecrin:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 28px;
@@ -214,7 +204,7 @@ body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item:hover, body.cerveau3d-o
   body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { font-size: 16px; padding: 0 12px 0 44px; background-position: 14px 50%; text-overflow: ellipsis; }  /* 16 px : iOS ne zoome pas */
   /* les catégories : de vraies tuiles sur deux colonnes, faciles à toucher */
   .ecrin-domaines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .ecrin-domaine { min-height: 52px; padding: 6px 12px; border-radius: 12px; text-align: left; font-size: 13.5px; line-height: 1.25; color: var(--plancton);
+  .ecrin-domaine { min-height: 52px; padding: 6px 12px; border-radius: 12px; text-align: left; font-size: 14px; line-height: 1.25; color: var(--plancton);
     background: color-mix(in srgb, var(--d) 9%, rgba(13, 34, 51, .5)); border-color: color-mix(in srgb, var(--d) 28%, transparent); }
   .ecrin-domaine i { flex: none; }
   .ecrin-domaine span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

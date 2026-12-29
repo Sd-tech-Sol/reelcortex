@@ -426,6 +426,7 @@
     ouv.loin = () => (accueil() === 'cerveau' ? montrerCerveau() : accueil() === 'tableau' ? montrerTableau() : loin());
   }
 
+  window.S2BIconeType = (type) => icone({ info: 'information', tutoriel: 'document' }[type] || type);  // le même dessin partout
   window.S2BTableau = { ouvrir: montrerTableau, fermer: montrerGraphe, cerveau: montrerCerveau, ouvert: () => etat.ouvert, choisir, _etat: () => etat };
   installer();
   const depart = !params.get('vue') && ouv && VUES.includes(ouv.reprise) ? ouv.reprise : accueil();

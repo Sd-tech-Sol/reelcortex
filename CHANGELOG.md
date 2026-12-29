@@ -11,6 +11,13 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.19] - 2026-12-29
+
+### Changed
+
+- **A calmer look**: one colour, the brain's own; solid buttons, clear tabs, a single frame per window, fewer glows, consistent
+  text sizes and spacing, line drawings instead of emojis. The brain itself is unchanged.
+
 ## [0.11.18] - 2026-12-29
 
 ### Changed

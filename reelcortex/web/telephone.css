@@ -28,7 +28,7 @@
   .legende { bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; max-height: 28vh; }
   .legende li { padding: 10px 11px; font-size: 14px; }
   .panneau, .panneau.droite, .panneau.gauche { left: 0; right: 0; width: 100vw; top: auto; bottom: 0; height: 82vh;
-    border-radius: 18px 18px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
+    border-radius: 16px 16px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
   .panneau.droite, .panneau.gauche { transform: translateY(105%); }
   .panneau.ouvert { transform: none; }
   .panneau .fermer { width: 44px; height: 44px; }
@@ -49,7 +49,7 @@ html[data-distant] .bouton-lien-distant { display: inline-flex; }
 
 .envoi-lien { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .55); padding: 16px; }
 .envoi-lien[hidden] { display: none; }
-.envoi-lien > div { width: min(460px, 100%); padding: 20px; border-radius: 18px; background: var(--verre); border: 1px solid var(--bord);
+.envoi-lien > div { width: min(460px, 100%); padding: 20px; border-radius: 16px; background: var(--verre); border: 1px solid var(--bord);
   box-shadow: var(--ombre); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .envoi-lien textarea { width: 100%; box-sizing: border-box; min-height: 90px; font-size: 16px; border-radius: 12px; padding: 10px;
   background: rgba(0, 0, 0, .25); color: var(--texte); border: 1px solid var(--bord); }
@@ -67,7 +67,7 @@ html[data-distant] .bouton-lien-distant { display: inline-flex; }
 .appareils-copie { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
 .appareils-copie code { flex: 1; overflow-x: auto; white-space: nowrap; display: block; padding: 6px 8px; }
 .appareils-journal { font-size: 12px; max-height: 180px; overflow-y: auto; }
-.appareils-conflits { font-size: 12.5px; }
+.appareils-conflits { font-size: 13px; }
 
 /* ---------- plein écran (TASK-037) : seulement le cerveau, ou seulement le monde ---------- */
 .bouton-plein { display: none; position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 60;
@@ -78,8 +78,8 @@ body.plein-ecran .barre, body.plein-ecran .statut, body.plein-ecran .legende, bo
 body.plein-ecran .monde-tete, body.plein-ecran .monde-cote, body.plein-ecran .monde-bandeau { display: none !important; }
 body.veille .bouton-plein { display: none !important; }
 .monde-etroit { display: none; }
-.appareils-demarrage { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent, #9b7bff);
-  background: rgba(155, 123, 255, .08); }
+.appareils-demarrage { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent); }
 @media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
   .bouton-plein { display: block; }
   /* monde : titre sur sa ligne, boutons plus petits, liste des postes repliée (bouton « 📋 Postes ») */
@@ -105,8 +105,8 @@ body.veille .bouton-plein { display: none !important; }
 .acces-puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px 22px; }
 .acces-puces.acces-inactif { opacity: .45; }
 .acces-puce { border: 1px solid var(--bord); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: .92em; }
-.acces-puce:has(input:checked) { border-color: #9b7bff; background: rgba(155,123,255,.15); }
-.acces-invitation-pret { border: 1px dashed #9b7bff; border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+.acces-puce:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.acces-invitation-pret { border: 1px dashed var(--accent); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
 .acces-invitation-pret h4 { margin: 0 0 8px; }
 .acces-internet { margin-top: 14px; }
 .acces-liste { padding-left: 18px; display: flex; flex-direction: column; gap: 10px; }
