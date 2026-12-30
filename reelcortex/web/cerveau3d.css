@@ -187,7 +187,7 @@ body.veille.cerveau3d-ouvert #graphe { visibility: hidden; }
 .c3d-attente { position: absolute; left: 50%; top: 52%; width: 18px; height: 18px; margin: -9px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, #fff 0, #bfefff 30%, rgba(120, 210, 255, .35) 60%, transparent 72%);
   box-shadow: 0 0 40px 18px rgba(110, 200, 255, .22); animation: c3d-respire 2.8s ease-in-out infinite; transition: opacity .6s ease; }
-.c3d.c3d-pret .c3d-attente { opacity: 0; }
+.c3d.c3d-pret .c3d-attente { opacity: 0; animation: none; }  /* sans « none », sa respiration le rallumait sans fin au milieu du cerveau */
 @keyframes c3d-respire { 50% { transform: scale(1.18); opacity: .85; } }
 /* Hick : dans le cerveau, la barre du haut garde l'essentiel (chercher, musique, veille, aide, thème) */
 body.cerveau3d-ouvert :is(#btn-nouveau, #btn-projets, #btn-agent, #btn-apparence, #btn-journal) { display: none !important; }

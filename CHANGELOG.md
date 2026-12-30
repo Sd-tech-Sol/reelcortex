@@ -11,6 +11,23 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.22] - 2026-12-29
+
+### Added
+
+- **An equalizer for the brain.** A button next to the zoom opens nine sliders: all the light at once, the note points, their
+  size, the brain, the links, the glow, the background, the currents and the movement. The brain changes live, right beside it.
+- **Six ready-made ambiances** (Balanced, Soft, Notes first, Lace, Lively, Calm), and your own to save.
+
+### Improved
+
+- **Faster opening.** Notes that have not changed are no longer read again on every display.
+- The first search no longer waits: the engine gets ready as soon as you click in the search box.
+
+### Fixed
+
+- A small start-up dot kept blinking forever at the centre of the brain.
+
 ## [0.11.21] - 2026-12-29
 
 ### Fixed

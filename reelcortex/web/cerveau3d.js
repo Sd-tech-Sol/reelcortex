@@ -21,10 +21,22 @@
 
   // ------------------------------------------------------------ réglages
   const CLE = 's2b-cerveau3d';
-  const DEFAUT = { couleur: 'meduse', details: 'auto', lueur: true, rotation: true, ouverture: 'session', noms: 'survol',
-    musique: true, activite: 'normale', options: true, lumiere: 'normale' };
-  const lireReglages = () => { try { return { ...DEFAUT, ...JSON.parse(localStorage.getItem(CLE) || '{}') }; } catch { return { ...DEFAUT }; } };
+  const DEFAUT = { couleur: 'meduse', details: 'auto', lueur: true, ouverture: 'session', noms: 'survol',
+    musique: true, options: true };
+  // l'égaliseur (TASK-129, OWNER : « un réglage qu'on puisse ajuster la luminosité de tout et aussi l'activité… comme un
+  // égaliseur ») : neuf curseurs de 0 à 200, 100 = le cerveau tel qu'il est réglé d'origine. L'interface : cerveau3d_egaliseur.js
+  const EQ = { tout: 100, points: 100, taille: 100, cerveau: 100, liens: 100, lueur: 100, eau: 100, courants: 100, mouvement: 100 };
+  const borner = (v) => Math.max(0, Math.min(200, Number.isFinite(Number(v)) ? Number(v) : 100));
+  const lireReglages = () => {
+    let r; try { r = JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch { r = {}; }
+    // les anciens choix (Douce/Vive, Calme/Vive, rotation) deviennent des positions de curseur
+    const vieux = { ...({ douce: { tout: 65 }, vive: { tout: 150 } }[r.lumiere] || {}), ...({ calme: { courants: 50 }, vive: { courants: 180 } }[r.activite] || {}), ...(r.rotation === false ? { mouvement: 0 } : {}) };
+    const eq = { ...EQ, ...(r.eq || vieux) }; Object.keys(eq).forEach((k) => { if (k in EQ) eq[k] = borner(eq[k]); else delete eq[k]; });
+    delete r.lumiere; delete r.activite; delete r.rotation;
+    return { ...DEFAUT, ...r, eq };
+  };
   let R = lireReglages();
+  const eq = (k) => R.eq[k] / 100;
   const ecrireReglages = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch { /* */ } };
 
   const COULEURS = {
@@ -267,7 +279,11 @@
   zPlus.title = _t('Rapprocher (touche +)'); zPlus.setAttribute('aria-label', _t('Rapprocher'));
   zVue.title = _t('Vue d’ensemble'); zVue.setAttribute('aria-label', _t('Vue d’ensemble'));
   zVue.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';  // recentrer (pas l'icône du plein écran)
-  zoomBarre.append(zMoins, zGlisse, zPlus, zVue);
+  // OWNER (TASK-129) : la lumière et l'activité se règlent en regardant le cerveau, donc d'ici et pas dans une fenêtre qui le cache
+  const zEq = elt('button', 'c3d-z-vue c3d-z-eq'); zEq.type = 'button'; zEq.title = _t('Lumière et activité du cerveau'); zEq.setAttribute('aria-label', zEq.title); zEq.setAttribute('aria-expanded', 'false');
+  zEq.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v7M6 15v6M12 3v2M12 10v11M18 3v10M18 18v3"/><circle cx="6" cy="12.5" r="2.4"/><circle cx="12" cy="7.5" r="2.4"/><circle cx="18" cy="15.5" r="2.4"/></svg>';
+  zEq.addEventListener('click', (e) => { e.stopPropagation(); if (window.S2BEgaliseur) window.S2BEgaliseur.basculer(); });
+  zoomBarre.append(zMoins, zGlisse, zPlus, zVue, zEq);
   const lobesBoite = elt('div', 'c3d-lobes'); lobesBoite.hidden = true;
   const plusBoite = elt('div', 'c3d-plus'); plusBoite.hidden = true; plusBoite.setAttribute('role', 'menu');
   // moments forts (loi peak-end) : une fiche apprise, une séance finie
@@ -415,23 +431,32 @@
     const taille = Math.min(1, Math.max(0.5, large / 640));
     const n = (E.fiches || []).length, cote = 30 * 2.2 * taille / d;  // côté d'un point de fiche, en px
     const couverture = n * cote * cote * 0.35 / (large * large * 0.6);  // combien de points se superposent en moyenne
-    const choix = { douce: 0.65, normale: 1, vive: 1.5 }[R.lumiere] || 1;
-    E.eclat = Math.min(1.3, Math.min(1, Math.pow(0.4 / Math.max(0.05, couverture), 0.8)) * choix);
+    const choix = eq('tout');
+    E.eclat = Math.min(1.8, Math.min(1, Math.pow(0.4 / Math.max(0.05, couverture), 0.8)) * choix);
     // avec la lueur, chaque point déborde déjà de lumière : plus fin et moins fort, sinon les régions pleines éblouissent (OWNER, TASK-127)
     const doux = avecLueur() ? 0.8 : 1;
-    E.matN.uniforms.uEchelle.value = E.rendu.getPixelRatio() * 2.2 * taille * doux;
-    E.matN.uniforms.uEclat.value = E.eclat * doux;
+    E.matN.uniforms.uEchelle.value = E.rendu.getPixelRatio() * 2.2 * taille * doux * (0.25 + 0.75 * eq('taille'));
+    E.matN.uniforms.uEclat.value = E.eclat * doux * eq('points');
     // les liens entre fiches passent tous par le milieu : sur un petit écran, 1500 traits additionnés faisaient une grande
     // tache blanche. Leur force suit donc le nombre de traits qui se superposent (en px réellement dessinés).
     const serres = (E.nLiens || 0) * 1.5 / Math.max(1, large * E.rendu.getPixelRatio()), sansLueur = !avecLueur();
     const forceLiens = Math.min(1, Math.max(0.1, (sansLueur ? 0.75 : 0.5) / Math.max(0.1, serres))) * choix;
-    [[E.dendrites, Math.min(1, 0.4 + 0.6 * E.eclat)], [E.liens, forceLiens]].forEach(([x, f]) => {
-      if (!x) return; x.userData.opacite = Math.min(1, x.userData.base * f);
+    const liens = eq('liens');
+    [[E.dendrites, Math.min(1, 0.4 + 0.6 * E.eclat) * Math.min(1, choix * 2)], [E.liens, forceLiens]].forEach(([x, f]) => {
+      if (!x) return; x.userData.opacite = Math.min(1, x.userData.base * f) * liens;
       if (!E.intro && !(E.zoom && x === E.dendrites)) x.material.opacity = x.userData.opacite;
     });
     // sans la lueur, il n'y a pas non plus la correction des tons : la peau s'additionne telle quelle, on la baisse
-    E.peauVue = Math.min(1.2, (sansLueur ? 0.62 : 0.85) * choix);
-    if (!E.intro) E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue; });
+    E.peauVue = Math.min(2, Math.min(1.2, (sansLueur ? 0.62 : 0.85) * choix) * eq('cerveau'));
+    if (!E.intro) { E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue; }); if (E.fl) E.fl.material.opacity = Math.min(1, liens * choix); }
+    reglerEau();
+  }
+  function reglerEau() {  // la lumière dans l'eau : le dégradé, les rayons, les reflets de la surface et la neige marine
+    const f = eq('eau') * Math.min(1.5, eq('tout')), t = th(), fond = Math.min(1.6, 0.25 + 0.75 * f);
+    if (E.fond) { const u = E.fond.material.uniforms; u.uForce.value = 2.6 * f; u.uEau1.value.set(t.eau1).multiplyScalar(fond); u.uEau2.value.set(t.eau2).multiplyScalar(fond); }
+    if (E.scene && 'backgroundIntensity' in E.scene) E.scene.backgroundIntensity = fond;
+    if (E.neige) E.neige.material.opacity = Math.min(1, 0.35 * f);
+    rayons.style.opacity = String(Math.min(1, 0.5 * f));
   }
   const appareilFaible = () => (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 || tactile;
   function niveauDetails() {
@@ -548,7 +573,7 @@
     E.neige = new T.Points(geo, new T.PointsMaterial({ color: t.neige, size: 0.012, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false }));
     E.scene.add(E.neige);
     document.documentElement.style.setProperty('--c3d-eau1', t.eau1); document.documentElement.style.setProperty('--c3d-eau2', t.eau2);
-    document.documentElement.style.setProperty('--c3d-peau', t.peau); document.documentElement.style.setProperty('--c3d-bord', t.bord);
+    document.documentElement.style.setProperty('--c3d-peau', t.peau); document.documentElement.style.setProperty('--c3d-bord', t.bord);    reglerEau();
   }
 
   // ------------------------------------------------------------ les données : catégories → régions, fiches → neurones
@@ -1113,7 +1138,7 @@
       const voile = T.MathUtils.smoothstep(ti, 2.6, 5.2);
       E.actifs.forEach((m) => { m.uniforms.uVoile.value = voile * (E.peauVue || 1); });
       [E.dendrites, E.liens].forEach((x) => x && (x.material.opacity = x.userData.opacite * T.MathUtils.smoothstep(ti, 3.6, 5.6)));
-      if (E.fl) E.fl.material.opacity = T.MathUtils.smoothstep(ti, 4, 6);
+      if (E.fl) E.fl.material.opacity = T.MathUtils.smoothstep(ti, 4, 6) * Math.min(1, eq('liens') * eq('tout'));
       // le point lumineux respire lentement (moins d'une fois par seconde), puis s'efface en douceur
       E.point.material.opacity = ti < 0 ? 0.8 + 0.12 * Math.sin(t * 2.2) : 0.92 * (1 - T.MathUtils.smoothstep(ti, 0.2, 2.4));
       E.point.scale.setScalar(E.U * (ti < 0 ? 0.16 + 0.015 * Math.sin(t * 2.2) : 0.16 + T.MathUtils.smoothstep(ti, 0, 2.4) * 0.3));
@@ -1127,11 +1152,11 @@
         if (E.teinte <= 0) { u.uPeau.value.copy(c.peau); u.uBord.value.copy(c.bord); u.uEveil.value = c.eveil; m.userData.cible = null; } });
     }
     // musique : chaque région suit sa bande de notes, les basses font battre le cerveau
-    const a = audio(), vivace = { calme: 0.5, normale: 1, vive: 1.8 }[R.activite] || 1;
+    const a = audio(), vivace = eq('courants');
     const voix = performance.now() - activiteDate < 400 ? activiteExterne : 0;
     // OWNER : « quand il suit la musique, les effets sont trop éblouissants ». Maintenant : des valeurs lissées
     // (montée en ~0,15 s, descente en ~0,6 s : plus d'éclairs d'une image à l'autre), une lueur plafonnée, des
-    // étincelles rares, et l'intensité suit le réglage « activité » (calme · normale · vive).
+    // étincelles rares, et l'intensité suit le curseur « Courants » de l'égaliseur.
     const force = Math.min(1.3, vivace);
     const lisser = (ancien, cible) => ancien + (cible - ancien) * (1 - Math.exp(-dt * (cible > ancien ? 7 : 1.8)));
     let cibleBat = voix * 0.6;
@@ -1165,14 +1190,14 @@
     const battement = E.battement;
     // la lueur monte doucement pendant l'ouverture (sinon la nuée de neurones au centre éblouit); la musique ajoute au
     // plus +0,12 de lueur (avant : +0,5, ce qui éblouissait)
-    if (E.bloom) E.bloom.strength = (E.intro ? 0.12 + 0.26 * T.MathUtils.smoothstep(E.tempsIntro - E.debutIntro, 1.0, 5.0) : 0.38) + battement * 0.12;
+    if (E.bloom) E.bloom.strength = (E.intro ? 0.12 + 0.26 * T.MathUtils.smoothstep(E.tempsIntro - E.debutIntro, 1.0, 5.0) : 0.38) * eq('lueur') + battement * 0.12 * Math.min(1, eq('lueur'));
     // le pouls : montée en 60 ms, retour en ~0,25 s; amplitude 4,5 % (avant : 1,2 % en continu, invisible)
     let pouls = 0;
     if (E.pouls && E.pouls.length) {
       E.pouls = E.pouls.filter((p) => t - p.t0 < 0.8);
       E.pouls.forEach((p) => { const x = t - p.t0; if (x >= 0) pouls += p.a * (x < 0.06 ? x / 0.06 : Math.exp(-(x - 0.06) * 9)); });
     }
-    E.poulsValeur = pouls = Math.min(1.3, pouls) * force;
+    E.poulsValeur = pouls = Math.min(1.3, pouls) * force * Math.min(1.5, eq('mouvement'));
     if (E.cerveau && !E.intro) {
       // une vitre ouverte : le cerveau recule de 10 % (profondeur), en douceur, et revient quand elle se ferme
       E.reculV = (E.reculV || 0) + ((E.recul || 0) - (E.reculV || 0)) * (1 - Math.exp(-dt * 5));
@@ -1187,7 +1212,12 @@
       if (E.vol.t >= 1) E.vol = null;
     }
     const veille = document.body.classList.contains('veille');
-    if ((R.rotation || veille) && !E.zoom && !E.vol) E.cerveau.rotation.y = Math.sin(t * (veille ? 0.22 : 0.3)) * (veille ? 0.9 : 0.34);
+    if (E.decalVers) suivreDecal(brut > 0.25 ? 0.25 : brut);
+    const mvt = eq('mouvement'); E.phaseTour = (E.phaseTour || 0) + dt * 0.3 * Math.max(0.3, mvt);  // la phase avance toujours : bouger le curseur ne fait pas sauter le cerveau
+    if (!E.zoom && !E.vol) {
+      if (veille) E.cerveau.rotation.y = Math.sin(t * 0.22) * 0.9;
+      else E.cerveau.rotation.y += (Math.sin(E.phaseTour) * 0.34 * Math.min(1.5, mvt) - E.cerveau.rotation.y) * (1 - Math.exp(-dt * 4));
+    }
     if (E.neige) { E.neige.position.y = (t * 0.02) % 0.4; E.neige.rotation.y = t * 0.01; }
     // le courant suit l'horloge; ce qui attendait la fin d'un courant se déclenche
     if (E.courant) {
@@ -1291,9 +1321,18 @@
     if (+zGlisse.value !== v) zGlisse.value = String(v);
     zMoins.disabled = v <= 0; zPlus.disabled = v >= 100;
   }
+  // l'égaliseur prend un côté de l'écran : l'image glisse d'autant, le cerveau reste entier à côté (fractions de l'écran)
+  function decaler(x, y) { E.decalVers = { x, y }; if (!E.decal) E.decal = { x: 0, y: 0 }; relancer(); }
+  function suivreDecal(dt) {
+    const d = E.decal, v = E.decalVers; if (!d || !v) return;
+    const k = 1 - Math.exp(-dt * 7); d.x += (v.x - d.x) * k; d.y += (v.y - d.y) * k;
+    const fini = Math.abs(v.x - d.x) + Math.abs(v.y - d.y) < 0.0008; if (fini) { d.x = v.x; d.y = v.y; E.decalVers = null; }
+    if (fini && !d.x && !d.y) E.camera.clearViewOffset(); else E.camera.setViewOffset(innerWidth, innerHeight, d.x * innerWidth, d.y * innerHeight, innerWidth, innerHeight);
+  }
   function redimensionner(surPlace) {
     if (!E.rendu) return;
     E.camera.aspect = innerWidth / innerHeight; E.camera.updateProjectionMatrix();
+    if (E.decal && (E.decal.x || E.decal.y)) E.decalVers = E.decalVers || { ...E.decal };
     E.rendu.setSize(innerWidth, innerHeight); E.composeur.setSize(innerWidth, innerHeight);
     if (E.fond) E.fond.material.uniforms.uRes.value.set(innerWidth, innerHeight);
     if (E.courant) { const pr = E.rendu.getPixelRatio(); E.courant.material.uniforms.uRes.value.set(innerWidth * pr, innerHeight * pr); }
@@ -1359,11 +1398,17 @@
     if (!E.pret) return;
     if (cle === 'couleur') { eau(); E.signature = ''; lier(E.donnees); }
     if (cle === 'details') { E.qualite = null; noterPeine(false); eau(); E.signature = ''; lier(E.donnees); }
-    if (cle === 'lumiere') reglerLumiere();
+    if (cle === 'eq') reglerLumiere();
     if (cle === 'noms') majNoms(true);
     if (cle === 'options') racine.classList.toggle('c3d-sans-options', !valeur);
   }
   racine.classList.toggle('c3d-sans-options', !R.options);
+  // l'égaliseur pose ses valeurs en direct (à chaque image d'un glissement) et n'écrit qu'à la fin
+  function poserEq(valeurs, garder = true) {
+    const n = { ...R.eq }; Object.entries(valeurs || {}).forEach(([k, v]) => { if (k in EQ) n[k] = borner(v); });
+    R = { ...R, eq: n }; if (garder) ecrireReglages();
+    if (E.pret) reglerLumiere();
+  }
 
   // ------------------------------------------------------------ réglages (Apparence › Cerveau 3D)
   function remplirReglages(ou) {
@@ -1392,16 +1437,18 @@
     z.append(lA);
     ligne(_t('Couleurs'), 'couleur', Object.entries(COULEURS).map(([k, c]) => [k, c.nom, c.peau]));
     ligne(_t('Détails'), 'details', [['auto', _t('Auto')], ['leger', _t('Léger')], ['normal', _t('Normal')], ['riche', _t('Riche')]]);
-    ligne(_t('Luminosité'), 'lumiere', [['douce', _t('Douce')], ['normale', _t('Normale')], ['vive', _t('Vive')]]);
+    const eg = window.S2BEgaliseur;
+    if (eg) {
+      const l = elt('div', 'c3d-ligne'), b = elt('button', 'bouton petit', _t('Régler en direct…')); b.type = 'button'; b.addEventListener('click', () => eg.ouvrir());
+      l.append(elt('span', '', _t('Lumière et activité')), elt('b', 'c3d-eq-nom', eg.nom()), b); z.append(l);
+    }
     ligne(_t('Lueur'), 'lueur', [['oui', _t('Oui')], [false, _t('Non (plus rapide)')]], () => reglerLumiere()).querySelectorAll('button')
       .forEach((b, i) => b.setAttribute('aria-pressed', String(avecLueur() === !i)));  // ce qui est vraiment à l'écran, pas seulement le réglage
-    ligne(_t('Rotation douce'), 'rotation', [[true, _t('Oui')], [false, _t('Non')]]);
     const o = ligne(_t('Ouverture animée'), 'ouverture', [['session', _t('Au lancement')], ['toujours', _t('Chaque fois')], ['jamais', _t('Jamais')]]);
     const rej = elt('button', 'c3d-lien', _t('▶ Revoir')); rej.type = 'button';
     rej.addEventListener('click', () => { if (window.S2BTableau && window.S2BTableau.cerveau) window.S2BTableau.cerveau(); window.S2BCerveau3D.rejouerOuverture(); });
     o.append(rej);
     if (!distant) ligne(_t('Noms des régions'), 'noms', [['survol', _t('Au survol')], ['toujours', _t('Toujours')]]);
-    ligne(_t('Activité au repos'), 'activite', [['calme', _t('Calme')], ['normale', _t('Normale')], ['vive', _t('Vive')]]);
     if (!distant) ligne(_t('Suivre la musique'), 'musique', [[true, _t('Oui')], [false, _t('Non')]]);
     if (!distant) ligne(_t('Options autour'), 'options', [[true, _t('Affichées')], [false, _t('Cachées')]]);
     z.append(elt('p', 'c3d-note', _t('Modèle du cerveau : Human Reference Atlas (HuBMAP), d’après l’atlas du cerveau Allen — licence CC BY 4.0.')));
@@ -1410,7 +1457,8 @@
   remplirReglages();
 
   window.S2BCerveau3D = {
-    disponible: true, remplirReglages, ouvrir, fermer, ouvert: () => E.ouvert, reglages: () => ({ ...R }), regler, couleurs: () => COULEURS,
+    disponible: true, remplirReglages, ouvrir, fermer, ouvert: () => E.ouvert, reglages: () => ({ ...R }), regler,
+    eq: () => ({ ...R.eq }), eqOrigine: () => ({ ...EQ }), poserEq, decaler, petit: petitEcran, avecLueur, racine: () => racine, courant: () => { if (E.pret && !E.zoom && E.faisceaux.length) aleatoire(); }, couleurs: () => COULEURS,
     rejouerOuverture: () => { if (E.pret) { lancerOuverture(0.3); relancer(); } },
     // une voix (Jarvis, plus tard) ou autre chose qui parle : 0 à 1, à appeler en continu pendant qu'elle parle
     activite: (n) => { activiteExterne = Math.max(0, Math.min(1, Number(n) || 0)); activiteDate = performance.now(); },

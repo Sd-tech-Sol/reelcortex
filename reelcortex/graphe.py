@@ -10,6 +10,8 @@ Structure renvoyée au navigateur :
 from __future__ import annotations
 
 import hashlib
+import logging
+import os
 from pathlib import Path
 
 from . import lobes
@@ -138,18 +140,60 @@ def image_apercu(cerveau: Path, fiche: Path) -> str:
     return images[0].relative_to(cerveau).as_posix() if images else ""
 
 
+class _Memoire:
+    """Entête, termes et image de chaque fiche, relus seulement quand la fiche (ou son dossier d'images) a changé.
+
+    Rouvrir 1200 fiches à chaque affichage prenait plus d'une seconde sous Windows (TASK-130)."""
+
+    def __init__(self):
+        self._entetes: dict[str, tuple] = {}
+        self._images: dict[str, tuple] = {}
+
+    def entete(self, f: Path) -> tuple[dict, set[str]]:
+        cle, s = str(f), f.stat()
+        marque = (s.st_mtime_ns, s.st_size)
+        connu = self._entetes.get(cle)
+        if connu is None or connu[0] != marque:
+            e, _ = lire_entete(f)
+            connu = self._entetes[cle] = (marque, e, _termes(e))
+        return connu[1], connu[2]
+
+    def image(self, cerveau: Path, f: Path) -> str:
+        cle = str(f)
+        try:
+            marque = (f.parent / "img" / f.stem).stat().st_mtime_ns  # ajouter ou retirer une image change la date du dossier
+        except OSError:
+            self._images.pop(cle, None)
+            return ""
+        connu = self._images.get(cle)
+        if connu is None or connu[0] != marque:
+            connu = self._images[cle] = (marque, image_apercu(cerveau, f))
+        return connu[1]
+
+    def garder(self, cerveau: Path, vues: set[str]) -> None:
+        """Oublie les fiches de ce cerveau qui n'existent plus."""
+        racine = str(cerveau) + os.sep
+        for d in (self._entetes, self._images):
+            for cle in [k for k in list(d) if k.startswith(racine) and k not in vues]:
+                d.pop(cle, None)
+
+
+_memoire = _Memoire()
+
+
 def construire(cfg: Config) -> dict:
     cerveau = cfg.cerveau
     categories = cfg.categories
     ordre = {nom: i for i, nom in enumerate(categories)}
-    neurones, termes = [], {}
+    neurones, termes, vues = [], {}, set()
     for f in fiches_du_cerveau(cerveau):
-        e, _ = lire_entete(f)
+        e, mots = _memoire.entete(f)
+        vues.add(str(f))
         rel = f.relative_to(cerveau).as_posix()
         cat = rel.split("/")[0]
         neurones.append({
             "id": rel,
-            "image": image_apercu(cerveau, f),
+            "image": _memoire.image(cerveau, f),
             "titre": str(e.get("titre") or f.stem),
             "categorie": cat,
             "type": str(e.get("type") or ""),
@@ -164,7 +208,8 @@ def construire(cfg: Config) -> dict:
                 from .boite import LIBELLES, _genre
                 dom = str(e.get("domaine") or f.parent.name)
                 neurones[-1]["sous_categorie"] = f"{tl(LIBELLES[_genre(e.get('genre'))])} · {nom_affiche(dom)}"[:40]
-        termes[rel] = _termes(e)
+        termes[rel] = mots
+    _memoire.garder(cerveau, vues)
 
     liens = synapses(termes)
     degre: dict[str, int] = {}
@@ -201,6 +246,14 @@ def construire(cfg: Config) -> dict:
         "stade": stade(len(neurones), seuils),
         "lobes": lobes.resume_graphe(cfg),
     }
+
+
+def preparer(cfg: Config) -> None:
+    """Lit les fiches d'avance, en arrière-plan au démarrage. Un échec n'empêche rien : `construire` refera le travail."""
+    try:
+        construire(cfg)
+    except Exception as e:
+        logging.getLogger(__name__).warning("lecture d'avance des fiches : %s", e)
 
 
 def fiche_valide(cerveau: Path, chemin: str) -> Path | None:

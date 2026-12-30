@@ -2142,6 +2142,16 @@
     majFonds();
   }
 
+  // Première question sans attente : le moteur de recherche se prépare dès qu'on entre dans une case de recherche (TASK-130).
+  // Seulement sur l'ordinateur du cerveau : un appareil relié cherche sur sa propre page.
+  let recherchePreparee = 0;
+  document.addEventListener('focusin', (e) => {
+    if (!['127.0.0.1', 'localhost'].includes(location.hostname) || !e.target.matches('input[type="search"]')) return;
+    if (recherchePreparee && Date.now() - recherchePreparee < 540000) return;  // le modèle reste chargé dix minutes
+    recherchePreparee = Date.now();
+    fetch('/api/sens/preparer', { method: 'POST', headers: { 'X-S2B': '1' } }).catch(() => { /* la recherche marche quand même */ });
+  });
+
   // ---------------------------------------------------------------- mutations
   async function poster(url) {
     const r = await fetch(url, { method: 'POST', headers: { 'X-S2B': '1' } });

@@ -11,6 +11,23 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.22] - 2026-12-29
+
+### Ajouts
+
+- **Un égaliseur pour le cerveau.** Un bouton à côté du zoom ouvre neuf curseurs : toute la lumière d'un coup, les points des fiches,
+  leur taille, le cerveau, les liens, la lueur, le fond, les courants et le mouvement. Le cerveau change en direct, à côté.
+- **Six ambiances prêtes** (Équilibré, Douce, Fiches en vedette, Dentelle, Vivante, Calme), et les tiennes à enregistrer.
+
+### Améliorations
+
+- **Ouverture plus rapide.** Les fiches qui n'ont pas changé ne sont plus relues à chaque affichage.
+- La première recherche n'attend plus : le moteur se prépare dès que tu cliques dans la case.
+
+### Corrections
+
+- Un petit point de démarrage clignotait sans fin au centre du cerveau.
+
 ## [0.11.21] - 2026-12-29
 
 ### Corrections

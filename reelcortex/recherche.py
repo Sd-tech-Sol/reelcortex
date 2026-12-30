@@ -6,6 +6,7 @@ avec plus de poids pour le titre et les mots-clés.
 """
 from __future__ import annotations
 
+import os
 import re
 import sqlite3
 from pathlib import Path
@@ -135,11 +136,24 @@ class Index:
 
 
 def fiches_du_cerveau(cerveau: Path):
-    racine = None
-    for f in sorted(cerveau.rglob("*.md")):
-        racine = racine or cerveau.resolve()
-        if _vraie_fiche(cerveau, racine, f):
-            yield f
+    """Toutes les vraies fiches, triées. Mêmes règles que `_vraie_fiche`, vérifiées une fois par dossier et non par fiche :
+    sous Windows, chaque chemin résolu rouvre le fichier (TASK-130). Les dossiers d'images ne sont pas parcourus."""
+    trouvees = []
+    for dossier, sous, noms in os.walk(cerveau):
+        d = Path(dossier)
+        haut = d == cerveau
+        sous[:] = [s for s in sous if s != "img" and not (haut and s.startswith((".", "00_")))]
+        noms = [n for n in noms if os.path.normcase(n).endswith(".md") and n not in FICHIERS_SPECIAUX
+                and not (haut and n.startswith((".", "00_")))]
+        if not noms:
+            continue
+        try:
+            if d.resolve().relative_to(cerveau.resolve()) != d.relative_to(cerveau):
+                continue
+        except (ValueError, OSError):
+            continue
+        trouvees += [f for f in (d / n for n in noms) if not f.is_symlink()]
+    yield from sorted(trouvees)
 
 
 def _vraie_fiche(cerveau: Path, racine: Path, f: Path) -> bool:

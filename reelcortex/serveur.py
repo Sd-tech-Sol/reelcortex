@@ -605,6 +605,12 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
 
         return sens.etat(C())
 
+    @app.post("/api/sens/preparer", dependencies=[Depends(protection_csrf)])
+    def api_sens_preparer():
+        from . import sens
+
+        return {"prepare": sens.preparer(C())}
+
     @app.post("/api/sens", dependencies=[Depends(protection_csrf)])
     async def api_sens_regler(request: Request):
         from . import sens
@@ -2003,5 +2009,7 @@ def lancer(cfg: Config | None, hote: str = "127.0.0.1", port: int = 8765, naviga
     if navigateur:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     serveur = uvicorn.Server(uvicorn.Config(creer_app(cfg), log_level="warning"))
+    if cfg is not None:  # fiches lues d'avance : la première ouverture n'attend pas (TASK-130)
+        threading.Thread(target=graphe.preparer, args=(cfg,), daemon=True, name="graphe-preparation").start()
     enregistrer_serveur(serveur)
     serveur.run(sockets=[sock])

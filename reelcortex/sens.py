@@ -158,6 +158,10 @@ class Encodeur:
         self._session = self._mots = None
         self._dernier = 0.0
 
+    @property
+    def pret(self) -> bool:
+        return self._session is not None
+
     def _charger(self) -> None:
         import onnxruntime as ort
         from tokenizers import Tokenizer
@@ -377,6 +381,25 @@ def _melanger(mots: list[str], tous_les_mots: bool, sens: list[str], courte: boo
         for rang, c in enumerate(liste):
             notes[c] = notes.get(c, 0.0) + p / (5 + rang)
     return sorted(notes, key=lambda c: -notes[c])
+
+
+_preparation = threading.Lock()
+
+
+def preparer(cfg: Config) -> bool:
+    """Charge le modèle en arrière-plan quand on ouvre la recherche : la première question ne l'attend plus (TASK-130)."""
+    if not (actif(cfg) and modele_pret()) or ENCODEUR.pret or not _preparation.acquire(blocking=False):
+        return False
+
+    def tour():
+        try:
+            ENCODEUR.encoder(["bonjour"])
+        except Exception as e:
+            _log.warning("recherche par le sens : %s", e)
+        finally:
+            _preparation.release()
+    threading.Thread(target=tour, daemon=True, name="sens-preparation").start()
+    return True
 
 
 def chercher(cfg: Config, requete: str, n: int = 30, categorie: str | None = None,

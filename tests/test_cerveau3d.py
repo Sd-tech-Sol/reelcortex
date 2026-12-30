@@ -49,7 +49,7 @@ def test_reglages_et_api():
     js = lire("cerveau3d.js")
     assert "'s2b-cerveau3d'" in js
     d = re.search(r"const DEFAUT = \{(.*?)\};", js, re.S).group(1)
-    for cle in ("couleur: 'meduse'", "noms: 'survol'", "musique: true", "rotation: true", "ouverture: 'session'"):
+    for cle in ("couleur: 'meduse'", "noms: 'survol'", "musique: true", "ouverture: 'session'"):
         assert cle in d, cle  # noms seulement au survol, musique suivie, ouverture une fois par session
     for c in ("meduse:", "abysse:", "corail:"):
         assert c in js
@@ -148,7 +148,7 @@ def test_logo_jamais_en_cache():
 def test_musique_sans_eblouir():
     """OWNER : « quand il suit la musique, les effets sont trop éblouissants » : valeurs lissées, lueur plafonnée."""
     js = lire("cerveau3d.js")
-    assert "+ battement * 0.12;" in js and "+ battement * 0.5;" not in js  # la lueur de la musique plafonnée
+    assert "+ battement * 0.12 * Math.min(1, eq('lueur'));" in js and "+ battement * 0.5;" not in js  # la lueur de la musique plafonnée
     assert "const lisser = (ancien, cible)" in js and "* 0.32 * force" in js  # pas d'éclairs d'une image à l'autre
     assert "t - (E.derniereEtincelle || 0) > 0.9" in js  # un courant de temps en temps, pas à chaque coup
 

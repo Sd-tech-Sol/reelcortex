@@ -1,0 +1,56 @@
+/* L'égaliseur du cerveau (TASK-129) : un panneau étroit, le cerveau reste à côté, en direct. */
+.c3d-eq { position: absolute; z-index: 5; right: 20px; top: 84px; width: 336px; max-height: calc(100% - 104px); overflow-y: auto; padding: 16px 18px 0;
+  color: #e6f4ff; background: rgba(5, 14, 26, .82); border: 1px solid rgba(140, 200, 255, .2); border-radius: 16px; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  scrollbar-width: thin; scrollbar-color: rgba(140, 200, 255, .3) transparent; animation: c3d-eq-entre .22s ease-out both; }
+.c3d-eq[hidden], .c3d-veille .c3d-eq { display: none; }
+@keyframes c3d-eq-entre { from { opacity: 0; transform: translateX(14px); } }
+.c3d-eq-tete { position: relative; padding-right: 44px; }
+.c3d-eq h3 { margin: 0; font-size: 18px; font-weight: 500; }
+.c3d-eq-etat { margin: 2px 0 0; font-size: 13px; color: #9fb4cc; }
+.c3d-eq-x { position: absolute; right: -6px; top: -4px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 22px; font-weight: 300; cursor: pointer; }
+.c3d-eq-x:hover { background: rgba(140, 200, 255, .12); }
+.c3d-eq-ambiances { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+.c3d-eq-choix { position: relative; display: grid; min-width: 0; }
+.c3d-eq-choix > button:first-child { display: grid; gap: 4px; justify-items: start; min-height: 52px; padding: 7px 11px; border-radius: 10px; border: 1px solid rgba(140, 200, 255, .16);
+  background: rgba(140, 200, 255, .05); color: inherit; font: 500 13px/1.25 Inter, system-ui, sans-serif; text-align: left; cursor: pointer; }
+.c3d-eq-choix > button:first-child:hover { border-color: rgba(140, 200, 255, .45); }
+.c3d-eq-choix > button[aria-pressed="true"] { border-color: var(--c3d-peau); background: color-mix(in srgb, var(--c3d-peau) 16%, transparent); }
+.c3d-eq-choix button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.c3d-eq-choix svg { width: 44px; height: 18px; fill: #7f98b3; }
+.c3d-eq-choix > button[aria-pressed="true"] svg { fill: var(--c3d-peau); }
+.c3d-eq-oter { position: absolute; right: 2px; top: 2px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: #9fb4cc; font-size: 16px; cursor: pointer; }
+.c3d-eq-oter:hover { color: #ff9a9a; }
+.c3d-eq fieldset { margin: 12px 0 0; padding: 0; border: 0; }
+.c3d-eq legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: #9fb4cc; }
+.c3d-eq-ligne { display: grid; grid-template-columns: 124px 1fr 30px; align-items: center; gap: 10px; min-height: 30px; font-size: 14px; }
+.c3d-eq-ligne output { text-align: right; font-size: 13px; color: #9fb4cc; font-variant-numeric: tabular-nums; }
+.c3d-eq-ligne.eteinte { opacity: .45; }
+.c3d-eq input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: none; cursor: pointer; }
+/* la piste : remplie jusqu'au curseur, avec un repère au milieu (100 = d'origine) */
+.c3d-eq input[type="range"]::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background:
+  linear-gradient(#e6f4ff, #e6f4ff) 50% 50% / 2px 5px no-repeat, linear-gradient(90deg, var(--c3d-peau) var(--part, 50%), rgba(140, 200, 255, .2) var(--part, 50%)); }
+.c3d-eq input[type="range"]::-moz-range-track { height: 5px; border-radius: 3px; background:
+  linear-gradient(#e6f4ff, #e6f4ff) 50% 50% / 2px 5px no-repeat, linear-gradient(90deg, var(--c3d-peau) var(--part, 50%), rgba(140, 200, 255, .2) var(--part, 50%)); }
+.c3d-eq input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; margin-top: -6px; border: 0; border-radius: 50%; background: #e6f4ff; }
+.c3d-eq input[type="range"]::-moz-range-thumb { width: 17px; height: 17px; border: 0; border-radius: 50%; background: #e6f4ff; }
+.c3d-eq :is(button, input):focus-visible { outline: 2px solid var(--c3d-peau); outline-offset: 2px; }
+/* toujours visible, même quand la liste défile */
+.c3d-eq-pied { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 12px -18px 0; padding: 12px 18px 14px; background: rgb(5, 14, 26); border-top: 1px solid rgba(140, 200, 255, .12); }
+.c3d-eq-pied .bouton { --accent: var(--c3d-peau); --sur-accent: #04121f; --bord: rgba(140, 200, 255, .25); }
+.c3d-eq-pied .bouton:disabled { opacity: .4; cursor: default; }
+.c3d-z-eq[aria-expanded="true"] { color: #04121f; background: var(--c3d-peau); }
+/* le panneau prend la place des options de droite; elles reviennent à la fermeture */
+.c3d-eq-ouvert .c3d-circuits, .c3d-eq-ouvert .c3d-option.c3d-droite, .c3d-eq-ouvert .c3d-zoom-liste { opacity: 0 !important; pointer-events: none !important; }
+.c3d-eq-nom { font-weight: 600; }
+/* téléphone : une feuille en bas, le cerveau au-dessus */
+.c3d-petit .c3d-eq { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 48%; border-radius: 16px 16px 0 0; padding: 14px 16px 0; background: rgba(5, 14, 26, .95);
+  -webkit-backdrop-filter: none; backdrop-filter: none; animation-name: c3d-eq-monte; }
+.c3d-petit .c3d-eq-ligne { min-height: 42px; }
+.c3d-petit .c3d-eq-pied { margin-inline: -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+@keyframes c3d-eq-monte { from { opacity: 0; transform: translateY(20px); } }
+.c3d-petit.c3d-eq-ouvert .c3d-options, body:has(.c3d-petit.c3d-eq-ouvert) .bouton-plein { display: none !important; }
+/* les ambiances sur une rangée qui glisse sous le doigt : les curseurs restent à portée */
+.c3d-petit .c3d-eq-ambiances { display: flex; overflow-x: auto; margin-inline: -16px; padding: 0 16px 4px; scrollbar-width: none; }
+.c3d-petit .c3d-eq-choix { flex: 0 0 auto; min-width: 118px; }
+.c3d-petit .c3d-eq-pied .bouton { width: auto; min-height: 44px; padding: 0 16px; }
+@media (prefers-reduced-motion: reduce) { .c3d-eq { animation: none; } }
