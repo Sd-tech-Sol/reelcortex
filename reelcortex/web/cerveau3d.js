@@ -24,14 +24,14 @@
   const DEFAUT = { couleur: 'meduse', details: 'auto', lueur: true, ouverture: 'session', noms: 'survol',
     musique: true, options: true };
   // l'égaliseur (TASK-129, OWNER : « un réglage qu'on puisse ajuster la luminosité de tout et aussi l'activité… comme un
-  // égaliseur ») : neuf curseurs de 0 à 200, 100 = le cerveau tel qu'il est réglé d'origine. L'interface : cerveau3d_egaliseur.js
-  const EQ = { tout: 100, points: 100, taille: 100, cerveau: 100, liens: 100, lueur: 100, eau: 100, courants: 100, mouvement: 100 };
-  const borner = (v) => Math.max(0, Math.min(200, Number.isFinite(Number(v)) ? Number(v) : 100));
+  // égaliseur ») : dix curseurs de 0 à 200, 100 = le cerveau tel qu'il est réglé d'origine. L'interface : cerveau3d_egaliseur.js
+  const EQ = { tout: 100, points: 100, taille: 100, cerveau: 100, liens: 100, lueur: 100, eau: 100, rayons: 0, courants: 100, mouvement: 100 };  // rayons éteints au départ : « ça fait trop » (OWNER, TASK-131)
+  const borner = (v, k) => Math.max(0, Math.min(200, Number.isFinite(Number(v)) ? Number(v) : EQ[k]));
   const lireReglages = () => {
     let r; try { r = JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch { r = {}; }
     // les anciens choix (Douce/Vive, Calme/Vive, rotation) deviennent des positions de curseur
     const vieux = { ...({ douce: { tout: 65 }, vive: { tout: 150 } }[r.lumiere] || {}), ...({ calme: { courants: 50 }, vive: { courants: 180 } }[r.activite] || {}), ...(r.rotation === false ? { mouvement: 0 } : {}) };
-    const eq = { ...EQ, ...(r.eq || vieux) }; Object.keys(eq).forEach((k) => { if (k in EQ) eq[k] = borner(eq[k]); else delete eq[k]; });
+    const eq = { ...EQ, ...(r.eq || vieux) }; Object.keys(eq).forEach((k) => { if (k in EQ) eq[k] = borner(eq[k], k); else delete eq[k]; });
     delete r.lumiere; delete r.activite; delete r.rotation;
     return { ...DEFAUT, ...r, eq };
   };
@@ -451,12 +451,12 @@
     if (!E.intro) { E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue; }); if (E.fl) E.fl.material.opacity = Math.min(1, liens * choix); }
     reglerEau();
   }
-  function reglerEau() {  // la lumière dans l'eau : le dégradé, les rayons, les reflets de la surface et la neige marine
+  function reglerEau() {  // l'eau : le dégradé, la neige marine; à part, les rayons et les reflets de la surface
     const f = eq('eau') * Math.min(1.5, eq('tout')), t = th(), fond = Math.min(1.6, 0.25 + 0.75 * f);
-    if (E.fond) { const u = E.fond.material.uniforms; u.uForce.value = 2.6 * f; u.uEau1.value.set(t.eau1).multiplyScalar(fond); u.uEau2.value.set(t.eau2).multiplyScalar(fond); }
+    if (E.fond) { const u = E.fond.material.uniforms; u.uForce.value = 2.6 * eq('rayons') * Math.min(1.5, eq('tout')); u.uEau1.value.set(t.eau1).multiplyScalar(fond); u.uEau2.value.set(t.eau2).multiplyScalar(fond); }
     if (E.scene && 'backgroundIntensity' in E.scene) E.scene.backgroundIntensity = fond;
     if (E.neige) E.neige.material.opacity = Math.min(1, 0.35 * f);
-    rayons.style.opacity = String(Math.min(1, 0.5 * f));
+    rayons.style.opacity = eq('rayons') > 0 ? '' : '0';  // sinon la feuille de style décide (plus discrets derrière une fenêtre ouverte)
   }
   const appareilFaible = () => (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 || tactile;
   function niveauDetails() {
@@ -535,7 +535,8 @@
       // le dégradé d'avant (centre clair un peu au-dessus du milieu)
       float r = length((vUv - vec2(0.5, 0.6)) * asp) / 0.82;
       vec3 c = mix(uEau2, uEau1, smoothstep(0.02, 1.0, r));
-            // rayons : bandes inclinées, élargies vers le bas, qui respirent lentement
+      if (uForce <= 0.0) { gl_FragColor = vec4(c, 1.0); return; }  // éteints : rien à calculer
+      // rayons : bandes inclinées, élargies vers le bas, qui respirent lentement
       float x = (vUv.x - 0.5) * asp.x + (1.0 - vUv.y) * 0.32;
       float rayons = 0.0;
       rayons += pow(0.5 + 0.5 * sin(x * 9.0 + sin(uTemps * 0.13) * 1.2), 6.0) * (0.55 + 0.45 * bruit(vec2(x * 3.0, uTemps * 0.06)));
@@ -1405,7 +1406,7 @@
   racine.classList.toggle('c3d-sans-options', !R.options);
   // l'égaliseur pose ses valeurs en direct (à chaque image d'un glissement) et n'écrit qu'à la fin
   function poserEq(valeurs, garder = true) {
-    const n = { ...R.eq }; Object.entries(valeurs || {}).forEach(([k, v]) => { if (k in EQ) n[k] = borner(v); });
+    const n = { ...R.eq }; Object.entries(valeurs || {}).forEach(([k, v]) => { if (k in EQ) n[k] = borner(v, k); });
     R = { ...R, eq: n }; if (garder) ecrireReglages();
     if (E.pret) reglerLumiere();
   }

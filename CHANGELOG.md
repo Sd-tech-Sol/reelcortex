@@ -11,6 +11,16 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.23] - 2026-12-29
+
+### Changed
+
+- **A calmer background.** The rays of light in the water are off by default. A “Rays” slider in the equalizer turns them back on.
+
+### Fixed
+
+- On a short screen, all the equalizer sliders fit without scrolling.
+
 ## [0.11.22] - 2026-12-29
 
 ### Added

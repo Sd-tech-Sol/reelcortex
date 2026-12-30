@@ -1,7 +1,7 @@
 /* L'égaliseur du cerveau (TASK-129). OWNER : « un réglage qu'on puisse ajuster la luminosité de tout et aussi l'activité;
  * des pré-setups que toi tu testes; et qu'on puisse le personnaliser nous autres mêmes, comme un égaliseur ».
  * Un panneau étroit sur le côté : le cerveau reste visible et bouge en direct. Les valeurs vivent dans cerveau3d.js
- * (0 à 200, 100 = d'origine); ici, il n'y a que l'interface, les ambiances toutes prêtes et celles qu'on enregistre. */
+ * (0 à 200, 100 = d'origine, sauf les rayons, éteints); ici, il n'y a que l'interface, les ambiances toutes prêtes et celles qu'on enregistre. */
 (() => {
   'use strict';
   const C = window.S2BCerveau3D; if (!C || !C.poserEq) return;
@@ -17,7 +17,8 @@
       ['cerveau', _t('Cerveau'), _t('La forme transparente du cerveau')],
       ['liens', _t('Liens'), _t('Les fils entre les fiches')],
       ['lueur', _t('Lueur'), _t('Le halo doux autour de ce qui brille')],
-      ['eau', _t('Fond et rayons'), _t('La lumière dans l’eau, derrière le cerveau')]]],
+      ['eau', _t('Fond'), _t('La couleur de l’eau, derrière le cerveau')],
+      ['rayons', _t('Rayons'), _t('Des rayons de lumière qui descendent dans l’eau; éteints à zéro')]]],
     [_t('Activité'), [
       ['courants', _t('Courants'), _t('Les circuits qui s’allument, au repos et avec la musique')],
       ['mouvement', _t('Mouvement'), _t('Le balancement du cerveau; à zéro, il reste immobile')]]],
@@ -34,7 +35,7 @@
 
   const lire = () => { try { const l = JSON.parse(localStorage.getItem(CLE) || '[]'); return Array.isArray(l) ? l.filter((x) => x && x.nom && x.v).slice(0, MAX_MIENNES) : []; } catch { return []; } };
   const ecrire = (l) => { try { localStorage.setItem(CLE, JSON.stringify(l)); return true; } catch { return false; } };
-  const pareil = (a, b) => CLES.every((k) => Math.round(a[k]) === Math.round(b[k] ?? 100));
+  const pareil = (a, b) => CLES.every((k) => Math.round(a[k]) === Math.round(b[k] ?? ORIGINE[k]));
   const toutes = () => [...PRETES, ...lire().map((x) => ({ ...x, mienne: true }))];
   const actuelle = () => { const v = C.eq(); return toutes().find((x) => pareil(v, x.v)) || null; };
   const nom = () => (actuelle() || { nom: _t('Personnalisée') }).nom;
@@ -53,7 +54,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   function barres(v) {
     const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 44 18'); s.setAttribute('aria-hidden', 'true');
-    CLES.forEach((k, i) => { const h = 1.5 + (v[k] ?? 100) / 200 * 16, b = document.createElementNS(NS, 'rect'); Object.entries({ x: i * 5, y: 18 - h, width: 3, height: h, rx: 1 }).forEach(([a, z]) => b.setAttribute(a, z)); s.append(b); });
+    CLES.filter((k) => ORIGINE[k]).forEach((k, i) => { const h = 1.5 + (v[k] ?? ORIGINE[k]) / 200 * 16, b = document.createElementNS(NS, 'rect'); Object.entries({ x: i * 5, y: 18 - h, width: 3, height: h, rx: 1 }).forEach(([a, z]) => b.setAttribute(a, z)); s.append(b); });
     return s;
   }
   const champs = new Map();
@@ -66,13 +67,13 @@
       lab.append(elt('span', '', lib), i, val); f.append(lab); champs.set(cle, { i, val, lab });
       i.addEventListener('input', () => { annulerGlisse(); poser({ [cle]: +i.value }, false); if (cle === 'courants') montrerCourant(); });
       i.addEventListener('change', () => { C.poserEq({}, true); dessinerChoix(); });
-      i.addEventListener('dblclick', () => { poser({ [cle]: 100 }, true); dessinerChoix(); });
+      i.addEventListener('dblclick', () => { poser({ [cle]: ORIGINE[cle] }, true); dessinerChoix(); });
     });
     reglettes.append(f);
   });
   function montrer() {
     const v = C.eq();
-    champs.forEach(({ i, val }, k) => { const n = Math.round(v[k]); if (+i.value !== n) i.value = String(n); i.style.setProperty('--part', `${n / 2}%`); val.textContent = String(n); });
+    champs.forEach(({ i, val }, k) => { const n = Math.round(v[k]); if (+i.value !== n) i.value = String(n); i.style.setProperty('--part', `${n / 2}%`); i.style.setProperty('--repere', `${ORIGINE[k] / 2}%`); val.textContent = String(n); });
     const sansLueur = !C.avecLueur(), l = champs.get('lueur'); l.i.disabled = sansLueur; l.lab.classList.toggle('eteinte', sansLueur);
     l.lab.title = sansLueur ? _t('La lueur est éteinte dans Apparence › Cerveau 3D') : GROUPES[0][1][5][2];
     etat.textContent = _t('Ambiance : {0}', nom());
@@ -92,7 +93,7 @@
     if (!duree) { montrer(); return; }
     const pas = () => {
       const k = Math.min(1, (performance.now() - t0) / duree), e = 1 - Math.pow(1 - k, 3), v = {};
-      CLES.forEach((c) => { v[c] = k < 1 ? de[c] + ((a.v[c] ?? 100) - de[c]) * e : (a.v[c] ?? 100); });
+      CLES.forEach((c) => { v[c] = k < 1 ? de[c] + ((a.v[c] ?? ORIGINE[c]) - de[c]) * e : (a.v[c] ?? ORIGINE[c]); });
       C.poserEq(v, false); montrer(); glisse = k < 1 ? requestAnimationFrame(pas) : 0;
       if (k === 1) dessinerChoix();
     };

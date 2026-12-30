@@ -7,11 +7,11 @@ RACINE = Path(__file__).resolve().parents[1]
 WEB = RACINE / "reelcortex" / "web"
 SCENE = (WEB / "cerveau3d.js").read_text(encoding="utf-8")
 PANNEAU = (WEB / "cerveau3d_egaliseur.js").read_text(encoding="utf-8")
-CLES = re.findall(r"(\w+): 100", re.search(r"const EQ = \{([^}]*)\}", SCENE)[1])
+CLES = re.findall(r"(\w+): \d+", re.search(r"const EQ = \{([^}]*)\}", SCENE)[1])
 
 
 def test_chaque_curseur_agit_sur_le_cerveau():
-    assert len(CLES) == 9
+    assert len(CLES) == 10
     for cle in CLES:
         assert re.search(rf"\['{cle}', _t\(", PANNEAU), f"{cle} : pas de curseur"
         assert f"eq('{cle}')" in SCENE, f"{cle} : le curseur ne ferait rien"
@@ -46,3 +46,9 @@ def test_le_cerveau_reste_visible_pendant_le_reglage():
 def test_le_point_d_attente_s_eteint():
     css = (WEB / "cerveau3d.css").read_text(encoding="utf-8")
     assert ".c3d.c3d-pret .c3d-attente { opacity: 0; animation: none; }" in css
+
+
+def test_les_rayons_sont_eteints_au_depart():
+    """TASK-131, OWNER : « les rayons de lumière de haut en bas, ça fait trop »."""
+    assert "rayons: 0," in SCENE and "rayons:" not in PANNEAU  # aucune ambiance prête ne les rallume
+    assert "2.6 * eq('rayons')" in SCENE and "if (uForce <= 0.0)" in SCENE

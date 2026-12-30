@@ -11,6 +11,16 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.23] - 2026-12-29
+
+### Modifications
+
+- **Un fond plus calme.** Les rayons de lumière dans l'eau sont éteints au départ. Un curseur « Rayons », dans l'égaliseur, les rallume.
+
+### Corrections
+
+- Sur un écran bas, tous les curseurs de l'égaliseur tiennent sans défiler.
+
 ## [0.11.22] - 2026-12-29
 
 ### Ajouts
