@@ -11,10 +11,15 @@ are always kept.
 
 ## [Unreleased]
 
-## [0.11.20] - 2026-12-29
+## [0.11.21] - 2026-12-29
 
 ### Fixed
 
+- **The menu at the top really changes the brain.** Pick a linked brain: its documents light up, one folder per region; you can go in,
+  search and open them. “All” is now called “My brain”.
+- **The brain keeps its fine detail.** A window covered by another one was mistaken for a slow computer, and the brain stayed in its
+  lighter version for 7 days. On a computer, nothing is lowered silently any more.
+- **Softer note points**: finer and less dazzling in crowded regions.
 - **The app always reopens on your own brain.** Reopened on a linked brain, it showed “0 notes”, as if everything were gone. In a
   linked brain, the bottom of the screen now says which one, with “Back to my brain”.
 

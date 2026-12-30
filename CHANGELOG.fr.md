@@ -11,10 +11,15 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
-## [0.11.20] - 2026-12-29
+## [0.11.21] - 2026-12-29
 
 ### Corrections
 
+- **Le menu du haut change vraiment le cerveau.** Choisis un cerveau relié : ses documents s'allument, un dossier par région; tu peux y
+  entrer, chercher et ouvrir. « Tout » s'appelle maintenant « Mon cerveau ».
+- **Le cerveau garde sa finesse.** Une fenêtre recouverte par une autre passait pour un ordinateur trop lent, et le cerveau restait en
+  version allégée pendant 7 jours. Sur un ordinateur, plus rien ne baisse en silence.
+- **Des points de fiches plus doux** : plus fins et moins éblouissants dans les régions bien remplies.
 - **L'application rouvre toujours sur ton propre cerveau.** Rouverte sur un cerveau relié, elle affichait « 0 fiches », comme si tout
   avait disparu. Dans un cerveau relié, le bas de l'écran dit maintenant lequel, avec « Revenir à mon cerveau ».
 

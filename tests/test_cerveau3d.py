@@ -221,3 +221,22 @@ def test_barre_de_zoom():
     assert "majZoomBarre();" in js  # la glissière suit la molette et le pavé tactile
     assert "e.key === '+' || e.key === '='" in js  # touches + et −
     assert ".c3d-petit .c3d-zoombarre" in css  # téléphone : on pince, pas de barre
+
+
+def test_la_finesse_du_cerveau_ne_se_perd_plus_toute_seule():
+    """OWNER, 2026-12-29 : « il a perdu de la finesse ». Une fenêtre recouverte passait pour un ordinateur trop lent (TASK-127)."""
+    js = (WEB / "cerveau3d.js").read_text(encoding="utf-8")
+    assert "if (!document.hasFocus() || brut > 0.25)" in js and "mesurer(brut)" in js
+    assert "(tactile && aPeine())" in js and "if (tactile) noterPeine(true)" in js  # rien n'est retenu sur un ordinateur
+    assert "Garder la pleine qualité" in js  # jamais en silence
+    assert "E.eclat * doux" in js  # points des fiches plus doux quand la lueur est là
+
+
+def test_le_menu_du_haut_change_le_cerveau_3d():
+    """OWNER, 2026-12-29 : « j'ai beau sélectionner [un cerveau relié] ou vidéo, le cerveau change pas pantoute » (TASK-128)."""
+    js = (WEB / "cerveau3d.js").read_text(encoding="utf-8")
+    vue = js[js.index("window.addEventListener('s2b-vue'"):][:900]
+    assert "E.donnees = S().donnees()" in vue and "lier(E.donnees)" in vue
+    assert "S().ouvrirDocument(E.vueLobe.id, id)" in js  # un point d'un cerveau relié ouvre son document
+    assert "x.lobe === E.vueLobe.id" in js  # la recherche allume ses documents à lui
+    assert "etat.vue !== demandee" in (WEB / "app.js").read_text(encoding="utf-8")  # le dernier choix gagne

@@ -2507,15 +2507,17 @@
       stade: { niveau: 0, nom: _t("Cerveau relié · {0}", g.lobe.nom), fiches: g.total, prochain_seuil: null } };
   }
   async function rafraichir() {
-    let d;
+    let d; const demandee = etat.vue, depasse = () => etat.vue !== demandee;  // un autre choix fait pendant la lecture gagne
     if (etat.vue === 'tout' || etat.vue === 'videos') {
       d = await api('/api/graphe');
+      if (depasse()) return;
       window.dispatchEvent(new CustomEvent('s2b-atlas-catalogue', { detail: d }));
       remplirChoixVue(d.lobes || []);
       if (etat.vue === 'videos') d = { ...d, lobes: [] };
     } else {
       try { d = vueLobe(await api(`/api/lobes/${encodeURIComponent(etat.vue)}/graphe?n=10000`)); }
-      catch { choisirVue('tout'); return; }  // lobe retiré entre-temps
+      catch { if (!depasse()) choisirVue('tout'); return; }  // lobe retiré entre-temps
+      if (depasse()) return;
       // le menu de choix doit rester disponible même si on rouvre directement sur un lobe
       api('/api/lobes').then((r) => remplirChoixVue(r.lobes || [])).catch(() => {});
     }
@@ -2533,7 +2535,7 @@
   function remplirChoixVue(liste) {
     const s = $('#choix-vue');
     const valeur = etat.vue;
-    s.replaceChildren(new Option(_t('Tout'), 'tout'), new Option(_t('Vidéos seulement'), 'videos'),
+    s.replaceChildren(new Option(_t('Mon cerveau'), 'tout'), new Option(_t('Mon cerveau, sans les cerveaux reliés'), 'videos'),
       ...liste.map((l) => new Option(_t('Cerveau relié : {0}', l.nom), l.id)));
     s.value = [...s.options].some((o) => o.value === valeur) ? valeur : 'tout';
     s.parentElement.hidden = !liste.length && valeur === 'tout';

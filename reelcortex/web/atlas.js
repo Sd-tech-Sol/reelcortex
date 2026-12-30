@@ -635,7 +635,7 @@
       });
       const total = neurones.length;
       panneau(_t('Carte stellaire'), [`${pluriel(regions.length, 'étoile')} · ${pluriel(total, 'fiche')}`,
-        lobes.length ? `${pluriel(lobes.length, 'nébuleuse')} (lobes)` : '', _t('Survole une étoile, clique pour entrer dans son système.')].filter(Boolean),
+        lobes.length ? `${pluriel(lobes.length, 'nébuleuse')} (${_t('Cerveaux reliés').toLowerCase()})` : '', _t('Survole une étoile, clique pour entrer dans son système.')].filter(Boolean),
         regions.slice(0, 40).map((r) => { const b = elt('button', 'atlas-action', libelleCat(r)); b.addEventListener('click', () => { vueSysteme(r); etat.distMaxSysteme = etat.distCible * 1.7; }); return b; }));
       etat.cibleVoulue.set(0, 0, 0); etat.distCible = Math.min(620, loin * 1.35); etat.el = 0.42;
       if (depuis && pos[depuis]) { etat.cible.copy(pos[depuis]); etat.dist = 40; }  // on recule depuis le système quitté

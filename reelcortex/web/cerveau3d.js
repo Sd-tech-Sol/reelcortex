@@ -417,8 +417,10 @@
     const couverture = n * cote * cote * 0.35 / (large * large * 0.6);  // combien de points se superposent en moyenne
     const choix = { douce: 0.65, normale: 1, vive: 1.5 }[R.lumiere] || 1;
     E.eclat = Math.min(1.3, Math.min(1, Math.pow(0.4 / Math.max(0.05, couverture), 0.8)) * choix);
-    E.matN.uniforms.uEchelle.value = E.rendu.getPixelRatio() * 2.2 * taille;
-    E.matN.uniforms.uEclat.value = E.eclat;
+    // avec la lueur, chaque point déborde déjà de lumière : plus fin et moins fort, sinon les régions pleines éblouissent (OWNER, TASK-127)
+    const doux = avecLueur() ? 0.8 : 1;
+    E.matN.uniforms.uEchelle.value = E.rendu.getPixelRatio() * 2.2 * taille * doux;
+    E.matN.uniforms.uEclat.value = E.eclat * doux;
     // les liens entre fiches passent tous par le milieu : sur un petit écran, 1500 traits additionnés faisaient une grande
     // tache blanche. Leur force suit donc le nombre de traits qui se superposent (en px réellement dessinés).
     const serres = (E.nLiens || 0) * 1.5 / Math.max(1, large * E.rendu.getPixelRatio()), sansLueur = !avecLueur();
@@ -431,12 +433,11 @@
     E.peauVue = Math.min(1.2, (sansLueur ? 0.62 : 0.85) * choix);
     if (!E.intro) E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue; });
   }
+  const appareilFaible = () => (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 || tactile;
   function niveauDetails() {
     if (R.details !== 'auto') return R.details;
     if (E.qualite) return E.qualite;
-    if (aPeine()) return 'leger';
-    const faible = (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 || matchMedia('(pointer: coarse)').matches;
-    return faible ? 'leger' : 'normal';
+    return appareilFaible() || (tactile && aPeine()) ? 'leger' : 'normal';
   }
   async function construireScene() {
     if (E.chargement) return E.chargement;
@@ -551,11 +552,14 @@
   }
 
   // ------------------------------------------------------------ les données : catégories → régions, fiches → neurones
+  // ce qu'on regarde se compte et s'ouvre selon le cerveau à l'écran : ses fiches, ou les documents d'un cerveau relié
+  const compte = (n) => (E.vueLobe ? _tp(n, 'document') : _t('{0} fiches', n));
+  const ouvrirPoint = (id) => { if (E.vueLobe) S().ouvrirDocument(E.vueLobe.id, id); else if (S().ouvrirFiche) S().ouvrirFiche(id); };
   function lier(d) {
     if (!E.pret || !d) return;
     E.donnees = d;
     const t = th(), regionsD = (d.regions || []).filter((r) => !r.lobe);
-    const sig = JSON.stringify([R.couleur, niveauDetails(), regionsD.map((r) => [r.nom, r.fiches]), (d.neurones || []).length, (d.synapses || []).length]);
+    const sig = JSON.stringify([E.vueLobe && E.vueLobe.id, R.couleur, niveauDetails(), regionsD.map((r) => [r.nom, r.fiches]), (d.neurones || []).length, (d.synapses || []).length]);
     if (sig === E.signature) return;
     E.signature = sig;
     E.categories = regionsD.map((r, k) => ({ nom: r.nom, libelle: r.libelle || r.nom, couleur: t.sujets[k % t.sujets.length], couleurApp: r.couleur, fiches: r.fiches || 0, region: ORDRE[k % ORDRE.length], k }));
@@ -563,7 +567,7 @@
     Object.values(E.regions).forEach((r) => { r.categories = []; });
     E.categories.forEach((c) => E.regions[c.region] && E.regions[c.region].categories.push(c));
     // la peau : une région habitée prend la couleur de sa catégorie; les autres dorment
-    const stade = (d.stade && d.stade.niveau) || 0, maturite = Math.min(1, 0.25 + stade * 0.19);
+    const stade = E.vueLobe ? Math.min(4, Math.log10(1 + (d.total || 0)) * 1.6) : (d.stade && d.stade.niveau) || 0, maturite = Math.min(1, 0.25 + stade * 0.19);
     E.maturite = maturite;
     // les couleurs des régions glissent vers leur nouvelle teinte (en ~1 s) au lieu de changer d'un coup
     const fondu = R.ouverture !== 'jamais';
@@ -906,7 +910,7 @@
       const v = viser(e.clientX, e.clientY);
       // au doigt, vu de loin, un point est plus petit que le doigt : une fiche s'ouvrait au hasard. On entre d'abord dans la
       // région (sa liste s'ouvre), puis on touche la fiche voulue
-      if (v.fiche >= 0 && (E.zoom || e.pointerType === 'mouse' || !v.region)) { const f = E.fiches.find((x) => x.i === v.fiche); if (f && S().ouvrirFiche) S().ouvrirFiche(f.id); return; }
+      if (v.fiche >= 0 && (E.zoom || e.pointerType === 'mouse' || !v.region)) { const f = E.fiches.find((x) => x.i === v.fiche); if (f) ouvrirPoint(f.id); return; }
       const c = v.region && (E.regions[v.region] || {}).categories?.[0];
       if (c && (!E.zoom || E.zoom.region !== v.region)) zoomer(c);
       else if (!v.region && E.zoom) zoomer(null);
@@ -926,15 +930,16 @@
     if (v.fiche >= 0) {
       const f = E.fiches.find((z) => z.i === v.fiche);
       survolBulle.style.setProperty('--c', f ? f.cat.couleur : th().bord);
-      survolBulle.innerHTML = ''; survolBulle.append(elt('b', '', f ? f.titre : ''), elt('small', '', _t('clique pour ouvrir la fiche')));
+      survolBulle.innerHTML = ''; survolBulle.append(elt('b', '', f ? f.titre : ''), elt('small', '', E.vueLobe ? _t('clique pour ouvrir le document') : _t('clique pour ouvrir la fiche')));
     } else if (cats.length && !E.zoom) {
       const c = cats[0];
       survolBulle.style.setProperty('--c', c.couleur);
       survolBulle.innerHTML = '';
-      survolBulle.append(elt('b', '', cats.map((z) => z.libelle).join(' · ')), elt('small', '', _t('{0} fiches · {1} · clique pour entrer', cats.reduce((s, z) => s + z.fiches, 0), nomRegion(v.region))));
+      survolBulle.append(elt('b', '', cats.map((z) => z.libelle).join(' · ')), elt('small', '', _t('{0} · {1} · clique pour entrer', compte(cats.reduce((s, z) => s + z.fiches, 0)), nomRegion(v.region))));
     } else { survolBulle.classList.remove('vu'); return; }
     if (tactile) return;  // au doigt : pas de bulle (elle restait affichée à l'endroit d'avant)
-    if (x != null) { survolBulle.style.left = `${x}px`; survolBulle.style.top = `${y}px`; }
+    if (x == null) return;  // survolé depuis la liste : le point s'allume, l'étiquette n'a pas de place à elle
+    survolBulle.style.left = `${x}px`; survolBulle.style.top = `${y}px`;
     survolBulle.classList.add('vu');
   }
   function zoomer(cat) {
@@ -956,7 +961,7 @@
     racine.classList.toggle('c3d-zoom', !!r);
     if (r) {
       zoomRetour.innerHTML = ''; zoomRetour.style.setProperty('--c', cat.couleur);
-      zoomRetour.append(document.createTextNode(_t('← Tout le cerveau')), elt('b', '', ` · ${cat.libelle} · ${_t('{0} fiches', cat.fiches)}`));
+      zoomRetour.append(document.createTextNode(_t('← Tout le cerveau')), elt('b', '', ` · ${cat.libelle} · ${compte(cat.fiches)}`));
       remplirListe(cat);
     }
   }
@@ -966,15 +971,15 @@
     const d = E.donnees || {};
     const liste = (d.neurones || []).filter((f) => f.categorie === cat.nom).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     zoomListe.style.setProperty('--c', cat.couleur);
-    zoomListe.append(elt('h3', '', cat.libelle), elt('p', '', _t('{0} fiches · {1}', liste.length, nomRegion(cat.region))));
+    zoomListe.append(elt('h3', '', cat.libelle), elt('p', '', `${compte(liste.length)} · ${nomRegion(cat.region)}`));
     const ul = elt('ul');
-    liste.slice(0, 60).forEach((f) => {
+    liste.slice(0, E.vueLobe ? 300 : 60).forEach((f) => {
       const li = elt('li'); const b = elt('button', '', f.titre); b.type = 'button';
-      b.addEventListener('click', () => S().ouvrirFiche && S().ouvrirFiche(f.id));
+      b.addEventListener('click', () => ouvrirPoint(f.id));
       b.addEventListener('mouseenter', () => { const i = E.ficheIndex.get(f.id); if (i != null) survoler({ fiche: i, region: null }); });
       li.append(b); ul.append(li);
     });
-    if (liste.length > 60) { const plus = elt('button', 'c3d-lien', _t('Voir les {0} fiches', liste.length)); plus.type = 'button'; plus.addEventListener('click', () => (E2().fiches ? E2().fiches('fiches', cat.nom) : window.S2BTableau && window.S2BTableau.ouvrir())); ul.append(plus); }
+    if (liste.length > 60 && !E.vueLobe) { const plus = elt('button', 'c3d-lien', _t('Voir les {0} fiches', liste.length)); plus.type = 'button'; plus.addEventListener('click', () => (E2().fiches ? E2().fiches('fiches', cat.nom) : window.S2BTableau && window.S2BTableau.ouvrir())); ul.append(plus); }
     zoomListe.append(ul);
   }
 
@@ -986,7 +991,7 @@
     const q = champ.value.trim();
     minuterieRecherche = setTimeout(async () => {
       if (!q) { appliquerRecherche(null); return; }
-      try { const r = await (await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=60`, { cache: 'no-store' })).json(); const l = r.resultats || r.fiches || [], forts = l.filter((x) => !x.moins); appliquerRecherche((forts.length ? forts : l).map((x) => x.chemin || x.id)); } catch { /* */ }
+      try { const r = await (await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=60`, { cache: 'no-store' })).json(); const l = E.vueLobe ? (r.lobes || []).filter((x) => x.lobe === E.vueLobe.id) : r.resultats || r.fiches || [], forts = l.filter((x) => !x.moins); appliquerRecherche((forts.length ? forts : l).map((x) => x.chemin || x.id)); } catch { /* */ }
     }, 260);
   });
   function appliquerRecherche(ids) {
@@ -1033,18 +1038,18 @@
       const barre = elt('span', 'c3d-progres'); const rempli = elt('i'); rempli.style.width = `${Math.max(6, et * 20)}%`; barre.append(rempli); pied.append(barre);
     } else if (E.recherche) {
       pied.classList.remove('actif');
-      pied.append(elt('b', '', E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 fiche trouvée') : _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
+      pied.append(elt('b', '', E.vueLobe ? (E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 document trouvé') : _t('{0} documents trouvés', E.rechercheIds ? E.rechercheIds.size : 0)) : E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 fiche trouvée') : _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
     } else if (E.vueLobe) {  // un cerveau relié à l'écran : on dit lequel, et comment revenir au sien (jamais « Ton cerveau : 0 fiches »)
       pied.classList.remove('actif');
       const revenir = elt('button', 'c3d-pied-retour', _t('Revenir à mon cerveau')); revenir.type = 'button';
       revenir.addEventListener('click', () => S().choisirVue('tout'));
-      pied.append(pouls, elt('b', '', E.vueLobe.nom), document.createTextNode(` · ${_tp(E.vueLobeTotal, 'document')}`), revenir);
+      pied.append(pouls, elt('b', '', E.vueLobe.nom), document.createTextNode(` · ${_tp(d.total || 0, 'document')} · ${k > 1 ? _t('{0} dossiers', k) : _t('{0} dossier', k)}`), revenir);
     } else {
       pied.classList.remove('actif');
       pied.append(pouls, elt('span', 'c3d-pied-debut', _t('Ton cerveau : ')), elt('b', '', _t('{0} fiches', n)), document.createTextNode(` · ${k > 1 ? _t('{0} sujets', k) : _t('{0} sujet', k)}`));
       if (d.stade && d.stade.nom) pied.append(document.createTextNode(` · ${d.stade.nom}`));
     }
-    boutonsOptions.get('fiches')?.info && (boutonsOptions.get('fiches').info.textContent = n ? String(n) : '');
+    if (!E.vueLobe && boutonsOptions.get('fiches')?.info) boutonsOptions.get('fiches').info.textContent = n ? String(n) : '';  // « Fiches » compte toujours les siennes
   }
 
   // ------------------------------------------------------------ ouverture (point lumineux → neurones → cerveau)
@@ -1203,7 +1208,7 @@
     if ((E.image = (E.image || 0) + 1) % 6 === 0) majZoomBarre();
     if (avecLueur()) E.composeur.render(); else E.rendu.render(E.scene, E.camera);
     majNoms(false);
-    mesurer(dt);
+    mesurer(brut);
     E.raf = requestAnimationFrame(image);
   }
   function aleatoire() {
@@ -1211,16 +1216,33 @@
     const sens = Math.random() < 0.5;
     impulsion(sens ? f.c : inverse(f.c), new T.Color((sens ? f.b : f.a).categories[0].couleur), 1.8, () => allumer(sens ? f.b.nom : f.a.nom, 0.5));
   }
-  // qualité automatique : si l'ordi peine (moins de ~25 images/s), on retire la lueur puis on allège
-  function mesurer(dt) {
-    if (R.details !== 'auto' || E.intro || !dt) return;
-    E.mesures.push(dt); if (E.mesures.length < 120) return;
+  // qualité automatique. OWNER (TASK-127) : « il a perdu de la finesse ». Une fenêtre recouverte (Netflix devant) ne reçoit
+  // plus qu'une image de temps en temps : c'était pris pour un ordinateur trop lent, et le modèle allégé restait 7 jours.
+  // Maintenant : on ne mesure que la page au premier plan, les trous ne comptent pas, il faut quatre séries lentes de suite,
+  // et sur un ordinateur l'allègement se voit, se refuse d'un clic et s'oublie à la fermeture.
+  function mesurer(brut) {
+    if (R.details !== 'auto' || E.sansAllegement || E.intro || !brut) return;
+    if (!document.hasFocus() || brut > 0.25) { E.mesures = []; E.lentes = 0; return; }
+    E.mesures.push(brut); if (E.mesures.length < 120) return;
     const moy = E.mesures.reduce((a, b) => a + b, 0) / E.mesures.length; E.mesures = [];
-    if (moy <= 0.04) return;
-    if (niveauDetails() !== 'leger') { E.qualite = 'leger'; noterPeine(true); if (R.lueur === 'oui') { R = { ...R, lueur: true }; ecrireReglages(); } eau(); E.signature = ''; lier(E.donnees); return; }
-    // déjà léger et ça peine encore : moins de pixels à dessiner (rien n'est reconstruit, le cerveau ne saute pas)
-    const pr = E.rendu.getPixelRatio();
-    if (pr > 0.76) { E.rendu.setPixelRatio(Math.max(0.75, pr - 0.25)); E.composeur.setPixelRatio(E.rendu.getPixelRatio()); redimensionner(true); }
+    if (moy <= 0.04) { E.lentes = 0; return; }
+    E.lentes = (E.lentes || 0) + 1;
+    if (E.lentes < (tactile ? 1 : 4)) return;
+    E.lentes = 0;
+    if (niveauDetails() !== 'leger') {
+      E.qualite = 'leger'; if (tactile) noterPeine(true);
+      eau(); E.signature = ''; lier(E.donnees);
+      if (!tactile && S().toast) S().toast(_t('Affichage allégé : l’ordinateur ralentit en ce moment.'), '#ffd166', false, { libelle: _t('Garder la pleine qualité'), fn: pleineQualite });
+      return;
+    }
+    // déjà léger et ça peine encore : moins de pixels à dessiner (jamais sous la netteté de l'écran sur un ordinateur)
+    const pr = E.rendu.getPixelRatio(), plancher = tactile ? 0.75 : Math.min(1, devicePixelRatio || 1);
+    if (pr > plancher + 0.01) { E.rendu.setPixelRatio(Math.max(plancher, pr - 0.25)); E.composeur.setPixelRatio(E.rendu.getPixelRatio()); redimensionner(true); }
+  }
+  function pleineQualite() {
+    E.qualite = null; E.sansAllegement = true; noterPeine(false);
+    const pr = Math.min(2, devicePixelRatio || 1); E.rendu.setPixelRatio(pr); E.composeur.setPixelRatio(pr);
+    eau(); E.signature = ''; lier(E.donnees); redimensionner(true);
   }
   function relancer() { if (!E.raf && E.ouvert && E.pret) { E.derniere = performance.now(); E.raf = requestAnimationFrame(image); } }
   document.addEventListener('visibilitychange', relancer);
@@ -1234,6 +1256,7 @@
     try { await construireScene(); } catch (err) {
       console.error('cerveau 3D', err); fermer(); if (window.S2BTableau) window.S2BTableau.ouvrir(); return;
     }
+    if (S().vue && S().vue() === 'videos') S().choisirVue('tout');  // « Vidéos seulement » ne concerne que le graphe
     if (premiere && doitOuvrir()) lancerOuverture(0.6);
     lier(E.donnees || (S().donnees && S().donnees()));
     redimensionner(); relancer(); majPied();
@@ -1280,8 +1303,19 @@
     placerOptions();
   }
   addEventListener('resize', () => { if (E.ouvert) redimensionner(); });
-  // la vue change (un cerveau relié, ou retour au sien) : le pied le dit tout de suite
-  window.addEventListener('s2b-vue', (e) => { const lobe = e.detail && e.detail.lobe; if (!lobe && !E.vueLobe) return; E.vueLobe = lobe; E.vueLobeTotal = lobe ? ((S().donnees() || {}).total || 0) : 0; if (E.pret) majPied(); });
+  // le menu du haut (TASK-128) : le cerveau montre ce qu'on choisit. Un cerveau relié : ses dossiers sont les régions, ses
+  // documents les points; retour au sien : le catalogue (événement ci-dessous) vient de le remettre.
+  window.addEventListener('s2b-vue', (e) => {
+    const lobe = (e.detail && e.detail.lobe) || null, change = (lobe && lobe.id) !== (E.vueLobe && E.vueLobe.id);
+    if (!lobe && !E.vueLobe) return;
+    E.vueLobe = lobe;
+    if (lobe) E.donnees = S().donnees();
+    if (!E.pret) return;
+    if (change) { if (E.zoom) zoomer(null); appliquerRecherche(null); E.signature = ''; }
+    lier(E.donnees);
+    if (change && R.ouverture !== 'jamais') naitre(1.7, 0.3);  // ses points s'allument un à un : on voit que le cerveau a changé
+    majPied();
+  });
   window.addEventListener('s2b-atlas-catalogue', (e) => { E.donnees = e.detail; if (E.pret) lier(e.detail); });
   const MULTI_ECRANS = new URLSearchParams(location.search).has('ecran');
   // la veille montre le cerveau 3D (un seul écran) : les options s'effacent, il tourne plus large
@@ -1389,6 +1423,6 @@
     sortirDuZoom: () => { if (!E.ouvert || !E.zoom) return false; zoomer(null); return true; },
     zoome: () => !!(E.ouvert && E.zoom),
     reculer: (oui) => { E.recul = oui ? 1 : 0; },
-    _essai: { circuit: (r, f) => circuit(r, th().bord, f || 1), allumer: (r, f) => allumer(r, f || 1), aleatoire: () => aleatoire() },  // pour les tests
+    _essai: { mesurer, qualite: niveauDetails, circuit: (r, f) => circuit(r, th().bord, f || 1), allumer: (r, f) => allumer(r, f || 1), aleatoire: () => aleatoire() },  // pour les tests
   };
 })();

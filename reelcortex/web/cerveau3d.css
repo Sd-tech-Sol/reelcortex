@@ -109,6 +109,9 @@ body.cerveau3d-ouvert :is(#btn-apprendre, #btn-boite, #btn-evolution, #btn-mutat
   #btn-vitesse, #btn-2d3d, #btn-noms, #btn-effets, #btn-lumiere, #btn-centrer) { display: none !important; }
 body.cerveau3d-ouvert .barre .actions .sep { display: none; }
 
+/* dans le cerveau, ce choix ne changerait rien : il sert au graphe (TASK-128) */
+body.cerveau3d-ouvert #choix-vue option[value="videos"] { display: none; }
+
 /* veille : seulement le cerveau, plus large; rien d'autre */
 .c3d-veille .c3d-options, .c3d-veille .c3d-circuits, .c3d-veille .c3d-pied, .c3d-veille .c3d-survol, .c3d-veille .c3d-noms,
 .c3d-veille .c3d-zoom-tete, .c3d-veille .c3d-zoom-liste, .c3d-veille .c3d-lobes, .c3d-veille .c3d-plus { display: none !important; }
