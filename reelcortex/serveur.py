@@ -1445,6 +1445,12 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         except OSError as e:
             raise HTTPException(500, t("Windows a refusé : {0}", e.strerror or e))
 
+    @app.post("/api/quitter", dependencies=[Depends(protection_csrf)])
+    def api_quitter():
+        """Fermer ReelCortex : il n'a plus de fenêtre à lui (TASK-132). Local seulement, jamais offert au réseau."""
+        fermer_programme(0.4, secours=3.0)  # une page encore ouverte garde sa ligne d'événements : on ne l'attend pas longtemps
+        return {"ferme": True}
+
     @app.get("/api/reglages")
     def api_reglages():
         c = Config.charger(C().cerveau)
@@ -1931,6 +1937,10 @@ def enregistrer_serveur(serveur) -> None:
     _SERVEURS.append(serveur)
 
 
+def en_marche() -> bool:
+    return any(not srv.should_exit for srv in _SERVEURS)
+
+
 def fermer_programme(delai: float = 1.5, secours: float = 10.0) -> None:
     """Windows remplace le programme seulement une fois fermé : arrêt normal du serveur (requêtes en cours finies),
     puis sortie forcée en dernier recours (fenêtre de l'appli encore ouverte, fil bloqué)."""
@@ -1939,7 +1949,9 @@ def fermer_programme(delai: float = 1.5, secours: float = 10.0) -> None:
     def arreter():
         for srv in list(_SERVEURS):
             srv.should_exit = True
-        threading.Timer(secours, lambda: os._exit(0)).start()
+        fin = threading.Timer(secours, lambda: os._exit(0))
+        fin.daemon = True  # le programme finit avant : rien à forcer, et ses propres ménages de fin se font
+        fin.start()
 
     threading.Timer(delai, arreter).start()
 

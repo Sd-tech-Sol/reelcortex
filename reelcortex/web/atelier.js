@@ -1756,7 +1756,7 @@
     bj.addEventListener('click', fenetreJournal);
     sAide.append(aide, bj);
     // quatre onglets au lieu d'une longue page : on ne voit qu'un groupe de réglages à la fois
-    const ONGLETS = [['essentiel', _t('Essentiel'), [sLangue, sCerveau, ...(info.windows ? [sectionDemarrage()] : []), sectionSens(), sectionSauvegarde(), sMoteur, sTrans, sFiches]],
+    const ONGLETS = [['essentiel', _t('Essentiel'), [sLangue, sCerveau, ...(info.windows ? [sectionDemarrage()] : []), ...(['127.0.0.1', 'localhost'].includes(location.hostname) ? [sectionQuitter()] : []), sectionSens(), sectionSauvegarde(), sMoteur, sTrans, sFiches]],
       ['apprendre', _t('Apprentissage'), [sectionAutodidacte(section), sVitesse, sDoub, sTri, sBoite]],
       ['cerveaux', _t('Cerveaux'), [sLobes, sSous]],
       ['avance', _t('Avancé'), [sCookies, sAide]]];
@@ -1802,6 +1802,24 @@
       c.disabled = true;
       try { montrer(await envoyer('/api/demarrage', { actif: c.checked })); toast(c.checked ? _t('ReelCortex démarrera avec Windows') : _t('ReelCortex ne démarrera plus avec Windows'), VERT); }
       catch (e) { c.checked = !c.checked; c.disabled = false; toast(_t('Impossible : {0}', e.message), ROUGE); }
+    });
+    return s;
+  }
+
+  // ================================================================ fermer ReelCortex (TASK-132) : il n'a plus de fenêtre à lui
+  function sectionQuitter() {
+    const s = elt('section', 'reglage'); s.id = 'reglage-quitter';
+    const b = elt('button', 'bouton petit', _t('Fermer ReelCortex')); b.type = 'button';
+    s.append(elt('h2', 'sous-titre', _t('Fermeture')),
+      elt('p', 'petit-texte', _t('Fermer l’onglet du navigateur ne l’arrête pas : il reste prêt, et ton téléphone peut encore le joindre. Ce bouton l’arrête pour de bon.')), b);
+    b.addEventListener('click', async () => {
+      if (!await window.S2BQuestion.confirmer(_t('Fermer ReelCortex ? Une lecture en cours s’arrête et reprendra à la prochaine ouverture. Ton téléphone ne pourra plus le joindre.'), { oui: _t('Fermer ReelCortex') })) return;
+      b.disabled = true;
+      try { await envoyer('/api/quitter', {}); }
+      catch (e) { b.disabled = false; toast(_t('Impossible : {0}', e.message), ROUGE); return; }
+      const fin = elt('div', 'ecran-ferme'); fin.setAttribute('role', 'status');
+      fin.append(elt('h1', '', _t('ReelCortex est fermé')), elt('p', '', _t('Tu peux fermer cet onglet. Pour le rouvrir, double-clique sur l’icône ReelCortex.')));
+      document.body.replaceChildren(fin);
     });
     return s;
   }

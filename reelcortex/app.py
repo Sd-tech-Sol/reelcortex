@@ -3,7 +3,7 @@
 Lancée par l'installeur Windows (Cerveau.exe) ou par `s2b-app`. Démarre le serveur local dans un fil, puis
 ouvre une fenêtre Edge WebView2. Si la fenêtre est impossible (WebView2 absent), le cerveau s'ouvre dans le
 navigateur et une petite fenêtre permet de l'arrêter. `--silencieux` (démarrage de Windows, `demarrage.py`) :
-seulement le serveur et la petite fenêtre réduite, aucune page. `--verifier` fait un auto-test (utilisé à la construction).
+seulement le serveur, rien à l'écran. `--verifier` fait un auto-test (utilisé à la construction).
 """
 from __future__ import annotations
 
@@ -81,13 +81,41 @@ def ouvrir_fenetre(url: str) -> bool:
         return False
 
 
+def rester_en_vie() -> None:
+    """Attend la fin du serveur sans rien montrer. Une fenêtre invisible reste là pour que Windows puisse prévenir le
+    programme (fermeture de session, installateur); sans tkinter, on attend simplement."""
+    from .serveur import en_marche
+
+    try:
+        import tkinter as tk
+
+        racine = tk.Tk()
+        racine.withdraw()  # jamais affichée : aucune icône dans la barre des tâches
+        racine.title(TITRE)
+
+        def veiller():
+            if en_marche():
+                racine.after(400, veiller)
+            else:
+                racine.destroy()
+        veiller()
+        racine.mainloop()
+    except Exception:
+        while en_marche():
+            time.sleep(0.4)
+
+
 def repli_navigateur(url: str, reduite: bool = False, ouvrir: bool = True) -> None:
-    """Ouvre le cerveau dans le navigateur et garde une petite fenêtre pour l'arrêter. `reduite` : cette fenêtre
-    part réduite dans la barre des tâches (lancement discret de CERVEAU.cmd). `ouvrir` faux : aucune page."""
+    """Ouvre le cerveau dans le navigateur et garde une petite fenêtre pour l'arrêter. `reduite` (icône du Bureau,
+    démarrage de Windows) : rien à l'écran ni dans la barre des tâches; on arrête ReelCortex dans ses réglages (TASK-132).
+    `ouvrir` faux : aucune page."""
     import webbrowser
 
     if ouvrir:
         webbrowser.open(url)
+    if reduite:
+        rester_en_vie()
+        return
     try:
         import tkinter as tk
 
@@ -100,10 +128,7 @@ def repli_navigateur(url: str, reduite: bool = False, ouvrir: bool = True) -> No
                 racine.iconbitmap(str(icone))
             except Exception:
                 pass
-        if reduite:
-            racine.iconify()
-        tk.Label(racine, text=t("Le cerveau est ouvert dans ton navigateur.\nFerme cette fenêtre pour l'arrêter.") if ouvrir
-                 else t("ReelCortex roule en arrière-plan : ton téléphone peut le joindre.\nFerme cette fenêtre pour l'arrêter."),
+        tk.Label(racine, text=t("Le cerveau est ouvert dans ton navigateur.\nFerme cette fenêtre pour l'arrêter."),
                  font=("Segoe UI", 11), pady=18).pack()
         tk.Button(racine, text=t("Rouvrir le cerveau"), command=lambda: webbrowser.open(url)).pack()
         racine.mainloop()

@@ -1213,3 +1213,8 @@ details[open]:not(.perso) > summary::before { transform: rotate(45deg); margin-b
 .astuce + .champ-depot, .resume + .champ-depot { margin-top: 12px; }
 .ligne-boutons > .bouton, .reglage > div > .bouton { flex: none; }
 .auto-form > .bouton { justify-self: start; align-self: start; display: inline-flex; align-items: center; }
+
+/* ReelCortex fermé depuis ses réglages (TASK-132) */
+.ecran-ferme { position: fixed; inset: 0; display: grid; place-content: center; gap: 8px; padding: 24px; text-align: center; background: #04060c; color: #e8f3ff; }
+.ecran-ferme h1 { margin: 0; font-size: 24px; font-weight: 600; }
+.ecran-ferme p { margin: 0; font-size: 16px; color: #9fb4cc; }

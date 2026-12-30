@@ -11,6 +11,17 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.24] - 2026-12-29
+
+### Added
+
+- **Close ReelCortex** from Settings › Essentials.
+
+### Changed
+
+- **No more small window in the taskbar.** Opened in the browser or started with Windows, ReelCortex shows nothing else.
+- With `CERVEAU.cmd`, opening is faster: components are only reviewed after an update.
+
 ## [0.11.23] - 2026-12-29
 
 ### Changed

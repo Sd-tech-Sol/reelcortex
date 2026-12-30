@@ -11,6 +11,17 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.24] - 2026-12-29
+
+### Ajouts
+
+- **Fermer ReelCortex** depuis Réglages › Essentiel.
+
+### Modifications
+
+- **Plus de petite fenêtre dans la barre des tâches.** Ouvert dans le navigateur ou démarré avec Windows, ReelCortex n'affiche plus rien d'autre.
+- Avec `CERVEAU.cmd`, l'ouverture est plus rapide : les composants ne sont revus qu'après une mise à jour.
+
 ## [0.11.23] - 2026-12-29
 
 ### Modifications
