@@ -11,6 +11,13 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.30] - 2026-12-31
+
+### Corrections
+
+- Chercher un ou deux mots n'allume plus que les fiches qui les contiennent. Celles qui s'en approchent par le sens sont sous « Autres résultats ».
+- La recherche est prête à écrire dès le clic sur la loupe : la première lettre ne se perd plus.
+
 ## [0.11.29] - 2026-12-31
 
 ### Ajouts

@@ -11,6 +11,13 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.30] - 2026-12-31
+
+### Fixed
+
+- Searching for one or two words now lights up only the notes that contain them. Notes that are close in meaning are under "Other results".
+- The search is ready to type in as soon as you click the magnifier: the first letter is no longer lost.
+
 ## [0.11.29] - 2026-12-31
 
 ### Added

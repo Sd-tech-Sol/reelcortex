@@ -56,7 +56,8 @@ def test_les_mots_exacts_restent_en_tete(cerveau):
     cfg, faux = cerveau
     r = sens.chercher(cfg, "hameçon", encodeur=faux)
     assert r[0]["chemin"] == "06_PECHE/hamecon.md" and "sens" not in r[0]
-    assert "06_PECHE/truite.md" in chemins(r)
+    assert next(x for x in r if x["chemin"] == "06_PECHE/truite.md")["moins"] is True  # TASK-141 : par le sens seulement, donc à part
+    assert "moins" not in r[0]
 
 
 def test_eteinte_ou_en_panne_la_recherche_par_mots_est_identique(cerveau, monkeypatch):

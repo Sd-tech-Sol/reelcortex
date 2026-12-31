@@ -2032,7 +2032,7 @@
     const o = ouvrir == null ? !document.body.classList.contains('recherche-ouverte') : !!ouvrir;
     document.body.classList.toggle('recherche-ouverte', o);
     $('#btn-chercher').setAttribute('aria-expanded', String(o));
-    if (o) setTimeout(() => $('#recherche').focus(), 30);
+    if (o) $('#recherche').focus();  // tout de suite : 30 ms plus tard, qui tape vite perdait sa première lettre
   }
   $('#btn-chercher').addEventListener('click', () => ouvrirRecherche());
   $('#recherche').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#recherche').value) { ouvrirRecherche(false); e.preventDefault(); e.target.blur(); } });

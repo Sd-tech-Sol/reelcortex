@@ -424,3 +424,16 @@ def test_pendant_une_recherche_la_souris_ne_touche_que_les_fiches_trouvees(navig
       return [...vus];
     })()""")
     assert touchees == [trouvee]
+
+
+def test_la_loupe_est_prete_a_ecrire_tout_de_suite(navigateur, pc):
+    """TASK-141 : le champ prenait 30 ms à être prêt; la première lettre se perdait, parfois tout le texte."""
+    g = _cerveau(navigateur, pc)
+    for _ in range(3):
+        g.locator("#btn-chercher").click()
+        g.keyboard.type("Général Tao")
+        g.wait_for_timeout(700)
+        assert g.input_value("#recherche") == "Général Tao" and g.locator("#recherche").is_visible()
+        g.keyboard.press("Escape")
+        g.keyboard.press("Escape")
+        _attendre(g, "!document.body.classList.contains('recherche-ouverte')", 5)
