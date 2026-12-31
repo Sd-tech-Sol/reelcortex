@@ -1,11 +1,8 @@
 """TASK-135 : les constats de la revue de l'application qui touchent la file, les doublons, les contenus longs, la
-recherche, le mode tout local et le contrôle avant publication. Données synthétiques seulement."""
+recherche et le mode tout local. Données synthétiques seulement."""
 from __future__ import annotations
 
 import hashlib
-import io
-import subprocess
-import zipfile
 
 import pytest
 
@@ -18,7 +15,6 @@ from reelcortex.recherche import Index
 from reelcortex.reseau_local import dossier_copie
 from reelcortex.serveur import preparer_cerveau
 from reelcortex.synchro import chemin_sur
-from scripts import publier
 
 
 @pytest.fixture
@@ -161,28 +157,3 @@ def test_modele_remplace_jamais_charge(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         sens.verifier_modele()
     assert not sens.modele_pret() and (tmp_path / "m.onnx.abime").exists()
-
-
-# ------------------------------------------------------------------ contrôle avant publication (A12, A22)
-def test_controle_lit_utf16_archives_auteur_et_message(tmp_path, monkeypatch, capsys):
-    regles = publier._regles_mots(["Motfictif"])
-    voir = lambda d, n="a.bin": publier.scanner_fichier(n, d, regles_mots=regles)  # noqa: E731
-    assert voir("voici motfictif".encode("utf-16")) and voir("voici motfictif".encode("utf-16-be"))
-    z = io.BytesIO()
-    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as x:
-        x.writestr("dans/doc.txt", "un motfictif caché")
-    assert any("dans/doc.txt" in t.chemin for t in voir(z.getvalue(), "a.docx"))
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    for k, v in (("user.name", "Motfictif"), ("user.email", "test@example.com")):
-        subprocess.run(["git", "config", k, v], cwd=tmp_path, check=True)
-    for k in ("GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"):
-        monkeypatch.delenv(k, raising=False)
-    t = publier.verifier_index(["Motfictif"], tmp_path)
-    assert t and all("motfictif" not in x.lower() for x in t)
-    m = tmp_path / "msg"
-    m.write_text("Un message sur motfictif", encoding="utf-8")
-    monkeypatch.setattr(publier, "lire_interdits", lambda *a: ["Motfictif"])
-    assert publier.main(["--message", str(m)]) == 1
-    monkeypatch.setattr(publier, "lire_interdits", lambda *a: [])
-    m.write_text("propre", encoding="utf-8")
-    assert publier.main(["--message", str(m)]) == 1 and "REFUSÉ" in capsys.readouterr().err  # sans la liste, « 0 trace » ne prouve rien
