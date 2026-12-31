@@ -51,6 +51,7 @@ def _video(cfg, nom: str) -> str:
 def test_meme_video_deux_fois_pas_de_deuxieme_fiche(cerveau):
     cfg, index = cerveau, Index(cerveau.interne / "index.sqlite")
     premiere = pipeline.traiter_un(_video(cfg, "noeud_bache.mp4"), cfg, Factice(), index, progres=lambda e, t: None)
+    pipeline.terminer(cfg, str(Path(_video(cfg, "noeud_bache.mp4"))))  # la file a noté la réussite
     messages = []
     seconde = pipeline.traiter_un(_video(cfg, "noeud_bache.mp4"), cfg, Factice(), index,
                                   progres=lambda e, t: messages.append(t))

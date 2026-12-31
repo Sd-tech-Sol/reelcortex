@@ -38,7 +38,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, appareils, evolution, graphe
 from .certificats import Certificats, _ip_permise, adresses_locales, genre_adresse, lisible
-from .config import Config
+from .config import Config, identite_cerveau
 from .langue import active, t
 from .requetes import RouteSure
 
@@ -556,6 +556,11 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                 return _entetes(rep)
             request.state.appareil = app_
             request.state.droits = appareils.droits_de(app_)
+            if autre_cerveau(app_):  # 409 et non 401/403 : le téléphone garde sa copie du cerveau qui lui est permis
+                texte = t("L’ordinateur est passé à un autre cerveau. Ton accès au premier est en pause.")
+                if chemin in ("/", "/partager") and request.method == "GET":
+                    return _entetes(_page(t("Accès en pause"), f"<p>{html.escape(texte)}</p>", statut=409))
+                return _entetes(JSONResponse({"detail": texte, "code": "autre_cerveau"}, status_code=409))
             if internet and not request.state.droits["internet"]:
                 appareils.journaliser("acces_refuse", ip, f"{app_['nom']} : accès par Internet fermé")
                 return _entetes(JSONResponse({"detail": t("Accès par Internet fermé pour cet appareil.")}, status_code=403))
@@ -579,6 +584,21 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         if c is None:
             raise HTTPException(409, "Aucun cerveau sur cet appareil pour l'instant.")
         return c
+
+    def ici() -> str:
+        c = reseau.cfg()
+        return identite_cerveau(c.cerveau) if c is not None else ""
+
+    def autre_cerveau(app_: dict) -> bool:
+        """L'accès a été donné pour un autre cerveau que celui ouvert maintenant sur l'ordinateur (TASK-134)."""
+        c = reseau.cfg()
+        if c is None:
+            return False
+        ici = identite_cerveau(c.cerveau)
+        if not app_.get("cerveau"):
+            appareils.lier_au_cerveau(ici)
+            return False
+        return app_["cerveau"] != ici
 
     def droits(request: Request) -> dict:
         return getattr(request.state, "droits", None) or appareils.droits_de(None)
@@ -670,7 +690,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
             nom = appareils.nom_valide(corps.get("nom") or (t("Autre ReelCortex") if appareil else t("Téléphone")))
         except ValueError:
             nom = t("Téléphone")
-        jeton, entree = appareils.creer_jeton(nom, "appareil" if appareil else "navigateur")
+        jeton, entree = appareils.creer_jeton(nom, "appareil" if appareil else "navigateur", cerveau=ici())
         appareils.journaliser("jumele", ip, f"{entree['nom']} ({entree['genre']})")
         sortie = {"appareil": appareils.public(), "empreinte": reseau.certificats().empreinte(), "id_acces": entree["id"]}
         if appareil:
@@ -687,7 +707,9 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         if getattr(request.state, "internet", False) and not appareils.invitation_internet(corps.get("invitation")):
             appareils.journaliser("invitation_refusee", ip, "invitation sans accès par Internet, essayée par Internet")
             raise HTTPException(403, t("Cette invitation ne vaut que sur le réseau de l’hôte."))
-        inv = appareils.utiliser_invitation(corps.get("invitation"))
+        if ici():
+            appareils.lier_au_cerveau(ici())
+        inv = appareils.utiliser_invitation(corps.get("invitation"), ici())
         if not inv:
             appareils.journaliser("invitation_refusee", ip, "invitation inconnue, déjà utilisée ou expirée")
             raise HTTPException(403, t("Invitation inconnue, déjà utilisée ou expirée : demande un nouveau lien."))
@@ -697,7 +719,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
             nom = inv["nom"]
         if nom != inv["nom"]:
             nom = appareils.nom_valide(f"{inv['nom']} ({nom})"[:40])
-        jeton, entree = appareils.creer_jeton(nom, "invite", inv["droits"])
+        jeton, entree = appareils.creer_jeton(nom, "invite", inv["droits"], cerveau=inv.get("cerveau", ""))
         appareils.journaliser("invitation_acceptee", ip, f"{entree['nom']}")
         rep = JSONResponse({"appareil": appareils.public(), "id_acces": entree["id"],
                             "accueil": inv.get("accueil", "cerveau")})
@@ -775,12 +797,14 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         c = reseau.cfg()
         moi = appareils.lire()
         d = droits(request)
-        return {"version": __version__, "pret": c is not None, "cerveau": c.cerveau.name if c else None, "chemin": None,
+        entier = d["envoyer"] or d["copie"]  # un invité qui ne fait que regarder n'a pas besoin des adresses de l'hôte
+        return {"version": __version__, "pret": c is not None,
+                "cerveau": (c.cerveau.name if d["categories"] == "toutes" else t("Cerveau partagé")) if c else None, "chemin": None,
                 "windows": False, "distant": True, "appareil": moi["nom"],
-                "droits": {"envoyer": d["envoyer"], "toutes": d["categories"] == "toutes"},
+                "droits": {"envoyer": d["envoyer"], "copie": d["copie"], "toutes": d["categories"] == "toutes"},
                 # TASK-090 : un appareil jumelé (déjà authentifié) apprend les adresses de la mère, Wi-Fi ET Tailscale,
                 # pour la rejoindre aussi hors de la maison
-                "adresses": adresses_locales(), "port": moi["port"]}
+                **({"adresses": adresses_locales(), "port": moi["port"]} if entier else {})}
 
     @lan.get("/api/graphe")
     def api_graphe(request: Request):
@@ -870,7 +894,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                 if verifie >= 3:  # toutes les 3 s : accès retiré, droits changés ou Internet fermé → on coupe ou on suit
                     verifie = 0
                     app_ = appareils.verifier_jeton(jeton)
-                    if not app_ or (internet and (not appareils.distance()["actif"] or not appareils.droits_de(app_)["internet"])):
+                    if not app_ or autre_cerveau(app_) or (internet and (not appareils.distance()["actif"] or not appareils.droits_de(app_)["internet"])):
                         break
                     nouveaux = appareils.droits_de(app_)
                     if nouveaux != d:  # revue 048-9 : la page de l'invité se met à jour tout de suite, sans attendre un rechargement
@@ -1020,19 +1044,22 @@ def dossier_copie(brut: str, nom: str, cfg: Config | None) -> Path:
     if p == Path(p.anchor) or p == Path.home().resolve():
         raise ValueError(t("Choisis un dossier précis, pas tout le disque ni tout ton dossier personnel."))
     if cfg is not None:
+        from . import lobes
+
         cerveau = cfg.cerveau.resolve()
         if p == cerveau or cerveau in p.parents:
             raise ValueError(t("Pas dans ton cerveau lui-même : choisis un dossier à part pour la copie."))
+        for l in lobes.lister(cfg):  # un cerveau relié en lecture seule ne reçoit jamais rien, même par ce chemin
+            if l.get("genre") != "reseau" and not l.get("depot_autorise"):
+                d = Path(l["chemin"]).resolve()
+                if p == d or d in p.parents or p in d.parents:
+                    raise ValueError(t("« {0} » est relié en lecture seule : choisis un autre dossier pour la copie.", l["nom"]))
     if p.exists() and not p.is_dir():
         raise ValueError(t("Ce chemin est un fichier, pas un dossier."))
     return p
 
 
 # ------------------------------------------------------------------ routes de gestion (serveur local seulement)
-def _liens(reseau: Reseau, code: str) -> list[str]:
-    return [x["lien"] for x in _liens_genres(reseau, code)]
-
-
 def _liens_genres(reseau: Reseau, code: str) -> list[dict]:
     """Un lien par adresse, avec son genre (« local » : même Wi-Fi; « tailscale » : partout), dans l'ordre de
     proposition (`adresses_locales`)."""
@@ -1100,9 +1127,15 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
                 cats = sorted({f.relative_to(c.cerveau).parts[0] for f in graphe.fiches_du_cerveau(c.cerveau)})
             except OSError:
                 cats = []
+        jumeles = appareils.jumeles()
+        if c is not None:
+            present = identite_cerveau(c.cerveau)
+            appareils.lier_au_cerveau(present)
+            jumeles = [{**{k: v for k, v in j.items() if k != "cerveau"}, "en_pause": j.get("cerveau") not in ("", None, present)}
+                       for j in jumeles]
         return {"moi": appareils.public(d), "empreinte": emp, "empreinte_lisible": lisible(emp),
                 "actif": d["actif"], "en_ligne": reseau.en_ligne, "erreur": reseau.erreur, "decouverte": d["decouverte"],
-                "adresses": adresses_locales(), "port": d["port"], "jumeles": appareils.jumeles(),
+                "adresses": adresses_locales(), "port": d["port"], "jumeles": jumeles,
                 "invitations": appareils.invitations(), "distance": appareils.distance(), "categories": cats,
                 "tunnel_en_ligne": reseau.tunnel_en_ligne,
                 "durees": list(appareils.DUREES_INVITATION),
@@ -1166,6 +1199,19 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
             raise HTTPException(400, str(e))
         return etat()
 
+    @r.post("/rattacher", dependencies=action)
+    async def api_rattacher(request: Request):
+        """Autoriser un appareil en pause sur le cerveau ouvert maintenant : toujours un choix de l'hôte."""
+        corps = await request.json()
+        c = cfg()
+        if c is None:
+            raise HTTPException(409, t("Aucun cerveau ouvert."))
+        try:
+            appareils.rattacher(str(corps.get("id", ""))[:20], identite_cerveau(c.cerveau))
+        except KeyError:
+            raise HTTPException(404, "Appareil inconnu")
+        return etat()
+
     def _liens_invitation(secret: str, internet_permis: bool = True) -> list[dict]:
         """Internet d'abord (si ouvert), puis Tailscale et le Wi-Fi."""
         port = appareils.lire()["port"]
@@ -1188,7 +1234,8 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
         try:
             heures = int(corps.get("heures", 72))
             secret, entree = appareils.creer_invitation(str(corps.get("nom") or ""), corps.get("droits") or {}, heures,
-                                                        str(corps.get("accueil") or "cerveau"))
+                                                        str(corps.get("accueil") or "cerveau"),
+                                                        identite_cerveau(cfg().cerveau) if cfg() is not None else "")
         except (ValueError, TypeError) as e:
             raise HTTPException(400, str(e))
         liens = _liens_invitation(secret, entree["droits"]["internet"])

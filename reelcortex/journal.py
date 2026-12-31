@@ -16,12 +16,15 @@ from pathlib import Path
 NOM = "journal.log"
 TAILLE_MAX = 1_000_000
 _verrou = threading.Lock()
-_NOMS = r"(?:token|jeton|api[_-]?key|cle_api|password|passwd|mot de passe|secret|sessionid|session_id)"
+_NOMS = (r"(?:token|jeton|api[_-]?key|cle_api|password|passwd|mot de passe|secret|sessionid|session_id"
+          r"|mot_de_passe|motdepasse|mdp|invitation|anthropic_cle|cle_anthropic|cle_privee|phrase_secrete)")
 _MASQUES = [
     # en-têtes : toute la valeur (« Bearer … » a deux mots, un témoin en a souvent plusieurs)
     (re.compile(r"(?i)\b((?:proxy-)?authorization[\"']?\s*[:=]\s*[\"']?)(?:(?:bearer|basic|token)\s+)?[^\s\"',}]+"), r"\1[masqué]"),
     (re.compile(r"(?i)\b((?:set-)?cookie[\"']?\s*[:=]\s*)[^\n]+"), r"\1[masqué]"),
     (re.compile(r"(?i)(" + _NOMS + r"[\"']?\s*[:=]\s*)(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s\"',;&}]+)"), r"\1[masqué]"),
+    # code de jumelage : seulement comme champ entre guillemets (« code 500 » doit rester lisible)
+    (re.compile(r"(?i)([\"']code[\"']\s*:\s*)(?:\"[^\"\n]*\"|'[^'\n]*'|\d+)"), r"\1[masqué]"),
     # dans une adresse : invitation, jeton, signature; « https://nom:motdepasse@hote »
     (re.compile(r"(?i)([?&#](?:invitation|code|access_token|key|sig|signature|x-amz-[a-z-]+)=)[^&\s#\"']+"), r"\1[masqué]"),
     (re.compile(r"(?i)\b(https?://)[^\s/@:]+:[^\s/@]+@"), r"\1[masqué]@"),

@@ -6,6 +6,12 @@ if exist "%~dp0.venv\Scripts\s2b-app.exe" fc /b "%~dp0pyproject.toml" "%~dp0.ven
 rem Ancien nom (avant 0.3.0) : retire le paquet "shorts2brain" s'il reste (rien d'autre n'est touche).
 "%~dp0.venv\Scripts\python.exe" -m pip show -q shorts2brain >nul 2>&1 && "%~dp0.venv\Scripts\python.exe" -m pip uninstall -y -q shorts2brain >nul 2>&1
 "%~dp0.venv\Scripts\python.exe" -m pip install -q -e "%~dp0." >nul 2>&1 && copy /y "%~dp0pyproject.toml" "%~dp0.venv\composants-a-jour.toml" >nul 2>&1
+fc /b "%~dp0pyproject.toml" "%~dp0.venv\composants-a-jour.toml" >nul 2>&1 || (
+  echo.
+  echo La mise a jour des composants a echoue ^(Internet coupe ?^). La version deja installee va s'ouvrir :
+  "%~dp0.venv\Scripts\s2b.exe" version --hors-ligne
+  timeout /t 12
+)
 :lancer
 rem Lancement discret : le cerveau s'ouvre dans le navigateur, cette fenetre noire se ferme et rien ne reste a l'ecran.
 rem Pour l'arreter : Reglages, Essentiel, Fermer ReelCortex. Ancien lancement avec console : CERVEAU.cmd console

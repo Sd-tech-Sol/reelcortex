@@ -19,8 +19,10 @@ CREATE TABLE IF NOT EXISTS elements (
     essais      INTEGER NOT NULL DEFAULT 0,
     erreur      TEXT,
     fiche       TEXT,               -- chemin relatif de la fiche produite
-    moteur      TEXT                -- moteur d'IA qui l'a apprise (claude-code, codex...)
+    moteur      TEXT,               -- moteur d'IA qui l'a apprise (claude-code, codex...)
+    repere      TEXT                -- fichier déposé : taille et date, pour reconnaître une nouvelle édition du même nom
 );
+CREATE INDEX IF NOT EXISTS file_attente ON elements(statut, ajoute_le);
 """
 
 
@@ -35,18 +37,22 @@ class Etat:
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         colonnes = {r[1] for r in self.db.execute("PRAGMA table_info(elements)")}
-        if "moteur" not in colonnes:  # base créée avant que l'on note qui apprend quoi
+        for nom in {"moteur", "repere"} - colonnes:  # base créée avant que l'on note ces informations
             try:
-                self.db.execute("ALTER TABLE elements ADD COLUMN moteur TEXT")
+                self.db.execute(f"ALTER TABLE elements ADD COLUMN {nom} TEXT")
                 self.db.commit()
             except sqlite3.OperationalError:  # une autre connexion vient de l'ajouter
                 pass
 
-    def ajouter(self, source: str, origine: str = "") -> bool:
+    def ajouter(self, source: str, origine: str = "", repere: str = "") -> bool:
         cur = self.db.execute(
-            "INSERT OR IGNORE INTO elements(source, origine, ajoute_le) VALUES (?,?,?)",
-            (source, origine, maintenant()),
+            "INSERT OR IGNORE INTO elements(source, origine, ajoute_le, repere) VALUES (?,?,?,?)",
+            (source, origine, maintenant(), repere),
         )
+        if repere and not cur.rowcount:  # un fichier du même nom, déjà appris et rangé, est de retour avec un autre contenu
+            cur = self.db.execute("UPDATE elements SET statut='a_faire', ajoute_le=?, repere=? "
+                                  "WHERE source=? AND statut='fait' AND COALESCE(repere, '') != ?",
+                                  (maintenant(), repere, source, repere))
         self.db.commit()
         return cur.rowcount > 0
 
@@ -55,6 +61,19 @@ class Etat:
         q = f"SELECT source FROM elements WHERE statut IN ({','.join('?' * len(statuts))}) ORDER BY ajoute_le"
         lignes = [r["source"] for r in self.db.execute(q, statuts)]
         return lignes[:limite] if limite else lignes
+
+    def prochain(self, pris: set[str] = frozenset()) -> str | None:
+        """Le premier à faire que personne n'a pris, sans relire toute la file (TASK-135)."""
+        cur = self.db.execute("SELECT source FROM elements WHERE statut='a_faire' ORDER BY ajoute_le, rowid")
+        try:
+            return next((r["source"] for r in cur if r["source"] not in pris), None)
+        finally:
+            cur.close()
+
+    def restants(self, pris: set[str] = frozenset()) -> int:
+        """Combien à faire, sans ceux qui sont déjà pris."""
+        n = self.db.execute("SELECT COUNT(*) FROM elements WHERE statut='a_faire'").fetchone()[0]
+        return n - sum(self.statut_de(s) == "a_faire" for s in pris)
 
     def reussi(self, source: str, fiche: str, moteur: str | None = None) -> None:
         self.db.execute(
@@ -110,7 +129,3 @@ class Etat:
     def statut_de(self, source: str) -> str | None:
         r = self.db.execute("SELECT statut FROM elements WHERE source=?", (source,)).fetchone()
         return r["statut"] if r else None
-
-    def fiche_de(self, source: str) -> str | None:
-        r = self.db.execute("SELECT fiche FROM elements WHERE source=?", (source,)).fetchone()
-        return r["fiche"] if r else None

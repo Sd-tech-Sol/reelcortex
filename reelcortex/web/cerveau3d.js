@@ -414,11 +414,6 @@
     return [0, 0.2, Math.max(innerWidth < 760 ? 3.9 : 3.35, 0.9 / (t * a))]; };
 
   // ------------------------------------------------------------ construction de la scène (une seule fois)
-  // un ordi qui a peiné s'en souvient une semaine : il rouvre directement en léger (avant, chaque ouverture recommençait
-  // en pleine lumière, ramait une dizaine de secondes, puis tout se reconstruisait : OWNER, 29 déc.)
-  const CLE_PEINE = 's2b-c3d-peine';
-  const aPeine = () => { try { return Date.now() - Number(localStorage.getItem(CLE_PEINE) || 0) < 7 * 864e5; } catch { return false; } };
-  const noterPeine = (oui) => { try { if (oui) localStorage.setItem(CLE_PEINE, String(Date.now())); else localStorage.removeItem(CLE_PEINE); } catch { /* */ } };
   const tactile = matchMedia('(pointer: coarse)').matches;
   const petitEcran = () => racine.classList.contains('c3d-petit');
   // la lueur (4 passes de flou plein écran) : jamais d'office sur un appareil léger; le choix explicite est respecté
@@ -458,11 +453,11 @@
     if (E.neige) E.neige.material.opacity = Math.min(1, 0.35 * f);
     rayons.style.opacity = eq('rayons') > 0 ? '' : '0';  // sinon la feuille de style décide (plus discrets derrière une fenêtre ouverte)
   }
-  const appareilFaible = () => (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 760 || tactile;
+  const appareilFaible = () => (navigator.hardwareConcurrency || 4) <= 4 || tactile;  // jamais la largeur : une fenêtre rétrécie n'est pas un ordinateur lent
   function niveauDetails() {
     if (R.details !== 'auto') return R.details;
     if (E.qualite) return E.qualite;
-    return appareilFaible() || (tactile && aPeine()) ? 'leger' : 'normal';
+    return appareilFaible() ? 'leger' : 'normal';
   }
   async function construireScene() {
     if (E.chargement) return E.chargement;
@@ -1070,6 +1065,10 @@
       const revenir = elt('button', 'c3d-pied-retour', _t('Revenir à mon cerveau')); revenir.type = 'button';
       revenir.addEventListener('click', () => S().choisirVue('tout'));
       pied.append(pouls, elt('b', '', E.vueLobe.nom), document.createTextNode(` · ${_tp(d.total || 0, 'document')} · ${k > 1 ? _t('{0} dossiers', k) : _t('{0} dossier', k)}`), revenir);
+    } else if (!E.donnees) {  // pas encore lu, ou lecture ratée : on ne connaît pas le nombre de fiches
+      const echec = S().lecture && S().lecture().echec;
+      pied.classList.remove('actif'); pied.append(pouls, elt('b', '', echec ? _t('Ton cerveau ne répond pas') : _t('Lecture de ton cerveau…')));
+      if (echec) { const re = elt('button', 'c3d-pied-retour', _t('Réessayer')); re.type = 'button'; re.addEventListener('click', () => S().reessayer()); pied.append(re); }
     } else {
       pied.classList.remove('actif');
       pied.append(pouls, elt('span', 'c3d-pied-debut', _t('Ton cerveau : ')), elt('b', '', _t('{0} fiches', n)), document.createTextNode(` · ${k > 1 ? _t('{0} sujets', k) : _t('{0} sujet', k)}`));
@@ -1261,17 +1260,22 @@
     if (E.lentes < (tactile ? 1 : 4)) return;
     E.lentes = 0;
     if (niveauDetails() !== 'leger') {
-      E.qualite = 'leger'; if (tactile) noterPeine(true);
+      E.qualite = 'leger';
       eau(); E.signature = ''; lier(E.donnees);
-      if (!tactile && S().toast) S().toast(_t('Affichage allégé : l’ordinateur ralentit en ce moment.'), '#ffd166', false, { libelle: _t('Garder la pleine qualité'), fn: pleineQualite });
+      if (!tactile) avisAllege();
       return;
     }
     // déjà léger et ça peine encore : moins de pixels à dessiner (jamais sous la netteté de l'écran sur un ordinateur)
     const pr = E.rendu.getPixelRatio(), plancher = tactile ? 0.75 : Math.min(1, devicePixelRatio || 1);
     if (pr > plancher + 0.01) { E.rendu.setPixelRatio(Math.max(plancher, pr - 0.25)); E.composeur.setPixelRatio(E.rendu.getPixelRatio()); redimensionner(true); }
   }
+  function avisAllege() {  // en veille, les messages sont cachés : l'avis attend le retour
+    if (document.body.classList.contains('veille')) { E.avisDu = true; return; }
+    E.avisDu = false;
+    if (E.qualite === 'leger' && S().toast) S().toast(_t('Affichage allégé : l’ordinateur ralentit en ce moment.'), '#ffd166', false, { libelle: _t('Garder la pleine qualité'), fn: pleineQualite });
+  }
   function pleineQualite() {
-    E.qualite = null; E.sansAllegement = true; noterPeine(false);
+    E.qualite = null; E.sansAllegement = true;
     const pr = Math.min(2, devicePixelRatio || 1); E.rendu.setPixelRatio(pr); E.composeur.setPixelRatio(pr);
     eau(); E.signature = ''; lier(E.donnees); redimensionner(true);
   }
@@ -1357,6 +1361,7 @@
     majPied();
   });
   window.addEventListener('s2b-atlas-catalogue', (e) => { E.donnees = e.detail; if (E.pret) lier(e.detail); });
+  window.addEventListener('s2b-lecture', () => { if (E.ouvert) majPied(); });
   const MULTI_ECRANS = new URLSearchParams(location.search).has('ecran');
   // la veille montre le cerveau 3D (un seul écran) : les options s'effacent, il tourne plus large
   new MutationObserver(() => {
@@ -1364,6 +1369,7 @@
     if (racine.classList.contains('c3d-veille') !== veille) racine.classList.toggle('c3d-veille', veille);
     if (E.ouvert && S().pauserRendu) S().pauserRendu(true, 'cerveau3d');
     if (veille && E.zoom) zoomer(null);
+    if (!veille && E.avisDu) avisAllege();
     // veille sur plusieurs écrans : le graphe sait voyager d'une fenêtre à l'autre, il reprend la main le temps de la veille
     if (veille && MULTI_ECRANS && E.ouvert) { E.repliVeille = true; fermer(); return; }
     if (!veille && E.repliVeille) { E.repliVeille = false; ouvrir(); return; }
@@ -1398,7 +1404,7 @@
     R = { ...R, [cle]: valeur }; ecrireReglages();
     if (!E.pret) return;
     if (cle === 'couleur') { eau(); E.signature = ''; lier(E.donnees); }
-    if (cle === 'details') { E.qualite = null; noterPeine(false); eau(); E.signature = ''; lier(E.donnees); }
+    if (cle === 'details') { E.qualite = null; eau(); E.signature = ''; lier(E.donnees); }
     if (cle === 'eq') reglerLumiere();
     if (cle === 'noms') majNoms(true);
     if (cle === 'options') racine.classList.toggle('c3d-sans-options', !valeur);
@@ -1438,6 +1444,7 @@
     z.append(lA);
     ligne(_t('Couleurs'), 'couleur', Object.entries(COULEURS).map(([k, c]) => [k, c.nom, c.peau]));
     ligne(_t('Détails'), 'details', [['auto', _t('Auto')], ['leger', _t('Léger')], ['normal', _t('Normal')], ['riche', _t('Riche')]]);
+    if (R.details === 'auto') z.append(elt('p', 'petit-texte', E.qualite === 'leger' ? _t('Auto : léger en ce moment, parce que l’ordinateur ralentissait.') : niveauDetails() === 'leger' ? _t('Auto : léger sur cet appareil, pour rester fluide.') : _t('Auto : pleine qualité.')));
     const eg = window.S2BEgaliseur;
     if (eg) {
       const l = elt('div', 'c3d-ligne'), b = elt('button', 'bouton petit', _t('Régler en direct…')); b.type = 'button'; b.addEventListener('click', () => eg.ouvrir());

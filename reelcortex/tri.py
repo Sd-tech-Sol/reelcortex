@@ -308,7 +308,7 @@ class Tri:
             "continu": self.continu(),
         }
 
-    def elements(self, verdict: str | None = None, appliques: bool = False, limite: int = 2000) -> list[dict]:
+    def elements(self, verdict: str | None = None, appliques: bool = False, limite: int = 100_000) -> list[dict]:
         cond, args = ["applique=?"], [1 if appliques else 0]
         if appliques:
             cond.append("final='ecarter'")

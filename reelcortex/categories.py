@@ -10,7 +10,9 @@ une nouvelle catégorie. Le programme :
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
+from .ecriture import deplacer_sans_ecraser, noms, remplacer
 from .config import Config
 from .fiches import sans_accents, slug
 from .langue import t as tl
@@ -108,29 +110,31 @@ def _changer_categorie(fiche, nouvelle: str) -> None:
     if txt.startswith("---\n"):
         fin = txt.find("\n---", 4)
         tete = re.sub(r"(?m)^categorie:.*$", f"categorie: {_json.dumps(nouvelle, ensure_ascii=False)}", txt[4:fin], count=1)
-        fiche.write_text("---\n" + tete + txt[fin:], encoding="utf-8")
+        remplacer(fiche, "---\n" + tete + txt[fin:])
+
+
+def deplacer_avec_images(src: Path, dest_dir: Path) -> Path:
+    """La fiche et son dossier d'images, sous un nom libre des deux côtés; ses liens d'images suivent."""
+    import shutil
+    images = src.parent / "img" / src.stem
+    base = src.stem
+    if images.is_dir():
+        base = next(n for n in noms(src.stem) if not (dest_dir / "img" / n).exists() and not (dest_dir / f"{n}{src.suffix}").exists())
+    dest = deplacer_sans_ecraser(src, dest_dir, base, src.suffix)
+    if images.is_dir():
+        (dest_dir / "img").mkdir(exist_ok=True)
+        shutil.move(str(images), str(dest_dir / "img" / dest.stem))
+        if dest.stem != src.stem:
+            txt = dest.read_text(encoding="utf-8")
+            remplacer(dest, txt.replace(f"img/{src.stem}/", f"img/{dest.stem}/"))
+    return dest
 
 
 def deplacer_fiche(cfg: Config, rel: str, dossier_dest: str, nouvelle_categorie: str | None) -> str:
     """Déplace une fiche ET ses images (img/<nom>/) vers un autre dossier du cerveau. Rien n'est supprimé."""
-    import shutil
     src = (cfg.cerveau / rel).resolve()
     src.relative_to(cfg.cerveau.resolve())  # jamais hors du cerveau
-    dest_dir = cfg.cerveau / dossier_dest
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / src.name
-    i = 2
-    while dest.exists():
-        dest = dest_dir / f"{src.stem}-{i}{src.suffix}"
-        i += 1
-    images = src.parent / "img" / src.stem
-    shutil.move(str(src), str(dest))
-    if images.is_dir():
-        (dest_dir / "img").mkdir(exist_ok=True)
-        shutil.move(str(images), str(dest_dir / "img" / dest.stem))
-        if dest.stem != src.stem:  # renommée : ses liens d'images suivent
-            t = dest.read_text(encoding="utf-8")
-            dest.write_text(t.replace(f"img/{src.stem}/", f"img/{dest.stem}/"), encoding="utf-8")
+    dest = deplacer_avec_images(src, cfg.cerveau / dossier_dest)
     if nouvelle_categorie:
         _changer_categorie(dest, nouvelle_categorie)
     return dest.relative_to(cfg.cerveau).as_posix()

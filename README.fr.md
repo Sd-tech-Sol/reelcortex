@@ -428,10 +428,16 @@ ne sont jamais touchés**. La vérification se désactive dans les Réglages.
 
 **Revenir à la version précédente.** Ferme ReelCortex, puis réinstalle la version voulue depuis la
 [page des versions](https://github.com/Sd-tech-Sol/reelcortex/releases) : son `ReelCortex-X.Y.Z-setup.exe` sous Windows,
-ou, si tu as utilisé la commande en une ligne :
+ou, si tu as utilisé la commande en une ligne, la même commande avec le numéro voulu (le fichier est vérifié avant d'être installé) :
+
+```powershell
+# Windows (PowerShell)
+$env:S2B_VERSION="X.Y.Z"; irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex; Remove-Item Env:S2B_VERSION
+```
 
 ```bash
-uv tool install --force https://github.com/Sd-tech-Sol/reelcortex/releases/download/vX.Y.Z/reelcortex-X.Y.Z-py3-none-any.whl
+# Linux et macOS
+curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | S2B_VERSION=X.Y.Z sh
 ```
 
 Ton cerveau et tes réglages restent tels quels : une ancienne version ouvre un cerveau fait avec une plus récente.
@@ -501,7 +507,7 @@ choisis dans les Réglages.
 | **Claude Code** (par défaut) | Un forfait Claude qui inclut Claude Code, et Claude Code installé | Compris dans l'usage de ton forfait | Images choisies, transcription et métadonnées envoyées à Anthropic |
 | **Codex** | Un forfait ChatGPT qui inclut Codex, et Codex installé | Compris dans l'usage de ton forfait | Pareil, vers OpenAI |
 | **API Anthropic** | Une clé API | À l'usage (facturé par Anthropic) | Pareil, vers Anthropic |
-| **Ollama** | [Ollama](https://ollama.com) et un modèle de vision | Gratuit | **Rien ne quitte ton ordinateur** |
+| **Ollama** | [Ollama](https://ollama.com) et un modèle de vision | Gratuit | **Rien ne quitte ton ordinateur** (tant qu'Ollama tourne dessus) |
 
 La transcription (Whisper) se fait toujours sur ton ordinateur. Quand un abonnement atteint sa limite d'usage, la file peut
 se mettre en pause et reprendre plus tard d'elle-même.
@@ -634,7 +640,7 @@ Claude Code et Codex en parallèle, les 218 dernières vraies vidéos ont donné
   version publiée. Tu peux l'éteindre dans les Réglages.
 - **Vers GitHub, PyPI ou npm :** quand une vidéo montre un outil et que l'IA le propose comme amélioration pour
   ton cerveau, le contrôle de sécurité télécharge ce dépôt ou ce paquet pour le lire. Il n'est jamais exécuté ni
-  installé.
+  installé. Avec Ollama comme moteur, ce contrôle attend que tu approuves l'amélioration.
 
 Rien d'autre ne sort sans que tu l'actives : appareils reliés, sujets en mode autodidacte (une recherche YouTube
 quotidienne sur un sujet que tu choisis), ou récupération de la source complète d'un élément de la boîte à outils
@@ -811,9 +817,11 @@ de ton cerveau ni à tes réglages.
 <summary><b>Comment le désinstaller ?</b></summary>
 
 - **Installateur Windows :** Paramètres → Applications → ReelCortex → Désinstaller.
-- **Installation en une commande :** `uv tool uninstall reelcortex`, puis supprime le raccourci ReelCortex. Si uv
-  n'avait pas pu s'installer, le script a utilisé un simple environnement Python : supprime le dossier `reelcortex`
-  dans `%LOCALAPPDATA%` (Windows), `~/.local/share` (Linux) ou `~/Library/Application Support/reelcortex-app` (macOS).
+- **Installation en une commande :** ferme ReelCortex, puis relance la même commande avec `S2B_DESINSTALLER=1`. Elle retire
+  seulement ce qu'elle avait posé (programme, raccourci, démarrage avec Windows) :
+  - Windows : `$env:S2B_DESINSTALLER=1; irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex; Remove-Item Env:S2B_DESINSTALLER`
+  - Linux et macOS : `curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | S2B_DESINSTALLER=1 sh`
+- Avant de supprimer un dossier à la main, vérifie dans Réglages › Essentiel où est ton cerveau : il ne doit pas être dedans.
 
 Le dossier de ton cerveau reste où il est : supprime-le toi-même seulement si tu ne veux plus de tes fiches.
 </details>

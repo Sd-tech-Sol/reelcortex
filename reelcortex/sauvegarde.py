@@ -5,19 +5,24 @@ parle à aucun service de nuage : il copie le cerveau dans un dossier que la per
 Google Drive, Dropbox, iCloud Drive, une clé USB…) et c'est ce service qui l'envoie dans son nuage. Rien ne passe par
 un serveur à nous.
 
-- Copie incrémentale : seulement ce qui a changé depuis la dernière fois (taille et date).
+- Copie incrémentale : seulement ce dont le contenu a changé (empreinte SHA-256), ou ce qui manque à destination.
+- Rien n'est remplacé avant que tout soit copié et relu : une panne, un disque plein ou un arrêt laisse la sauvegarde
+  précédente restaurable (TASK-133). Une fiche illisible garde sa dernière copie et la sauvegarde se dit incomplète.
+- Chaque cerveau a sa propre identité : deux cerveaux du même nom n'écrivent jamais dans le même dossier.
+- Les liens et jonctions vers d'autres dossiers ne sont pas suivis.
 - Les bases internes vivantes (`.s2b/etat.sqlite`, `tri.sqlite`) sont copiées par l'API de sauvegarde de SQLite, donc
   toujours cohérentes; l'index de recherche se reconstruit et n'est pas copié; le labo et les fichiers temporaires non
   plus; les fichiers vidéo seulement si on le demande (ils sont lourds).
 - Chiffrement facultatif (AES-256-GCM, clé tirée du mot de passe par scrypt) : le contenu ET les noms des fichiers
   sont illisibles dans le nuage. Sans le mot de passe, la sauvegarde chiffrée ne peut pas être restaurée.
-- Un fichier effacé du cerveau n'est jamais effacé de la sauvegarde : il passe dans `anciens/` (ou reste chiffré,
-  noté comme retiré), et la restauration ne le ramène pas.
-- La restauration écrit dans un dossier vide, jamais par-dessus un cerveau.
+- Une fiche effacée ou modifiée garde ses anciennes versions : dans `anciens/` (ou chiffrées, notées dans le manifeste).
+  Les fichiers internes (`.s2b/`) gardent leurs trois dernières. La restauration ne ramène que les versions courantes.
+- La restauration écrit dans un dossier vide, jamais par-dessus un cerveau, et vérifie chaque empreinte.
 """
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -32,23 +37,27 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from .config import DOSSIER_INTERNE, dossier_config_utilisateur
+from .ecriture import est_un_lien, remplacer
 from .langue import t
 
 FICHIER = "sauvegarde.json"            # réglages, dans .s2b du cerveau
 RACINE = "ReelCortex-sauvegarde"        # dossier créé dans la destination
 FREQUENCES = (1, 6, 24, 168)            # heures
 DEFAUT = {"actif": False, "dossier": "", "frequence_h": 24, "videos": False, "chiffrer": False,
-          "derniere": "", "bilan": {}, "erreur": ""}
+          "derniere": "", "bilan": {}, "erreur": "", "identite": "", "identite_chemin": "", "sous_dossiers": {}}
 VIDEOS = {".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".m4v", ".flv", ".mpg", ".mpeg", ".3gp"}
 BASES_VIVANTES = {"etat.sqlite", "tri.sqlite"}
 SAUTER_INTERNE = {FICHIER, "labo", "index.sqlite", "sens.sqlite", "lobes", "lobes_reseau", "apercus", "cache", "tmp"}
 SAUTER_NOMS = {".git", "__pycache__", "node_modules", ".DS_Store", "Thumbs.db", "desktop.ini"}
 MORCEAU = 1 << 20                       # 1 Mio par morceau chiffré
 ENTETE = b"RCS1"
+ENTETE_MANIFESTE = b"RCS2"              # le manifeste porte sa clé (sel, vérification) : les deux changent d'un seul coup
+VERSIONS_INTERNES = 3
 JETON = b"reelcortex-sauvegarde"
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1}
 
 _verrou = threading.Lock()
+_verrou_reglages = threading.RLock()
 
 
 # ------------------------------------------------------------------ réglages
@@ -68,9 +77,15 @@ def reglages(cerveau: Path) -> dict:
 def _ecrire(cerveau: Path, d: dict) -> None:
     f = _fichier(cerveau)
     f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(f)
+    remplacer(f, json.dumps(d, ensure_ascii=False, indent=1))
+
+
+def _noter(cerveau: Path, **champs) -> dict:
+    with _verrou_reglages:
+        d = reglages(cerveau)
+        d.update(champs)
+        _ecrire(cerveau, d)
+        return d
 
 
 def _cle_coffre(cerveau: Path) -> str:
@@ -121,6 +136,11 @@ def oublier_mot_de_passe(cerveau: Path) -> None:
 
 
 def modifier(cerveau: Path, champs: dict) -> dict:
+    with _verrou_reglages:
+        return _modifier(cerveau, champs)
+
+
+def _modifier(cerveau: Path, champs: dict) -> dict:
     d = reglages(cerveau)
     if "dossier" in champs:
         dossier = str(champs["dossier"] or "").strip()
@@ -156,12 +176,52 @@ def modifier(cerveau: Path, champs: dict) -> dict:
     return d
 
 
+def _avec_identite(cerveau: Path, d: dict) -> dict:
+    """Une identité par cerveau. Un cerveau déplacé garde la sienne; une copie (l'original est encore là) en prend une neuve."""
+    ici, avant = _cle_coffre(cerveau), d.get("identite_chemin")
+    if d.get("identite") and avant == ici:
+        return d
+    copie = bool(d.get("identite") and avant and reglages(Path(avant)).get("identite") == d["identite"])
+    if copie or not d.get("identite"):
+        d = {**d, "identite": secrets.token_hex(8), "sous_dossiers": {}}
+        if copie:
+            d["derniere"] = ""
+    _noter(cerveau, **{k: d[k] for k in ("identite", "sous_dossiers", "derniere")}, identite_chemin=ici)
+    return {**d, "identite_chemin": ici}
+
+
+def _a_moi(dest: Path, cerveau: Path, d: dict) -> bool:
+    """Ce dossier de sauvegarde est-il libre, ou celui de ce cerveau-ci ?"""
+    try:
+        return json.loads((dest / "identite.json").read_text(encoding="utf-8")).get("identite") == d["identite"]
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError, AttributeError):
+        return False
+    if not _est_sauvegarde(dest):
+        return not dest.exists() or not any(dest.iterdir())
+    if not d.get("derniere"):
+        return False
+    if d.get("chiffrer"):  # d'avant la 0.11.25 : elle est à nous si notre clé l'ouvre
+        try:
+            return bool(_lire_manifeste(dest, _cle_et_sel(cerveau)[0]))
+        except ValueError:
+            return False
+    return _lire_manifeste(dest, None).get("cerveau") == Path(cerveau).name
+
+
 def destination(cerveau: Path, d: dict | None = None) -> Path | None:
     d = d or reglages(cerveau)
     if not d.get("dossier"):
         return None
+    d = _avec_identite(cerveau, d)
     nom = re.sub(r"[^\w .-]+", "_", Path(cerveau).name).strip() or "cerveau"
-    return Path(d["dossier"]) / RACINE / (nom + (" (chiffre)" if d.get("chiffrer") else ""))
+    suffixe = " (chiffre)" if d.get("chiffrer") else ""
+    base, connu = Path(d["dossier"]) / RACINE, (d.get("sous_dossiers") or {}).get("chiffre" if suffixe else "clair")
+    for x in ([connu] if connu else []) + [nom + suffixe, f"{nom} {d['identite'][:6]}{suffixe}"]:
+        if _a_moi(base / x, cerveau, d):
+            return base / x
+    return base / f"{nom} {d['identite']}{suffixe}"
 
 
 def a_faire(cerveau: Path, maintenant: float | None = None) -> bool:
@@ -214,14 +274,29 @@ def suggestions() -> list[dict]:
 
 
 # ------------------------------------------------------------------ quoi sauvegarder
-def _fichiers(cerveau: Path, videos: bool, dossiers: list | None = None):
-    """(chemin relatif en / , chemin absolu) de tout ce qui compte dans le cerveau; `dossiers` reçoit les dossiers."""
+def _fichiers(cerveau: Path, videos: bool, dossiers: list | None = None, illisibles: list | None = None,
+              liens: list | None = None):
+    """(chemin relatif en / , chemin absolu) de tout ce qui compte dans le cerveau; `dossiers` reçoit les dossiers,
+    `illisibles` ceux que le système refuse d'ouvrir, `liens` ceux qui mènent ailleurs (jamais suivis)."""
     cerveau = Path(cerveau)
-    for dossier, sous, noms in os.walk(cerveau):
+
+    def refus(err: OSError) -> None:
+        if illisibles is not None and err.filename:
+            illisibles.append(Path(err.filename).relative_to(cerveau).as_posix())
+
+    def ailleurs(p: Path) -> bool:
+        if not est_un_lien(p):
+            return False
+        if liens is not None:
+            liens.append(p.relative_to(cerveau).as_posix())
+        return True
+
+    for dossier, sous, noms in os.walk(cerveau, onerror=refus):
         d = Path(dossier)
         rel_d = d.relative_to(cerveau)
         interne = rel_d.parts[:1] == (DOSSIER_INTERNE,)
-        sous[:] = [s for s in sous if s not in SAUTER_NOMS and not (interne and len(rel_d.parts) == 1 and s in SAUTER_INTERNE)]
+        sous[:] = [s for s in sous if s not in SAUTER_NOMS and not (interne and len(rel_d.parts) == 1 and s in SAUTER_INTERNE)
+                   and not ailleurs(d / s)]
         if dossiers is not None:
             dossiers.extend((rel_d / x).as_posix() for x in sous)
         for n in noms:
@@ -230,6 +305,8 @@ def _fichiers(cerveau: Path, videos: bool, dossiers: list | None = None):
             if interne and len(rel_d.parts) == 1 and n in SAUTER_INTERNE:
                 continue
             if not videos and Path(n).suffix.lower() in VIDEOS:
+                continue
+            if ailleurs(d / n):
                 continue
             yield (rel_d / n).as_posix(), d / n
 
@@ -246,6 +323,29 @@ def _copie_sqlite(source: Path, cible: Path) -> None:
         src.close()
 
 
+def _empreinte(f: Path) -> str:
+    h = hashlib.sha256()
+    with f.open("rb") as e:
+        while bloc := e.read(MORCEAU):
+            h.update(bloc)
+    return h.hexdigest()
+
+
+def _copier(source: Path, cible: Path) -> tuple[str, int]:
+    """Copie, puis relit la copie : (empreinte, taille) de ce qui est vraiment sur le disque de destination."""
+    h, n = hashlib.sha256(), 0
+    with source.open("rb") as e, cible.open("wb") as s:
+        while bloc := e.read(MORCEAU):
+            h.update(bloc)
+            s.write(bloc)
+            n += len(bloc)
+        s.flush()
+        os.fsync(s.fileno())
+    if _empreinte(cible) != h.hexdigest():
+        raise OSError(t("La copie ne correspond pas à l'original : {0}", source.name))
+    return h.hexdigest(), n
+
+
 def _sur(rel: str) -> str:
     """Un chemin relatif sans « .. » ni racine : une sauvegarde trafiquée n'écrit jamais hors de sa destination."""
     p = PurePosixPath(rel)
@@ -260,43 +360,66 @@ def _aes(cle: bytes):
     return AESGCM(cle)
 
 
-def _chiffrer_fichier(cle: bytes, source: Path, cible: Path, ident: str) -> int:
-    aes, n = _aes(cle), 0
+def _chiffrer_fichier(cle: bytes, source: Path, cible: Path, ident: str) -> tuple[int, str, int]:
+    """(nombre de morceaux, empreinte du contenu en clair, taille en clair)."""
+    aes, n, h, taille = _aes(cle), 0, hashlib.sha256(), 0
     tmp = cible.with_name(cible.name + ".tmp")
-    with source.open("rb") as e, tmp.open("wb") as s:
-        s.write(ENTETE)
-        while True:
-            bloc = e.read(MORCEAU)
-            if not bloc and n:
-                break
-            nonce = secrets.token_bytes(12)
-            ct = aes.encrypt(nonce, bloc, f"{ident}:{n}".encode())
-            s.write(struct.pack(">I", len(ct)) + nonce + ct)
-            n += 1
-            if not bloc:
-                break
-    tmp.replace(cible)
-    return n
-
-
-def _dechiffrer_fichier(cle: bytes, source: Path, cible: Path, ident: str, morceaux: int) -> None:
-    aes, n = _aes(cle), 0
-    tmp = cible.with_name(cible.name + ".tmp")
-    with source.open("rb") as e, tmp.open("wb") as s:
-        if e.read(4) != ENTETE:
-            raise ValueError(t("Fichier de sauvegarde abîmé."))
-        while True:
-            tete = e.read(4)
-            if not tete:
-                break
-            (taille,) = struct.unpack(">I", tete)
-            nonce, ct = e.read(12), e.read(taille)
-            s.write(aes.decrypt(nonce, ct, f"{ident}:{n}".encode()))
-            n += 1
-    if n != morceaux:  # morceaux retirés ou ajoutés : on refuse
+    try:
+        with source.open("rb") as e, tmp.open("wb") as s:
+            s.write(ENTETE)
+            while True:
+                bloc = e.read(MORCEAU)
+                if not bloc and n:
+                    break
+                h.update(bloc)
+                taille += len(bloc)
+                nonce = secrets.token_bytes(12)
+                ct = aes.encrypt(nonce, bloc, f"{ident}:{n}".encode())
+                s.write(struct.pack(">I", len(ct)) + nonce + ct)
+                n += 1
+                if not bloc:
+                    break
+            s.flush()
+            os.fsync(s.fileno())
+        tmp.replace(cible)
+    except BaseException:
         tmp.unlink(missing_ok=True)
-        raise ValueError(t("Fichier de sauvegarde abîmé."))
-    tmp.replace(cible)
+        raise
+    return n, h.hexdigest(), taille
+
+
+def _dechiffrer_fichier(cle: bytes, source: Path, cible: Path | None, ident: str, morceaux: int) -> str:
+    """Écrit le contenu en clair dans `cible` (rien si `cible` est None : simple vérification) et rend son empreinte."""
+    aes, n, h = _aes(cle), 0, hashlib.sha256()
+    tmp = cible.with_name(cible.name + ".tmp") if cible is not None else None
+    s = tmp.open("wb") if tmp is not None else None
+    try:
+        with source.open("rb") as e:
+            if e.read(4) != ENTETE:
+                raise ValueError(t("Fichier de sauvegarde abîmé."))
+            while tete := e.read(4):
+                if len(tete) != 4:
+                    raise ValueError(t("Fichier de sauvegarde abîmé."))
+                (taille,) = struct.unpack(">I", tete)
+                nonce, ct = e.read(12), e.read(taille)
+                try:
+                    clair = aes.decrypt(nonce, ct, f"{ident}:{n}".encode())
+                except Exception:  # noqa: BLE001 - coupé ou modifié
+                    raise ValueError(t("Fichier de sauvegarde abîmé.")) from None
+                h.update(clair)
+                if s is not None:
+                    s.write(clair)
+                n += 1
+        if n != morceaux:  # morceaux retirés ou ajoutés : on refuse
+            raise ValueError(t("Fichier de sauvegarde abîmé."))
+        if s is not None:
+            s.close()
+            tmp.replace(cible)
+    finally:
+        if s is not None:
+            s.close()
+            tmp.unlink(missing_ok=True)
+    return h.hexdigest()
 
 
 def _cle_et_sel(cerveau: Path) -> tuple[bytes, bytes]:
@@ -307,11 +430,26 @@ def _cle_et_sel(cerveau: Path) -> tuple[bytes, bytes]:
 
 
 # ------------------------------------------------------------------ sauvegarder
-def _lire_manifeste(dest: Path, cle: bytes | None) -> dict:
+def _entete_cle(cle: bytes, sel: bytes) -> dict:
+    nonce = secrets.token_bytes(12)
+    return {"kdf": "scrypt", **SCRYPT, "sel": base64.b64encode(sel).decode(),
+            "verif": base64.b64encode(nonce + _aes(cle).encrypt(nonce, JETON, b"verif")).decode()}
+
+
+def _couper_manifeste(brut: bytes) -> tuple[dict | None, bytes]:
+    """(information sur la clé, manifeste chiffré). Avant la 0.11.25, cette information était à part, dans `cle.json`."""
+    if not brut.startswith(ENTETE_MANIFESTE):
+        return None, brut
+    (n,) = struct.unpack(">I", brut[4:8])
+    return json.loads(brut[8:8 + n]), brut[8 + n:]
+
+
+def _lire_manifeste(dest: Path, cle: bytes | None, nom: str = "manifeste.chiffre") -> dict:
     try:
         if cle is None:
-            return json.loads((dest / "manifeste.json").read_text(encoding="utf-8"))
-        brut = (dest / "manifeste.chiffre").read_bytes()
+            journal = _journal(dest)
+            return journal["manifeste"] if journal else json.loads((dest / "manifeste.json").read_text(encoding="utf-8"))
+        brut = _couper_manifeste((dest / nom).read_bytes())[1]
         return json.loads(_aes(cle).decrypt(brut[:12], brut[12:], b"manifeste"))
     except (OSError, ValueError):
         return {}
@@ -319,16 +457,68 @@ def _lire_manifeste(dest: Path, cle: bytes | None) -> dict:
         return {}
 
 
-def _ecrire_manifeste(dest: Path, m: dict, cle: bytes | None) -> None:
+def _ecrire_manifeste(dest: Path, m: dict, cle: bytes | None, sel: bytes = b"") -> None:
     donnees = json.dumps(m, ensure_ascii=False).encode("utf-8")
     if cle is None:
-        f, contenu = dest / "manifeste.json", donnees
-    else:
-        nonce = secrets.token_bytes(12)
-        f, contenu = dest / "manifeste.chiffre", nonce + _aes(cle).encrypt(nonce, donnees, b"manifeste")
-    tmp = f.with_name(f.name + ".tmp")
-    tmp.write_bytes(contenu)
-    tmp.replace(f)
+        remplacer(dest / "manifeste.json", donnees)
+        return
+    f = dest / "manifeste.chiffre"
+    if f.exists():  # la sauvegarde d'avant reste ouvrable, avec son mot de passe d'avant
+        remplacer(dest / "manifeste.precedent.chiffre", f.read_bytes())
+    tete = json.dumps(_entete_cle(cle, sel)).encode("utf-8")
+    nonce = secrets.token_bytes(12)
+    remplacer(f, ENTETE_MANIFESTE + struct.pack(">I", len(tete)) + tete + nonce + _aes(cle).encrypt(nonce, donnees, b"manifeste"))
+
+
+# --- copie en clair : tout est d'abord copié dans `en-cours/`, puis mis en place. Le journal permet de finir après une panne.
+def _journal(dest: Path) -> dict | None:
+    try:
+        return json.loads((dest / "journal.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _archiver(dest: Path, tour: str, rel: str) -> None:
+    vieux, range_ = dest / "fiches" / rel, dest / "anciens" / tour / rel
+    if not vieux.exists() or range_.exists():
+        return
+    try:
+        range_.parent.mkdir(parents=True, exist_ok=True)
+        vieux.replace(range_)
+    except OSError:  # chemin trop long pour ce disque : rangé à plat, jamais perdu
+        plat = dest / "anciens" / tour / f"{hashlib.sha256(rel.encode()).hexdigest()[:8]}-{Path(rel).name[-60:]}"
+        plat.parent.mkdir(parents=True, exist_ok=True)
+        vieux.replace(plat)
+
+
+def _mettre_en_place(dest: Path, j: dict) -> None:
+    """Étapes répétables : interrompues n'importe où, elles se finissent à la prochaine sauvegarde."""
+    attente = dest / "en-cours" / j["tour"]
+    for rel in j["retirer"]:
+        _archiver(dest, j["tour"], _sur(rel))
+    for n, rel in j["installer"]:
+        if (attente / n).exists():
+            _archiver(dest, j["tour"], _sur(rel))
+    for n, rel in j["installer"]:
+        if (attente / n).exists():
+            cible = dest / "fiches" / _sur(rel)
+            cible.parent.mkdir(parents=True, exist_ok=True)
+            (attente / n).replace(cible)
+    _ecrire_manifeste(dest, j["manifeste"], None)
+    (dest / "journal.json").unlink(missing_ok=True)
+    shutil.rmtree(dest / "en-cours", ignore_errors=True)
+
+
+def _alleger_internes(dest: Path) -> None:
+    """Les fichiers internes changent à chaque fois : leurs trois dernières versions suffisent. Les fiches gardent tout."""
+    vus: dict[str, int] = {}
+    for tour in sorted((p for p in (dest / "anciens").glob("*") if p.is_dir()), reverse=True):
+        for f in (tour / DOSSIER_INTERNE).rglob("*"):
+            if f.is_file():
+                rel = f.relative_to(tour).as_posix()
+                vus[rel] = vus.get(rel, 0) + 1
+                if vus[rel] > VERSIONS_INTERNES:
+                    f.unlink(missing_ok=True)
 
 
 LISEZ_MOI = """ReelCortex — sauvegarde / backup
@@ -343,102 +533,192 @@ password. Do not edit the files here by hand.
 """
 
 
+def _sous_un_lien(cerveau: Path, rel: str) -> bool:
+    p = cerveau
+    return any(est_un_lien(p := p / x) for x in PurePosixPath(rel).parts)
+
+
+def _versions(ancien: dict) -> dict:
+    v = {rel: list(x) for rel, x in (ancien.get("versions") or {}).items()}
+    for rel, x in (ancien.get("retires") or {}).items():  # d'avant la 0.11.25 : une seule version retirée par chemin
+        v.setdefault(rel, []).append(x)
+    return v
+
+
 def sauvegarder(cerveau: Path, arret: threading.Event | None = None) -> dict:
     cerveau = Path(cerveau)
     d = reglages(cerveau)
-    dest = destination(cerveau, d)
-    if dest is None:
+    if not d.get("dossier"):
         raise ValueError(t("Choisis d'abord le dossier de la sauvegarde."))
     if not Path(d["dossier"]).is_dir():
         raise ValueError(t("Dossier introuvable : {0}", d["dossier"]))
+    if not cerveau.is_dir():
+        raise ValueError(t("Dossier introuvable : {0}", cerveau))
     if not _verrou.acquire(blocking=False):
         raise RuntimeError(t("Une sauvegarde est déjà en cours."))
-    debut = time.time()
     try:
-        cle = sel = None
-        if d.get("chiffrer"):
-            cle, sel = _cle_et_sel(cerveau)
-        dest.mkdir(parents=True, exist_ok=True)
-        (dest / "LISEZ-MOI.txt").write_text(LISEZ_MOI, encoding="utf-8")
-        if cle is not None:
-            nonce = secrets.token_bytes(12)
-            (dest / "cle.json").write_text(json.dumps({
-                "kdf": "scrypt", **SCRYPT, "sel": base64.b64encode(sel).decode(),
-                "verif": base64.b64encode(nonce + _aes(cle).encrypt(nonce, JETON, b"verif")).decode()}), encoding="utf-8")
-        ancien = _lire_manifeste(dest, cle)
-        anciens = ancien.get("fichiers", {})
-        nouveaux, bilan = {}, {"copies": 0, "inchanges": 0, "retires": 0, "octets": 0, "chiffre": cle is not None}
-        tmpdir = Path(tempfile.mkdtemp(prefix="s2b-sauvegarde-"))
-        dossiers: list[str] = []  # même vides (boîte de dépôt, sujet sans fiche) : ils reviennent à la restauration
-        try:
-            for rel, chemin in _fichiers(cerveau, d.get("videos", False), dossiers):
-                if arret is not None and arret.is_set():
-                    raise RuntimeError(t("Sauvegarde interrompue."))
-                try:
-                    st = chemin.stat()
-                except OSError:
-                    continue
-                e = anciens.get(rel)
-                vivante = rel.startswith(f"{DOSSIER_INTERNE}/") and chemin.name in BASES_VIVANTES
-                if e and not vivante and e.get("taille") == st.st_size and e.get("mtime") == int(st.st_mtime):
-                    nouveaux[rel] = e
-                    bilan["inchanges"] += 1
-                    continue
-                source = chemin
-                if vivante:  # copie cohérente même pendant l'apprentissage
-                    source = tmpdir / chemin.name
-                    _copie_sqlite(chemin, source)
-                entree = {"taille": st.st_size, "mtime": int(st.st_mtime)}
-                if cle is None:
-                    cible = dest / "fiches" / rel
-                    cible.parent.mkdir(parents=True, exist_ok=True)
-                    tmp = cible.with_name(cible.name + ".tmp")
-                    shutil.copyfile(source, tmp)
-                    tmp.replace(cible)
-                else:
-                    ident = (e or {}).get("id") or secrets.token_hex(16)
-                    (dest / "donnees").mkdir(exist_ok=True)
-                    entree["id"] = ident
-                    entree["morceaux"] = _chiffrer_fichier(cle, source, dest / "donnees" / ident, ident)
-                nouveaux[rel] = entree
-                bilan["copies"] += 1
-                bilan["octets"] += st.st_size
-        finally:
-            shutil.rmtree(tmpdir, ignore_errors=True)
-        retires = dict(ancien.get("retires", {}))
-        jour = datetime.now().strftime("%Y-%m-%d_%H%M")
-        for rel, e in anciens.items():
-            if rel in nouveaux:
-                continue
-            bilan["retires"] += 1
-            if cle is None:  # jamais effacé : rangé dans anciens/
-                vieux = dest / "fiches" / rel
-                if vieux.exists():
-                    cible = dest / "anciens" / jour / rel
-                    cible.parent.mkdir(parents=True, exist_ok=True)
-                    vieux.replace(cible)
-            else:
-                retires[rel] = {**e, "retire": jour}
-        _ecrire_manifeste(dest, {"version": 1, "cerveau": cerveau.name, "date": datetime.now().isoformat(timespec="seconds"),
-                                 "fichiers": nouveaux, "dossiers": sorted(dossiers), "retires": retires}, cle)
-        bilan["fichiers"] = len(nouveaux)
-        bilan["duree_s"] = round(time.time() - debut, 1)
-        d = reglages(cerveau)
-        d.update(derniere=datetime.now().isoformat(timespec="seconds"), bilan=bilan, erreur="")
-        _ecrire(cerveau, d)
+        if arret is not None and arret.is_set():  # avant d'écrire quoi que ce soit
+            raise RuntimeError(t("Sauvegarde interrompue."))
+        bilan = _sauvegarder(cerveau, d, arret)
+        n = bilan["illisibles"]
+        _noter(cerveau, derniere=datetime.now().isoformat(timespec="seconds"), bilan=bilan, erreur=t(
+            "Sauvegarde incomplète : {0} élément(s) impossible(s) à lire. Leur dernière copie est gardée.", n) if n else "")
         return bilan
     except Exception as err:
-        d = reglages(cerveau)
-        d["erreur"] = str(err)[:300]
-        _ecrire(cerveau, d)
+        _noter(cerveau, erreur=str(err)[:300])
         raise
     finally:
         _verrou.release()
 
 
+def _sauvegarder(cerveau: Path, d: dict, arret: threading.Event | None) -> dict:
+    debut = time.time()
+    cle = sel = None
+    if d.get("chiffrer"):
+        cle, sel = _cle_et_sel(cerveau)
+    d = _avec_identite(cerveau, d)
+    dest = destination(cerveau, d)
+    dest.mkdir(parents=True, exist_ok=True)
+    if not (dest / "identite.json").exists():
+        remplacer(dest / "identite.json", json.dumps({"identite": d["identite"]}))
+    _noter(cerveau, sous_dossiers={**(d.get("sous_dossiers") or {}), "clair" if cle is None else "chiffre": dest.name})
+    (dest / "LISEZ-MOI.txt").write_text(LISEZ_MOI, encoding="utf-8")
+    if cle is None:
+        journal = _journal(dest)
+        if journal:  # la dernière fois s'est arrêtée pendant la mise en place : on la finit d'abord
+            _mettre_en_place(dest, journal)
+        shutil.rmtree(dest / "en-cours", ignore_errors=True)
+    ancien = _lire_manifeste(dest, cle)
+    anciens = ancien.get("fichiers", {})
+    tour = datetime.now().strftime("%Y-%m-%d_%H%M%S-") + secrets.token_hex(2)
+    attente = dest / "en-cours" / tour if cle is None else dest / "donnees"
+    attente.mkdir(parents=True, exist_ok=True)
+    nouveaux, installer, neufs = {}, [], []
+    bilan = {"copies": 0, "inchanges": 0, "retires": 0, "octets": 0, "chiffre": cle is not None}
+    dossiers: list[str] = []  # même vides (boîte de dépôt, sujet sans fiche) : ils reviennent à la restauration
+    fermes: list[str] = []    # dossiers que le système refuse d'ouvrir
+    illisibles: list[str] = []
+    liens: list[str] = []
+    tmpdir = Path(tempfile.mkdtemp(prefix="s2b-sauvegarde-"))
+
+    def present(rel: str, e: dict) -> bool:
+        f = dest / "fiches" / rel if cle is None else dest / "donnees" / _sur(e["id"])
+        try:
+            return f.stat().st_size == e["poids"]
+        except (OSError, KeyError):
+            return False
+
+    try:
+        for rel, chemin in _fichiers(cerveau, d.get("videos", False), dossiers, fermes, liens):
+            if arret is not None and arret.is_set():
+                raise RuntimeError(t("Sauvegarde interrompue."))
+            e = anciens.get(rel)
+            try:
+                st = chemin.stat()
+                source = chemin
+                if rel.startswith(f"{DOSSIER_INTERNE}/") and chemin.name in BASES_VIVANTES:
+                    source = tmpdir / chemin.name  # copie cohérente même pendant l'apprentissage
+                    source.unlink(missing_ok=True)
+                    _copie_sqlite(chemin, source)
+                lourd = chemin.suffix.lower() in VIDEOS and e and e.get("sha") and e.get("mtime_ns") == st.st_mtime_ns \
+                    and e.get("taille") == st.st_size
+                sha = e["sha"] if lourd else _empreinte(source)  # une vidéo ne change pas sans changer de date
+            except FileNotFoundError:
+                continue  # effacée pendant la sauvegarde
+            except (OSError, sqlite3.Error):
+                illisibles.append(rel)
+                if e:
+                    nouveaux[rel] = e
+                continue
+            if e and cle is None and "sha" not in e:  # copie d'avant la 0.11.25 : on la relit une fois
+                try:
+                    f = dest / "fiches" / rel
+                    e = {**e, "sha": _empreinte(f), "poids": f.stat().st_size}
+                except OSError:
+                    pass
+            infos = {"taille": st.st_size, "mtime": int(st.st_mtime), "mtime_ns": st.st_mtime_ns}
+            if e and e.get("sha") == sha and present(rel, e):
+                nouveaux[rel] = {**e, **infos}
+                bilan["inchanges"] += 1
+                continue
+            try:
+                source.open("rb").close()
+            except OSError:
+                illisibles.append(rel)
+                if e:
+                    nouveaux[rel] = e
+                continue
+            if cle is None:
+                n = str(len(installer))
+                sha, poids = _copier(source, attente / n)
+                installer.append([n, rel])
+                nouveaux[rel] = {**infos, "sha": sha, "poids": poids}
+            else:  # toujours un nouvel objet : la version d'avant reste lisible jusqu'à la fin, et après
+                ident = secrets.token_hex(16)
+                neufs.append(ident)
+                morceaux, sha, _ = _chiffrer_fichier(cle, source, attente / ident, ident)
+                if _dechiffrer_fichier(cle, attente / ident, None, ident, morceaux) != sha:
+                    raise OSError(t("La copie ne correspond pas à l'original : {0}", chemin.name))
+                nouveaux[rel] = {**infos, "sha": sha, "id": ident, "morceaux": morceaux,
+                                 "poids": (attente / ident).stat().st_size}
+            bilan["copies"] += 1
+            bilan["octets"] += st.st_size
+        if not cerveau.is_dir() or (anciens and not nouveaux and not fermes):
+            raise OSError(t("Le cerveau ne répond plus : la sauvegarde précédente est gardée telle quelle."))
+        retirer = []
+        nouveaux_plies = {r.casefold() for r in nouveaux}
+        for rel, e in anciens.items():
+            if rel in nouveaux:
+                continue
+            if any(rel == x or rel.startswith(x + "/") or x == "." for x in fermes):
+                illisibles.append(rel)  # son dossier refuse de s'ouvrir : rien ne prouve qu'elle est effacée
+                nouveaux[rel] = e
+            elif os.path.lexists(cerveau / rel) and rel.casefold() not in nouveaux_plies and not _sous_un_lien(cerveau, rel):
+                nouveaux[rel] = e  # encore là, mais plus copiée (vidéos désactivées) : sa copie reste
+            else:
+                retirer.append(rel)
+        bilan["retires"] = len(retirer)
+        m = {"version": 2, "cerveau": cerveau.name, "date": datetime.now().isoformat(timespec="seconds"),
+             "fichiers": nouveaux, "dossiers": sorted(dossiers)}
+        if cle is None:
+            j = {"tour": tour, "installer": installer, "retirer": retirer, "manifeste": m}
+            remplacer(dest / "journal.json", json.dumps(j, ensure_ascii=False))
+        else:
+            versions = _versions(ancien)
+            for rel, e in anciens.items():
+                if rel not in nouveaux or nouveaux[rel].get("id") != e.get("id"):
+                    versions.setdefault(rel, []).append({**e, "jusqua": tour, "retire": rel not in nouveaux})
+            perimes = []
+            for rel in [r for r in versions if r.startswith(f"{DOSSIER_INTERNE}/")]:
+                perimes += versions[rel][:-VERSIONS_INTERNES]
+                versions[rel] = versions[rel][-VERSIONS_INTERNES:]
+            _ecrire_manifeste(dest, {**m, "versions": versions}, cle, sel)
+    except BaseException:  # rien n'a été remplacé : on retire seulement nos copies inachevées
+        if cle is None:
+            if not (dest / "journal.json").exists():
+                shutil.rmtree(dest / "en-cours", ignore_errors=True)
+        else:
+            for ident in neufs:
+                (dest / "donnees" / ident).unlink(missing_ok=True)
+        raise
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    if cle is None:
+        _mettre_en_place(dest, j)
+        _alleger_internes(dest)
+    else:
+        gardes = {e.get("id") for e in (*nouveaux.values(), *anciens.values())}  # courante et précédente : jamais touchées
+        for e in perimes:
+            if e.get("id") and e["id"] not in gardes:
+                (dest / "donnees" / _sur(e["id"])).unlink(missing_ok=True)
+    bilan.update(fichiers=len(nouveaux), illisibles=len(set(illisibles)) + len(fermes), liens=len(liens),
+                 duree_s=round(time.time() - debut, 1))
+    return bilan
+
+
 # ------------------------------------------------------------------ restaurer
 def _est_sauvegarde(p: Path) -> bool:
-    return (p / "manifeste.json").exists() or (p / "manifeste.chiffre").exists()
+    return any((p / n).exists() for n in ("manifeste.json", "manifeste.chiffre", "journal.json"))
 
 
 def lister(source: Path) -> list[dict]:
@@ -453,7 +733,7 @@ def lister(source: Path) -> list[dict]:
                 trouves += [p for p in sorted(base.iterdir()) if p.is_dir() and _est_sauvegarde(p)]
     out = []
     for p in trouves:
-        f = p / ("manifeste.chiffre" if (p / "manifeste.chiffre").exists() else "manifeste.json")
+        f = next(p / n for n in ("manifeste.chiffre", "journal.json", "manifeste.json") if (p / n).exists())
         out.append({"chemin": str(p), "nom": p.name, "chiffree": f.name == "manifeste.chiffre",
                     "date": datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="seconds")})
     return out
@@ -489,38 +769,75 @@ def restaurer(source: Path, cible: Path, mot_de_passe: str = "") -> dict:
         raise ValueError(t("Donne le chemin complet du dossier."))
     if cible.exists() and any(cible.iterdir()):
         raise ValueError(t("Choisis un dossier vide : la restauration n'écrit jamais par-dessus des fichiers."))
-    cle = None
+    cle, generation = None, ""
     if (src / "manifeste.chiffre").exists():
         if not mot_de_passe:
             raise ValueError(t("Cette sauvegarde est chiffrée : il faut son mot de passe."))
-        info = json.loads((src / "cle.json").read_text(encoding="utf-8"))
-        cle = _deriver(mot_de_passe, base64.b64decode(info["sel"]))
-        verif = base64.b64decode(info["verif"])
-        try:
-            if _aes(cle).decrypt(verif[:12], verif[12:], b"verif") != JETON:
-                raise ValueError
-        except Exception:  # noqa: BLE001
-            raise ValueError(t("Mot de passe incorrect.")) from None
-    m = _lire_manifeste(src, cle)
+        cle, m = _ouvrir(src, "manifeste.chiffre", mot_de_passe)
+        if cle is None or not m.get("fichiers"):  # mot de passe d'avant, ou manifeste abîmé : la sauvegarde précédente
+            cle2, m2 = _ouvrir(src, "manifeste.precedent.chiffre", mot_de_passe)
+            if m2.get("fichiers"):
+                cle, m, generation = cle2, m2, "precedente"
+        if cle is None:
+            raise ValueError(t("Mot de passe incorrect."))
+    else:
+        m = _lire_manifeste(src, None)
     if not m.get("fichiers"):
         raise ValueError(t("Fichier de sauvegarde abîmé."))
+    journal = _journal(src) if cle is None else None  # panne pendant la mise en place : le nouveau est encore dans en-cours/
+    attente = {rel: src / "en-cours" / journal["tour"] / n for n, rel in journal["installer"]} if journal else {}
+    chemins = {rel: _sur(rel) for rel in m["fichiers"]}  # tous vérifiés avant d'écrire quoi que ce soit
     cible.mkdir(parents=True, exist_ok=True)
     for rel in m.get("dossiers", []):
         (cible / _sur(rel)).mkdir(parents=True, exist_ok=True)
-    n = 0
+    n, abimes = 0, []
     for rel, e in m["fichiers"].items():
-        rel = _sur(rel)
-        f = cible / rel
+        f = cible / chemins[rel]
         f.parent.mkdir(parents=True, exist_ok=True)
-        if cle is None:
-            shutil.copyfile(src / "fiches" / rel, f)
-        else:
-            _dechiffrer_fichier(cle, src / "donnees" / _sur(e["id"]), f, e["id"], int(e["morceaux"]))
+        try:
+            if cle is None:
+                source = attente[rel] if rel in attente and attente[rel].exists() else src / "fiches" / chemins[rel]
+                shutil.copyfile(source, f)
+                sha, taille = _empreinte(f), f.stat().st_size
+            else:
+                sha = _dechiffrer_fichier(cle, src / "donnees" / _sur(e["id"]), f, e["id"], int(e["morceaux"]))
+                taille = f.stat().st_size
+            if "sha" in e:
+                bon = sha == e["sha"]
+            else:  # d'avant la 0.11.25 : la taille, sauf pour les bases vivantes (copiées autrement)
+                bon = taille == e.get("taille") or f.name in BASES_VIVANTES
+            if not bon:
+                raise ValueError(rel)
+        except (OSError, ValueError, KeyError):
+            f.unlink(missing_ok=True)
+            abimes.append(rel)
+            continue
+        if e.get("mtime"):
+            try:
+                os.utime(f, (e["mtime"], e["mtime"]))
+            except OSError:
+                pass
         n += 1
+    if abimes:  # jamais « réussi » quand il manque quelque chose; ce qui est bon est quand même récupéré
+        raise ValueError(t("Restauration incomplète : {0} fichier(s) récupéré(s), {1} abîmé(s) ou manquant(s), dont : {2}. "
+                           "Regarde aussi le dossier « anciens » de la sauvegarde.", n, len(abimes), ", ".join(abimes[:3])))
+    indexe = True
     if (cible / DOSSIER_INTERNE).is_dir():  # l'index de recherche n'est pas sauvegardé : on le refait tout de suite
         try:
             from .recherche import Index
             Index(cible / DOSSIER_INTERNE / "index.sqlite").reconstruire(cible)
-        except Exception:  # noqa: BLE001 - il se refera à la prochaine fiche; la restauration est faite
-            pass
-    return {"fichiers": n, "cible": str(cible), "chiffre": cle is not None}
+        except Exception:  # noqa: BLE001 - il se refera à la prochaine ouverture; les fiches, elles, sont là
+            indexe = False
+    return {"fichiers": n, "cible": str(cible), "chiffre": cle is not None, "indexe": indexe, "generation": generation}
+
+
+def _ouvrir(src: Path, nom: str, mot_de_passe: str) -> tuple[bytes | None, dict]:
+    """(clé, manifeste) si ce mot de passe ouvre ce manifeste, sinon (None, {})."""
+    try:
+        info = _couper_manifeste((src / nom).read_bytes())[0] or json.loads((src / "cle.json").read_text(encoding="utf-8"))
+        cle, verif = _deriver(mot_de_passe, base64.b64decode(info["sel"])), base64.b64decode(info["verif"])
+        if _aes(cle).decrypt(verif[:12], verif[12:], b"verif") != JETON:
+            return None, {}
+    except Exception:  # noqa: BLE001 - absent, illisible ou autre mot de passe
+        return None, {}
+    return cle, _lire_manifeste(src, cle, nom)

@@ -11,6 +11,37 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.25] - 2026-12-30
+
+### Added
+
+- **Try again** button when the brain does not respond. ReelCortex also retries on its own.
+- **Access paused**: access you give is for one brain only. When you open another one, you choose whether the person can see it too.
+- `S2B_VERSION` and `S2B_DESINSTALLER` in the one-command install: go back to a given version, or remove everything cleanly.
+
+### Fixed
+
+- **Backup**: an interrupted copy can still be restored, previous versions are kept, and every restored file is checked.
+- **Notes**: two additions at the same time no longer overwrite each other. A cut loses neither the note nor the original video.
+- **Settings**: a refused setting goes back to its previous value and says so, instead of looking saved.
+- A failure no longer shows “0 notes”. Search no longer shows results for an earlier word.
+- **Phone**: readable text in the light theme; waiting links are no longer dropped silently; sorting buttons are no longer covered.
+- **Keyboard**: closed panels are no longer in the Tab path, and a window keeps the focus.
+- Long documents: a part the AI did not read is reported in the note.
+- A narrow window no longer lowers the brain's quality. Appearance shows the quality in use.
+- Uninstalling one copy no longer removes another copy's start with Windows.
+
+### Security
+
+- Connected AIs never receive the transcript, an outdated version of a document, or a “local only” folder.
+- Updates check the file's fingerprint before installing it.
+- With Ollama, no online check is made before you agree.
+- The log also masks passwords, invitations and codes.
+
+### Changed
+
+- Large queues and the duplicate search are much lighter.
+
 ## [0.11.24] - 2026-12-29
 
 ### Added

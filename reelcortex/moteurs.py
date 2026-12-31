@@ -113,7 +113,17 @@ def extraire_json(texte: str) -> dict:
         raise ErreurMoteur(tl("JSON invalide renvoyé par l'IA : {0}", e)) from e
 
 
-class ClaudeCode:
+class _Abonnement:
+    def version_legere(self):
+        """Pour les petites tâches (doublons, tri) : modèle et force réglés à part, sinon les mêmes."""
+        if not (self.modele_leger or self.effort_leger):
+            return self
+        m = copy.copy(self)
+        m.modele, m.effort = self.modele_leger or self.modele, self.effort_leger or self.effort
+        return m
+
+
+class ClaudeCode(_Abonnement):
     """Lance `claude -p` en mode non interactif dans le dossier de travail.
 
     La consigne est écrite dans instructions.md et Claude lit lui-même les
@@ -136,14 +146,6 @@ class ClaudeCode:
         self.modele_leger = conf.get("modele_leger") or ""
         self.effort_leger = conf.get("effort_leger") or ""
         self.delai = int(conf.get("delai_secondes") or 600)
-
-    def version_legere(self):
-        """Pour les petites tâches (doublons, tri) : modèle et force réglés à part, sinon les mêmes."""
-        if not (self.modele_leger or self.effort_leger):
-            return self
-        m = copy.copy(self)
-        m.modele, m.effort = self.modele_leger or self.modele, self.effort_leger or self.effort
-        return m
 
     def _env(self) -> dict | None:
         # La variable d'environnement est la façon la plus fiable de fixer la force de pensée (elle passe
@@ -273,6 +275,16 @@ class Anthropic:
         return extraire_json(self._appeler(contenu, 6000, 600))
 
 
+def ollama_ici(url: str) -> bool:
+    """Le programme Ollama visé tourne-t-il sur cet ordinateur ? Sinon, « rien ne sort de ta machine » serait faux."""
+    from urllib.parse import urlsplit
+
+    try:
+        return (urlsplit(url).hostname or "").lower() in ("localhost", "127.0.0.1", "::1", "0.0.0.0")
+    except ValueError:
+        return False
+
+
 class Ollama:
     def __init__(self, conf: dict):
         self.url = (conf.get("url") or "http://localhost:11434").rstrip("/")
@@ -293,7 +305,8 @@ class Ollama:
         if not any(n == self.modele or n.split(":")[0] == base for n in noms):
             raise ErreurMoteur(tl("Ollama répond, mais le modèle {0} n'est pas téléchargé. "
                                   "Clique sur « Télécharger le modèle » juste au-dessus (environ 6 Go).", self.modele))
-        return tl("Ollama répond et le modèle {0} est prêt.", self.modele)
+        pret = tl("Ollama répond et le modèle {0} est prêt.", self.modele)
+        return pret if ollama_ici(self.url) else pret + " " + tl("Attention : il est sur un autre ordinateur ({0}). Tes images et tes textes y sont envoyés.", self.url)
 
     def analyser(self, dossier: Path, consigne: str, images: list[ImageCle]) -> dict:
         corps = {
@@ -311,7 +324,7 @@ class Ollama:
         return extraire_json(rep.get("message", {}).get("content", ""))
 
 
-class Codex:
+class Codex(_Abonnement):
     """Lance `codex exec` (abonnement ChatGPT) en bac à sable lecture seule, sans session gardée.
 
     Options documentées (https://developers.openai.com/codex/noninteractive) : -s read-only, -i images,
@@ -327,13 +340,6 @@ class Codex:
         self.modele_leger = conf.get("modele_leger") or ""
         self.effort_leger = conf.get("effort_leger") or ""
         self.delai = int(conf.get("delai_secondes") or 600)
-
-    def version_legere(self):
-        if not (self.modele_leger or self.effort_leger):
-            return self
-        m = copy.copy(self)
-        m.modele, m.effort = self.modele_leger or self.modele, self.effort_leger or self.effort
-        return m
 
     def verifier(self) -> str:
         exe = shutil.which(self.commande)

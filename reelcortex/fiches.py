@@ -11,13 +11,17 @@ téléphone), VS Code, GitHub, ou n'importe quel éditeur de texte.
 from __future__ import annotations
 
 import json
+import os
 import re
+import secrets
+import shutil
 import unicodedata
 from datetime import date
 from pathlib import Path
 
 from PIL import Image
 
+from .ecriture import creer_si_libre, noms
 from .images import ImageCle
 from .langue import code_de, t
 from .telechargement import Video
@@ -31,13 +35,21 @@ def sans_accents(texte: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", texte) if not unicodedata.combining(c))
 
 
+JETON_NOM = "\x00nom\x00"  # remplacé par le vrai nom de la fiche au moment de l'écrire
+
+
 def slug(texte: str, longueur: int = 60) -> str:
     """Nom de fichier lisible, coupé entre deux mots (jamais au milieu d'un mot)."""
     s = re.sub(r"[^a-z0-9]+", "-", sans_accents(texte).lower()).strip("-")
     if len(s) > longueur:
         coupe = s[: longueur + 1].rfind("-")
         s = s[:coupe] if coupe > longueur // 2 else s[:longueur]
-    return s.rstrip("-") or "fiche"
+    s = s.rstrip("-") or "fiche"
+    return f"{s}-fiche" if s in RESERVES_WINDOWS else s
+
+
+# noms que Windows garde pour lui (un fichier « nul.md » n'y est pas un vrai fichier)
+RESERVES_WINDOWS = {"con", "prn", "aux", "nul", *(f"{x}{i}" for x in ("com", "lpt") for i in range(1, 10))}
 
 
 def _yaml(v) -> str:
@@ -71,31 +83,31 @@ def ecrire(cerveau: Path, analyse: dict, video: Video, trans: Transcription, ima
     dossier_cat = cerveau / cat
     dossier_cat.mkdir(parents=True, exist_ok=True)
 
-    base = slug(titre)
-    nom = base
-    i = 2
-    while (dossier_cat / f"{nom}.md").exists():
-        nom = f"{base}-{i}"
-        i += 1
-
     # --- images choisies par l'IA -> WebP compressés ---
     par_nom = {im.nom: im for im in images}
-    remplacements: dict[str, str] = {}
-    legendes: dict[str, str] = {}
     choisies = [c for c in analyse.get("images", []) if isinstance(c, dict) and c.get("fichier") in par_nom]
     choisies = choisies[: int(conf_images.get("max_fiche", 8))]
+    a_part = dossier_cat / "img" / f".{secrets.token_hex(6)}"  # images prêtes d'abord; elles prennent le nom de la fiche à la fin
+    try:
+        return _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_part, cat, titre, conf_images, source, code)
+    finally:
+        shutil.rmtree(a_part, ignore_errors=True)
+
+
+def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_part, cat, titre, conf_images, source, code) -> Path:
+    remplacements: dict[str, str] = {}
+    legendes: dict[str, str] = {}
     if choisies:
-        dossier_img = dossier_cat / "img" / nom
-        dossier_img.mkdir(parents=True, exist_ok=True)
+        a_part.mkdir(parents=True)
         for n, c in enumerate(choisies, 1):
-            dest = dossier_img / f"{n:02d}.webp"
+            dest = a_part / f"{n:02d}.webp"
             with Image.open(par_nom[c["fichier"]].chemin) as im:
                 im = im.convert("RGB")
                 largeur = int(conf_images.get("largeur", 480))
                 if im.width > largeur:
                     im = im.resize((largeur, round(im.height * largeur / im.width)), Image.Resampling.LANCZOS)
                 im.save(dest, "WEBP", quality=int(conf_images.get("qualite_webp", 60)), method=6)
-            remplacements[c["fichier"]] = f"img/{nom}/{n:02d}.webp"
+            remplacements[c["fichier"]] = f"img/{JETON_NOM}/{n:02d}.webp"
             legendes[c["fichier"]] = str(c.get("legende") or "").strip()
 
     corps = str(analyse.get("contenu_markdown") or "").strip()
@@ -150,13 +162,41 @@ def ecrire(cerveau: Path, analyse: dict, video: Video, trans: Transcription, ima
     lignes += [corps, ""]
     if analyse.get("fiabilite"):
         lignes += [t("> [!warning] À vérifier", _code=code), f"> {str(analyse['fiabilite']).strip()}", ""]
+    lu = (video.extra or {}).get("lu_jusqua")
+    if lu:  # rien n'est passé sous silence : la fiche dit ce qui n'a pas été lu (TASK-133)
+        lignes += [t("> [!warning] Document lu en partie", _code=code),
+                   t("> Seulement les pages 1 à {0} sur {1} ont été lues. Le document d'origine est gardé.", lu,
+                     (video.extra or {}).get("pages") or "?", _code=code), ""]
+    manque = (video.extra or {}).get("parties_non_lues")
+    if manque:
+        lignes += [t("> [!warning] Contenu lu en partie", _code=code),
+                   t("> L'IA n'a rien rendu pour {0} partie(s) de ce contenu : il peut manquer des informations.", manque, _code=code), ""]
     lignes += ["---", ""]
     lignes += ligne_source(entete, code)
     if trans.texte and not (video.extra or {}).get("document"):  # un document reste à sa place : pas recopié ici
         lignes += ["", t("<details><summary>Transcription de la vidéo</summary>", _code=code), "", trans.texte, "", "</details>"]
-    chemin = dossier_cat / f"{nom}.md"
-    chemin.write_text("\n".join(lignes) + "\n", encoding="utf-8")
-    return chemin
+    texte = "\n".join(lignes) + "\n"
+    for nom in noms(slug(titre)):  # un nom libre, pris d'un seul coup : deux ajouts simultanés donnent deux fiches (TASK-133)
+        chemin, dossier_img = dossier_cat / f"{nom}.md", dossier_cat / "img" / nom
+        if os.path.lexists(chemin) or os.path.lexists(dossier_img):
+            continue
+        if choisies:
+            try:
+                a_part.rename(dossier_img)
+            except OSError:
+                if os.path.lexists(dossier_img):
+                    continue
+                raise
+        try:
+            if creer_si_libre(chemin, texte.replace(JETON_NOM, nom)):
+                return chemin
+        except BaseException:
+            if choisies:
+                dossier_img.rename(a_part)
+            raise
+        if choisies:
+            dossier_img.rename(a_part)
+    raise AssertionError
 
 
 def _taille(chemin) -> int:

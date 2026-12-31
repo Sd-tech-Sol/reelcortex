@@ -123,6 +123,12 @@
         redessiner();
       });
       z.append(s, q);
+      const refuses = etatEnfant.refuses || [];
+      if (refuses.length) {
+        const r = bouton(_t('Retirer ces liens'), 'bouton petit');
+        r.addEventListener('click', async () => { try { majPastille(await envoyer('/api/enfant/oublier-refuses')); } catch (e) { window.S2BQuestion.avertir(e.message); } redessiner(); });
+        z.append(elt('p', 'petit-texte', _t('{0} lien(s) refusé(s) par l’appareil principal : {1}', refuses.length, refuses[0].refus)), r);
+      }
     } else {
       const b = bouton(_t('Suivre comme appareil principal…'), 'bouton petit');
       b.title = _t('Cet appareil garde une copie de ses fiches (lisible hors ligne) et lui envoie les vidéos à apprendre');
@@ -158,8 +164,8 @@
     if (!e || !e.actif) return;
     const attente = e.en_attente ? _t(' · {0} lien(s) en attente', e.en_attente) : '';
     pastille.classList.toggle('hors-ligne', !e.en_ligne);
-    pastille.lastChild.textContent = e.en_ligne ? _t('{0} · à jour', e.nom) + attente : _t('Hors ligne') + attente;
-    pastille.title = (e.en_ligne ? _t('Relié à ton appareil principal {0}. Dernière copie : {1}. Clique pour synchroniser maintenant.', e.nom, ilYa(e.derniere))
+    pastille.lastChild.textContent = e.en_ligne ? (e.erreur ? _t('{0} · copie à vérifier', e.nom) : _t('{0} · à jour', e.nom)) + attente : _t('Hors ligne') + attente;
+    pastille.title = (e.en_ligne && e.erreur ? e.erreur : e.en_ligne ? _t('Relié à ton appareil principal {0}. Dernière copie : {1}. Clique pour synchroniser maintenant.', e.nom, ilYa(e.derniere))
       : _t('Ton appareil principal {0} est injoignable ({1}). Tu lis la copie d’ici; les liens ajoutés partiront dès qu’il répondra. Clique pour réessayer.', e.nom, e.erreur || '?'));
     // de nouvelles fiches sont arrivées : le cerveau se redessine
     if (derniere && e.derniere && e.derniere !== derniere && e.rapport && (e.rapport.nouveaux || e.rapport.mis_a_jour) && window.S2B) window.S2B.rafraichir();

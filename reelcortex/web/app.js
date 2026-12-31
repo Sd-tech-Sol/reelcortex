@@ -612,7 +612,7 @@
       if (n.genre === 'noyau') continue;
       const g = groupeDe(n);
       if (!groupes.has(g)) groupes.set(g, { tete: null, membres: [] });
-      if (estTete(n) && !groupes.get(g).tete && (n.genre !== 'dossier' || !n.lobe || etat.donnees.vueLobe || true)) groupes.get(g).tete = n;
+      if (estTete(n) && !groupes.get(g).tete) groupes.get(g).tete = n;
       else groupes.get(g).membres.push(n);
     }
     const noms = [...groupes.keys()].sort();
@@ -1411,6 +1411,7 @@
     if (!$('#infobulle').hidden && !el.contains(e.target)) { grand.survole = null; survoler(null); }
   }, { passive: true });
 
+  const clavier = (p, o) => { if (window.S2BClavier) window.S2BClavier.panneau(p, o); };
   function basculerPanneau(id, ouvrir) {
     const p = document.getElementById(id);
     const o = ouvrir ?? !p.classList.contains('ouvert');
@@ -1418,7 +1419,7 @@
       for (const autre of document.querySelectorAll('.panneau.ouvert')) {
         const memeCote = autre.classList.contains('droite') === p.classList.contains('droite');
         if (autre !== p && (memeCote || innerWidth < 1100)) {
-          autre.classList.remove('ouvert'); autre.setAttribute('aria-hidden', 'true');
+          autre.classList.remove('ouvert'); autre.setAttribute('aria-hidden', 'true'); clavier(autre, false);
           if (autre.id === 'panneau-evolution') $('#btn-evolution').classList.remove('actif');
           if (autre.id === 'panneau-mutations') $('#btn-mutations').classList.remove('actif');
           document.querySelectorAll(`[data-panneau="${autre.id}"]`).forEach((b) => b.classList.remove('actif'));
@@ -1426,7 +1427,7 @@
       }
     }
     p.classList.toggle('ouvert', o);
-    p.setAttribute('aria-hidden', String(!o));
+    p.setAttribute('aria-hidden', String(!o)); clavier(p, o);
     document.querySelectorAll(`[data-panneau="${id}"]`).forEach((b) => b.classList.toggle('actif', o));
     window.dispatchEvent(new CustomEvent('s2b-panneau', { detail: { id, ouvert: o } }));
     if (id === 'panneau-evolution') { $('#btn-evolution').classList.toggle('actif', o); if (o) chargerEvolution(); }
@@ -1498,6 +1499,8 @@
     return noms[t] || t;
   }
 
+  // « budget%.jpg » n'est pas une adresse encodée : le nom tel quel, et la fiche s'ouvre toujours
+  const nomImage = (src) => { try { return decodeURIComponent(src); } catch { return src; } };
   async function ouvrirFiche(chemin, encoreValide = () => true) {
     let d;
     try { d = await api(`/api/fiche?chemin=${encodeURIComponent(chemin)}`); }
@@ -1527,7 +1530,7 @@
     c.querySelectorAll('img').forEach((img) => {
       const src = img.getAttribute('src') || '';
       if (/^(https?:|data:|\/\/)/i.test(src)) { img.remove(); return; }
-      img.src = `/api/image?chemin=${encodeURIComponent(`${dossier}/${decodeURIComponent(src)}`)}`;
+      img.src = `/api/image?chemin=${encodeURIComponent(`${dossier}/${nomImage(src)}`)}`;
       img.loading = 'lazy';
     });
     c.querySelectorAll('a[href]').forEach((a) => {
@@ -1791,12 +1794,14 @@
   }
 
   // ---------------------------------------------------------------- recherche
+  let jetonRecherche = 0;  // seule la dernière demande a le droit d'afficher quelque chose
   async function rechercher(q) {
-    q = q.trim();
+    q = q.trim(); const moi = ++jetonRecherche;
     const liste = $('#resultats-recherche');
     if (!q) { etat.recherche = null; etat.resultats = []; $('#compteur-recherche').textContent = ''; liste.hidden = true; return; }
     try {
       const r = await api(`/api/chercher?q=${encodeURIComponent(q)}&n=50`);
+      if (moi !== jetonRecherche) return false;
       const docs = r.lobes || [];
       etat.recherche = etat.donnees && etat.donnees.vueLobe
         ? new Set(docs.filter((x) => x.lobe === etat.vue && (!x.moins || docs.every((y) => y.moins))).map((x) => x.chemin))
@@ -1809,8 +1814,14 @@
       etat.requete = q;
       afficherResultats();
       if ($('#panneau-resultats').classList.contains('ouvert')) remplirListe();
-    } catch { /* serveur occupé */ }
+      return true;
+    } catch {
+      if (moi !== jetonRecherche) return false;
+      oublierResultats(); $('#compteur-recherche').textContent = _t('recherche impossible : réessaie');
+      return false;
+    }
   }
+  function oublierResultats() { etat.recherche = null; etat.resultats = []; etat.requete = ''; $('#compteur-recherche').textContent = ''; $('#resultats-recherche').hidden = true; }
   const chercher = anti(rechercher, 220);
   function ouvrirResultat(x) {
     $('#resultats-recherche').hidden = true;
@@ -1845,13 +1856,13 @@
     liste.hidden = !etat.resultats.length || document.activeElement !== $('#recherche');
   }
   const champ = $('#recherche');
-  champ.addEventListener('input', () => chercher(champ.value));
+  champ.addEventListener('input', () => { jetonRecherche += 1; if (champ.value.trim() !== etat.requete) oublierResultats(); chercher(champ.value); });
   champ.addEventListener('focus', () => { if (etat.resultats && etat.resultats.length) $('#resultats-recherche').hidden = false; });
   champ.addEventListener('blur', () => setTimeout(() => { $('#resultats-recherche').hidden = true; }, 150));
   champ.addEventListener('keydown', async (e) => {
     if (e.key === 'Escape') { champ.value = ''; chercher(''); }
     if (e.key === 'Enter' && champ.value.trim()) {
-      await rechercher(champ.value);
+      if (!await rechercher(champ.value)) return;
       if ((etat.resultats || []).length === 1) ouvrirResultat(etat.resultats[0]);
       else if ((etat.resultats || []).length > 1) ouvrirListe();
     }
@@ -1876,7 +1887,7 @@
         const src = m && !/^(https?:|data:|\/\/)/i.test(m[1]) ? m[1] : null;
         const dossier = chemin.split('/').slice(0, -1).join('/');
         return { titre: (d.entete || {}).titre,
-          image: src ? `/api/image?chemin=${encodeURIComponent(`${dossier}/${decodeURIComponent(src)}`)}` : null };
+          image: src ? `/api/image?chemin=${encodeURIComponent(`${dossier}/${nomImage(src)}`)}` : null };
       }).catch(() => ({})));
     }
     return apercus.get(chemin);
@@ -2091,6 +2102,7 @@
     const V = VITESSES[v];
     $('#niveau-vitesse').textContent = V.court;
     $('#btn-vitesse').title = _t("Vitesse du mouvement : {0}", V.nom);
+    $('#btn-vitesse').setAttribute('aria-label', `${_t("Vitesse du mouvement : {0}", V.nom)} (${V.court})`);
     const ctrl = etat.mode3d && etat.graphe && etat.graphe.controls();
     if (ctrl) { ctrl.autoRotate = V.rotation > 0; ctrl.autoRotateSpeed = V.rotation; }
   }
@@ -2316,7 +2328,14 @@
     corps.appendChild(elt('p', 'labo-aide', _t('Chargement…')));
     (async () => {
       let d;
-      try { d = await api(url); } catch { return; }
+      try { d = await api(url); }
+      catch {  // la panne se voit, et la lecture reprend toute seule tant que le panneau est ouvert
+        if (!s.isConnected) return;
+        const re = elt('button', 'bouton petit', _t('Réessayer')); re.type = 'button'; re.addEventListener('click', () => chargerMutations());
+        corps.replaceChildren(elt('p', 'labo-erreur', _t('L’avancement du labo n’a pas pu être lu.')), re);
+        setTimeout(() => { if (s.isConnected && $('#panneau-mutations').classList.contains('ouvert')) chargerMutations(); }, 5000);
+        return;
+      }
       corps.replaceChildren();
       const e = d.etat || {};
       const en_cours = d.actif || e.statut === 'en_cours';
@@ -2541,6 +2560,21 @@
     afficherStatut(d);
     etat.pret = true;
   }
+  // La première lecture : tant qu'elle n'a pas réussi, on ne sait pas combien il y a de fiches. On le dit (jamais « 0 fiches »),
+  // on offre « Réessayer » et on recommence tout seul, de moins en moins souvent.
+  const lecture = { echec: false, essais: 0, minuterie: 0, faite: false };
+  async function premiereLecture() {
+    clearTimeout(lecture.minuterie);
+    const dire = (echec) => { lecture.echec = echec; window.dispatchEvent(new CustomEvent('s2b-lecture', { detail: { echec } })); };
+    try { await rafraichir(); }
+    catch (e) {
+      console.error(e); if (!lecture.echec) toast(_t('Le serveur du cerveau ne répond pas.'), '#ef5b5b');
+      dire(true); $('#stade').textContent = _t('Cerveau injoignable');
+      lecture.minuterie = setTimeout(premiereLecture, Math.min(30000, 2000 * 2 ** lecture.essais++)); return;
+    }
+    dire(false); lecture.essais = 0;
+    if (!lecture.faite) { lecture.faite = true; ecouter(); chargerMutations(); decorScene(); vueScene(true); }
+  }
   const rafraichirBientot = anti(() => rafraichir().catch(console.error), 400);
   function remplirChoixVue(liste) {
     const s = $('#choix-vue');
@@ -2602,7 +2636,7 @@
   function surligner(ids) { etat.recherche = ids; }
   window.S2B = { fondDecor, toast, basculerPanneau, ouvrirFiche, ouvrirDocument, demarrer, choisirVue, appliquerApparence, appliquerAccent,
     surligner, copierTexte, noeuds: () => etat.noeuds, cliquer: (id) => cliquer(etat.noeuds.get(id)), niveau: () => etat.dans && { ...etat.dans },
-    rafraichir: () => rafraichirBientot(), apparence: () => ({ ...etat.apparence }), donnees: () => etat.donnees,
+    rafraichir: () => rafraichirBientot(), lecture: () => ({ echec: lecture.echec }), reessayer: () => premiereLecture(), apparence: () => ({ ...etat.apparence }), donnees: () => etat.donnees,
     couleurRegion: (c) => couleurRegion(c), couleurLobe: (l) => couleurLobe(l), vue: () => etat.vue, palettes: () => PALETTES,
     scenes: () => SCENES, scene: () => etat.scene, choisirScene,
     luminosite: () => etat.luminosite, appliquerLuminosite, effets: () => etat.effets, choisirEffets, noms: () => etat.noms, choisirNoms, mode3d: () => etat.mode3d, basculer2D3D,
@@ -2713,11 +2747,7 @@
     if (etat.pauses.size) { try { etat.graphe.pauseAnimation(); } catch { /* */ } }  // présentation ou tableau de bord par-dessus (TASK-085)
     appliquerVitesse(etat.vitesse);
     requestAnimationFrame(animer);
-    rafraichir().then(() => {
-      ecouter(); chargerMutations(); decorScene();
-      vueScene(true);
-    })
-      .catch((e) => { console.error(e); toast(_t('Le serveur du cerveau ne répond pas.')); });
+    premiereLecture();
     });
   }
 })();

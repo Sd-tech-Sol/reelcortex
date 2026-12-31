@@ -19,9 +19,9 @@
   const toast = (t, c) => (window.S2B ? window.S2B.toast(t, c) : null);
   const VERT = '#5dd39e', ROUGE = '#ef5b5b';
   const lireJSON = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
-  const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage plein ou refusé */ } };
+  const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch { return false; /* stockage plein ou refusé */ } };
 
-  const etat = { enCours: false, enLigne: null, nombre: 0, erreur: '' };
+  const etat = { enCours: false, enLigne: null, nombre: 0, erreur: '', permise: null };
 
   function avecDelai(url, options, delai = DELAI) {
     const ctl = new AbortController();
@@ -34,29 +34,39 @@
   // ---------------------------------------------------------------- liens en attente
   const attente = () => lireJSON(CLE_ATTENTE, []);
   function mettreEnAttente(texte) {
-    const l = attente(); l.push({ texte, date: new Date().toISOString() });
-    ecrire(CLE_ATTENTE, l.slice(-MAX_ATTENTE)); majPastille();
+    const l = attente();
+    if (l.length >= MAX_ATTENTE) throw new Error(_t('Déjà {0} liens en attente sur ce téléphone : rien n’a été ajouté. Rapproche-toi de l’appareil principal pour les envoyer.', l.length));
+    l.push({ texte, date: new Date().toISOString() });
+    if (!ecrire(CLE_ATTENTE, l)) throw new Error(_t('Ce téléphone n’a pas pu garder le lien (mémoire pleine ou refusée).'));
+    majPastille();
   }
   async function posterLien(texte) {
     const r = await avecDelai('/api/apprendre', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-S2B': '1' }, body: JSON.stringify({ texte }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(d.detail || String(r.status)); e.refus = true; throw e; }
+    if (!r.ok) { const e = new Error(d.detail || String(r.status)); e.refus = r.status < 500 && ![401, 408, 409, 429].includes(r.status); e.plusTard = !e.refus; throw e; }
     return d;
   }
   /** Envoie un lien à la mère; injoignable : le garde. → {ajoutes} ou {attente: true}. */
   async function envoyerLien(texte) {
     try { const d = await posterLien(texte); etat.enLigne = true; return d; }
-    catch (err) { if (err.refus || !injoignable(err)) throw err; etat.enLigne = false; mettreEnAttente(texte); return { attente: true }; }
+    catch (err) {  // panne passagère ou accès en pause : gardé; refus net : dit tout de suite
+      if (err.refus || !(err.plusTard || injoignable(err))) throw err;
+      if (!err.plusTard) etat.enLigne = false;
+      mettreEnAttente(texte); return { attente: true };
+    }
   }
   async function viderAttente() {
     const l = attente(); if (!l.length) return 0;
-    let envoyes = 0; const reste = [];
+    let envoyes = 0, stop = false; const partis = new Set();
     for (const x of l) {
-      if (reste.length) { reste.push(x); continue; }
-      try { await posterLien(x.texte); envoyes += 1; }
-      catch (err) { if (injoignable(err)) reste.push(x); /* refusé : abandonné, la mère a dit non */ }
+      if (x.refus || stop) continue;
+      try { await posterLien(x.texte); envoyes += 1; partis.add(x.date + x.texte); }
+      catch (err) { if (err.refus) x.refus = err.message; else stop = true; }  // un refus ne bloque pas les autres et reste visible
     }
-    ecrire(CLE_ATTENTE, reste); majPastille();
+    const refus = new Map(l.filter((x) => x.refus).map((x) => [x.date + x.texte, x.refus]));
+    // relu maintenant : un lien ajouté pendant l'envoi n'est pas perdu
+    ecrire(CLE_ATTENTE, attente().filter((x) => !partis.has(x.date + x.texte)).map((x) => (refus.has(x.date + x.texte) ? { ...x, refus: refus.get(x.date + x.texte) } : x)));
+    majPastille();
     if (envoyes) toast(_t('{0} lien(s) en attente envoyé(s) à l’appareil principal', envoyes), VERT);
     return envoyes;
   }
@@ -98,9 +108,16 @@
     try {
       let man;
       try {
+        await viderAttente();  // les liens d'abord : ils partent même si ce téléphone ne garde pas de copie
         const r = await avecDelai('/api/lan/manifeste');
+        if (r.status === 409) {  // l'ordinateur montre un autre cerveau : la copie d'ici reste, sans rien mélanger
+          const d = await r.json().catch(() => ({}));
+          etat.enLigne = true; etat.permise = null; etat.erreur = d.detail || '409';
+          if (manuel) toast(etat.erreur, ROUGE);
+          return;
+        }
         if (r.status === 401 || r.status === 403) {  // oublié par la mère, ou copie retirée : rien ne reste ici
-          await effacerCopie(); etat.enLigne = true; etat.erreur = r.status === 403 ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.') : '';
+          await effacerCopie(); etat.enLigne = true; etat.permise = r.status !== 403; etat.erreur = r.status === 403 ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.') : '';
           return;
         }
         if (!r.ok) throw new Error(String(r.status));
@@ -110,8 +127,7 @@
         if (manuel) toast(_t('Appareil principal injoignable : la copie de ce téléphone reste lisible.'), ROUGE);
         return;
       }
-      etat.enLigne = true; etat.erreur = '';
-      await viderAttente();
+      etat.enLigne = true; etat.erreur = ''; etat.permise = true;
       if (lireJSON(CLE_NON, false)) return;  // l'usager a choisi de ne rien garder ici
       const cache = await caches.open(DONNEES);
       await cache.put(MARQUE, new Response('1'));
@@ -126,19 +142,27 @@
       for (const f of man.fichiers || []) {
         const md = f.chemin.endsWith('.md');
         if (!md && !apercus.has(f.chemin)) continue;  // images : seulement l'aperçu (les autres se gardent quand on les voit)
-        if (avant[f.chemin] === f.sha256) { apres[f.chemin] = f.sha256; continue; }
         const url = md ? `/api/fiche?chemin=${encodeURIComponent(f.chemin)}` : `/api/image?chemin=${encodeURIComponent(f.chemin)}`;
+        const ici = !!(await cache.match(url));  // vérifié pour vrai : le téléphone peut avoir fait le ménage
+        if (ici && avant[f.chemin] === f.sha256) { apres[f.chemin] = f.sha256; continue; }
+        if (ici && avant[f.chemin]) apres[f.chemin] = avant[f.chemin];  // l'ancienne version reste tant que la neuve n'est pas là
         taches.push(async () => { await garder(cache, url); apres[f.chemin] = f.sha256; });
       }
-      for (const c of Object.keys(avant)) {  // retirées sur la mère : retirées ici
-        if (c in apres) continue;
-        await cache.delete(c.endsWith('.md') ? `/api/fiche?chemin=${encodeURIComponent(c)}` : `/api/image?chemin=${encodeURIComponent(c)}`);
+      // ce qui n'est plus permis ou n'existe plus sur l'appareil principal disparaît d'ici, même une image vue une seule fois
+      const permis = new Set((man.fichiers || []).map((f) => f.chemin));
+      for (const req of await cache.keys()) {
+        const u = new URL(req.url);
+        if (u.pathname === '/api/fiche' || u.pathname === '/api/image') { if (!permis.has(u.searchParams.get('chemin'))) await cache.delete(req); }
+        else if (u.pathname.startsWith('/api/') && !['/api/graphe', '/api/info', '/api/apparence', '/api/mondes'].includes(u.pathname)) await cache.delete(req);
       }
       // la progression est notée au fur et à mesure : fermer l'appli au milieu ne fait plus tout recommencer
-      await parLots(taches, () => ecrire(CLE_SHA, apres));
+      const ko = await parLots(taches, () => ecrire(CLE_SHA, apres));
       ecrire(CLE_SHA, apres); ecrire(CLE_DATE, new Date().toISOString());
       etat.nombre = Object.keys(apres).filter((c) => c.endsWith('.md')).length;
-      if (manuel || taches.length) toast(_t('Copie à jour : {0} fiche(s) sur ce téléphone', etat.nombre), VERT);
+      if (ko) {
+        etat.erreur = _t('Copie incomplète : {0} élément(s) à reprendre. Les versions déjà gardées restent lisibles.', ko);
+        toast(etat.erreur, ROUGE);
+      } else if (manuel || taches.length) toast(_t('Copie à jour : {0} fiche(s) sur ce téléphone', etat.nombre), VERT);
     } finally { etat.enCours = false; majPastille(); }
   }
 
@@ -153,6 +177,7 @@
     const date = lireJSON(CLE_DATE, null);
     if (etat.enLigne === false) return (date ? _t('Hors ligne · copie du {0}', dateCourte(date)) : _t('Hors ligne')) + fin;
     if (lireJSON(CLE_NON, false)) return _t('Pas de copie ici') + fin;
+    if (etat.permise === false) return _t('Copie non permise') + fin;
     return (etat.nombre ? _t('Copie · {0} fiches', etat.nombre) : _t('Copie')) + fin;
   }
   function texteCourt() {  // la barre du téléphone est étroite : l'essentiel, le détail est dans le panneau
@@ -173,7 +198,7 @@
     if (!f) {
       f = elt('div', 'envoi-lien'); f.id = 'copie-telephone';
       const boite = elt('div'); boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-modal', 'true');
-      const info = elt('p', 'petit-texte');
+      const info = elt('p', 'petit-texte'), rejets = elt('div');
       const sync = elt('button', 'bouton petit vert', _t('Synchroniser maintenant')); sync.type = 'button';
       const garde = elt('label', 'case'); const cb = document.createElement('input'); cb.type = 'checkbox';
       garde.append(cb, elt('span', '', _t('Garder une copie sur ce téléphone (lisible sans réseau)')));
@@ -187,13 +212,21 @@
       fermer.addEventListener('click', () => { f.hidden = true; });
       f.addEventListener('click', (e) => { if (e.target === f) f.hidden = true; });
       const l = elt('div', 'ligne-boutons'); l.append(sync, fermer);
-      boite.append(elt('h2', 'sous-titre', _t('Ce téléphone')), info, garde, l);
+      boite.append(elt('h2', 'sous-titre', _t('Ce téléphone')), info, rejets, garde, l);
       f.appendChild(boite); document.body.appendChild(f);
       f.dessiner = () => {
-        cb.checked = !lireJSON(CLE_NON, false);
+        const interdite = etat.permise === false;  // le choix d'ici ne peut rien tant que l'hôte ne permet pas la copie
+        cb.checked = !interdite && !lireJSON(CLE_NON, false); cb.disabled = interdite;
         const date = lireJSON(CLE_DATE, null);
         info.textContent = `${texteEtat().replace(/…$/, '')}. ` + (date ? _t('Dernière copie : {0}.', dateCourte(date)) : _t('Pas encore de copie.'))
-          + ' ' + _t('La copie se met à jour automatiquement quand l’appareil principal est joignable (Wi-Fi ou Tailscale).');
+          + ' ' + (etat.erreur || _t('La copie se met à jour automatiquement quand l’appareil principal est joignable (Wi-Fi ou Tailscale).'));
+        const refuses = attente().filter((x) => x.refus);
+        rejets.replaceChildren(...(refuses.length ? [elt('p', 'petit-texte', _t('{0} lien(s) refusé(s) par l’appareil principal : {1}', refuses.length, refuses[0].refus))] : []));
+        if (refuses.length) {
+          const b = elt('button', 'bouton petit', _t('Retirer ces liens')); b.type = 'button';
+          b.addEventListener('click', () => { ecrire(CLE_ATTENTE, attente().filter((x) => !x.refus)); majPastille(); f.dessiner(); });
+          rejets.append(b);
+        }
       };
     }
     const dessiner = () => f.dessiner();

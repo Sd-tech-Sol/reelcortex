@@ -248,19 +248,43 @@ def _hacher(jeton: str) -> str:
     return hashlib.sha256(jeton.encode("utf-8")).hexdigest()
 
 
-def creer_jeton(nom: str, genre: str = "navigateur", droits: dict | None = None) -> tuple[str, dict]:
+def creer_jeton(nom: str, genre: str = "navigateur", droits: dict | None = None, cerveau: str = "") -> tuple[str, dict]:
     """Nouvel appareil jumelé. Le jeton n'est rendu qu'une fois; seule son empreinte est gardée."""
     if genre not in ("navigateur", "appareil", "raccourci", "invite"):
         raise ValueError("genre inconnu")
     jeton = secrets.token_urlsafe(32)
     entree = {"id": secrets.token_hex(6), "nom": nom_valide(nom), "genre": genre, "empreinte": _hacher(jeton),
               "cree": datetime.now().isoformat(timespec="seconds"), "vu": None,
-              "droits": droits_valides(droits or {}, DROITS_DEFAUT)}
+              "droits": droits_valides(droits or {}, DROITS_DEFAUT), "cerveau": cerveau}
     with _verrou:
         d = lire()
         d["jumeles"].append(entree)
         ecrire(d)
     return jeton, entree
+
+
+def lier_au_cerveau(cerveau: str) -> None:
+    """Accès créés avant la 0.11.25 : ils valaient pour le cerveau ouvert; ils y restent attachés (TASK-134)."""
+    with _verrou:
+        d = lire()
+        sans = [e for e in (*d["jumeles"], *d.get("invitations", [])) if not e.get("cerveau")]
+        if sans and cerveau:
+            for e in sans:
+                e["cerveau"] = cerveau
+            ecrire(d)
+
+
+def rattacher(ident: str, cerveau: str) -> None:
+    """L'hôte permet à cet appareil de voir le cerveau ouvert maintenant (à la place de l'autre)."""
+    with _verrou:
+        d = lire()
+        for e in d["jumeles"]:
+            if e["id"] == ident:
+                e["cerveau"] = cerveau
+                ecrire(d)
+                journaliser("droits", "", f"{e['nom']} : autorisé sur ce cerveau")
+                return
+    raise KeyError(ident)
 
 
 _derniere_visite: dict[str, float] = {}
@@ -296,7 +320,8 @@ DUREES_INVITATION = (1, 24, 72, 168, 720)  # heures
 ACCUEILS = ("cerveau", "braincraft")
 
 
-def creer_invitation(nom: str, droits: dict | None = None, heures: int = 72, accueil: str = "cerveau") -> tuple[str, dict]:
+def creer_invitation(nom: str, droits: dict | None = None, heures: int = 72, accueil: str = "cerveau",
+                     cerveau: str = "") -> tuple[str, dict]:
     """Lien personnel à usage unique. Le secret n'est rendu qu'une fois; seule son empreinte est gardée.
     `accueil` : où le visiteur arrive (le cerveau, ou directement l’Atlas — TASK-043; valeur « braincraft » gardée pour les liens déjà envoyés)."""
     if heures not in DUREES_INVITATION:
@@ -306,7 +331,7 @@ def creer_invitation(nom: str, droits: dict | None = None, heures: int = 72, acc
     secret = secrets.token_urlsafe(32)
     maintenant = time.time()
     entree = {"id": secrets.token_hex(6), "nom": nom_valide(nom), "empreinte": _hacher(secret),
-              "droits": droits_valides(droits or {}, DROITS_INVITE), "accueil": accueil,
+              "droits": droits_valides(droits or {}, DROITS_INVITE), "accueil": accueil, "cerveau": cerveau,
               "cree": datetime.now().isoformat(timespec="seconds"), "expire_ts": maintenant + heures * 3600,
               "expire": datetime.fromtimestamp(maintenant + heures * 3600).isoformat(timespec="minutes")}
     with _verrou:
@@ -347,8 +372,9 @@ def invitation_internet(secret) -> bool:
     return False
 
 
-def utiliser_invitation(secret) -> dict | None:
-    """L'invitation correspondante (retirée : elle ne sert qu'une fois), ou None."""
+def utiliser_invitation(secret, cerveau: str = "") -> dict | None:
+    """L'invitation correspondante (retirée : elle ne sert qu'une fois), ou None. Faite pour un autre cerveau : elle
+    n'ouvre pas celui-ci et reste valable pour le sien."""
     if not isinstance(secret, str) or not 20 <= len(secret) <= 200:
         return None
     h = _hacher(secret)
@@ -359,7 +385,7 @@ def utiliser_invitation(secret) -> dict | None:
         for i in d.get("invitations", []):
             if hmac.compare_digest(i.get("empreinte", ""), h):
                 trouve = i
-        if not trouve:
+        if not trouve or (cerveau and trouve.get("cerveau") != cerveau):
             return None
         d["invitations"] = [i for i in d["invitations"] if i["id"] != trouve["id"]]
         ecrire(d)

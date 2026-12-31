@@ -14,6 +14,7 @@ import subprocess
 from datetime import datetime
 from pathlib import Path
 
+from .ecriture import remplacer
 from .config import dossier_config_utilisateur
 from .fiches import sans_accents
 from .langue import t as tl
@@ -57,14 +58,14 @@ def ajouter_dossier(chemin: str) -> list[str]:
     if str(p.resolve()) not in liste:
         liste.append(str(p.resolve()))
     _fichier().parent.mkdir(parents=True, exist_ok=True)
-    _fichier().write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding="utf-8")
+    remplacer(_fichier(), json.dumps(liste, ensure_ascii=False, indent=1))
     return liste
 
 
 def retirer_dossier(chemin: str) -> list[str]:
     liste = [x for x in dossiers_ajoutes() if x != chemin]
     _fichier().parent.mkdir(parents=True, exist_ok=True)
-    _fichier().write_text(json.dumps(liste, ensure_ascii=False, indent=1), encoding="utf-8")
+    remplacer(_fichier(), json.dumps(liste, ensure_ascii=False, indent=1))
     return liste
 
 
@@ -210,7 +211,7 @@ def _remplir(fichiers, valeurs: dict) -> None:
         for k, v in valeurs.items():
             t = t.replace(k, v)
         if t != o:
-            f.write_text(t, encoding="utf-8")
+            remplacer(f, t)
 
 
 def _reponses(racine: Path, rel: str, modele: dict, reponses: dict) -> str | None:
@@ -226,11 +227,10 @@ def _reponses(racine: Path, rel: str, modele: dict, reponses: dict) -> str | Non
     f = racine / rel
     f.parent.mkdir(parents=True, exist_ok=True)
     if not f.exists():
-        f.write_text("# Réponses données dans le cerveau visuel (à reporter au bon endroit)\n\n"
+        remplacer(f, "# Réponses données dans le cerveau visuel (à reporter au bon endroit)\n\n"
                      f"Écrites le {datetime.now():%Y-%m-%d à %H:%M}. L'agent reporte chaque réponse dans le fichier de la "
                      "colonne « Où l'écrire », puis pose seulement les questions qui restent.\n\n"
-                     "| # | Question | Réponse | Où l'écrire |\n|---|---|---|---|\n" + "\n".join(lignes) + "\n",
-                     encoding="utf-8")
+                     "| # | Question | Réponse | Où l'écrire |\n|---|---|---|---|\n" + "\n".join(lignes) + "\n")
     return rel
 
 
@@ -342,7 +342,7 @@ def creer_projet_code(modele: dict, parent: str, nom: str, but: str, visibilite:
         t = f.read_text(encoding="utf-8")
         t2 = re.sub(r"(?m)^[ \t]*\r?\n(?=\r?\nUn GO technique)", "", t)
         if t2 != t:
-            f.write_text(t2, encoding="utf-8")
+            remplacer(f, t2)
     if audit:
         taches = racine / "docs" / "TASKS.md"
         if taches.exists() and "TASK-001" not in taches.read_text(encoding="utf-8"):

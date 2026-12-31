@@ -226,7 +226,9 @@ def test_preparation_gardee_puis_reprise_sans_retelecharger(cfg, monkeypatch):
     fiche = pipeline.traiter_un(str(f), cfg, Factice(), index, progres=lambda e, t: messages.append(t))
     assert fiche.exists() and compte == {"transcrire": 1, "images": 1}  # rien refait
     assert any("reprise" in m for m in messages)
-    assert not prep.exists()  # nettoyée après la fiche
+    assert not (prep / "preparation.json").exists() and not (prep / "travail").exists()  # nettoyée après la fiche
+    pipeline.terminer(cfg, str(f))
+    assert not prep.exists()
 
 
 def test_reglages_releve_et_force(cfg):

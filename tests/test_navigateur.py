@@ -1,0 +1,232 @@
+"""TASK-135 : ce que la personne voit et fait, dans un vrai navigateur (Chrome ou Chromium, sans fenêtre).
+
+Ces essais se sautent seuls si Playwright ou le navigateur manque : ils complètent les contrôles de texte, qui ne
+voyaient pas une action cassée (revue de l'application, D10). Données synthétiques seulement."""
+from __future__ import annotations
+
+import os
+import shutil
+from pathlib import Path
+
+import pytest
+
+from tests.test_appareils import Appareil, _jeton_navigateur
+
+sync_api = pytest.importorskip("playwright.sync_api")
+CHROME = os.environ.get("S2B_CHROME") or next((c for c in map(shutil.which, ("google-chrome", "chromium", "chromium-browser", "chrome")) if c), None)
+pytestmark = pytest.mark.skipif(not CHROME, reason="Chrome absent")
+
+
+@pytest.fixture(scope="module")
+def pc(tmp_path_factory):
+    a = Appareil(tmp_path_factory.mktemp("nav") / "A", "PC", n=12)
+    yield a
+    a.fermer()
+
+
+@pytest.fixture(scope="module")
+def navigateur():
+    with sync_api.sync_playwright() as p:
+        b = p.chromium.launch(executable_path=CHROME, args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-certificate-errors", "--no-sandbox"])
+        yield b
+        b.close()
+
+
+def _page(navigateur, pc, accueil="graphe", largeur=1280, hauteur=800, avant=None, **contexte):
+    c = navigateur.new_context(viewport={"width": largeur, "height": hauteur}, locale="fr-CA", **contexte)
+    c.add_init_script(f"try {{ localStorage.setItem('s2b-ecran-accueil', '{accueil}'); localStorage.setItem('s2b-ouverture', 'non'); localStorage.setItem('s2b-appareils-demarrage', 'non'); }} catch {{}}")
+    g = c.new_page()
+    g.erreurs = []
+    g.on("pageerror", lambda e: g.erreurs.append(str(e)))
+    if avant:
+        avant(g)
+    g.goto(f"http://127.0.0.1:{pc.port}/?ouverture=0")
+    return g
+
+
+@pytest.fixture(autouse=True)
+def _fermer_les_pages(navigateur):
+    yield
+    for c in list(navigateur.contexts):
+        c.close()
+
+
+def _attendre(g, expression, secondes=30):
+    """`wait_for_function` est refusé par la règle de sécurité de la page (pas d'« eval ») : on demande, on attend, on redemande."""
+    for _ in range(secondes * 5):
+        if g.evaluate(expression):
+            return
+        g.wait_for_timeout(200)
+    raise AssertionError(f"jamais vrai : {expression}")
+
+
+def _pret(g):
+    _attendre(g, "!!(window.S2B && window.S2B.donnees && window.S2B.donnees())")
+
+
+@pytest.mark.parametrize("accueil", ["cerveau", "tableau"])
+def test_une_lecture_ratee_ne_dit_jamais_zero_fiche(navigateur, pc, accueil):
+    etat = {"panne": True}
+
+    def avant(g):
+        g.route("**/api/graphe", lambda r: r.fulfill(status=503, body="{}") if etat["panne"] else r.continue_())
+    g = _page(navigateur, pc, accueil, avant=avant)
+    bouton = g.locator(".c3d-pied-retour" if accueil == "cerveau" else ".tableau button:has-text('Réessayer'), #tableau button:has-text('Réessayer')").first
+    bouton.wait_for(timeout=40000)
+    texte = g.inner_text("body")
+    assert "Ton cerveau ne répond pas" in texte and "0 fiches" not in texte
+    etat["panne"] = False  # le serveur revient : la page aussi, sans recharger
+    _attendre(g, "document.body.innerText.includes('12')", 40)
+    _pret(g)
+    _attendre(g, "!document.body.innerText.includes('ne répond pas')", 10)  # le message bref s'efface
+    assert not g.erreurs
+
+
+def test_recherche_le_dernier_mot_gagne(navigateur, pc):
+    attente = {}
+
+    def servir(r):
+        q = r.request.url.split("q=")[1].split("&")[0]
+        if q == "basilic":
+            attente["r"] = r  # retenue : elle arrivera après la suivante
+            return
+        if q == "panne":
+            r.fulfill(status=503, body="{}")
+            return
+        r.fulfill(json={"resultats": [{"chemin": f"X/{q}.md", "categorie": "X", "extrait": q}], "lobes": []})
+    g = _page(navigateur, pc, avant=lambda g: g.route("**/api/chercher?*", servir))
+    _pret(g)
+    champ = g.locator("#recherche")
+    champ.fill("basilic")
+    g.wait_for_timeout(500)
+    champ.fill("carotte")
+    g.locator("#resultats-recherche li").first.wait_for()
+    attente["r"].fulfill(json={"resultats": [{"chemin": "X/basilic.md", "categorie": "X", "extrait": "basilic"}], "lobes": []})
+    g.wait_for_timeout(300)
+    assert "carotte" in g.inner_text("#resultats-recherche") and "basilic" not in g.inner_text("#resultats-recherche")
+    champ.fill("panne")
+    champ.press("Enter")
+    g.wait_for_timeout(500)
+    assert not g.locator("#panneau-fiche.ouvert").count() and "réessaie" in g.inner_text("#compteur-recherche")
+
+
+def test_clavier_panneaux_et_fenetres(navigateur, pc):
+    g = _page(navigateur, pc)
+    _pret(g)
+    n, chemin = 0, []
+    while g.evaluate("document.activeElement.id") != "btn-apprendre":
+        g.keyboard.press("Tab")
+        n += 1
+        chemin.append(g.evaluate("(e => e.tagName + '#' + e.id + '.' + e.className)(document.activeElement)"))
+        assert n < 25, chemin
+        assert g.evaluate("!document.activeElement.closest('.panneau:not(.ouvert)')")
+    g.keyboard.press("Enter")
+    g.wait_for_timeout(700)
+    assert g.evaluate("!!document.activeElement.closest('#panneau-apprendre')")
+    g.keyboard.press("Escape")
+    g.wait_for_timeout(300)
+    assert g.evaluate("document.activeElement.id") == "btn-apprendre"
+    # une fenêtre : Tab reste dedans, et le curseur revient d'où il était
+    g.evaluate("window.dispatchEvent(new Event('s2b-journal'))")
+    g.wait_for_selector("#fenetre:not([hidden])")
+    g.wait_for_timeout(300)
+    for touche in ["Tab"] * 12 + ["Shift+Tab"] * 12:
+        g.keyboard.press(touche)
+        assert g.evaluate("!!document.activeElement.closest('#fenetre')"), touche
+    g.keyboard.press("Escape")
+    g.wait_for_timeout(300)
+    assert g.evaluate("document.activeElement.id") == "btn-apprendre" and not g.erreurs
+
+
+def test_reglage_refuse_revient_et_le_dit(navigateur, pc):
+    def avant(g):
+        g.route("**/api/reglages", lambda r: r.fulfill(status=503, json={"detail": "disque plein"}) if r.request.method == "POST" else r.continue_())
+    g = _page(navigateur, pc, avant=avant)
+    _pret(g)
+    g.evaluate("window.S2B.basculerPanneau('panneau-reglages', true)")
+    case = g.locator("#panneau-reglages label:has-text('créer une nouvelle catégorie') input")
+    case.wait_for()
+    avant_ = case.is_checked()
+    case.click()
+    g.wait_for_selector(".erreur-reglage")
+    assert case.is_checked() == avant_ and "disque plein" in g.inner_text(".erreur-reglage")
+
+
+def test_image_au_nom_bizarre_la_fiche_s_ouvre(navigateur, pc):
+    fiche = {"entete": {"titre": "Budget", "categorie": "X"}, "markdown": "# Budget\n\n![b](budget%.jpg)\n\nLe texte."}
+    g = _page(navigateur, pc, avant=lambda g: g.route("**/api/fiche?*", lambda r: r.fulfill(json=fiche)))
+    _pret(g)
+    g.evaluate("window.S2B.ouvrirFiche('X/budget.md')")
+    g.wait_for_selector("#panneau-fiche.ouvert")
+    assert "Le texte." in g.inner_text("#fiche-contenu") and not g.erreurs
+
+
+def test_tri_une_seule_verite(navigateur, pc):
+    resume = {"garder": 1, "revoir": 1, "ecarter": 1, "decides": 0, "en_cours": 3, "revoir_seuls": 1, "a_lire": 0, "a_classer": 0}
+    elements = [{"source": f"s{i}", "titre": f"Vidéo {v}", "verdict": v, "garde": v != "ecarter", "image": False} for i, v in enumerate(("garder", "revoir", "ecarter"))]
+    etat = {"panne": False}
+
+    def avant(g):
+        g.route("**/api/tri", lambda r: r.fulfill(json={"actif": False, "statut": {"phase": "fini"}, "resume": resume, "criteres": {}}))
+        g.route("**/api/tri/elements*", lambda r: r.fulfill(status=503, json={"detail": "occupé"}) if etat["panne"] else r.fulfill(json={"elements": elements}))
+    g = _page(navigateur, pc, largeur=360, avant=avant)
+    _pret(g)
+    g.evaluate("window.S2B.basculerPanneau('panneau-apprendre', true)")
+    g.locator("#tri-carte button").last.click()
+    g.wait_for_selector(".pied-tri")
+    assert "Tu gardes 2 vidéo(s) et tu en écartes 1" in g.inner_text(".pied-tri")
+    # au doigt sur un petit écran : rien ne recouvre les boutons
+    for nom in ("Tout garder dans cet onglet", "Tout écarter dans cet onglet"):
+        b = g.locator(f"#fenetre button:has-text('{nom}')")
+        b.scroll_into_view_if_needed()
+        assert b.evaluate("(e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === e; }"), nom
+    etat["panne"] = True
+    g.locator(".onglet-tri").nth(1).click()
+    g.locator("#fenetre button:has-text('Réessayer')").wait_for()
+    assert not g.locator(".pied-tri").count()  # rien à appliquer sur une liste qu'on n'a pas lue
+
+
+def test_les_panneaux_ne_s_accumulent_pas_en_memoire(navigateur, pc):
+    g = _page(navigateur, pc)
+    _pret(g)
+    cdp = g.context.new_cdp_session(g)
+
+    def compter(fois):
+        for _ in range(fois):
+            for p in ("panneau-apparence", "panneau-reglages"):
+                g.evaluate(f"window.S2B.basculerPanneau('{p}', true)")
+                g.wait_for_timeout(250)
+        g.evaluate("window.S2B.basculerPanneau('panneau-reglages', false)")
+        g.wait_for_timeout(500)
+        cdp.send("HeapProfiler.collectGarbage")
+        return {m["name"]: m["value"] for m in cdp.send("Performance.getMetrics")["metrics"]}
+    cdp.send("Performance.enable")
+    a = compter(4)
+    b = compter(12)
+    assert b["JSEventListeners"] - a["JSEventListeners"] < 700, (a["JSEventListeners"], b["JSEventListeners"])
+    assert b["Nodes"] - a["Nodes"] < 4000, (a["Nodes"], b["Nodes"])
+
+
+def _contraste(g, selecteur):
+    """Rapport de contraste mesuré : la couleur du texte contre le fond réellement dessiné derrière."""
+    return g.evaluate("""(s) => {
+      const e = document.querySelector(s), lire = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data; };
+      const brut = (c) => { const x = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, 1, 1); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data; };
+      const pile = []; for (let n = e; n; n = n.parentElement) pile.unshift(brut(getComputedStyle(n).backgroundColor));
+      let f = [255, 255, 255]; for (const p of pile) { const a = p[3] / 255; f = f.map((v, i) => p[i] * a + v * (1 - a)); }
+      const lum = (c) => { const l = [...c].slice(0, 3).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; };
+      const a = lum(lire(getComputedStyle(e).color)), b = lum(f); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }""", selecteur)
+
+
+@pytest.mark.parametrize("theme", ["clair", "sombre"])
+def test_telephone_lisible_dans_les_deux_themes(navigateur, pc, theme):
+    c = navigateur.new_context(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True, ignore_https_errors=True, locale="fr-CA")
+    c.add_cookies([{"name": "s2b_jeton", "value": _jeton_navigateur(pc), "url": f"https://127.0.0.1:{pc.port_lan}/", "secure": True, "httpOnly": True, "sameSite": "Strict"}])
+    c.add_init_script(f"localStorage.setItem('s2b-ecran-accueil', 'tableau'); localStorage.setItem('s2b-theme', '{theme}');")
+    g = c.new_page()
+    g.goto(f"https://127.0.0.1:{pc.port_lan}/?ouverture=0")
+    g.wait_for_selector(".tb-carte h3", timeout=30000)
+    g.evaluate(f"document.documentElement.dataset.theme = '{theme}'")
+    g.wait_for_timeout(300)
+    for s in (".tb-carte h3", ".tb-carte p"):
+        assert _contraste(g, s) >= 4.5, (theme, s, _contraste(g, s))

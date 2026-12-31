@@ -19,7 +19,13 @@ MAX_REPONSE = 64 * 1024 ** 2
 
 
 class ErreurAppareil(Exception):
-    pass
+    """`statut` : la réponse de l'autre appareil (0 : aucune réponse)."""
+    statut = 0
+
+    @property
+    def passagere(self) -> bool:
+        """À reprendre plus tard : pas de réponse, panne de l'autre côté, trop de demandes, accès en pause ou à refaire."""
+        return self.statut in (0, 401, 408, 409, 429) or self.statut >= 500
 
 
 def verifier_adresse(adresse: str, port) -> tuple[str, int]:
@@ -84,7 +90,9 @@ class Client:
             raise ErreurAppareil(f"Réponse illisible ({statut}).") from e
         if statut >= 400:
             detail = d.get("detail") if isinstance(d, dict) else None
-            raise ErreurAppareil(str(detail or f"erreur {statut}")[:300])
+            erreur = ErreurAppareil(str(detail or f"erreur {statut}")[:300])
+            erreur.statut = statut
+            raise erreur
         return d
 
 

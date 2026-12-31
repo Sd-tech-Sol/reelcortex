@@ -22,6 +22,8 @@ import secrets
 from datetime import datetime
 from pathlib import Path
 
+from .fiches import RESERVES_WINDOWS
+
 ETAT = ".s2b-synchro.json"
 DE_COTE = "00_SYNCHRO_MIS_DE_COTE"
 EXTENSIONS = {".md", ".webp", ".png", ".jpg", ".jpeg", ".gif"}
@@ -36,6 +38,8 @@ def chemin_sur(chemin) -> str | None:
         return None
     parties = chemin.split("/")
     for p in parties:
+        if p.split(".")[0].strip().lower() in RESERVES_WINDOWS:  # « nul.md » : refusé partout, la copie doit marcher sous Windows
+            return None
         if p in ("", ".", "..") or p.startswith(".") or p.endswith((" ", ".")) or not _SEGMENT.match(p):
             return None
     if re.match(r"^[A-Za-z]:", parties[0]) or parties[0] == DE_COTE:
@@ -73,6 +77,13 @@ def _sauver_etat(dossier: Path, etat: dict) -> None:
     _ecrire(dossier / ETAT, json.dumps(etat, ensure_ascii=False, indent=1).encode("utf-8"))
 
 
+def _meme_fichier(a: Path, b: Path) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def _nom_conflit(f: Path, appareil: str) -> Path:
     propre = re.sub(r"[^\w\- ]+", "_", appareil, flags=re.UNICODE).strip()[:30] or "appareil"
     quand = datetime.now().strftime("%Y-%m-%d %H%M")
@@ -98,6 +109,7 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
     etat = _lire_etat(dossier)
     avant: dict[str, str] = etat["fichiers"]
     apres: dict[str, str] = {}
+    annonces: set[str] = set()  # tout ce que l'autre appareil dit avoir, même refusé ici : rien de cela n'est « supprimé »
     rapport = {"dossier": str(dossier), "fichiers": 0, "nouveaux": 0, "mis_a_jour": 0, "identiques": 0, "gardees_ici": 0,
                "conflits": [], "suppressions_proposees": [], "supprimes_du_cache": 0, "refuses": [], "ecrits": []}
     for e in fichiers:
@@ -106,6 +118,8 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
         chemin = chemin_sur(e.get("chemin"))
         sha = e.get("sha256")
         taille = e.get("taille")
+        if chemin:
+            annonces.add(chemin)
         if not chemin or not (isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{64}", sha)) \
                 or not isinstance(taille, int) or not 0 <= taille <= MAX_FICHIER:
             rapport["refuses"].append(str(e.get("chemin"))[:200])
@@ -148,9 +162,16 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
             copie = _nom_conflit(local, appareil_nom)
             _ecrire(copie, octets, mtime)  # les deux versions sont gardées; la locale ne bouge pas
             rapport["conflits"].append({"chemin": chemin, "copie": copie.relative_to(dossier).as_posix()})
+    plies = {c.casefold(): c for c in apres}
     for chemin in sorted(set(avant) - set(apres)):
         local = dossier / chemin
         if chemin_sur(chemin) is None or not local.is_file():
+            continue
+        if chemin in annonces:  # refusée cette fois-ci (taille, contenu) : la version d'ici reste
+            apres[chemin] = avant[chemin]
+            continue
+        jumeau = plies.get(chemin.casefold())
+        if jumeau is not None and _meme_fichier(local, dossier / jumeau):  # « Pain.md » devenu « pain.md » : le même fichier
             continue
         if mode == "miroir":
             local.unlink()  # cache d'un lobe réseau : il suit l'autre appareil
@@ -169,8 +190,7 @@ def mettre_de_cote(dossier: Path, chemins: list) -> dict:
     dossier = Path(dossier)
     etat = _lire_etat(dossier)
     proposees = set(etat.get("proposees") or [])
-    quand = datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    cote = dossier / DE_COTE / quand
+    cote = dossier / DE_COTE / (datetime.now().strftime("%Y-%m-%d_%H%M%S-") + secrets.token_hex(2))  # jamais deux fois le même
     deplaces = 0
     for c in chemins if isinstance(chemins, list) else []:
         c = chemin_sur(c)

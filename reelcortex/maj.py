@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -71,8 +72,49 @@ def plus_recente(a: str | None, b: str | None) -> bool:
     return cle_version(a) > cle_version(b)
 
 
-def version_locale() -> str:
-    return __version__
+# ---------- ce qu'on installe : le fichier publié de la version, avec son empreinte (TASK-135)
+_ROUES: dict[str, dict] = {}  # étiquette → {"url", "sha256"}, tel que donné par la page des versions
+
+
+def _roue_publiee(tag: str, pieces) -> dict | None:
+    nom = f"{NOM_PAQUET}-{tag.lstrip('vV')}-py3-none-any.whl"
+    for p in pieces if isinstance(pieces, list) else []:
+        if isinstance(p, dict) and p.get("name") == nom:
+            sha = str(p.get("digest") or "").removeprefix("sha256:").lower()
+            url = f"{URL_DEPOT}/releases/download/{tag}/{nom}"
+            if re.fullmatch(r"[0-9a-f]{64}", sha) and p.get("browser_download_url") in (None, url):
+                return {"url": url, "sha256": sha}
+    return None
+
+
+def _retenir_roue(res: dict) -> None:
+    if res.get("tag") and isinstance(res.get("roue"), dict):
+        _ROUES[res["tag"]] = res["roue"]
+
+
+def telecharger_roue(tag: str, dossier: Path | None = None, ouvrir=urllib.request.urlopen) -> Path:
+    """Le fichier de la version, sur cet ordinateur, dont l'empreinte a été vérifiée. (uv ne vérifie pas celle d'une
+    adresse, essayé le 2026-12-30 : on la vérifie nous-mêmes, puis on installe ce fichier-là.)"""
+    roue = _ROUES.get(tag)
+    if not roue:
+        raise ValueError(t("la version à installer n’a pas pu être identifiée"))
+    if dossier is None:
+        from .config import dossier_cache_utilisateur
+        dossier = dossier_cache_utilisateur() / "maj"
+    dossier.mkdir(parents=True, exist_ok=True)
+    cible = dossier / roue["url"].rsplit("/", 1)[-1]
+    if cible.is_file() and hashlib.sha256(cible.read_bytes()).hexdigest() == roue["sha256"]:
+        return cible
+    with ouvrir(urllib.request.Request(roue["url"], headers={"User-Agent": f"reelcortex/{__version__}"}), timeout=60) as r:
+        donnees = r.read(200_000_001)
+    if hashlib.sha256(donnees).hexdigest() != roue["sha256"]:
+        raise ValueError(t("le fichier reçu n’est pas celui attendu; rien n’a été gardé"))
+    for vieux in dossier.glob(f"{NOM_PAQUET}-*.whl"):
+        vieux.unlink(missing_ok=True)
+    partiel = cible.with_suffix(".part")
+    partiel.write_bytes(donnees)
+    os.replace(partiel, cible)
+    return cible
 
 
 # ---------- dernière version publiée
@@ -105,6 +147,7 @@ def derniere_version(forcer: bool = False, cache: Path | None = None, lire=None,
     if not forcer and ancien:
         age = maintenant - float(ancien.get("verifie", 0) or 0)
         if 0 <= age < (DUREE_CACHE_ERREUR if ancien.get("erreur") else DUREE_CACHE):
+            _retenir_roue(ancien)
             return {**ancien, "source": "cache"}
     lire = lire or _lire_url
     res = {"version": None, "url": f"{URL_DEPOT}/releases", "publiee": None, "notes": "", "erreur": None,
@@ -117,7 +160,7 @@ def derniere_version(forcer: bool = False, cache: Path | None = None, lire=None,
         if not tag:
             raise ValueError(t("réponse sans numéro de version"))
         res.update(version=tag.lstrip("vV"), tag=tag, url=str(d.get("html_url") or res["url"]),
-                   publiee=d.get("published_at"), notes=str(d.get("body") or "")[:2000])
+                   publiee=d.get("published_at"), notes=str(d.get("body") or "")[:2000], roue=_roue_publiee(tag, d.get("assets")))
     except urllib.error.HTTPError as e:
         res["erreur"] = (t("aucune version publiée pour l’instant") if e.code == 404
                          else t("le serveur de versions a répondu {0}", e.code))
@@ -125,12 +168,13 @@ def derniere_version(forcer: bool = False, cache: Path | None = None, lire=None,
         res["erreur"] = t("vérification impossible ({0})", e.__class__.__name__)
     if res["erreur"] and ancien.get("version"):
         # on garde ce qu'on savait déjà, mais on note l'erreur (et on réessaiera plus tard)
-        res.update({k: ancien.get(k) for k in ("version", "tag", "url", "publiee", "notes")})
+        res.update({k: ancien.get(k) for k in ("version", "tag", "url", "publiee", "notes", "roue")})
     try:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(res, ensure_ascii=False), encoding="utf-8")
     except OSError:
         pass
+    _retenir_roue(res)
     return {**res, "source": "reseau"}
 
 
@@ -157,11 +201,18 @@ def _trouver(nom: str) -> str | None:
     return None
 
 
-def source_de_version(tag: str | None) -> str:
-    """Ce qu'on installe pour une version donnée : l'archive de la release sur GitHub (pas besoin de git)."""
-    if tag and ETIQUETTE_SURE.fullmatch(tag):
-        return f"{NOM_PAQUET} @ {URL_DEPOT}/archive/refs/tags/{tag}.zip"
-    return f"{NOM_PAQUET} @ {URL_DEPOT}/archive/refs/heads/main.zip"
+def source_de_version(tag: str | None) -> str | None:
+    """Le fichier publié d'une version, avec son empreinte; None si la version n'est pas identifiée (jamais « la dernière
+    du dépôt », dont personne ne peut dire ce qu'elle contient)."""
+    roue = _ROUES.get(tag or "")
+    return f"{NOM_PAQUET} @ {roue['url']}#sha256={roue['sha256']}" if roue else None
+
+
+def archive_de_version(tag: str) -> str:
+    """Les sources d'une version précise (labo)."""
+    if not ETIQUETTE_SURE.fullmatch(tag or ""):
+        raise ValueError(t("la version à installer n’a pas pu être identifiée"))
+    return f"{URL_DEPOT}/archive/refs/tags/{tag}.zip"
 
 
 def mode_installation(prefixe: Path | None = None, paquet: Path | None = None, direct: dict | None = None,
@@ -202,6 +253,8 @@ def commande_roue(mode: str, roue: str, autres: list[str] = ()) -> list[str] | N
 def commande_maj(mode: str, tag: str | None = None, source: str | None = None) -> list[str] | None:
     """La commande qui installe la version voulue, ou None si on ne doit pas (ou ne peut pas) la lancer."""
     source = source or source_de_version(tag)
+    if not source:
+        return None
     if mode == "uv":
         uv = _trouver("uv")
         return [uv, "tool", "install", "--force", source] if uv else None
@@ -294,11 +347,15 @@ def instructions(mode: str, tag: str | None = None) -> str:
     if mode == "source":
         return t("Installé depuis un dossier source ({0}) : télécharge la nouvelle version sur {1}, puis relance "
                  "l’installation.", str(racine), f"{URL_DEPOT}/releases")
+    if mode in ("uv", "pipx") and not _trouver(mode):
+        return t("L’outil {0} est introuvable : installe-le ou relance le script d’installation.", mode)
+    if tag and not source_de_version(tag):
+        return t("Le fichier de cette version n’a pas pu être identifié. Réessaie plus tard, ou télécharge-le sur {0}.", f"{URL_DEPOT}/releases")
     cmd = commande_maj(mode, tag)
     if mode in ("uv", "pipx") and cmd is None:
         return t("L’outil {0} est introuvable : installe-le ou relance le script d’installation.", mode)
     if mode == "systeme":
-        cmd = [Path(sys.executable).name, "-m", "pip", "install", "--user", "--upgrade", source_de_version(tag)]
+        cmd = [Path(sys.executable).name, "-m", "pip", "install", "--user", "--upgrade", source_de_version(tag) or NOM_PAQUET]
         return t("Installé dans le Python du système : lance toi-même {0}", _texte_commande(cmd))
     return t("Commande : {0}", _texte_commande(cmd)) if cmd else ""
 
@@ -404,6 +461,12 @@ def mettre_a_jour(tag: str | None, executer=None, plateforme: str | None = None,
         if STATUT["etat"] == "en_cours":
             return {"lance": False, "mode": mode, "message": t("Une mise à jour est déjà en cours.")}
         STATUT.update(etat="en_cours", message=t("Mise à jour en cours…"), sortie="")
+    if not commande and not source and mode in MODES_AUTO:  # le fichier d'abord, vérifié, pendant que le programme tourne encore
+        try:
+            cmd = etapes_maj(mode, tag, str(telecharger_roue(tag)))
+        except Exception as e:  # noqa: BLE001 — réseau, empreinte : rien n'est installé, l'application reste ouverte
+            STATUT.update(etat="echec", message=t("La mise à jour a échoué : {0}", str(e)[:300]))
+            return {"lance": False, "mode": mode, "message": STATUT["message"]}
     if plateforme == "win32":
         relance = _commande_relance() if relancer else None
         lancer_windows(cmd, relance, lancer=executer)

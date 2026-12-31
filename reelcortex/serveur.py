@@ -20,6 +20,7 @@ import threading
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -233,7 +234,22 @@ def choisir_emplacement(brut: str) -> Path:
         p = p / t("Cerveau_Videos")  # ne jamais éparpiller nos dossiers dans un dossier déjà rempli
     if not p.parent.exists():
         raise ValueError(t("Le dossier parent n'existe pas : {0}", p.parent))
+    if any(p.is_relative_to(d) for d in dossiers_du_programme()):
+        raise ValueError(t("Choisis un dossier hors de celui du programme : le désinstaller pourrait emporter tes fiches."))
     return p
+
+
+def dossiers_du_programme() -> list[Path]:
+    """Les dossiers que la désinstallation peut retirer : un cerveau n'y a jamais sa place (TASK-133)."""
+    maison = Path.home()
+    d = [Path(__file__).parent, maison / ".local" / "share" / "reelcortex", maison / "Library" / "Application Support" / "reelcortex-app"]
+    if sys.prefix != sys.base_prefix:  # environnement Python à part
+        d.append(Path(sys.prefix))
+    if getattr(sys, "frozen", False):
+        d.append(Path(sys.executable).parent)
+    if os.environ.get("LOCALAPPDATA"):
+        d += [Path(os.environ["LOCALAPPDATA"]) / "reelcortex", Path(os.environ["LOCALAPPDATA"]) / "Programs" / "ReelCortex"]
+    return [x.resolve() for x in d]
 
 
 def application_fastapi(**options) -> FastAPI:
@@ -818,7 +834,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             return {"lance": False, "mode": d["mode"], "message": t("Déjà à jour (version {0}).", d["version"])}
 
         dern = maj_mod.derniere_version()
-        return maj_mod.mettre_a_jour(dern.get("tag") or f"v{d['derniere']}", fermer=fermer_programme)
+        return await asyncio.to_thread(maj_mod.mettre_a_jour, dern.get("tag") or f"v{d['derniere']}", fermer=fermer_programme)
 
     # ---------- assistant : choisir ou créer le cerveau
     @app.post("/api/cerveau/parcourir", dependencies=[Depends(protection_csrf)])
@@ -901,6 +917,10 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     @app.post("/api/enfant/quitter", dependencies=[Depends(protection_csrf)])
     def api_enfant_quitter():
         return enfant_mod.quitter()
+
+    @app.post("/api/enfant/oublier-refuses", dependencies=[Depends(protection_csrf)])
+    def api_enfant_oublier_refuses():
+        return enfant_mod.oublier_refuses()
 
     # ---------- apprendre : liens, vidéos, exports
     def _pas_sur_un_enfant() -> None:
@@ -1058,9 +1078,9 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     @app.post("/api/sauvegarde/oublier-mot-de-passe", dependencies=[Depends(protection_csrf)])
     def api_svg_oublier():
         c = C()
+        if svg_mod.reglages(c.cerveau).get("chiffrer"):  # suspendue, jamais poursuivie en clair sans qu'on le demande
+            svg_mod.modifier(c.cerveau, {"actif": False})
         svg_mod.oublier_mot_de_passe(c.cerveau)
-        if svg_mod.reglages(c.cerveau).get("chiffrer"):
-            svg_mod.modifier(c.cerveau, {"chiffrer": False})
         return _svg_etat(c)
 
     @app.post("/api/sauvegarde/examiner", dependencies=[Depends(protection_csrf)])
@@ -1855,7 +1875,10 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         if (cats is not None and not isinstance(cats, list)) or (ecr is not None and not isinstance(ecr, list)) \
                 or (lb is not None and not isinstance(lb, dict)):
             raise HTTPException(400, t("Choix invalide."))
-        return {"choix": partage_ia.regler(c, categories=cats, ecriture=ecr, lobes_partages=lb)}
+        try:
+            return {"choix": partage_ia.regler(c, categories=cats, ecriture=ecr, lobes_partages=lb)}
+        except partage_ia.Refus as e:
+            raise HTTPException(400, str(e))
 
     @app.post("/api/partage_ia/claude_desktop/{action}", dependencies=[Depends(protection_csrf)])
     def api_partage_ia_claude(action: str):
@@ -1977,12 +2000,6 @@ def reserver_socket(hote: str, port: int, essais: int = 10):
         except OSError:
             s.close()
     raise RuntimeError(t("Aucun port libre entre {0} et {1}.", port, port + essais - 1))
-
-
-def port_libre(hote: str, port: int, essais: int = 10) -> int:
-    s, p = reserver_socket(hote, port, essais)
-    s.close()
-    return p
 
 
 def _fichier_temporaire(dossier: Path, suffixe: str) -> Path:

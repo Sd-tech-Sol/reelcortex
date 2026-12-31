@@ -217,6 +217,10 @@
       const t = entete(cle, titre); const f = boite.querySelector(':scope > .fermer'); f ? f.after(t) : boite.prepend(t);
       lancer(boite);
     }).observe(fen, { attributes: true, attributeFilter: ['hidden'] });
+    // la fenêtre change d'étape sans se refermer (« Tri terminé » → « Décider une à une ») : le titre visible suit
+    const source = document.getElementById('fenetre-titre');
+    if (source) new MutationObserver(() => { const h = boite.querySelector(':scope > .ecrin-tete .ecrin-titre'); if (h && source.textContent && !(OPTIONS[fenetreCle] && OPTIONS[fenetreCle].titre)) h.textContent = source.textContent; })
+      .observe(source, { childList: true, characterData: true, subtree: true });
   }
 
   // ------------------------------------------------------------ Fiches : la galerie du cerveau

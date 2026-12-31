@@ -200,7 +200,10 @@ def test_mode_installation(tmp_path):
 
 def test_commandes_de_mise_a_jour(monkeypatch):
     monkeypatch.setattr(maj, "_trouver", lambda nom: f"/outils/{nom}")
-    src = "reelcortex @ https://github.com/Sd-tech-Sol/reelcortex/archive/refs/tags/v1.2.3.zip"
+    assert maj.commande_maj("uv", "v1.2.3") is None  # fichier publié inconnu : rien à lancer, jamais « la dernière du dépôt »
+    url = "https://github.com/Sd-tech-Sol/reelcortex/releases/download/v1.2.3/reelcortex-1.2.3-py3-none-any.whl"
+    monkeypatch.setitem(maj._ROUES, "v1.2.3", {"url": url, "sha256": "a" * 64})
+    src = f"reelcortex @ {url}#sha256={'a' * 64}"
     assert maj.commande_maj("uv", "v1.2.3") == ["/outils/uv", "tool", "install", "--force", src]
     assert maj.commande_maj("pipx", "v1.2.3") == ["/outils/pipx", "install", "--force", src]
     assert maj.commande_maj("pip", "v1.2.3")[1:] == ["-m", "pip", "install", "--upgrade", src]
@@ -208,6 +211,33 @@ def test_commandes_de_mise_a_jour(monkeypatch):
     assert "git pull" in maj.instructions("git")
     monkeypatch.setattr(maj, "_trouver", lambda nom: None)
     assert maj.commande_maj("uv", "v1") is None and "introuvable" in maj.instructions("uv")
+
+
+def test_le_fichier_de_la_version_est_verifie_avant_d_etre_installe(tmp_path, monkeypatch):
+    """TASK-135 : uv n'avait rien vérifié avec une fausse empreinte. On la vérifie nous-mêmes, avant de fermer l'application."""
+    import hashlib
+    import io
+    bon = b"une roue"
+    nom = "reelcortex-9.9.9-py3-none-any.whl"
+    piece = {"name": nom, "digest": "sha256:" + hashlib.sha256(bon).hexdigest(),
+             "browser_download_url": f"https://github.com/Sd-tech-Sol/reelcortex/releases/download/v9.9.9/{nom}"}
+    monkeypatch.setattr(maj, "_ROUES", {})
+    d = maj.derniere_version(forcer=True, cache=tmp_path, lire=lambda u, t: {"tag_name": "v9.9.9", "assets": [piece]})
+    assert d["roue"]["sha256"] in maj.source_de_version("v9.9.9")
+    f = maj.telecharger_roue("v9.9.9", tmp_path / "maj", ouvrir=lambda *a, **k: io.BytesIO(bon))
+    assert f.read_bytes() == bon and f.name == nom
+    f.unlink()
+    with pytest.raises(ValueError):
+        maj.telecharger_roue("v9.9.9", tmp_path / "maj", ouvrir=lambda *a, **k: io.BytesIO(b"autre chose"))
+    assert not list((tmp_path / "maj").iterdir())
+    # empreinte absente, ou adresse d'ailleurs : version non identifiée
+    for abime in ({**piece, "digest": None}, {**piece, "browser_download_url": "https://exemple.invalid/x.whl"}):
+        assert maj._roue_publiee("v9.9.9", [abime]) is None
+    monkeypatch.setattr(maj, "mode_installation", lambda: "pip")
+    monkeypatch.setattr(maj, "_ROUES", {})
+    r = maj.mettre_a_jour("v9.9.9", executer=lambda *a, **k: pytest.fail("rien ne doit être lancé"),
+                          fermer=lambda: pytest.fail("l'application reste ouverte"))
+    assert r["lance"] is False
 
 
 def test_script_windows_attend_puis_relance():
@@ -310,6 +340,8 @@ def test_mettre_a_jour_pip_dans_un_fil(monkeypatch):
     import subprocess
     import time
     monkeypatch.setattr(maj, "mode_installation", lambda: "pip")
+    monkeypatch.setattr(maj, "telecharger_roue", lambda tag: f"/cache/reelcortex-{tag[1:]}.whl")
+    monkeypatch.setitem(maj._ROUES, "v9.9.9", {"url": "https://exemple.invalid/x.whl", "sha256": "a" * 64})
     vus = []
 
     def executer(cmd, **kw):
@@ -321,16 +353,18 @@ def test_mettre_a_jour_pip_dans_un_fil(monkeypatch):
         if maj.STATUT["etat"] != "en_cours":
             break
         time.sleep(0.01)
-    assert maj.STATUT["etat"] == "ok" and vus[0][-1].endswith("/tags/v9.9.9.zip")
+    assert maj.STATUT["etat"] == "ok" and vus[0][-1] == "/cache/reelcortex-9.9.9.whl"
 
 
 def test_mettre_a_jour_windows_passe_par_un_script(monkeypatch, tmp_path):
     monkeypatch.setattr(maj, "mode_installation", lambda: "pip")
+    monkeypatch.setattr(maj, "telecharger_roue", lambda tag: f"/cache/reelcortex-{tag[1:]}.whl")
+    monkeypatch.setitem(maj._ROUES, "v9.9.9", {"url": "https://exemple.invalid/x.whl", "sha256": "a" * 64})
     monkeypatch.setattr(maj.tempfile, "gettempdir", lambda: str(tmp_path))
     lances, fermes = [], []
     r = maj.mettre_a_jour("v9.9.9", executer=lances.append, plateforme="win32", fermer=lambda: fermes.append(1))
     assert r["lance"] and r["relance"] and fermes == [1]
-    assert lances[0].suffix == ".cmd" and "v9.9.9.zip" in lances[0].read_text(encoding="utf-8")
+    assert lances[0].suffix == ".cmd" and "reelcortex-9.9.9.whl" in lances[0].read_text(encoding="utf-8")
 
 
 # ---------- API et ligne de commande
@@ -407,7 +441,9 @@ def test_etiquette_douteuse_ignoree():
     assert maj.ETIQUETTE_SURE.fullmatch("v1.2.3-beta.1")
     for mauvais in ("v1.0 & calc", "v1.0\"; rm -rf /", "main", "../x"):
         assert not maj.ETIQUETTE_SURE.fullmatch(mauvais)
-        assert "tags/" not in maj.source_de_version(mauvais)
+        assert maj.source_de_version(mauvais) is None
+        with pytest.raises(ValueError):
+            maj.archive_de_version(mauvais)
 
 
 def test_ancien_nom_shorts2brain_copie_une_fois(tmp_path, monkeypatch):

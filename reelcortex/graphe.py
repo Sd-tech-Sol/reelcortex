@@ -18,7 +18,7 @@ from . import lobes
 from .config import PALETTE, Config
 from .fiches import lire_entete
 from .langue import marquer as _t, t as tl
-from .recherche import MOTS_VIDES, est_fiche, fiches_du_cerveau, normaliser
+from .recherche import _liste, MOTS_VIDES, est_fiche, fiches_du_cerveau, normaliser
 
 NOMS_STADES = [_t("Cellule"), _t("Amas de neurones"), _t("Réseau"), _t("Cerveau"), _t("Cerveau mature")]  # traduits au rendu
 MAX_SYNAPSES = 6
@@ -61,7 +61,7 @@ def stade(nb_fiches: int, seuils: list[int]) -> dict:
 
 
 def _termes(entete: dict) -> set[str]:
-    bruts = list(entete.get("mots_cles") or []) + list(entete.get("aliases") or []) + list(entete.get("tags") or [])
+    bruts = _liste(entete.get("mots_cles")) + _liste(entete.get("aliases")) + _liste(entete.get("tags"))
     termes = set()
     for t in bruts:
         n = " ".join(normaliser(str(t)).replace("-", " ").split())

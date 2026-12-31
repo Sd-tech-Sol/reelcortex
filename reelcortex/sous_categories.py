@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
+from .ecriture import remplacer
 from .config import Config
 from .fiches import lire_entete
 from .langue import t
@@ -105,7 +106,7 @@ def etiqueter(fiche: Path, sous: str) -> str:
     sous = nom_propre(sous)
     if sous:
         garde.insert(pos_cat if pos_cat is not None else len(garde), f"{CHAMP}: {json.dumps(sous, ensure_ascii=False)}")
-    fiche.write_text("---\n" + "\n".join(garde) + txt[fin:], encoding="utf-8")
+    remplacer(fiche, "---\n" + "\n".join(garde) + txt[fin:])
     return ancienne
 
 
@@ -170,7 +171,7 @@ def proposer(cfg: Config, categorie: str, moteur, progres: Callable[[int, int], 
             rangement[rel] = par_nom.get((avis.get(j) or "").lower(), "Autre")
         progres(k, total)
     prop = {"categorie": categorie, "quand": time.time(), "noms": noms, "fiches": rangement}
-    _fichier_prop(cfg, categorie).write_text(json.dumps(prop, ensure_ascii=False), encoding="utf-8")
+    remplacer(_fichier_prop(cfg, categorie), json.dumps(prop, ensure_ascii=False))
     return prop
 
 
@@ -202,7 +203,7 @@ def appliquer(cfg: Config, categorie: str, renommer: dict[str, str] | None = Non
         raise FileNotFoundError(t("Aucune proposition pour cette catégorie."))
     prop = json.loads(f.read_text(encoding="utf-8"))
     renommer = {nom_propre(a): nom_propre(b) for a, b in (renommer or {}).items() if nom_propre(a)}
-    journal, n = {}, 0
+    a_changer, journal = [], {}
     racine = cfg.cerveau.resolve()
     for rel, sous in prop["fiches"].items():
         fiche = (cfg.cerveau / rel).resolve()
@@ -213,11 +214,25 @@ def appliquer(cfg: Config, categorie: str, renommer: dict[str, str] | None = Non
         if not fiche.exists() or rel.split("/")[0] != categorie:
             continue
         nouveau = renommer.get(sous, sous)
-        journal[rel] = etiqueter(fiche, "" if nouveau == "Autre" else nouveau)
-        n += 1
-    _journal(cfg, categorie).write_text(json.dumps(journal, ensure_ascii=False), encoding="utf-8")
+        a_changer.append((fiche, "" if nouveau == "Autre" else nouveau))
+        journal[rel] = str(lire_entete(fiche)[0].get(CHAMP) or "")
+    # Le journal d'abord (TASK-133) : « Défaire » marche même si le rangement s'arrête au milieu. Reprise d'un rangement
+    # interrompu : les valeurs d'origine déjà notées priment sur celles qu'il avait commencé à poser.
+    if prop.get("commence"):
+        journal.update({r: v for r, v in _lire_journal(cfg, categorie).items() if r in journal})
+    remplacer(_journal(cfg, categorie), json.dumps(journal, ensure_ascii=False))
+    remplacer(f, json.dumps({**prop, "commence": True}, ensure_ascii=False))
+    for fiche, nouveau in a_changer:
+        etiqueter(fiche, nouveau)
     f.unlink()
-    return n
+    return len(a_changer)
+
+
+def _lire_journal(cfg: Config, categorie: str) -> dict:
+    try:
+        return json.loads(_journal(cfg, categorie).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def defaire(cfg: Config, categorie: str) -> int:
@@ -231,6 +246,11 @@ def defaire(cfg: Config, categorie: str) -> int:
             etiqueter(fiche, ancienne)
             n += 1
     j.unlink()
+    f = _fichier_prop(cfg, categorie)
+    if f.exists():  # rangement interrompu puis défait : la proposition repart de zéro
+        prop = json.loads(f.read_text(encoding="utf-8"))
+        if prop.pop("commence", None):
+            remplacer(f, json.dumps(prop, ensure_ascii=False))
     return n
 
 

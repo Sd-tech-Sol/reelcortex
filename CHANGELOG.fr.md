@@ -11,6 +11,37 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.25] - 2026-12-30
+
+### Ajouts
+
+- Bouton **Réessayer** quand le cerveau ne répond pas. ReelCortex recommence aussi tout seul.
+- **Accès en pause** : un accès donné vaut pour un seul cerveau. Quand tu en ouvres un autre, tu choisis si la personne le voit aussi.
+- `S2B_VERSION` et `S2B_DESINSTALLER` dans l'installation en une commande : revenir à une version précise, ou tout retirer proprement.
+
+### Corrections
+
+- **Sauvegarde** : une copie interrompue reste restaurable, les versions précédentes sont gardées, et chaque fichier restauré est vérifié.
+- **Fiches** : deux ajouts en même temps ne s'écrasent plus. Une coupure ne perd ni la fiche ni la vidéo d'origine.
+- **Réglages** : un réglage refusé revient à sa valeur d'avant et le dit, au lieu de sembler enregistré.
+- Une panne n'affiche plus « 0 fiches ». La recherche ne montre plus les résultats d'un ancien mot.
+- **Téléphone** : texte lisible en thème clair; les liens en attente ne sont plus effacés sans le dire; boutons du tri dégagés.
+- **Clavier** : les panneaux fermés ne sont plus sur le chemin de Tab, et une fenêtre garde le curseur.
+- Longs documents : une partie que l'IA n'a pas lue est signalée dans la fiche.
+- Une fenêtre étroite ne diminue plus la qualité du cerveau. Apparence indique la qualité utilisée.
+- Désinstaller une copie ne retire plus le démarrage avec Windows d'une autre.
+
+### Sécurité
+
+- Les IA branchées ne reçoivent jamais la transcription, une version périmée d'un document, ni un dossier « local seulement ».
+- Les mises à jour vérifient l'empreinte du fichier avant de l'installer.
+- Avec Ollama, aucun contrôle n'est fait sur Internet avant ton accord.
+- Le journal masque aussi les mots de passe, les invitations et les codes.
+
+### Modifications
+
+- Grosses files d'attente et recherche de doublons beaucoup plus légères.
+
 ## [0.11.24] - 2026-12-29
 
 ### Ajouts

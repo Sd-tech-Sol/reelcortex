@@ -1,6 +1,6 @@
 """Application de bureau : le cerveau dans sa propre fenêtre (pywebview), sans terminal.
 
-Lancée par l'installeur Windows (Cerveau.exe) ou par `s2b-app`. Démarre le serveur local dans un fil, puis
+Lancée par l'installeur Windows (ReelCortex.exe) ou par `s2b-app`. Démarre le serveur local dans un fil, puis
 ouvre une fenêtre Edge WebView2. Si la fenêtre est impossible (WebView2 absent), le cerveau s'ouvre dans le
 navigateur et une petite fenêtre permet de l'arrêter. `--silencieux` (démarrage de Windows, `demarrage.py`) :
 seulement le serveur, rien à l'écran. `--verifier` fait un auto-test (utilisé à la construction).

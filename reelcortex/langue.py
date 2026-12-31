@@ -16,6 +16,8 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
+from .ecriture import remplacer
+
 LANGUES = ("en", "fr")
 CHOIX = ("auto", "en", "fr")
 DOSSIER = Path(__file__).parent / "langues"
@@ -107,7 +109,7 @@ def choisir(valeur: str) -> str:
         raise ValueError(t("langue inconnue : {0}", valeur))
     f = _fichier_choix()
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(valeur, encoding="utf-8")
+    remplacer(f, valeur)
     _memo.clear()
     return active()
 

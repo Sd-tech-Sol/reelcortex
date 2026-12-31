@@ -65,7 +65,7 @@ html[data-distant] .bouton-lien-distant { display: inline-flex; }
 .appareils-ligne { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px dashed var(--bord); }
 .appareils-ligne b { margin-right: auto; }
 .appareils-copie { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
-.appareils-copie code { flex: 1; overflow-x: auto; white-space: nowrap; display: block; padding: 6px 8px; }
+.appareils-copie code { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: normal; display: block; padding: 6px 8px; }
 .appareils-journal { font-size: 12px; max-height: 180px; overflow-y: auto; }
 .appareils-conflits { font-size: 13px; }
 
@@ -149,9 +149,11 @@ body.veille .bouton-plein { display: none !important; }
  * le plus. Des fonds presque pleins les remplacent : plus lisibles, et presque gratuits. */
 @media (pointer: coarse) {
   *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-  :root { --verre: rgba(9, 13, 26, .95); }
+  :root:not([data-theme="clair"]) { --verre: rgba(9, 13, 26, .95); }
+  :root[data-theme="clair"] { --verre: rgba(255, 255, 255, .97); }
   html body.cerveau3d-ouvert .barre { --verre: rgba(4, 18, 36, .94); }
   .resultats-recherche, body.recherche-ouverte .recherche { background: rgba(6, 13, 26, .97); }
+  [data-theme="clair"] body:not(.cerveau3d-ouvert) :is(.resultats-recherche, .recherche) { background: rgba(255, 255, 255, .98); }
   body.recherche-ouverte :is(.c3d-pied, .bouton-menu) { visibility: hidden; }  /* la recherche prend leur place */
   .c3d .c3d-zoom-liste, .c3d .c3d-pied { background: rgba(4, 16, 32, .92); }
   .veille-barre { max-width: calc(100vw - 24px); flex-wrap: wrap; justify-content: center; }

@@ -11,6 +11,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from .ecriture import remplacer
 from .config import Config
 
 COULEUR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -107,11 +108,11 @@ def ecrire(cfg: Config, nouvelle: dict, raison: str) -> dict:
     v.mkdir(parents=True, exist_ok=True)
     actuelle = lire(cfg)
     numero = len(list(v.glob("*.json"))) + 1
-    (v / f"{numero:04d}.json").write_text(json.dumps(
+    remplacer(v / f"{numero:04d}.json", json.dumps(
         {"date": datetime.now().isoformat(timespec="seconds"), "remplacee_par": raison, "apparence": actuelle},
-        ensure_ascii=False, indent=2), encoding="utf-8")
+        ensure_ascii=False, indent=2))
     propre = valider(nouvelle)
-    _fichier(cfg).write_text(json.dumps(propre, ensure_ascii=False, indent=2), encoding="utf-8")
+    remplacer(_fichier(cfg), json.dumps(propre, ensure_ascii=False, indent=2))
     return propre
 
 
@@ -123,6 +124,6 @@ def revenir(cfg: Config) -> dict | None:
         return None
     dernier = fichiers[-1]
     ancienne = json.loads(dernier.read_text(encoding="utf-8"))["apparence"]
-    _fichier(cfg).write_text(json.dumps(valider(ancienne), ensure_ascii=False, indent=2), encoding="utf-8")
+    remplacer(_fichier(cfg), json.dumps(valider(ancienne), ensure_ascii=False, indent=2))
     dernier.unlink()
     return ancienne

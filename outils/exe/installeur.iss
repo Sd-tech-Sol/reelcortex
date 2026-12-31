@@ -51,10 +51,6 @@ Source: "..\..\dist\ReelCortex\*"; DestDir: "{app}"; Flags: ignoreversion recurs
 Name: "{autoprograms}\ReelCortex"; Filename: "{app}\ReelCortex.exe"
 Name: "{autodesktop}\ReelCortex"; Filename: "{app}\ReelCortex.exe"; Tasks: bureau
 
-[Registry]
-; « Démarrer avec Windows » se coche dans l'appli (jamais ici); la désinstallation retire l'inscription si elle existe
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "ReelCortex"; Flags: uninsdeletevalue dontcreatekey
-
 [InstallDelete]
 ; Anciens noms (avant 0.3.1) : raccourcis et programme posés par les versions précédentes de cet installeur
 Type: files; Name: "{autodesktop}\Cerveau.lnk"
@@ -64,3 +60,16 @@ Type: files; Name: "{app}\Cerveau.exe"
 
 [Run]
 Filename: "{app}\ReelCortex.exe"; Description: "{cm:Ouvrir}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+// « Démarrer avec Windows » se coche dans l'appli (jamais ici). La désinstallation retire l'inscription seulement si elle
+// lance CE programme : une autre copie de ReelCortex garde la sienne.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Valeur: String;
+begin
+  if CurUninstallStep = usUninstall then
+    if RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ReelCortex', Valeur) then
+      if Pos(Lowercase(ExpandConstant('{app}\')), Lowercase(Valeur)) > 0 then
+        RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'ReelCortex');
+end;

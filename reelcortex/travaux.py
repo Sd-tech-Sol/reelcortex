@@ -327,11 +327,12 @@ class Ouvrier:
     def _prendre(self, etat) -> tuple[str | None, int]:
         P = self._partage
         with P["verrou"]:
-            a_faire = [x for x in etat.a_faire() if x not in P["pris"]]
-            if not a_faire:
+            source = etat.prochain(P["pris"])
+            if source is None:
                 return None, 0
-            P["pris"].add(a_faire[0])
-            return a_faire[0], len(a_faire)
+            reste = etat.restants(P["pris"])
+            P["pris"].add(source)
+            return source, reste
 
     def _rendre(self, source: str) -> None:
         with self._partage["verrou"]:
@@ -345,13 +346,13 @@ class Ouvrier:
         refuses: set[str] = set()
         maj = (lambda **c: self._voie_maj(voie, **c)) if voie else (lambda **c: self.statut.update(**c))
         while not self._arret.is_set():
-            if not [x for x in etat.a_faire() if x not in P["pris"]]:
+            if etat.prochain(P["pris"]) is None:
                 break
             if moteur is None or (epuises and nom_moteur != noms[0] and min(epuises.values()) <= datetime.now()):
                 nom_moteur, moteur = self._choisir_moteur(cfg, epuises, refuses, noms, voie)
                 if moteur is None:
                     if not self._attendre_reprise(epuises, rafraichir, voie,
-                                                  encore=lambda: bool([x for x in etat.a_faire() if x not in P["pris"]])):
+                                                  encore=lambda: etat.prochain(P["pris"]) is not None):
                         break
                     continue
                 if epuises or (seule and self.statut.get("moteur") not in (None, nom_moteur)):
@@ -419,16 +420,18 @@ class Ouvrier:
             else:
                 rel = fiche.relative_to(cfg.cerveau).as_posix()
                 etat.reussi(source, rel, nom_moteur)
+                pipeline.terminer(cfg, source)
                 structure.journaliser(cfg.cerveau, "ok", rel, source)
                 self.statut["ok"] += 1
                 self._compter(nom_moteur, "ok", time.time() - debut)
                 self.publier("reussi", source=source, voie=voie, fiche=rel, moteur=nom_moteur)
             maj(source=None, etape=0, texte="")
             if not compte:
-                continue
+                continue  # interrompue : elle reste « prise », on ne la recommence pas dans la même séance
+            self._rendre(source)  # terminée et notée dans la base : inutile de la retenir ici
             self.statut["lot_fait"] += 1
             self._durees.append(time.time() - debut)
             nb_voies = max(1, sum(1 for v in self.statut.get("voies", {}).values() if not v.get("limite"))) if voie else 1
             moyenne = sum(self._durees) / len(self._durees) / nb_voies
-            reste = len([x for x in etat.a_faire() if x not in P["pris"]])
+            reste = etat.restants(P["pris"])
             self.statut.update(moyenne_s=round(moyenne, 1), restant_s=int(moyenne * reste))

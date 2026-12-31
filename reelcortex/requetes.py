@@ -18,17 +18,21 @@ MAX_JSON = 8 * 1024 * 1024  # les fichiers passent par un flux à part; aucun fo
 
 
 class RequeteSure(Request):
+    async def body(self) -> bytes:
+        """Le même plafond pour les deux façons de lire un corps : `request.json()` et les actions déclarées `Body(...)`
+        (FastAPI appelle `body()` avant elles). Appliqué pendant la lecture, jamais après."""
+        if not hasattr(self, "_body"):
+            brut = bytearray()
+            async for morceau in self.stream():
+                brut += morceau
+                if len(brut) > MAX_JSON:
+                    raise HTTPException(413, t("Demande trop grosse."))
+            self._body = bytes(brut)
+        return self._body
+
     async def json(self) -> Any:
         if not hasattr(self, "_json_sur"):
-            brut = bytearray()
-            if hasattr(self, "_body"):
-                brut += self._body
-            else:
-                async for morceau in self.stream():  # plafond appliqué pendant la lecture, jamais après
-                    brut += morceau
-                    if len(brut) > MAX_JSON:
-                        raise HTTPException(413, t("Demande trop grosse."))
-                self._body = bytes(brut)
+            brut = await self.body()
             try:
                 valeur = json.loads(brut.decode("utf-8"))
             except (UnicodeDecodeError, ValueError, RecursionError):

@@ -227,7 +227,8 @@ def test_la_finesse_du_cerveau_ne_se_perd_plus_toute_seule():
     """OWNER, 2026-12-29 : « il a perdu de la finesse ». Une fenêtre recouverte passait pour un ordinateur trop lent (TASK-127)."""
     js = (WEB / "cerveau3d.js").read_text(encoding="utf-8")
     assert "if (!document.hasFocus() || brut > 0.25)" in js and "mesurer(brut)" in js
-    assert "(tactile && aPeine())" in js and "if (tactile) noterPeine(true)" in js  # rien n'est retenu sur un ordinateur
+    assert "s2b-c3d-peine" not in js  # rien n'est retenu d'une ouverture à l'autre
+    assert "innerWidth < 760 || tactile" not in js  # TASK-135 : une fenêtre rétrécie n'est pas un ordinateur lent
     assert "Garder la pleine qualité" in js  # jamais en silence
     assert "E.eclat * doux" in js  # points des fiches plus doux quand la lueur est là
 

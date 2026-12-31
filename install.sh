@@ -6,7 +6,9 @@
 # - Installe avec uv (installé au besoin dans ~/.local/bin), sinon avec Python + venv + pip.
 # - Crée un raccourci « ReelCortex » : menu des applications (Linux, avec le logo) ou ~/Applications/ReelCortex.app (macOS).
 # - Peut être relancé sans risque (met à jour). Ne touche jamais à ton cerveau ni à tes réglages.
-# Variables : S2B_SOURCE (dossier, roue .whl ou URL à installer à la place du dépôt public),
+# Variables : S2B_VERSION (ex. 0.11.24 : installer cette version, même plus ancienne),
+#             S2B_DESINSTALLER=1 (retirer le programme et son raccourci; jamais le cerveau ni les réglages),
+#             S2B_SOURCE (dossier, roue .whl ou URL à installer à la place du dépôt public),
 #             S2B_LANGUE (fr | en), S2B_SANS_RACCOURCI=1, S2B_SANS_UV=1 (forcer pip).
 set -eu
 
@@ -31,6 +33,23 @@ telecharger() { # $1 = URL ; sortie standard
   else return 1; fi
 }
 
+# ---------- désinstaller : seulement ce que ce script a posé
+if [ -n "${S2B_DESINSTALLER:-}" ]; then
+  for f in "$(command -v uv 2>/dev/null || true)" "$HOME/.local/bin/uv" "$HOME/.cargo/bin/uv"; do
+    [ -n "$f" ] && [ -x "$f" ] && { "$f" tool uninstall "$PAQUET" 2>/dev/null || true; break; }
+  done
+  DONNEES="${XDG_DATA_HOME:-$HOME/.local/share}/reelcortex"
+  [ "$(uname -s)" = Darwin ] && DONNEES="$HOME/Library/Application Support/reelcortex-app"
+  if [ -d "$DONNEES/venv" ]; then  # l'environnement seulement, jamais le dossier au-dessus
+    [ "$(readlink "$HOME/.local/bin/s2b" 2>/dev/null || true)" = "$DONNEES/venv/bin/s2b" ] && rm -f "$HOME/.local/bin/s2b"
+    rm -rf "$DONNEES/venv"
+  fi
+  rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/applications/reelcortex.desktop"
+  [ "$(uname -s)" = Darwin ] && rm -rf "$HOME/Applications/ReelCortex.app"
+  dire "ReelCortex est désinstallé. Ton cerveau et tes réglages sont toujours là." "ReelCortex is uninstalled. Your brain and settings are still there."
+  exit 0
+fi
+
 # ---------- quoi installer
 if [ -n "${S2B_SOURCE:-}" ]; then
   SOURCE="$S2B_SOURCE"
@@ -41,12 +60,22 @@ if [ -n "${S2B_SOURCE:-}" ]; then
        SPEC="$SOURCE" ;;
   esac
 else
-  TAG=$(telecharger "$API_URL" 5 2>/dev/null | sed -n 's/.*"tag_name"[^"]*"\([^"]*\)".*/\1/p' | head -n 1 || true)
-  if [ -n "$TAG" ]; then
-    SPEC="$PAQUET @ $DEPOT_URL/archive/refs/tags/$TAG.zip"
-  else
-    SPEC="$PAQUET @ $DEPOT_URL/archive/refs/heads/main.zip"
-  fi
+  # une version précise, et le fichier publié de cette version, vérifié : jamais « l'état du dépôt en ce moment »
+  if [ -n "${S2B_VERSION:-}" ]; then TAG="v${S2B_VERSION#v}"
+  else TAG=$(telecharger "$API_URL" 15 2>/dev/null | sed -n 's/.*"tag_name"[^"]*"\([^"]*\)".*/\1/p' | head -n 1 || true); fi
+  printf '%s' "$TAG" | grep -Eq '^v[0-9]{1,4}(\.[0-9]{1,4}){1,3}([-+.][0-9A-Za-z.]{1,20})?$' || \
+    echec "la dernière version n'a pas pu être identifiée (Internet ou GitHub indisponible). Réessaie dans quelques minutes." \
+          "the latest version could not be identified (no Internet, or GitHub unavailable). Try again in a few minutes."
+  FICHIER="$PAQUET-${TAG#v}-py3-none-any.whl"
+  BASE="$DEPOT_URL/releases/download/$TAG"
+  TEMP=$(mktemp -d); trap 'rm -rf "$TEMP"' EXIT
+  SPEC="$TEMP/$FICHIER"
+  { telecharger "$BASE/$FICHIER" 300 > "$SPEC" && telecharger "$BASE/SHA256SUMS.txt" 60 > "$TEMP/SHA256SUMS.txt"; } || \
+    echec "téléchargement de la version $TAG impossible." "could not download version $TAG."
+  ATTENDU=$(grep -F "$FICHIER" "$TEMP/SHA256SUMS.txt" | head -n 1 | cut -d ' ' -f 1 || true)
+  if command -v sha256sum >/dev/null 2>&1; then RECU=$(sha256sum "$SPEC" | cut -d ' ' -f 1); else RECU=$(shasum -a 256 "$SPEC" | cut -d ' ' -f 1); fi
+  { [ -n "$ATTENDU" ] && [ "$ATTENDU" = "$RECU" ]; } || \
+    echec "le fichier reçu n'est pas celui attendu : rien n'a été installé." "the file received is not the expected one: nothing was installed."
 fi
 dire "reelcortex : installation depuis $SPEC" "reelcortex: installing from $SPEC"
 

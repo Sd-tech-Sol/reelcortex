@@ -17,11 +17,12 @@ import re
 from datetime import date
 from pathlib import Path
 
+from .ecriture import creer_si_libre, noms
 from . import lecture_images, lobes, recherche_ia
 from .config import Config
 from .fiches import lire_entete, slug
 from .langue import t
-from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau, normaliser
+from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau, normaliser, separer_transcription
 
 FICHIER = "partage_ia.json"
 VIDE = {"categories": [], "ecriture": [], "lobes": {}}
@@ -55,7 +56,7 @@ def lire(cfg: Config) -> dict:
         return json.loads(json.dumps(VIDE))
     cats = [c for c in d.get("categories", []) if isinstance(c, str) and c in cfg.categories]
     ecr = [c for c in d.get("ecriture", []) if isinstance(c, str) and c in cats]
-    connus = {l["id"] for l in lobes.lister(cfg)}
+    connus = {l["id"] for l in lobes.lister(cfg) if l.get("ia_peut_lire", True)}  # « local seulement » : jamais partagé
     lb = {}
     for ident, dossiers in (d.get("lobes") or {}).items():
         if ident in connus and isinstance(dossiers, list):
@@ -73,6 +74,9 @@ def regler(cfg: Config, categories=None, ecriture=None, lobes_partages=None) -> 
     if ecriture is not None:
         d["ecriture"] = list(ecriture)
     if lobes_partages is not None:
+        prives = [l["nom"] for l in lobes.lister(cfg) if lobes_partages.get(l["id"]) and not l.get("ia_peut_lire", True)]
+        if prives:
+            raise Refus(t("« {0} » est réglé « local seulement ». Change d'abord ce choix dans Réglages › Cerveaux.", prives[0]))
         d["lobes"] = dict(lobes_partages)
     d["ecriture"] = [c for c in d["ecriture"] if c in d["categories"]]  # écrire suppose lire
     f = _fichier(cfg)
@@ -113,7 +117,7 @@ def apercu(cfg: Config) -> dict:
         if l["id"] in p["lobes"]:
             lb.append({"lobe": l["id"], "nom": l["nom"],
                        "dossiers": "tout" if TOUT in p["lobes"][l["id"]] else p["lobes"][l["id"]]})
-    return {"cerveau": cfg.cerveau.name, "sujets": sujets, "lobes": lb,
+    return {"cerveau": cfg.cerveau.name if sujets else "", "sujets": sujets, "lobes": lb,
             "ecriture_possible": [c for c in p["ecriture"]],
             "modele_de_fiche": modele()}
 
@@ -196,7 +200,7 @@ def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000, debut: i
         if not _fiche_valide(cfg.cerveau, f):
             raise Refus("fiche introuvable")
         e, corps = lire_entete(f)
-        corps = re.sub(r"<details><summary>.*?</details>", "", corps, flags=re.S)  # transcription brute : pas utile
+        corps = separer_transcription(corps)[0]  # la transcription brute n'est jamais donnée
         return {"id": ident, "titre": e.get("titre", f.stem), "sujet": parties[0], "resume": e.get("resume", ""),
                 "mots_cles": e.get("mots_cles", []), "source": e.get("source", ""), "date_ajout": e.get("date_ajout", ""),
                 **_page(corps.strip(), debut, max_caracteres)}
@@ -257,10 +261,6 @@ def ajouter_fiche(cfg: Config, champs: dict, auteur: str) -> dict:
 
     dossier = cfg.cerveau / sujet
     dossier.mkdir(parents=True, exist_ok=True)
-    base = slug(titre)
-    nom, i = base, 2
-    while (dossier / f"{nom}.md").exists():
-        nom, i = f"{base}-{i}", i + 1
     entete = {"titre": titre, "type": genre, "categorie": sujet, "resume": resume,
               "tags": sorted({slug(m, 40) for m in mots if slug(m, 40) != "fiche"}), "mots_cles": mots,
               "aliases": synonymes, "questions": questions, "quantites_estimees": False,
@@ -268,8 +268,8 @@ def ajouter_fiche(cfg: Config, champs: dict, auteur: str) -> dict:
               "date_ajout": date.today().isoformat()}
     lignes = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in entete.items()] + ["---", "",
               f"# {titre}", "", f"> {resume}", "", contenu, "", "---", "", f"*Fiche ajoutée par {auteur}.*"]
-    f = dossier / f"{nom}.md"
-    f.write_text("\n".join(lignes) + "\n", encoding="utf-8")
+    f = next(x for nom in noms(slug(titre), ".md")  # nom libre pris d'un seul coup, même face à l'apprentissage en cours
+             if creer_si_libre(x := dossier / nom, "\n".join(lignes) + "\n"))
     idx = Index(cfg.interne / "index.sqlite")
     try:
         idx.ajouter(cfg.cerveau, f)

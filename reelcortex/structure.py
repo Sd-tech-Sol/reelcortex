@@ -1,9 +1,13 @@
 """Création du cerveau (dossiers + modes d'emploi) et mise à jour de l'index global et du journal."""
 from __future__ import annotations
 
+import os
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
+from .ecriture import creer_si_libre, remplacer
 from .fiches import lire_entete
 from .recherche import fiches_du_cerveau
 
@@ -144,7 +148,7 @@ def initialiser(cerveau: Path, categories: dict[str, str]) -> None:
         f = cerveau / rel
         f.parent.mkdir(parents=True, exist_ok=True)
         if not f.exists():
-            f.write_text(contenu, encoding="utf-8")
+            remplacer(f, contenu)
 
     creer(LIENS, ENTETE_LIENS)
     creer(JOURNAL, "# Journal de traitement\n\n| Date | Statut | Fiche | Source |\n|---|---|---|---|\n")
@@ -162,14 +166,49 @@ def lire_liens_a_traiter(cerveau: Path) -> str:
     return f.read_text(encoding="utf-8") if f.exists() else ""
 
 
-def vider_liens_a_traiter(cerveau: Path) -> None:
-    (cerveau / LIENS).write_text(ENTETE_LIENS, encoding="utf-8")
+@contextmanager
+def liens_a_traiter(cerveau: Path):
+    """Donne le texte des liens à apprendre, puis retire du fichier seulement ce qui a été lu (TASK-133).
+
+    Le fichier est d'abord mis de côté : un lien collé pendant la lecture va dans un fichier neuf, gardé tel quel. Une
+    ligne sans lien reconnu y retourne. Si tout s'arrête au milieu, le fichier mis de côté est repris à la fois suivante."""
+    from .liens import liens_dans_texte
+
+    f = cerveau / LIENS
+    pris = f.with_name(".liens-en-lecture.md")
+    texte = ""
+    if pris.exists():
+        texte = pris.read_text(encoding="utf-8", errors="replace") + "\n"
+    if f.exists():
+        nouveau = f.read_text(encoding="utf-8", errors="replace")
+        if liens_dans_texte(nouveau):
+            if texte:
+                remplacer(pris, texte + nouveau)
+                avant = nouveau
+                nouveau = f.read_text(encoding="utf-8", errors="replace")
+                remplacer(f, ENTETE_LIENS + (nouveau[len(avant):] if nouveau.startswith(avant) else ""))
+            else:
+                try:
+                    os.replace(f, pris)
+                except PermissionError:  # ouvert dans un autre programme : on y revient au prochain passage
+                    yield ""
+                    return
+            texte = pris.read_text(encoding="utf-8", errors="replace")
+    yield texte
+    if not pris.exists():
+        return
+    entete = set(ENTETE_LIENS.splitlines())
+    reste = [l for l in texte.splitlines() if l.strip() and l not in entete and not liens_dans_texte(l)]
+    if not creer_si_libre(f, ENTETE_LIENS + "".join(x + "\n" for x in reste)) and reste:
+        with open(f, "a", encoding="utf-8") as fh:  # un nouveau fichier est arrivé entre-temps : on complète le sien
+            fh.write("\n" + "".join(x + "\n" for x in reste))
+    pris.unlink(missing_ok=True)
 
 
 def journaliser(cerveau: Path, statut: str, fiche: str, source: str) -> None:
     f = cerveau / JOURNAL
     if not f.exists():
-        f.write_text("# Journal de traitement\n\n| Date | Statut | Fiche | Source |\n|---|---|---|---|\n", encoding="utf-8")
+        remplacer(f, "# Journal de traitement\n\n| Date | Statut | Fiche | Source |\n|---|---|---|---|\n")
     lien = f"[{Path(fiche).stem}](../{fiche})" if fiche else ""
     with open(f, "a", encoding="utf-8") as fh:
         fh.write(f"| {datetime.now():%Y-%m-%d %H:%M} | {statut} | {lien} | {source.replace('|', '%7C')} |\n")
@@ -185,7 +224,7 @@ def ecrire_echecs(cerveau: Path, echecs) -> None:
               "à la main et dépose-la dans `02_VIDEOS_DEPOSEES_ICI`.", ""]
     for e in echecs:
         lignes += [f"## {e['source']}", f"- Essais : {e['essais']} — dernier : {e['traite_le']}", f"- Erreur : {e['erreur']}", ""]
-    f.write_text("\n".join(lignes), encoding="utf-8")
+    remplacer(f, "\n".join(lignes))
 
 
 def regenerer_index(cerveau: Path, categories: dict[str, str]) -> int:
@@ -205,7 +244,7 @@ def regenerer_index(cerveau: Path, categories: dict[str, str]) -> int:
         lignes.append(f"## {cat} ({len(items)})")
         lignes.append("")
         for titre, rel, resume in items:
-            lignes.append(f"- [{titre}]({rel.replace(' ', '%20')})" + (f" — {resume}" if resume else ""))
+            lignes.append(f"- [{titre}]({quote(rel)})" + (f" — {resume}" if resume else ""))
         lignes.append("")
-    (cerveau / INDEX).write_text("\n".join(lignes), encoding="utf-8")
+    remplacer(cerveau / INDEX, "\n".join(lignes))
     return total

@@ -22,8 +22,9 @@
       if (err && err.name === 'TypeError') {
         try {
           const l = JSON.parse(localStorage.getItem('s2b-liens-attente') || '[]');
+          if (l.length >= 200) throw new Error('plein');  // jamais en effacer un pour en garder un autre
           l.push({ texte: brut, date: new Date().toISOString() });
-          localStorage.setItem('s2b-liens-attente', JSON.stringify(l.slice(-200)));
+          localStorage.setItem('s2b-liens-attente', JSON.stringify(l));
           msg.className = 'ok'; msg.textContent = T.attente; return;
         } catch { /* stockage refusé : on dit l'erreur */ }
       }

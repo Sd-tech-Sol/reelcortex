@@ -102,12 +102,16 @@ def lire(chemin: Path, dossier: Path, max_images: int = 16) -> tuple[Video, Text
         titre = str(meta.get("/Title") or "").strip() or titre
         auteur = str(meta.get("/Author") or "").strip()
         total, empreintes = 0, []
+        lu_jusqua = MAX_PAGES if pages > MAX_PAGES else 0
         for n, page in enumerate(lecteur.pages[:MAX_PAGES], 1):
             texte = _propre(page.extract_text() or "")
             if texte and total < MAX_CARACTERES:
                 segments.append((n, n, texte)); total += len(texte)
+            elif texte:
+                lu_jusqua = lu_jusqua or n - 1
             _images_pdf(page, n, dossier, empreintes, images)
     else:
+        lu_jusqua = 0
         interne = "word/document.xml" if ext == ".docx" else "content.xml"
         with zipfile.ZipFile(chemin) as z:
             info = z.getinfo(interne)
@@ -131,5 +135,5 @@ def lire(chemin: Path, dossier: Path, max_images: int = 16) -> tuple[Video, Text
         images = [images[int(i * pas)] for i in range(max_images)]
     texte = TexteDocument(texte="\n".join(s for _, _, s in segments), langue="", segments=segments)
     video = Video(chemin=chemin, titre=titre, auteur=auteur, duree=0.0, url=str(chemin),
-                  extra={"document": True, "pages": pages})
+                  extra={"document": True, "pages": pages, **({"lu_jusqua": lu_jusqua} if lu_jusqua else {})})
     return video, texte, images

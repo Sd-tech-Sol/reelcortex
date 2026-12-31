@@ -24,13 +24,14 @@ from typing import Callable
 from . import lobes
 from .config import Config
 from .fiches import lire_entete
-from .recherche import MOTS_VIDES, Index, nettoyer_extrait, normaliser
+from .recherche import MOTS_VIDES, Index, est_fiche, nettoyer_extrait, normaliser, separer_transcription
 
 VIDES = MOTS_VIDES | set(
     "c d l m n s t y ai as ont ete etait etais suis es est sont etre il elle on nous tu me te lui moi toi quand ou "
     "cette cet mettons deja plus tres dit dire was is are did does do my i when where which who in at for and or".split())
 MAX_MOTS = 12
 VOISINAGE = 12
+MAX_LUS = 3000
 TECHNIQUES = {".py", ".js", ".ts", ".json", ".jsonl", ".csv", ".tsv", ".log", ".ps1", ".psm1", ".cmd", ".bat", ".sh",
               ".xml", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".css", ".sql"}
 _DOSSIER_SECOND = re.compile(r"^(archives?|backups?|sauvegardes?|tmp|temp|cache|logs?|manifests?|exports?|node_modules)$")
@@ -83,8 +84,9 @@ def _poids_document(chemin: str, mots: list[str]) -> float:
 
 
 def _classer(db, table: str, poids_bm25: str, mots: list[str], permis: Callable[[str], bool],
-             par_chemin: bool) -> list[dict]:
-    """Tous les documents permis qui répondent à au moins un mot, du meilleur au moins bon."""
+             par_chemin: bool, colonnes: str) -> list[dict]:
+    """Tous les documents permis qui répondent à au moins un mot, du meilleur au moins bon. `colonnes` : les seules
+    consultées (la transcription des vidéos n'en fait jamais partie, TASK-134)."""
     chemins = {rowid: chemin for rowid, chemin in db.execute(f"SELECT rowid, chemin FROM {table}") if permis(chemin)}
     if not chemins:
         return []
@@ -94,7 +96,7 @@ def _classer(db, table: str, poids_bm25: str, mots: list[str], permis: Callable[
     for mot in mots:
         la = {}
         for rowid, x in db.execute(f"SELECT rowid, bm25({table}, {poids_bm25}) FROM {table} WHERE {table} MATCH ?",
-                                   (_expression(mot),)):
+                                   (f"{{{colonnes}}} : ({_expression(mot)})",)):
             if rowid in chemins:
                 la[rowid] = max(0.0, -x)
         au_titre = {rowid for rowid, in db.execute(f"SELECT rowid FROM {table} WHERE {table} MATCH ?",
@@ -114,7 +116,8 @@ def _classer(db, table: str, poids_bm25: str, mots: list[str], permis: Callable[
     paires = [(a, b) for i, a in enumerate(mots) for b in mots[i + 1:i + 4]]
     proches: dict[int, float] = {}
     for a, b in paires:
-        for rowid, in db.execute(f"SELECT rowid FROM {table} WHERE {table} MATCH ?", (_voisins(a, b),)):
+        for rowid, in db.execute(f"SELECT rowid FROM {table} WHERE {table} MATCH ?",
+                                 (" OR ".join(f"{{{colonnes}}} : {x}" for x in _voisins(a, b).split(" OR ")),)):
             proches[rowid] = proches.get(rowid, 0.0) + poids_mots[a] * poids_mots[b]
     toutes = sum(poids_mots[a] * poids_mots[b] for a, b in paires)
     entier, meilleur = sum(poids_mots.values()), max(somme.values()) or 1.0
@@ -129,11 +132,17 @@ def _classer(db, table: str, poids_bm25: str, mots: list[str], permis: Callable[
     return sortie
 
 
-def _sans_copies(db, table: str, lignes: list[dict], voulu: int, regrouper: bool) -> list[dict]:
-    """Les `voulu` premiers. `regrouper` (lobes) : un même texte n'y est qu'une fois, avec le compte de ses copies."""
+def _sans_copies(lignes: list[dict], voulu: int, regrouper: bool, lire: Callable[[dict], str | None]) -> list[dict]:
+    """Les `voulu` premiers. `lire` rend le texte ACTUEL du document, ou None s'il n'existe plus, n'est plus permis ou ne
+    répond plus : il est alors écarté (TASK-134). `regrouper` (lobes) : un même texte n'y est qu'une fois, avec le compte
+    de ses copies; on descend dans la liste jusqu'à avoir assez de textes DIFFÉRENTS."""
     vus, gardes = {}, []
-    for r in lignes[:voulu * 8 if regrouper else voulu]:
-        corps = db.execute(f"SELECT corps FROM {table} WHERE rowid = ?", (r["rowid"],)).fetchone()[0] or ""
+    for i, r in enumerate(lignes[:MAX_LUS]):
+        if len(gardes) >= voulu and (not regrouper or i >= voulu * 8):
+            break
+        corps = lire(r)
+        if corps is None:
+            continue
         cle = hashlib.sha1((" ".join(corps.split()) or PurePosixPath(r["chemin"]).name).encode("utf-8", "replace")).digest()
         if regrouper and cle in vus:
             vus[cle]["copies"] = vus[cle].get("copies", 0) + 1
@@ -141,15 +150,38 @@ def _sans_copies(db, table: str, lignes: list[dict], voulu: int, regrouper: bool
         if len(gardes) >= voulu:
             continue
         vus[cle] = r
-        r["debut"] = " ".join(corps[:400].split())[:200]
+        r["texte"] = corps
         gardes.append(r)
     return gardes
 
 
-def _extrait(db, table: str, colonne: int, mots: list[str], r: dict) -> str:
-    x = db.execute(f"SELECT snippet({table}, {colonne}, '', '', ' … ', 28) FROM {table} WHERE {table} MATCH ? AND rowid = ?",
-                   (" OR ".join(_expression(m) for m in mots), r["rowid"])).fetchone()
-    return " ".join((x[0] if x and x[0] else r["debut"]).split())
+def _position(texte: str, mots: list[str]) -> int:
+    """Où commence le premier mot trouvé dans ce texte (normalisé, même longueur que l'original), ou -1."""
+    trouves = []
+    for mot in mots:
+        formes, debut = _formes(mot)
+        for f in formes:
+            m = re.search(rf"(?<!\w){re.escape(f)}" + ("" if debut else r"(?!\w)"), texte)
+            if m:
+                trouves.append(m.start())
+    return min(trouves, default=-1)
+
+
+def _pareil(texte: str) -> str:
+    """Normalisé caractère par caractère, pour garder les positions."""
+    return "".join((normaliser(c) or " ")[0] for c in texte)
+
+
+def _extrait(texte: str, mots: list[str]) -> str:
+    """Un passage du texte actuel autour du premier mot trouvé; sinon le début."""
+    texte = " ".join(texte.split())
+    p = _position(_pareil(texte), mots)
+    if p < 0:
+        return texte[:200]
+    d = max(0, p - 90)
+    if d:
+        d = texte.find(" ", d, p) + 1 or d
+    return ("… " if d else "") + texte[d:d + 240].rsplit(" ", 1)[0] + (" …" if len(texte) > d + 240 else "")
 
 
 def rechercher(cfg: Config, requete: str, n: int, categories: list[str], ids_lobes: list[str],
@@ -162,14 +194,26 @@ def rechercher(cfg: Config, requete: str, n: int, categories: list[str], ids_lob
         idx = Index(cfg.interne / "index.sqlite")
         try:
             cats = set(categories)
-            lignes = _classer(idx.db, "fiches", "0, 10.0, 5.0, 4.0, 1.0", mots, lambda c: c.split("/")[0] in cats, False)
+            lignes = _classer(idx.db, "fiches", "0, 10.0, 5.0, 4.0, 1.0, 0, 0, 0", mots, lambda c: c.split("/")[0] in cats, False,
+                              "titre mots questions corps")
+
+            def lire_fiche(r: dict) -> str | None:
+                if not est_fiche(cfg.cerveau, r["chemin"]):
+                    return None
+                try:
+                    e, corps = lire_entete(cfg.cerveau / r["chemin"])
+                except OSError:
+                    return None
+                r["entete"], corps = e, nettoyer_extrait(separer_transcription(corps)[0])
+                tout = " ".join(map(str, (e.get("titre"), e.get("mots_cles"), e.get("aliases"), e.get("tags"), e.get("questions"), corps)))
+                return corps if _position(_pareil(tout), mots) >= 0 else None
             trouves.append({"cerveau": cfg.cerveau.name, "documents": len(lignes)})
-            gardes = _sans_copies(idx.db, "fiches", lignes, n, False)
+            gardes = _sans_copies(lignes, n, False, lire_fiche)
             for r in gardes:
-                e = _entete(cfg.cerveau / r["chemin"])
+                e = r["entete"]
                 r["rendu"] = {"id": f"fiche:{r['chemin']}", "titre": e.get("titre") or Path(r["chemin"]).stem,
                               "sujet": r["chemin"].split("/")[0], "resume": str(e.get("resume") or ""),
-                              "extrait": nettoyer_extrait(_extrait(idx.db, "fiches", 4, mots, r))}
+                              "extrait": _extrait(r["texte"], mots)}
             sources.append(gardes)
         finally:
             idx.db.close()
@@ -178,14 +222,14 @@ def rechercher(cfg: Config, requete: str, n: int, categories: list[str], ids_lob
             continue
         db = lobes._base(cfg, l["id"])
         try:
-            lignes = _classer(db, "textes", "0, 8.0, 1.0", mots, lambda c, i=l["id"]: permis(i, c), True)
+            lignes = _classer(db, "textes", "0, 8.0, 1.0", mots, lambda c, i=l["id"]: permis(i, c), True, "titre corps")
             trouves.append({"cerveau": l["nom"], "documents": len(lignes)})
-            gardes = _sans_copies(db, "textes", lignes, n, True)
+            gardes = _sans_copies(lignes, n, True, lambda r, l=l, db=db: lobes.texte_actuel(cfg, l, db, r["chemin"]))
             for r in gardes:
                 titre = db.execute("SELECT titre FROM textes WHERE rowid = ?", (r["rowid"],)).fetchone()[0]
                 r["rendu"] = {"id": f"lobe:{l['id']}:{r['chemin']}", "titre": titre, "sujet": l["nom"],
                               "dossier": r["chemin"].rpartition("/")[0],
-                              "resume": "", "extrait": _extrait(db, "textes", 2, mots, r)}
+                              "resume": "", "extrait": _extrait(r["texte"], mots)}
             sources.append(gardes)
         finally:
             db.close()
@@ -209,9 +253,3 @@ def _partager_les_places(sources: list[list[dict]], n: int) -> list[dict]:
     reste = sorted((r for s in sources for r in s if id(r) not in pris), key=lambda r: -r["note"])
     return sorted(reserves + reste[:n - len(reserves)], key=lambda r: -r["note"])
 
-
-def _entete(f: Path) -> dict:
-    try:
-        return lire_entete(f)[0]
-    except OSError:
-        return {}

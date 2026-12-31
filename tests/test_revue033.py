@@ -63,7 +63,7 @@ def test_videos_deposees_rangees_sans_ecraser(cerveau):
     (depot / "astuce.mp4").write_bytes(b"\x00video")
     pipeline.traiter_un(str(depot / "astuce.mp4"), cerveau, Factice(), Index(cerveau.interne / "index.sqlite"),
                         progres=lambda e, t: None)
-    assert (ranges / "astuce.mp4").read_bytes() == b"ancienne" and (ranges / "astuce-1.mp4").is_file()
+    assert (ranges / "astuce.mp4").read_bytes() == b"ancienne" and (ranges / "astuce-2.mp4").is_file()
 
 
 def test_extrait_de_recherche_en_texte_clair():

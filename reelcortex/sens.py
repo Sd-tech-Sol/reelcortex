@@ -84,6 +84,23 @@ def modele_pret() -> bool:
         return False
 
 
+def _sha(f: Path) -> str:
+    h = hashlib.sha256()
+    with f.open("rb") as x:
+        while morceau := x.read(1 << 20):
+            h.update(morceau)
+    return h.hexdigest()
+
+
+def verifier_modele() -> None:
+    """Un fichier qui n'a pas l'empreinte attendue est mis de côté, jamais chargé : l'interface redit « modèle absent »."""
+    d = dossier_modele()
+    for nom, (_, _, sha) in FICHIERS.items():
+        if _sha(d / nom) != sha:
+            os.replace(d / nom, d / f"{nom}.abime")
+            raise ValueError(t("Le modèle gardé sur l’ordinateur est abîmé : il a été mis de côté. Décoche, puis recoche pour le télécharger."))
+
+
 def actif(cfg: Config) -> bool:
     return bool((cfg.data.get("recherche") or {}).get("par_le_sens"))
 
@@ -125,7 +142,7 @@ def recuperer(progres: Callable[[int], None], ouvrir=urllib.request.urlopen) -> 
     total, fait = sum(o for _, o, _ in FICHIERS.values()), 0
     for nom, (adresse, octets, sha) in FICHIERS.items():
         cible = d / nom
-        if cible.is_file() and cible.stat().st_size == octets:
+        if cible.is_file() and cible.stat().st_size == octets and _sha(cible) == sha:
             fait += octets
             continue
         partiel, empreinte, recu = d / f"{nom}.{os.getpid()}.part", hashlib.sha256(), 0
@@ -167,6 +184,7 @@ class Encodeur:
         from tokenizers import Tokenizer
 
         d, options = dossier_modele(), ort.SessionOptions()
+        verifier_modele()  # le fichier gardé sur le disque a pu être abîmé ou remplacé depuis son téléchargement
         options.intra_op_num_threads = max(1, (os.cpu_count() or 2) // 2)  # la moitié des cœurs : l'ordi reste utilisable
         options.log_severity_level = 3
         mots = Tokenizer.from_file(str(d / "mots.json"))
@@ -408,10 +426,10 @@ def chercher(cfg: Config, requete: str, n: int = 30, categorie: str | None = Non
     proches viennent APRÈS toutes les autres et portent `moins: True` : l'interface les montre à part, plus discrètes."""
     index = Index(cfg.interne / "index.sqlite")
     try:
-        lignes, tous = index.chercher_detail(requete, n=max(n, 100), categorie=categorie)
-        lignes = [r for r in lignes if permis(r["chemin"])]
+        lignes, tous = index.chercher_detail(requete, n=max(n, 100), categorie=categorie, permis=permis)
         if not (actif(cfg) and modele_pret()) and encodeur is None:
-            return lignes[:n]
+            # sans le sens non plus, on ne laisse pas croire qu'une fiche qui n'a qu'un des mots répond à toute la question
+            return lignes[:n] if tous else [r | {"moins": True} for r in lignes[:n]]
         utiles = [m for m in re.findall(r"\w+", normaliser(requete)) if m not in MOTS_VIDES and len(m) > 1]
         if len("".join(utiles)) < 4:
             return lignes[:n]

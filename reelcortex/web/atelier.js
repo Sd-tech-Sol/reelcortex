@@ -75,7 +75,10 @@
           resultat.textContent = '';
           toast(_t("Moteur choisi : {0}", m.titre));
           if (apresChoix) apresChoix(m.nom);
-        } catch (e) { toast(_t("Impossible : {0}", e.message), ROUGE); }
+        } catch (e) {
+          boite.querySelectorAll('input[type="radio"]').forEach((x) => { x.checked = x.value === r.valeurs['moteur.nom']; });
+          resultat.className = 'resultat-test ko'; resultat.textContent = _t("Impossible : {0}", e.message);
+        }
       });
       boite.appendChild(carte);
     });
@@ -143,6 +146,7 @@
       else if (e.en_marche) texte.textContent = dl.erreur ? _t('Le téléchargement s’est arrêté : {0}. Tu peux réessayer.', dl.erreur) : _t('Ollama est lancé. Il reste à télécharger le modèle qui écrit les fiches.');
       else if (e.installe) texte.textContent = _t('Ollama est installé mais pas lancé : ouvre l’application Ollama, puis clique sur « Vérifier à nouveau ».');
       else texte.textContent = _t('Ollama n’est pas encore installé. Installe-le depuis son site officiel (gratuit), puis clique sur « Vérifier à nouveau ».');
+      if (e.ailleurs) texte.textContent += ` ${_t('Attention : il est sur un autre ordinateur ({0}). Tes images et tes textes y sont envoyés.', e.ailleurs)}`;
       suivre(dl.actif || !e.en_marche);  // on suit pendant le téléchargement, ou en attendant qu'Ollama démarre
     }
     telecharger.addEventListener('click', async () => {
@@ -227,7 +231,7 @@
         m.addEventListener('change', () => sauver(`${moteur}.modele${suffixe}`, m.value.trim()));
         const e = document.createElement('select');
         EFFORTS.filter(([v]) => moteur === 'claude_code' || v !== 'max').forEach(([v, t]) => e.appendChild(new Option(t, v)));
-        e.value = r.valeurs[`${moteur}.effort${suffixe}`] || '';
+        e.value = r.valeurs[`${moteur}.effort${suffixe}`] || ''; e.setAttribute('aria-label', _t('Niveau de réflexion : {0}, {1}', nom, lib)); m.setAttribute('aria-label', _t('Modèle : {0}, {1}', nom, lib));
         e.addEventListener('change', () => sauver(`${moteur}.effort${suffixe}`, e.value));
         ligne.append(m, e);
         g.appendChild(ligne);
@@ -717,7 +721,7 @@
     const blocs = [etapesTri(s.phase === 'classement' ? 2 : 1), scene, fil];
     if (r.continu) blocs.push(elt('p', 'bandeau-continu', _t("Mode continu : les vidéos sûres partent à l’apprentissage au fil du classement. {0}", r.revoir_seuls ? _t("{0} « à revoir » t’attendent déjà.", r.revoir_seuls) : '')));
     if (r.continu && r.revoir_seuls) {
-      const dec = elt('button', 'bouton petit', _t("🃏 Décider les {0} « à revoir » maintenant", r.revoir_seuls));
+      const dec = elt('button', 'bouton petit', r.revoir_seuls > 1 ? _t("Décider les {0} « à revoir » maintenant", r.revoir_seuls) : _t("Décider la vidéo « à revoir » maintenant"));
       dec.addEventListener('click', () => deciderRevoirContinu(d));
       blocs.push(dec);
     }
@@ -729,7 +733,7 @@
       ligne.appendChild(p);
       if (!r.continu) {
         const cont = elt('button', 'bouton petit principal', _t('Commencer à apprendre pendant le tri'));
-        cont.title = _t('Les vidéos que l’IA met dans « garder » (et « écarter ») partent tout de suite. Tu décideras les « à revoir » pendant que ça apprend.');
+        cont.title = _t('Les vidéos que l’IA met dans « garder » (et « écarter ») partent tout de suite. Tu décideras les « à revoir » pendant l’apprentissage.');
         cont.addEventListener('click', async () => {
           try { const res = await envoyer('/api/tri/appliquer_surs', { continu: true }); toast(_t("Mode continu : {0} vidéo(s) déjà en apprentissage; les prochaines partiront au fil du classement.", res.gardes), VERT, true); chargerFile(); fenetreTri(); }
           catch (e) { toast(e.message, ROUGE); }
@@ -797,10 +801,17 @@
       b.addEventListener('click', () => { triOnglet = k; triPage = 60; vueDecisionTri(d); });
       onglets.appendChild(b);
     });
-    let els = [];
+    // une seule lecture pour la liste, le compte et les boutons : ils disent toujours la même chose. Ratée : aucun bouton.
+    let els = [], tousEls = [];
     try {
-      els = (await lire(triOnglet === 'decides' ? '/api/tri/elements?decides=1' : triOnglet === 'deja' ? '/api/tri/elements?ecartes=1' : `/api/tri/elements?verdict=${triOnglet}`)).elements;
-    } catch (e) { toast(e.message, ROUGE); }
+      const u = triOnglet === 'decides' ? '/api/tri/elements?decides=1' : triOnglet === 'deja' ? '/api/tri/elements?ecartes=1' : '/api/tri/elements';
+      tousEls = (await lire(u)).elements;
+      els = u.includes('?') ? tousEls : tousEls.filter((x) => x.verdict === triOnglet);
+    } catch (e) {
+      const re = elt('button', 'bouton principal', _t('Réessayer')); re.addEventListener('click', () => vueDecisionTri(d));
+      ouvrirFenetre(_t('Tri terminé : à valider'), [onglets, elt('p', 'resultat-test ko', _t('La liste n’a pas pu être lue : {0}. Rien n’a été appliqué.', e.message)), re], true);
+      return;
+    }
     const grille = elt('div', 'grille-tri');
     const deja = triOnglet === 'deja' || triOnglet === 'decides';
     els.slice(0, triPage).forEach((x) => grille.appendChild(triOnglet === 'decides' ? carteDecidee(x) : carteTri(x, deja)));
@@ -811,7 +822,7 @@
       tout.addEventListener('click', () => choisirTri(els.map((x) => x.source), 'garder', d));
       const rien = elt('button', 'bouton petit', _t('Tout écarter dans cet onglet'));
       rien.addEventListener('click', () => choisirTri(els.map((x) => x.source), 'ecarter', d));
-      const une = elt('button', 'bouton petit principal', _t("🃏 Décider une à une ({0})", els.length));
+      const une = elt('button', 'bouton petit principal', _t("Décider une à une ({0})", els.length));
       une.addEventListener('click', () => decideUneAUne(els, d, triOnglet));
       masse.prepend(une);
       masse.append(tout, rien);
@@ -824,8 +835,6 @@
       blocs.push(plus);
     }
     if (!deja) {
-      let tousEls = [];
-      try { tousEls = (await lire('/api/tri/elements')).elements; } catch { /* rien */ }
       const gardes = tousEls.filter((x) => x.garde).length;
       const moyenne = (fileCourante && fileCourante.ouvrier && fileCourante.ouvrier.moyenne_s) || 90;
       const pied = elt('div', 'pied-tri');
@@ -905,7 +914,7 @@
     boutons.append(bNon, bAnnuler, bOui);
     const aide = elt('p', 'petit-texte une-aide', _t('Clavier : ← écarter · → garder · Retour arrière pour annuler. Ou glisse la carte.'));
     zone.append(barre, compteur, scene, boutons, aide);
-    if (continu) zone.prepend(elt('p', 'bandeau-continu', _t('Pendant que ça apprend : chaque « garder » part tout de suite à l’apprentissage, chaque « écarter » est mis de côté (récupérable).')));
+    if (continu) zone.prepend(elt('p', 'bandeau-continu', _t('Pendant l’apprentissage : chaque « garder » part tout de suite à l’apprentissage, chaque « écarter » est mis de côté (récupérable).')));
     const retour = elt('button', 'bouton petit', _t('← Retour à la grille'));
     retour.addEventListener('click', () => { quitterUneAUne(); vueDecisionTri(d); });
     const piedRetour = elt('div', 'ligne-boutons fin'); piedRetour.appendChild(retour);
@@ -1122,8 +1131,8 @@
     if (r.continu) txt.appendChild(elt('div', 'petit-texte', _t('Mode continu : les vidéos sûres partent à l’apprentissage au fil du tri.')));
     const lb = elt('div', 'ligne-boutons');
     if (r.revoir_seuls && (r.continu || !d.actif)) {
-      const dec = elt('button', 'bouton petit principal', _t("🃏 Décider les {0} « à revoir »", r.revoir_seuls));
-      dec.title = _t('Pendant que ça apprend : chaque décision part tout de suite.');
+      const dec = elt('button', 'bouton petit principal', r.revoir_seuls > 1 ? _t("Décider les {0} « à revoir »", r.revoir_seuls) : _t("Décider la vidéo « à revoir »"));
+      dec.title = _t('Pendant l’apprentissage : chaque décision part tout de suite.');
       dec.addEventListener('click', async () => {
         if (!r.continu) { try { await envoyer('/api/tri/appliquer_surs', { continu: true }); chargerFile(); } catch (e) { toast(e.message, ROUGE); return; } }
         deciderRevoirContinu(d);
@@ -1586,20 +1595,35 @@
   // ================================================================ réglages
   const TRANSCRIPTION = [['tiny', _t('Très rapide, peu précise')], ['base', _t('Rapide')], ['small', _t('Bon compromis (conseillé)')],
     ['medium', _t('Précise, plus lente')], ['large-v3', _t('Très précise, lente (carte graphique conseillée)')], ['turbo', _t('Précise et rapide (carte graphique)')]];
+  // Un réglage refusé revient à sa valeur enregistrée, et l'erreur reste écrite à côté (TASK-135) : avant, la case restait
+  // comme on l'avait laissée alors que rien n'était changé.
+  const enregistre = new WeakMap(); let reglageTouche = null;
+  const retenir = (c) => enregistre.set(c, c.type === 'checkbox' || c.type === 'radio' ? c.checked : c.value);
+  const remettre = (c) => { if (!enregistre.has(c)) return; if (c.type === 'checkbox' || c.type === 'radio') c.checked = enregistre.get(c); else c.value = enregistre.get(c); };
+  function erreurReglage(c, texte) {
+    const l = c.closest('label') || c; let m = l.nextElementSibling;
+    if (!m || !m.classList.contains('erreur-reglage')) { if (!texte) return; m = elt('p', 'resultat-test ko erreur-reglage'); m.setAttribute('role', 'alert'); l.after(m); }
+    if (texte) m.textContent = texte; else m.remove();
+  }
+  $('#reglages-contenu').addEventListener('change', (e) => { reglageTouche = e.target; }, true);
   async function chargerReglages() {
     const z = $('#reglages-contenu');
     if (window.S2BAppareils && window.S2BAppareils.distant) { window.S2BAppareils.reglagesTelephone(z); return; }  // ceux du téléphone
     let r;
     try { r = await lire('/api/reglages'); } catch (e) { z.replaceChildren(elt('p', 'resultat-test ko', e.message)); return; }
     const sauver = async (cle, valeur) => {
-      try { await envoyer('/api/reglages', { [cle]: valeur }); r.valeurs[cle] = valeur; toast(_t('Enregistré'), VERT); }
-      catch (e) { toast(_t("Impossible : {0}", e.message), ROUGE); }
+      const c = reglageTouche; reglageTouche = null;  // la commande qu'on vient de changer
+      try { await envoyer('/api/reglages', { [cle]: valeur }); r.valeurs[cle] = valeur; if (c) { retenir(c); erreurReglage(c, ''); } toast(_t('Enregistré'), VERT); return true; }
+      catch (e) {
+        if (c) { remettre(c); erreurReglage(c, _t('Pas enregistré : {0}. Le réglage d’avant est toujours en place.', e.message)); }
+        toast(_t("Impossible : {0}", e.message), ROUGE); return false;
+      }
     };
     const section = (titre, texte) => { const s = elt('section', 'reglage'); s.appendChild(elt('h2', 'sous-titre', titre)); if (texte) s.appendChild(elt('p', 'petit-texte', texte)); return s; };
 
     // Langue (réglage de l'usager, pas du cerveau) : les deux noms sont toujours écrits dans leur langue
     const sLangue = section('Language · Langue', null);
-    const selLangue = document.createElement('select'); selLangue.className = 'champ-texte';
+    const selLangue = document.createElement('select'); selLangue.className = 'champ-texte'; selLangue.setAttribute('aria-label', 'Language · Langue');
     const LG = window.S2B_LANGUE || { choix: 'auto', systeme: 'en' };
     [['auto', `${_t('Automatique (langue du système)')} — ${LG.systeme === 'fr' ? 'Français' : 'English'}`], ['en', 'English'], ['fr', 'Français']]
       .forEach(([v, lib]) => selLangue.appendChild(new Option(lib, v)));
@@ -1656,7 +1680,7 @@
     const sTrans = section(_t('Transcription de la voix'), _t('Plus précis = plus lent. Sans carte graphique NVIDIA, reste sur « small » ou moins.'));
     const choixT = document.createElement('select');
     TRANSCRIPTION.forEach(([v, t]) => { const o = new Option(`${v} — ${t}`, v); choixT.appendChild(o); });
-    choixT.value = r.valeurs['transcription.modele_whisper'];
+    choixT.value = r.valeurs['transcription.modele_whisper']; choixT.setAttribute('aria-label', _t('Transcription de la voix'));
     choixT.addEventListener('change', () => sauver('transcription.modele_whisper', choixT.value));
     sTrans.appendChild(choixT);
 
@@ -1733,9 +1757,9 @@
     });
     const retirer = elt('button', 'bouton petit rouge', _t('Ne plus utiliser ces cookies'));
     retirer.hidden = !r.cookies;
-    retirer.addEventListener('click', async () => { await sauver('video.cookies_fichier', ''); statut.className = 'resultat-test'; statut.textContent = _t('Aucun fichier de cookies.'); retirer.hidden = true; });
+    retirer.addEventListener('click', async () => { if (!await sauver('video.cookies_fichier', '')) return; statut.className = 'resultat-test'; statut.textContent = _t('Aucun fichier de cookies.'); retirer.hidden = true; });
     const nav = document.createElement('select');
-    [['', _t('Pas de navigateur (fichier seulement)')], ['firefox', _t('Firefox (marche le mieux sous Windows)')], ['chrome', 'Chrome'], ['edge', 'Edge'], ['brave', 'Brave']]
+    [['', _t('Pas de navigateur (fichier seulement)')], ['firefox', _t('Firefox (conseillé sous Windows)')], ['chrome', 'Chrome'], ['edge', 'Edge'], ['brave', 'Brave']]
       .forEach(([v, t]) => nav.appendChild(new Option(t, v)));
     nav.value = r.valeurs['video.cookies_navigateur'] || '';
     nav.addEventListener('change', () => sauver('video.cookies_navigateur', nav.value));
@@ -1779,6 +1803,7 @@
     });
     z.replaceChildren(barreOnglets, ...ONGLETS.flatMap(([, , secs]) => secs));
     simplifierReglages(z); montrer(actif);
+    z.querySelectorAll('input, select, textarea').forEach(retenir);
     const ajouter = (sec) => { sec.dataset.onglet = 'cerveaux'; if (sSous.parentNode === z) z.insertBefore(sec, sSous); else z.appendChild(sec);  // panneau redessiné entre-temps
       simplifierReglages(sec); montrer(actif); };
     sectionAgents().then(ajouter);
@@ -1902,7 +1927,7 @@
       const lAuto = elt('label', 'case'); lAuto.append(auto, document.createTextNode(_t(' Sauvegarde automatique')));
       const freq = document.createElement('select');
       (d.frequences || [24]).forEach((h) => freq.appendChild(new Option(nomFreq[h] || `${h} h`, String(h))));
-      freq.value = String(d.frequence_h); freq.disabled = !d.actif;
+      freq.value = String(d.frequence_h); freq.disabled = !d.actif; freq.setAttribute('aria-label', _t('Fréquence de la sauvegarde'));
       freq.addEventListener('change', () => poster({ frequence_h: parseInt(freq.value, 10) }));
       const vids = document.createElement('input'); vids.type = 'checkbox'; vids.checked = !!d.videos;
       vids.addEventListener('change', () => poster({ videos: vids.checked }));
@@ -2304,9 +2329,12 @@
     ['fond_sombre', _t('Fond du thème sombre')], ['fond_clair', _t('Fond du thème clair')]];
   const FORMES = [['sphere', _t('Sphère')], ['cristal', _t('Cristal')], ['anneau', _t('Anneau')], ['diamant', _t('Diamant')]];
   // panneau Apparence (bouton 🎨 de la barre du haut) : la personnalisation, ouverte, avec des raccourcis de section
+  let arretApparence = null;  // les écouteurs du panneau d'avant partent avec lui (sinon chacun gardait tout l'ancien panneau en mémoire)
   function chargerApparence() {
     const z = $('#apparence-contenu'); if (!z) return;
-    const det = sectionPerso();
+    if (arretApparence) arretApparence.abort();
+    arretApparence = new AbortController();
+    const det = sectionPerso(arretApparence.signal);
     det.open = true; det.classList.add('dans-apparence');
     const nav = elt('div', 'nav-apparence');
     [[_t('Lumière'), null], [_t('Fond'), _t('Fond d’écran')], [_t('Ambiances'), _t('Ambiances')], [_t('Scène'), _t('Scène du cerveau')], [_t('Ciel'), _t('Ciel de l’Atlas')], [_t('Palettes'), _t('Palettes de couleurs')]].forEach(([nom, titre]) => {
@@ -2363,20 +2391,21 @@
         const c = elt('div', 'auto-sujet');
         const tete = elt('div', 'auto-tete');
         const act = Object.assign(elt('input'), { type: 'checkbox', checked: sj.actif });
-        act.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { actif: act.checked }).catch((e) => toast(e.message, ROUGE)));
+        act.setAttribute('aria-label', _t('Chercher des vidéos sur « {0} »', sj.sujet));
+        act.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { actif: act.checked }).catch((e) => { act.checked = !act.checked; toast(e.message, ROUGE); }));
         tete.append(act, elt('b', '', sj.sujet), elt('span', 'petit-texte', sj.dernier ? _t('dernière recherche : {0}', sj.dernier) : _t('pas encore cherché')));
         c.appendChild(tete);
         // réglages : par jour, durée, mode, mots exclus
         const r = elt('div', 'auto-reglages');
         const nb = Object.assign(elt('input', 'champ-texte court'), { type: 'number', min: 1, max: 30, value: sj.par_jour });
-        nb.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { par_jour: parseInt(nb.value, 10) || 5 }).catch((e) => toast(e.message, ROUGE)));
+        nb.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { par_jour: parseInt(nb.value, 10) || 5 }).catch((e) => { toast(e.message, ROUGE); dessiner(); }));
         const du = Object.assign(elt('input', 'champ-texte court'), { type: 'number', min: 15, max: 1200, value: sj.duree_max });
-        du.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { duree_max: parseInt(du.value, 10) || 180 }).catch((e) => toast(e.message, ROUGE)));
+        du.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { duree_max: parseInt(du.value, 10) || 180 }).catch((e) => { toast(e.message, ROUGE); dessiner(); }));
         const mode = elt('select', 'champ-texte');
         mode.append(new Option(_t('À valider avant l’apprentissage'), 'a_valider'), new Option(_t('Direct (apprendre tout de suite)'), 'direct')); mode.value = sj.mode;
-        mode.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mode: mode.value }).catch((e) => toast(e.message, ROUGE)));
+        mode.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mode: mode.value }).catch((e) => { toast(e.message, ROUGE); dessiner(); }));
         const ex = Object.assign(elt('input', 'champ-texte'), { value: (sj.mots_exclus || []).join(', '), placeholder: _t('mots exclus (ex. publicité, réaction)') });
-        ex.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mots_exclus: ex.value }).catch((e) => toast(e.message, ROUGE)));
+        ex.addEventListener('change', () => envoyer(`/api/autodidacte/${sj.id}`, { mots_exclus: ex.value }).catch((e) => { toast(e.message, ROUGE); dessiner(); }));
         const l = (t2, el) => { const x = elt('label', 'etiquette-champ', t2); x.appendChild(el); return x; };
         r.append(l(_t('Vidéos par jour '), nb), l(_t('Durée max (s) '), du), l(_t('Mode '), mode), l(_t('Mots exclus '), ex));
         c.appendChild(r);
@@ -2464,7 +2493,7 @@
       elt('p', 'petit-texte', _t('Le fond est réglé pour ce navigateur. Ton image reste sur cet appareil; elle n’est envoyée nulle part.')));
     return z;
   }
-  function sectionPerso() {
+  function sectionPerso(signal) {
     const det = elt('details', 'reglage perso');
     det.appendChild(elt('summary', 'sous-titre', _t('Personnalisation (scène, luminosité, palettes, couleurs, formes…)')));
     const a = S().apparence();
@@ -2491,7 +2520,7 @@
     const casNoms = elt('label', 'case');
     const cn = document.createElement('input'); cn.type = 'checkbox'; cn.checked = S().noms();
     cn.addEventListener('change', () => { S().choisirNoms(cn.checked); toast(cn.checked ? _t('Noms : affichés') : _t('Noms : cachés')); });
-    window.addEventListener('s2b-noms', (e) => { cn.checked = e.detail.visibles; });
+    window.addEventListener('s2b-noms', (e) => { cn.checked = e.detail.visibles; }, { signal });
     casNoms.append(cn, elt('span', '', _t(' Afficher les noms écrits (catégories, dossiers, étoiles de l’atlas)')));
     det.appendChild(casNoms);
     const eff = elt('label', 'case');
@@ -2928,10 +2957,10 @@
     dessiner();
     const nom = document.createElement('input'); nom.className = 'champ-texte'; nom.placeholder = _t('Nom (ex. Gemini CLI)');
     const genre = document.createElement('select');
-    genre.append(new Option(_t('Programme (terminal)'), 'terminal'), new Option(_t('Site web'), 'web'));
+    genre.append(new Option(_t('Programme (terminal)'), 'terminal'), new Option(_t('Site web'), 'web')); genre.setAttribute('aria-label', _t('Genre d’agent')); nom.setAttribute('aria-label', _t('Nom de l’agent'));
     const cmd = document.createElement('input'); cmd.className = 'champ-texte'; cmd.placeholder = _t('Commande (ex. gemini) ou adresse https://…');
     const mode = document.createElement('select');
-    mode.append(new Option(_t('La consigne est passée au programme'), 'argument'), new Option(_t('La consigne est copiée (à coller)'), 'presse-papiers'));
+    mode.append(new Option(_t('La consigne est passée au programme'), 'argument'), new Option(_t('La consigne est copiée (à coller)'), 'presse-papiers')); mode.setAttribute('aria-label', _t('Comment donner la consigne')); cmd.setAttribute('aria-label', _t('Commande ou adresse'));
     genre.addEventListener('change', () => { mode.hidden = genre.value === 'web'; });
     const ajouter = elt('button', 'bouton petit vert', _t('Ajouter cet agent'));
     ajouter.addEventListener('click', async () => {

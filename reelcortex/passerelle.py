@@ -17,6 +17,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from .ecriture import remplacer
 from . import lobes
 from .config import Config, dossier_config_utilisateur
 from .fiches import sans_accents
@@ -228,7 +229,7 @@ def enregistrer_agents(liste: list) -> list[dict]:
         raise ValueError(tl("deux agents ont le même identifiant"))
     f = _fichier_agents()
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(propres, ensure_ascii=False, indent=1), encoding="utf-8")
+    remplacer(f, json.dumps(propres, ensure_ascii=False, indent=1))
     return propres
 
 

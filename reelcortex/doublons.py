@@ -11,15 +11,17 @@ Une erreur ici ne bloque jamais une fiche : dans le doute, la fiche est créée.
 """
 from __future__ import annotations
 
+import heapq
 import json
 import re
-import shutil
 import tempfile
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from . import structure
+from . import categories, structure
 from .config import Config
+from .ecriture import remplacer
 from .fiches import lire_entete
 from .langue import langue_ia, t as tl
 from .recherche import MOTS_VIDES, Index, fiches_du_cerveau, normaliser
@@ -112,7 +114,11 @@ def verifier(cfg: Config, analyse: dict, moteur, index: Index) -> dict | None:
     decision = str(rep.get("decision", "")).strip().lower()
     if decision not in DECISIONS:
         return None
-    choisie = next((c for c in cands if c["chemin"] == rep.get("fiche")), cands[0])
+    choisie = next((c for c in cands if c["chemin"] == str(rep.get("fiche") or "").strip()), None)
+    if choisie is None and len(cands) == 1 and not str(rep.get("fiche") or "").strip():
+        choisie = cands[0]  # une seule possibilité, simplement pas nommée
+    if choisie is None:  # l'IA vise une fiche qui n'existe pas : dans le doute, les deux versions restent
+        return None
     return {"decision": decision, "fiche": choisie["chemin"], "titre": choisie["titre"], "score": choisie["score"],
             "raison": str(rep.get("raison", ""))[:400],
             "nouveautes": [str(x)[:300] for x in (rep.get("nouveautes") or []) if str(x).strip()][:8]}
@@ -120,8 +126,7 @@ def verifier(cfg: Config, analyse: dict, moteur, index: Index) -> dict | None:
 
 # ------------------------------------------------------------------ actions sur les fiches
 def _ajouter_fin(f: Path, lignes: list[str]) -> None:
-    with open(f, "a", encoding="utf-8") as fh:
-        fh.write("\n" + "\n".join(lignes) + "\n")
+    remplacer(f, f.read_text(encoding="utf-8") + "\n" + "\n".join(lignes) + "\n")
 
 
 def ajouter_source(fiche: Path, source: str, auteur: str = "") -> None:
@@ -146,22 +151,12 @@ def archiver(cfg: Config, ancienne: Path, remplacee_par: Path | None, index: Ind
     rel = ancienne.relative_to(cfg.cerveau)
     cat = rel.parts[0]
     dest_dir = cfg.cerveau / ARCHIVE / cat
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / ancienne.name
-    i = 2
-    while dest.exists():
-        dest = dest_dir / f"{ancienne.stem}-{i}{ancienne.suffix}"
-        i += 1
     if remplacee_par is not None:
         e, _ = lire_entete(remplacee_par)
         _ajouter_fin(ancienne, [tl("> [!note] Fiche remplacée le {0}", date.today().isoformat()),
                                 tl("> Remplacée par « {0} » ({1}). {2}", e.get('titre', remplacee_par.stem),
                                    remplacee_par.relative_to(cfg.cerveau).as_posix(), raison).rstrip()])
-    shutil.move(str(ancienne), str(dest))
-    images = ancienne.parent / "img" / ancienne.stem
-    if images.is_dir():
-        (dest_dir / "img").mkdir(exist_ok=True)
-        shutil.move(str(images), str(dest_dir / "img" / dest.stem))
+    dest = categories.deplacer_avec_images(ancienne, dest_dir)
     if index is not None:
         index.retirer(rel.as_posix())
     structure.journaliser(cfg.cerveau, "archivée (doublon)", f"{ARCHIVE}/{cat}/{dest.name}", rel.as_posix())
@@ -179,7 +174,7 @@ def _ignores(cfg: Config) -> set[tuple[str, str]]:
 
 def ignorer(cfg: Config, a: str, b: str) -> None:
     paires = _ignores(cfg) | {tuple(sorted((a, b)))}
-    (cfg.interne / IGNORES).write_text(json.dumps(sorted(map(list, paires)), ensure_ascii=False), encoding="utf-8")
+    remplacer(cfg.interne / IGNORES, json.dumps(sorted(map(list, paires)), ensure_ascii=False))
 
 
 def scanner(cfg: Config, seuil: float = 0.6, maximum: int = 50) -> list[dict]:
@@ -194,13 +189,18 @@ def scanner(cfg: Config, seuil: float = 0.6, maximum: int = 50) -> list[dict]:
             fiches.append((f.relative_to(cfg.cerveau).as_posix(), str(e.get("titre") or f.stem),
                            str(e.get("resume") or ""), str(e.get("date_ajout") or ""), t))
     deja = _ignores(cfg)
-    paires = []
-    for i, a in enumerate(fiches):
-        for b in fiches[i + 1:]:
-            score = ressemblance(a[4], b[4])
-            if score >= seuil and tuple(sorted((a[0], b[0]))) not in deja:
-                paires.append({"score": round(score, 2),
-                               "a": {"chemin": a[0], "titre": a[1], "resume": a[2], "date": a[3]},
-                               "b": {"chemin": b[0], "titre": b[1], "resume": b[2], "date": b[3]}})
-    paires.sort(key=lambda p: -p["score"])
-    return paires[:maximum]
+    ou: dict[str, list[int]] = {}  # terme → les fiches d'avant qui l'ont : on ne compare que celles qui ont un terme commun
+
+    def paires():
+        for j, b in enumerate(fiches):
+            communs: Counter = Counter()
+            for terme in b[4]:
+                communs.update(ou.get(terme, ()))
+                ou.setdefault(terme, []).append(j)
+            for i, k in communs.items():
+                score = k / min(len(fiches[i][4]), len(b[4]))
+                if score >= seuil and tuple(sorted((fiches[i][0], b[0]))) not in deja:
+                    yield -round(score, 2), i, j
+    # seules les meilleures restent en mémoire (6 000 fiches gardaient 1,8 million de paires, plus d'un gigaoctet)
+    fiche = lambda x: {"chemin": x[0], "titre": x[1], "resume": x[2], "date": x[3]}  # noqa: E731
+    return [{"score": -score, "a": fiche(fiches[i]), "b": fiche(fiches[j])} for score, i, j in heapq.nsmallest(maximum, paires())]

@@ -43,6 +43,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+from .ecriture import remplacer
 from . import __version__, conteneur, evolution, immunitaire, maj, mutations
 try:  # packaging : dépendance déclarée; une copie source pas encore réinstallée peut ne pas l'avoir
     from . import dependances as roues_dep
@@ -134,7 +135,7 @@ def _ecrire_etat(cfg: Config, ident: str, **maj_) -> dict:
         e.setdefault("journal", []).append({"date": _maintenant(), "note": note})
     d = dossier(cfg, ident)
     d.mkdir(parents=True, exist_ok=True)
-    (d / "etat.json").write_text(json.dumps(e, ensure_ascii=False, indent=2), encoding="utf-8")
+    remplacer(d / "etat.json", json.dumps(e, ensure_ascii=False, indent=2))
     return e
 
 
@@ -416,7 +417,7 @@ def pile_installees(cfg: Config) -> list[dict]:
 def _ecrire_pile(cfg: Config, pile: list[dict]) -> None:
     f = _pile_fichier(cfg)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(pile, ensure_ascii=False, indent=2), encoding="utf-8")
+    remplacer(f, json.dumps(pile, ensure_ascii=False, indent=2))
 
 
 def _roue(cfg: Config, ident: str, cle: str = "paquet") -> Path | None:
@@ -467,7 +468,7 @@ def preparer_copie(cfg: Config, ident: str, mode: str | None = None, racine: Pat
             if pile:
                 _ecrire_pile(cfg, [])  # programme mis à jour ou réinstallé depuis : la pile ne vaut plus
             tag = f"v{__version__}"
-            url = maj.source_de_version(tag).split(" @ ", 1)[-1]
+            url = maj.archive_de_version(tag)
             n = extraire_archive(telecharger(url), base)
             info["origine"] = t("archive de la version {0} ({1})", tag, url)
     if not n or not (base / "reelcortex").is_dir():

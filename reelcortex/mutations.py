@@ -17,6 +17,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from .ecriture import remplacer
 from . import apparence, evolution, immunitaire
 from .config import Config
 from .fiches import slug
@@ -90,7 +91,7 @@ def dossier(cfg: Config) -> Path:
 def _sauver(cfg: Config, prop: dict) -> None:
     d = dossier(cfg) / prop["id"]
     d.mkdir(parents=True, exist_ok=True)
-    (d / "proposition.json").write_text(json.dumps(prop, ensure_ascii=False, indent=2), encoding="utf-8")
+    remplacer(d / "proposition.json", json.dumps(prop, ensure_ascii=False, indent=2))
 
 
 def lister(cfg: Config) -> list[dict]:
@@ -162,14 +163,18 @@ def creer(cfg: Config, analyse: dict, fiche_rel: str, source: str, moteur=None,
         pertinence = max(1, min(5, int(ev.get("pertinence"))))
     except (TypeError, ValueError):
         pertinence = None  # estimée plus bas, une fois l'aperçu graphique connu
-    rapports = [analyser_lien(l).vers_dict() for l in liens]
+    # tout local (Ollama) : rien ne part vers Internet sans que la personne le demande. Le contrôle se fera à l'approbation.
+    differe = analyser_lien is immunitaire.analyser and str((cfg.data.get("moteur") or {}).get("nom")) == "ollama"
+    rapports = [(immunitaire.Rapport(cible=l, genre=immunitaire.identifier(l)[0], verdict="Non analysé",
+                                     resume=t("Contrôle reporté : il demande Internet. Il se fera si tu approuves."))
+                 if differe and immunitaire.identifier(l)[0] != "lien" else analyser_lien(l)).vers_dict() for l in liens]
     prop = {
         "id": ident, "date": datetime.now().isoformat(timespec="seconds"),
         "statut": "proposee",
         "genre": genre, "titre": str(ev.get("titre") or idee[:70]), "idee": idee, "pour_le_cerveau": pour,
         "partie": partie, "pertinence": pertinence,
         "liens": liens, "fiche": fiche_rel, "source": source,
-        "sante": {"verdict": verdict_global(rapports), "rapports": rapports},
+        "sante": {"verdict": verdict_global(rapports), "rapports": rapports, **({"differe": True} if differe and liens else {})},
         "historique": [{"date": datetime.now().isoformat(timespec="seconds"), "statut": "proposee",
                         "note": t("Idée détectée dans une vidéo")}],
     }
@@ -310,7 +315,7 @@ def _rapport_depuis(d: dict) -> immunitaire.Rapport:
     return r
 
 
-def decider(cfg: Config, ident: str, approuver: bool) -> dict:
+def decider(cfg: Config, ident: str, approuver: bool, analyser_lien=immunitaire.analyser) -> dict:
     prop = lire(cfg, ident)
     if not prop:
         raise KeyError(t("Amélioration introuvable"))
@@ -323,6 +328,11 @@ def decider(cfg: Config, ident: str, approuver: bool) -> dict:
                             texte=t("Amélioration refusée : {0}", prop['titre']))
         return prop
     graphique = prop["genre"] == "graphique" and prop.get("apparence_proposee")
+    if not graphique and prop["sante"].get("differe"):  # le contrôle reporté se fait maintenant, avant toute consigne
+        rapports = [analyser_lien(l).vers_dict() for l in prop["liens"]]
+        prop["sante"] = {"verdict": verdict_global(rapports), "rapports": rapports}
+        (dossier(cfg) / ident / "rapport_sante.md").write_text(immunitaire.en_markdown([_rapport_depuis(r) for r in rapports]), encoding="utf-8")
+        _sauver(cfg, prop)
     if not graphique and prop["sante"]["verdict"] == "Rejeté":
         # Une mutation graphique ne change que des réglages bornés : sans risque. Le reste dépend de code tiers.
         raise ValueError(t("Bloquée par le contrôle de sécurité (composant jugé malveillant) : seul un refus est possible."))

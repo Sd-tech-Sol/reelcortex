@@ -102,7 +102,7 @@
     });
     barre.appendChild(menu);
     actions.addEventListener('click', (e) => { if (e.target.closest('.bouton') && etroit()) { barre.classList.remove('menu-ouvert'); menu.setAttribute('aria-expanded', 'false'); } });
-    document.addEventListener('click', (e) => { if (!e.target.closest('.barre')) barre.classList.remove('menu-ouvert'); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.barre')) { barre.classList.remove('menu-ouvert'); menu.setAttribute('aria-expanded', 'false'); } });
     // dans le menu, chaque icône garde son nom écrit
     actions.querySelectorAll('.bouton').forEach((b) => {
       if (b.getAttribute('aria-label')) b.dataset.libelle = b.getAttribute('aria-label');
@@ -168,6 +168,7 @@
   }
 
   // ------------------------------------------------------------------ Réglages › Appareils (sur l'ordi)
+  let arretSection = null;
   function section() {
     const s = elt('section', 'reglage');
     s.append(elt('h2', 'sous-titre', _t('Appareils reliés')),
@@ -234,7 +235,7 @@
           });
           const droite = elt('div');
           droite.append(elt('div', 'appareils-code', dernierCode.code),
-            elt('p', 'petit-texte', _t('Scanne le QR avec l’appareil photo du téléphone, ou ouvre l’adresse et tape le code. Valable encore {0} s, {1} essai(s).', e.code.reste, e.code.essais_restants)));
+            elt('p', 'petit-texte', _t('Scanne le QR avec l’appareil photo du téléphone, ou ouvre l’adresse et tape le code. Valable encore {0} s, {1}.', e.code.reste, _tp(e.code.essais_restants, 'essai'))));
           q.append(images, droite);
           bloc.append(q, elt('p', 'petit-texte', _t('Ou colle ce lien dans l’autre ReelCortex (Réglages › Appareils) :')));
           (dernierCode.liens_genres || dernierCode.liens.map((l) => ({ lien: l }))).forEach((x) => {
@@ -310,7 +311,9 @@
       if (s.isConnected && !s.hidden && (e.code.actif || e.decouverte)) minuteur = setTimeout(dessiner, e.code.actif ? 3000 : 6000);
     };
     const dessinerJumeles = () => setTimeout(() => { dessiner(); if (tableauAcces) tableauAcces.rafraichir(); }, 200);
-    document.addEventListener('s2b-appareils-maj', () => { if (s.isConnected) dessiner(); });
+    if (arretSection) arretSection.abort();  // la section d'avant n'écoute plus
+    arretSection = new AbortController();
+    document.addEventListener('s2b-appareils-maj', () => { if (s.isConnected) dessiner(); }, { signal: arretSection.signal });
     dessiner();
     new MutationObserver(() => { if (!s.hidden && s.isConnected) { dessiner(); if (tableauAcces) tableauAcces.rafraichir(); } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
     return s;

@@ -48,6 +48,7 @@ async function donnees(req, u) {
   try {
     const r = await reseau(req, DELAI);
     if (r.ok) { const c = r.clone(); caches.open(DONNEES).then((k) => k.put(req, c)); }
+    if (r.status === 409) return (await caches.match(req, { cacheName: DONNEES })) || r;  // l'ordinateur montre un autre cerveau : la copie d'ici répond
     return r;
   } catch (err) {
     if (u.pathname === '/api/chercher') { const s = await chercherHorsLigne(u); if (s) return s; }
@@ -70,6 +71,7 @@ self.addEventListener('fetch', (e) => {
   // réseau d'abord (interface à jour), copie en cache pour un démarrage hors connexion au PC
   e.respondWith(reseau(e.request, DELAI).then((r) => {
     if (r.ok && r.type === 'basic') { const c = r.clone(); caches.open(CACHE).then((k) => k.put(e.request, c)); }
+    if (r.status === 409) return caches.match(MARQUE, { cacheName: DONNEES }).then((ok) => (ok ? caches.match(e.request) : null)).then((c) => c || r);
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: u.pathname === '/partager' })));
 });

@@ -24,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
+from .ecriture import est_un_lien
 from .config import Config
 from .fiches import LIGATURES, sans_accents
 from .langue import t as tl
@@ -145,6 +146,11 @@ def modifier(cfg: Config, ident: str, **champs) -> dict:
         if not isinstance(champs["ia_peut_lire"], bool):
             raise ValueError(tl("oui/non attendu"))
         lobe["ia_peut_lire"] = champs["ia_peut_lire"]
+        if not champs["ia_peut_lire"]:  # « local seulement » l'emporte sur tout partage, et le retire pour de bon
+            from . import partage_ia
+            retires = partage_ia.lire(cfg)["lobes"]
+            if retires.pop(ident, None):
+                partage_ia.regler(cfg, lobes_partages=retires)
     for cle in ("depot", "travail"):  # boîte de dépôt et dossier où ouvrir l'agent : dossiers connus du lobe
         if cle in champs:
             v = champs[cle]
@@ -310,7 +316,7 @@ def parcourir(racine: Path, exclure: Path | None = None, dossiers: list | None =
     Si `dossiers` est une liste, chaque sous-dossier parcouru y est ajouté (chemin relatif)."""
     for dossier, sous, fichiers in os.walk(racine):
         d = Path(dossier)
-        sous[:] = sorted(s for s in sous if not s.startswith(".") and s not in IGNORER
+        sous[:] = sorted(s for s in sous if not s.startswith(".") and s not in IGNORER and not est_un_lien(d / s)
                          and not (exclure and (d / s).resolve() == exclure))
         if dossiers is not None:
             dossiers.extend((d / s).relative_to(racine).as_posix() for s in sous)
@@ -318,7 +324,7 @@ def parcourir(racine: Path, exclure: Path | None = None, dossiers: list | None =
             if nom.startswith((".", "~$")):
                 continue
             f = d / nom
-            if f.suffix.lower() in EXT_INDEXEES and f.is_file() and not f.is_symlink():
+            if f.suffix.lower() in EXT_INDEXEES and f.is_file() and not est_un_lien(f):
                 yield f
 
 
@@ -574,7 +580,7 @@ def chercher(cfg: Config, requete: str, n: int = 20) -> list[dict]:
     mots = [m for m in tous if m not in VIDES] or tous
     if not mots:
         return []
-    racines = [(m[:-1] if len(m) > 4 and m[-1] in "sx" else m) for m in mots]
+    racines = list(dict.fromkeys(m[:-1] if len(m) > 4 and m[-1] in "sx" else m for m in mots))  # « pain pain » : un seul indice
     termes = [f'"{r}"*' for r in racines]
     resultats = []
     for l in lister(cfg):
@@ -653,6 +659,23 @@ def dossier_valide(cfg: Config, lobe: dict, chemin: str) -> Path | None:
     return d if connu and d.is_dir() else None
 
 
+def texte_actuel(cfg: Config, lobe: dict, db: sqlite3.Connection, chemin: str) -> str | None:
+    """Le texte du document tel qu'il est MAINTENANT : relu s'il a changé depuis la dernière lecture; None s'il a disparu
+    ou n'est plus dans le dossier relié (TASK-134)."""
+    f = fichier_valide(cfg, lobe, chemin)
+    if f is None:
+        return None
+    connu = db.execute("SELECT mtime, taille FROM docs WHERE chemin=?", (chemin,)).fetchone()
+    try:
+        st = f.stat()
+    except OSError:
+        return None
+    if connu != (st.st_mtime, st.st_size):
+        return extraire(f)[2]  # l'index sera refait à la prochaine lecture du dossier, avec ses changements notés
+    r = db.execute("SELECT corps FROM textes WHERE chemin=?", (chemin,)).fetchone()
+    return r[0] or "" if r else None
+
+
 def document(cfg: Config, lobe: dict, chemin: str, max_caracteres: int = 40_000) -> dict | None:
     f = fichier_valide(cfg, lobe, chemin)
     if not f:
@@ -660,6 +683,8 @@ def document(cfg: Config, lobe: dict, chemin: str, max_caracteres: int = 40_000)
     db = _base(cfg, lobe["id"])
     r = db.execute("SELECT d.titre, d.genre, t.corps FROM docs d JOIN textes t ON t.chemin = d.chemin WHERE d.chemin=?",
                    (chemin,)).fetchone()
+    if r:
+        r = (r[0], r[1], texte_actuel(cfg, lobe, db, chemin) or "")
     db.close()
     titre, genre, corps = r if r else (f.stem, "fichier", "")
     return {"lobe": lobe["id"], "lobe_nom": lobe["nom"], "couleur": lobe["couleur"], "chemin": chemin,

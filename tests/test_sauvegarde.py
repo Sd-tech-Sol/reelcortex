@@ -62,8 +62,8 @@ def test_copie_claire_incrementale_sans_jamais_effacer(tmp_path):
     assert (dest / "LISEZ-MOI.txt").exists() and b["copies"] >= 4
     assert not s.a_faire(c)
 
-    b2 = s.sauvegarder(c)  # rien de changé : seulement la base vivante est recopiée
-    assert b2["copies"] == 1 and b2["inchanges"] == b["copies"] - 1
+    b2 = s.sauvegarder(c)  # rien de changé : rien n'est recopié, même la base vivante (comparée par son contenu)
+    assert b2["copies"] == 0 and b2["inchanges"] == b["copies"]
 
     (c / "01_CUISINE" / "pain.md").unlink()  # effacée du cerveau : rangée dans anciens/, jamais effacée
     b3 = s.sauvegarder(c)
@@ -123,7 +123,7 @@ def test_chiffree_incrementale_et_morceaux_trafiques(tmp_path):
     s.modifier(c, {"dossier": str(nuage), "mot_de_passe": "un bon mot de passe", "chiffrer": True})
     s.sauvegarder(c)
     b2 = s.sauvegarder(c)
-    assert b2["copies"] == 1  # seulement la base vivante
+    assert b2["copies"] == 0  # contenu identique, même pour la base vivante
     f = next((s.destination(c) / "donnees").iterdir())
     brut = bytearray(f.read_bytes())
     brut[-1] ^= 1

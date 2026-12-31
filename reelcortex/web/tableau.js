@@ -264,7 +264,13 @@
     if (!etat.ouvert) return;
     bCartes.setAttribute('aria-pressed', String(etat.mode === 'cartes'));
     bLexique.setAttribute('aria-pressed', String(etat.mode === 'lexique'));
-    if (!etat.donnees) { titre.textContent = _t('Chargement de tes fiches…'); sousTitre.textContent = ''; return; }
+    if (!etat.donnees) {
+      const l = S().lecture ? S().lecture() : {};
+      titre.textContent = l.echec ? _t('Ton cerveau ne répond pas') : _t('Chargement de tes fiches…');
+      sousTitre.textContent = l.echec ? _t('Tes fiches n’ont pas pu être lues. Elles sont toujours sur ton ordinateur.') : '';
+      if (l.echec) { const b = bouton('bouton principal', _t('Réessayer')); b.addEventListener('click', () => S().reessayer()); contenu.replaceChildren(b); } else contenu.replaceChildren();
+      return;
+    }
     const ns = neurones();
     remplirCote();
     if (!ns.length && !((etat.donnees.lobes || []).length)) { vide(); return; }
@@ -279,6 +285,10 @@
       titre.textContent = _t('Résultats pour « {0} »', etat.requete);
       const k = fiches.length + docs.length;
       sousTitre.textContent = !etat.resultats ? _t('Recherche…') : k ? _t('{0} trouvé{1} dans tes fiches et tes cerveaux reliés', k, k > 1 ? 's' : '') : moins.length || docsMoins.length ? _t('Aucun résultat exact. Suggestions :') : _t('Aucune fiche ne correspond. Essaie un autre mot ou un synonyme.');
+      if (etat.resultats && etat.resultats.reduit) {  // secours local : on dit ce qui n'a pas été fouillé
+        sousTitre.textContent = `${k ? _tp(k, 'fiche') : _t('Rien dans les titres et les résumés')} · ${_t('recherche réduite : le contenu des fiches et les cerveaux reliés n’ont pas pu être fouillés')}`;
+        const b = bouton('bouton petit', _t('Réessayer')); b.addEventListener('click', () => { const q = etat.requete; etat.resultats = null; rendre(); chercher(q); }); contenu.append(b);
+      }
       filtresTypes([...fiches, ...moins]);
       const l = parType(fiches);
       if (l.length) contenu.append(etat.mode === 'lexique' ? lexique(l, true) : grille(l));
@@ -334,6 +344,7 @@
     if (S().ouvrirFiche) S().ouvrirFiche(n.id);
   }
 
+  window.addEventListener('s2b-lecture', () => { if (!etat.donnees) rendre(); });
   // ------------------------------------------------------------ recherche
   let jeton = 0;
   const chercher = anti(async (q) => {
@@ -347,7 +358,7 @@
     } catch {  // serveur occupé : on cherche au moins dans les titres et les résumés
       if (moi !== jeton) return;
       const m = plat(q).split(/\s+/).filter(Boolean);
-      etat.resultats = { fiches: neurones().filter((n) => m.every((x) => plat(`${n.titre} ${n.resume} ${n.sous_categorie}`).includes(x))).map((n) => n.id), docs: [] };
+      etat.resultats = { fiches: neurones().filter((n) => m.every((x) => plat(`${n.titre} ${n.resume} ${n.sous_categorie}`).includes(x))).map((n) => n.id), docs: [], reduit: true };
     }
     rendre();
   }, 220);

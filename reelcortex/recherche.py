@@ -9,7 +9,9 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
+from itertools import islice
 from pathlib import Path
+from typing import Callable
 
 from .fiches import lire_entete, sans_accents
 
@@ -26,23 +28,45 @@ def normaliser(texte: str) -> str:
 
 
 class Index:
+    TABLE = (
+        "CREATE VIRTUAL TABLE IF NOT EXISTS fiches USING fts5("
+        "chemin UNINDEXED, titre, mots, questions, corps, categorie UNINDEXED, resume UNINDEXED, voix, "
+        "tokenize='unicode61 remove_diacritics 2')"
+    )
+
     def __init__(self, fichier: Path):
         fichier.parent.mkdir(parents=True, exist_ok=True)
         self.fichier = Path(fichier)
         self.db = sqlite3.connect(fichier)
-        self.db.execute(
-            "CREATE VIRTUAL TABLE IF NOT EXISTS fiches USING fts5("
-            "chemin UNINDEXED, titre, mots, questions, corps, categorie UNINDEXED, resume UNINDEXED, "
-            "tokenize='unicode61 remove_diacritics 2')"
-        )
+        self.db.execute(self.TABLE)
         self._migrer()
 
-    VERSION = 4  # 2 : corps en texte clair; 4 : reconstruit depuis les fiches réelles (une transaction, revue 048-5)
+    # 2 : corps en texte clair; 4 : reconstruit depuis les fiches réelles (une transaction, revue 048-5);
+    # 5 : la transcription dans sa propre colonne, que les IA branchées ne consultent jamais (TASK-134)
+    VERSION = 5
 
     def _migrer(self) -> None:
         """Un index d'une version précédente est mis au format actuel à l'ouverture, sans rien perdre."""
         version = self.db.execute("PRAGMA user_version").fetchone()[0]
-        if version >= self.VERSION:
+        colonnes = [r[1] for r in self.db.execute("PRAGMA table_info(fiches)")]
+        if version >= self.VERSION and "voix" in colonnes:
+            return
+        if "voix" not in colonnes:  # la table change de forme : refaite dans la même transaction que son contenu
+            plein = self.db.execute("SELECT chemin, titre, mots, questions, corps, categorie, resume FROM fiches").fetchall()
+            self.db.execute("BEGIN")
+            try:
+                self.db.execute("DROP TABLE fiches")
+                self.db.execute(self.TABLE)
+                if plein and self.fichier.parent.name == ".s2b":
+                    self.reconstruire(self.fichier.parent.parent, valider=False)
+                else:  # index à part, sans cerveau à relire : ses lignes, nettoyées
+                    self.db.executemany("INSERT INTO fiches VALUES (?,?,?,?,?,?,?,'')",
+                                        [(*r[:4], nettoyer_extrait(r[4]), *r[5:]) for r in plein])
+                self.db.execute(f"PRAGMA user_version = {self.VERSION}")
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
             return
         deja = self.db.execute("SELECT COUNT(*) FROM fiches").fetchone()[0]
         if deja and self.fichier.parent.name == ".s2b":  # <cerveau>/.s2b/index.sqlite
@@ -67,13 +91,15 @@ class Index:
     def ajouter(self, cerveau: Path, fiche: Path, valider: bool = True) -> None:
         rel = fiche.relative_to(cerveau).as_posix()
         e, corps = lire_entete(fiche)
-        mots = " ".join(map(str, (e.get("mots_cles") or []) + (e.get("aliases") or []) + (e.get("tags") or [])))
-        questions = " ".join(map(str, e.get("questions") or []))
+        corps, voix = separer_transcription(corps)
+        mots = " ".join(_liste(e.get("mots_cles")) + _liste(e.get("aliases")) + _liste(e.get("tags")))
+        questions = " ".join(_liste(e.get("questions")))
         self.db.execute("DELETE FROM fiches WHERE chemin=?", (rel,))
         self.db.execute(
-            "INSERT INTO fiches(chemin, titre, mots, questions, corps, categorie, resume) VALUES (?,?,?,?,?,?,?)",
+            "INSERT INTO fiches(chemin, titre, mots, questions, corps, categorie, resume, voix) VALUES (?,?,?,?,?,?,?,?)",
             (rel, normaliser(str(e.get("titre", fiche.stem))), normaliser(mots), normaliser(questions),
-             normaliser(nettoyer_extrait(corps)), str(e.get("categorie", fiche.parent.name)), str(e.get("resume", ""))),
+             normaliser(nettoyer_extrait(corps)), str(e.get("categorie", fiche.parent.name)), str(e.get("resume", "")),
+             normaliser(nettoyer_extrait(voix))),
         )
         if valider:
             self.db.commit()
@@ -83,13 +109,19 @@ class Index:
         self.db.commit()
 
     def reconstruire(self, cerveau: Path, valider: bool = True) -> int:
-        self.db.execute("DELETE FROM fiches")
-        n = 0
-        for f in fiches_du_cerveau(cerveau):
-            self.ajouter(cerveau, f, valider=False)
-            n += 1
-        if valider:
-            self.db.commit()
+        """Refait l'index. Un problème laisse l'index d'avant en place (TASK-133)."""
+        os.listdir(cerveau)  # disque débranché ou dossier refusé : on le sait avant de vider quoi que ce soit
+        try:
+            self.db.execute("DELETE FROM fiches")
+            n = 0
+            for f in fiches_du_cerveau(cerveau):
+                self.ajouter(cerveau, f, valider=False)
+                n += 1
+            if valider:
+                self.db.commit()
+        except BaseException:
+            self.db.rollback()
+            raise
         return n
 
     def chercher(self, requete: str, n: int = 10, categorie: str | None = None) -> list[dict]:
@@ -102,23 +134,28 @@ class Index:
         # pluriels simples : « baches » -> « bache* »
         return [f'"{m[:-1] if len(m) > 4 and m[-1] in "sx" else m}"*' for m in mots]
 
-    def chercher_detail(self, requete: str, n: int = 10, categorie: str | None = None) -> tuple[list[dict], bool]:
-        """(résultats, ces fiches ont-elles TOUS les mots?) Sinon elles n'en ont qu'une partie."""
+    def chercher_detail(self, requete: str, n: int = 10, categorie: str | None = None,
+                        permis: Callable[[str], bool] | None = None) -> tuple[list[dict], bool]:
+        """(résultats, ces fiches ont-elles TOUS les mots?) Sinon elles n'en ont qu'une partie. `permis` est appliqué AVANT
+        la limite : ce qui n'est pas partagé ne prend la place de rien et n'influence rien."""
         termes = self._termes(requete)
         if not termes:
             return [], False
         sql = (
-            "SELECT chemin, categorie, resume, snippet(fiches, 4, '', '', ' … ', 12) extrait, "
-            "bm25(fiches, 0, 10.0, 5.0, 4.0, 1.0) score FROM fiches WHERE fiches MATCH ? "
+            "SELECT chemin, categorie, resume, snippet(fiches, 4, '\x02', '', ' … ', 12) extrait, "
+            "bm25(fiches, 0, 10.0, 5.0, 4.0, 1.0, 0, 0, 1.0) score, snippet(fiches, 7, '\x02', '', ' … ', 12) FROM fiches WHERE fiches MATCH ? "
             + ("AND substr(chemin, 1, length(?)) = ? " if categorie else "") + "ORDER BY score LIMIT ?"
         )
         cat = (f"{categorie}/",) * 2 if categorie else ()  # le dossier fait foi, comme dans le graphe
         resultats = []
         for operateur in (" AND ", " OR "):
-            resultats = self.db.execute(sql, (operateur.join(termes), *cat, n)).fetchall()
+            lignes = self.db.execute(sql, (operateur.join(termes), *cat, -1 if permis else n))
+            resultats = list(islice((r for r in lignes if permis is None or permis(r[0])), n))
             if resultats:
                 break
-        return ([dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=nettoyer_extrait(r[3])) for r in resultats],
+        # l'extrait vient du texte de la fiche, sinon de la transcription si c'est là que le mot est dit
+        return ([dict(chemin=r[0], categorie=r[1], resume=r[2], extrait=nettoyer_extrait(
+                     (r[5] if "\x02" not in r[3] and "\x02" in (r[5] or "") else r[3]).replace("\x02", ""))) for r in resultats],
                 operateur == " AND ")
 
     def en_vue(self, requete: str) -> set[str]:
@@ -133,6 +170,19 @@ class Index:
         """{chemin: (catégorie, résumé)} pour des fiches trouvées autrement que par leurs mots."""
         return {c: (cat, res) for c, cat, res in self.db.execute(
             f"SELECT chemin, categorie, resume FROM fiches WHERE chemin IN ({','.join('?' * len(chemins))})", chemins)}
+
+
+def separer_transcription(corps: str) -> tuple[str, str]:
+    """(le contenu de la fiche, la transcription brute repliée à la fin). La seconde ne va jamais à une IA branchée."""
+    morceaux = re.findall(r"<details><summary>.*</details>", corps, flags=re.S)  # du premier au dernier : rien ne dépasse
+    return (corps.replace(morceaux[0], ""), morceaux[0]) if morceaux else (corps, "")
+
+
+def _liste(v) -> list[str]:
+    """Une entête retouchée à la main peut avoir « mots_cles: pain » au lieu d'une liste."""
+    if v is None or v == "":
+        return []
+    return [str(x) for x in v] if isinstance(v, (list, tuple)) else [str(v)]
 
 
 def fiches_du_cerveau(cerveau: Path):
@@ -172,7 +222,7 @@ def est_fiche(cerveau: Path, chemin: str) -> bool:
     """Ce chemin relatif est-il exactement celui d'une fiche réelle ? Mêmes règles que `fiches_du_cerveau`, sans relire
     tout le cerveau (la recherche du téléphone vérifie ses seuls résultats)."""
     parts = str(chemin or "").split("/")
-    if not chemin or "\\" in chemin or any(p in ("", ".", "..") for p in parts) or not chemin.endswith(".md") or Path(chemin).is_absolute():
+    if not chemin or "\\" in chemin or any(p in ("", ".", "..") for p in parts) or not os.path.normcase(chemin).endswith(".md") or Path(chemin).is_absolute():
         return False
     f = cerveau.joinpath(*parts)
     return f.is_file() and _vraie_fiche(cerveau, cerveau.resolve(), f)

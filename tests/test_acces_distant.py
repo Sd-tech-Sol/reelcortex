@@ -74,7 +74,7 @@ def test_invitation_limitee_a_une_categorie(a):
     ev = a.lan("GET", "/api/evolution", entetes=temoin)[1]["evenements"]
     assert all(x.get("categorie") == permise for x in ev)
     info = a.lan("GET", "/api/info", entetes=temoin)[1]
-    assert info["droits"] == {"envoyer": False, "toutes": False}
+    assert info["droits"] == {"envoyer": False, "copie": False, "toutes": False}
     lien = {"texte": "https://www.tiktok.com/@demo/video/7000000000000000002"}
     assert a.lan("POST", "/api/apprendre", lien, {**temoin, "X-S2B": "1"})[0] == 403
     assert a.lan("GET", "/api/lan/manifeste", entetes=temoin)[0] == 403

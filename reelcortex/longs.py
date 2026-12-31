@@ -11,10 +11,12 @@ from pathlib import Path
 from typing import Callable
 
 from .langue import t
+from .moteurs import ErreurMoteur
 
 SEUIL = 18000        # caractères lus d'un coup (au-delà : lecture par parties)
 TAILLE = 12000       # caractères par partie (environ 12 à 15 minutes de parole)
 MAX_PARTIES = 30     # au-delà, les parties s'allongent (≈ 6 h de parole ou 300 pages restent couvertes)
+NON_LUE = "(PARTIE NON LUE : l'IA n'a rien rendu pour ce passage. La fiche doit le dire, sans rien inventer à sa place.)"
 MAX_NOTES = 40000    # notes de lecture transmises à la rédaction finale
 
 CONSIGNE_PARTIE = """\
@@ -42,17 +44,36 @@ def est_long(texte: str) -> bool:
     return len(texte or "") > SEUIL
 
 
+def _morceaux(ligne: str, taille: int) -> list[str]:
+    """Une ligne plus longue qu'une partie (texte sans retour, tableau) : coupée entre deux mots, chaque bout garde son repère."""
+    if len(ligne) < taille:
+        return [ligne]
+    repere = ligne[:ligne.index("]") + 1] + " " if ligne.startswith("[") and "]" in ligne[:16] else ""
+    reste, bouts = ligne[len(repere):], []
+    while reste:
+        place = taille - len(repere) - 1
+        coupe = reste.rfind(" ", place // 2, place) if len(reste) > place else len(reste)
+        coupe = coupe if coupe > 0 else place
+        bouts.append(repere + reste[:coupe].strip())
+        reste = reste[coupe:].strip()
+    return bouts
+
+
 def decouper(lignes: list[str], taille: int = TAILLE, maximum: int = MAX_PARTIES) -> list[list[str]]:
-    """Regroupe des lignes (repère + texte) en parties qui se suivent, sans couper une ligne."""
+    """Regroupe des lignes (repère + texte) en parties qui se suivent : jamais plus de `maximum`, rien de perdu."""
     total = sum(len(l) + 1 for l in lignes)
     taille = max(taille, -(-total // maximum))
-    parties: list[list[str]] = [[]]
-    n = 0
-    for ligne in lignes:
-        if parties[-1] and n + len(ligne) + 1 > taille:
-            parties.append([]); n = 0
-        parties[-1].append(ligne); n += len(ligne) + 1
-    return [p for p in parties if p]
+    while True:
+        parties: list[list[str]] = [[]]
+        n = 0
+        for ligne in (m for l in lignes for m in _morceaux(l, taille)):
+            if parties[-1] and n + len(ligne) + 1 > taille:
+                parties.append([]); n = 0
+            parties[-1].append(ligne); n += len(ligne) + 1
+        parties = [p for p in parties if p]
+        if len(parties) <= maximum:
+            return parties
+        taille = taille * 11 // 10 + 1  # les lignes ne tombent pas juste : des parties un peu plus longues
 
 
 def _bornes(partie: list[str]) -> str:
@@ -66,17 +87,25 @@ def lire_par_parties(moteur, dossier: Path, lignes: list[str], *, genre: str, ti
                      repere: str, progres: Callable[[int, str], None] | None = None) -> str:
     """Notes de lecture de tout le contenu, partie par partie, prêtes pour la rédaction de la fiche."""
     parties = decouper(lignes)
-    notes = []
+    notes, lues = [], 0
     for n, partie in enumerate(parties, 1):
         if progres:
             progres(4, t("lecture par l'IA : partie {0} sur {1}", n, len(parties)))
         consigne = CONSIGNE_PARTIE.format(n=n, total=len(parties), genre=genre, titre=titre or "?", langue=langue,
                                           repere=repere, texte="\n".join(partie))
-        r = moteur.analyser(dossier, consigne, [])
-        corps = str(r.get("notes") or r.get("contenu_markdown") or r.get("resume") or "").strip()
+        for _ in range(2):  # une réponse vide : on redemande une fois
+            r = moteur.analyser(dossier, consigne, [])
+            corps = str(r.get("notes") or r.get("contenu_markdown") or r.get("resume") or "").strip()
+            if corps:
+                break
+        lues += bool(corps)
+        if not corps:
+            corps = NON_LUE
         sujet = str(r.get("titre_partie") or "").strip()
         tete = f"### {t('Partie {0} sur {1}', n, len(parties))}" + (f" ({_bornes(partie)})" if _bornes(partie) else "")
         notes.append(tete + (f" : {sujet}" if sujet else "") + "\n" + corps)
+    if not lues:
+        raise ErreurMoteur(t("L'IA n'a rendu aucune note de lecture : rien n'a été écrit, réessaie plus tard."))
     texte = "\n\n".join(notes)
     if len(texte) > MAX_NOTES:  # très rare : chaque partie garde sa juste part
         par = MAX_NOTES // len(notes)

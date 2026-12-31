@@ -193,7 +193,8 @@ def test_reglage_dans_l_appli_et_desinstallation():
     iss = RACINE / "outils" / "exe" / "installeur.iss"
     if iss.exists():
         texte = iss.read_text(encoding="utf-8-sig")
-        assert 'ValueName: "ReelCortex"; Flags: uninsdeletevalue dontcreatekey' in texte
+        assert "uninsdeletevalue" not in texte  # TASK-135 : effaçait aussi l'inscription d'une autre copie
+        assert "Pos(Lowercase(ExpandConstant('{app}\\')), Lowercase(Valeur)) > 0" in texte and "RegDeleteValue(" in texte
 
 
 def test_route_locale_protegee(tmp_path, monkeypatch, registre):

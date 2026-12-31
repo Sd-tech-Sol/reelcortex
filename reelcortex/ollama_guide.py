@@ -16,6 +16,8 @@ import threading
 import urllib.request
 from pathlib import Path
 
+from .moteurs import ollama_ici
+
 LIEN = "https://ollama.com/download"
 MODELE_DEFAUT = "qwen2.5vl:7b"
 
@@ -108,7 +110,8 @@ def etat(cfg) -> dict:
     url, modele = _conf(cfg)
     noms = modeles(url)
     return {"installe": installe() or noms is not None, "en_marche": noms is not None, "modele": modele,
-            "modele_pret": bool(noms) and present(modele, noms), "lien": LIEN, "telechargement": TELECHARGEMENT.lire()}
+            "modele_pret": bool(noms) and present(modele, noms), "lien": LIEN,
+            "ailleurs": "" if ollama_ici(url) else url, "telechargement": TELECHARGEMENT.lire()}
 
 
 def telecharger(cfg) -> dict:

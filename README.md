@@ -411,10 +411,16 @@ in Settings.
 
 **Going back to the previous version.** Close ReelCortex, then reinstall the version you want from the
 [releases page](https://github.com/Sd-tech-Sol/reelcortex/releases): its `ReelCortex-X.Y.Z-setup.exe` on Windows, or, if
-you used the one-line command:
+you used the one-line command, the same command with the version you want (the file is checked before it is installed):
+
+```powershell
+# Windows (PowerShell)
+$env:S2B_VERSION="X.Y.Z"; irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex; Remove-Item Env:S2B_VERSION
+```
 
 ```bash
-uv tool install --force https://github.com/Sd-tech-Sol/reelcortex/releases/download/vX.Y.Z/reelcortex-X.Y.Z-py3-none-any.whl
+# Linux and macOS
+curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | S2B_VERSION=X.Y.Z sh
 ```
 
 Your brain and settings stay as they are: older versions can open a brain made by a newer one.
@@ -484,7 +490,7 @@ ReelCortex is free. It uses **your own** AI subscription or key, or a fully loca
 | **Claude Code** (default) | A Claude plan that includes Claude Code, and Claude Code installed | Included in your plan's usage | Selected frames, transcript and metadata go to Anthropic |
 | **Codex** | A ChatGPT plan that includes Codex, and Codex installed | Included in your plan's usage | Same, to OpenAI |
 | **Anthropic API** | An API key | Pay as you go (billed by Anthropic) | Same, to Anthropic |
-| **Ollama** | [Ollama](https://ollama.com) and a vision model | Free | **Nothing leaves your computer** |
+| **Ollama** | [Ollama](https://ollama.com) and a vision model | Free | **Nothing leaves your computer** (as long as Ollama runs on it) |
 
 Transcription (Whisper) always runs on your computer. When a subscription hits its usage limit, the queue can
 pause and resume later on its own.
@@ -612,7 +618,8 @@ between 48 and 71 seconds). Ollama on a computer without a graphics card is slow
 - **To GitHub:** the update check, at most once a day. It only asks for the latest release. You can turn it off in
   Settings.
 - **To GitHub, PyPI or npm:** when a video shows a tool and the AI suggests it as an improvement for your
-  brain, the security check downloads that repository or package to read it. It is never run or installed.
+  brain, the security check downloads that repository or package to read it. It is never run or installed. With Ollama as the engine,
+  this check waits until you approve the improvement.
 
 Nothing else goes out unless you turn it on: linked devices, self-learning topics (a daily YouTube search on a
 subject you choose), or fetching the full source of a toolbox item (off by default, one click per item). There is no
@@ -783,9 +790,11 @@ No. The program and the brain are separate: updates and uninstalling never touch
 <summary><b>How do I uninstall it?</b></summary>
 
 - **Windows installer:** Settings → Apps → ReelCortex → Uninstall.
-- **One-command install:** `uv tool uninstall reelcortex`, then delete the ReelCortex shortcut. If uv could not be
-  installed, the script used a plain Python environment instead: delete the `reelcortex` folder in `%LOCALAPPDATA%`
-  (Windows), `~/.local/share` (Linux) or `~/Library/Application Support/reelcortex-app` (macOS).
+- **One-command install:** close ReelCortex, then run the same command with `S2B_DESINSTALLER=1`. It removes only what it had
+  put there (program, shortcut, start with Windows):
+  - Windows: `$env:S2B_DESINSTALLER=1; irm https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.ps1 | iex; Remove-Item Env:S2B_DESINSTALLER`
+  - Linux and macOS: `curl -fsSL https://raw.githubusercontent.com/Sd-tech-Sol/reelcortex/main/install.sh | S2B_DESINSTALLER=1 sh`
+- Before deleting a folder by hand, check in Settings › Essentials where your brain is: it must not be inside.
 
 Your brain folder stays where it is: delete it yourself only if you no longer want your notes.
 </details>

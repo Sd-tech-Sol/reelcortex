@@ -21,6 +21,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .ecriture import remplacer
 from . import boite, structure
 from .config import Config
 from .fiches import sans_accents, slug
@@ -150,7 +151,7 @@ def deposer_texte(cfg: Config, texte: str, nom: str = "") -> Path:
     d.mkdir(parents=True, exist_ok=True)
     f = d / f"{base}-{hashlib.sha1(texte.encode('utf-8')).hexdigest()[:10]}.md"
     if not f.exists():
-        f.write_text(texte + "\n", encoding="utf-8")
+        remplacer(f, texte + "\n")
     return f
 
 

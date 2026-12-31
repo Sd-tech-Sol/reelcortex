@@ -22,6 +22,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+from . import ecriture
 from . import structure
 from .categories import nom_propre
 from .config import Config
@@ -127,14 +128,14 @@ def _normal(t: str) -> str:
 def _ecrire(f: Path, entete: dict, titre: str, corps: str) -> None:
     lignes = ["---"] + [f"{k}: {_yaml(v)}" for k, v in entete.items()] + ["---", "", f"# {titre}", "", corps.rstrip(), ""]
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text("\n".join(lignes), encoding="utf-8")
+    ecriture.remplacer(f, "\n".join(lignes))
 
 
 def _maj_entete(f: Path, **champs) -> None:
     e, corps = lire_entete(f)
     e.update(champs)
     lignes = ["---"] + [f"{k}: {_yaml(v)}" for k, v in e.items()] + ["---"]
-    f.write_text("\n".join(lignes) + corps, encoding="utf-8")
+    ecriture.remplacer(f, "\n".join(lignes) + corps)
 
 
 def _corps(el: dict, fiche_rel: str, source: str, alertes: list[str]) -> str:

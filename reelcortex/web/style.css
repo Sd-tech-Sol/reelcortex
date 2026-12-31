@@ -85,6 +85,7 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; paddi
 @keyframes apparaitre { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 /* ---------- panneaux ---------- */
+.panneau:focus, .assistant:focus, .envoi-lien:focus { outline: none; }  /* le curseur y entre pour le clavier (clavier.js) */
 .panneau {
   position: fixed; top: 74px; bottom: 14px; width: min(520px, calc(100vw - 28px)); z-index: 6;
   border-radius: 16px; padding: 24px 26px; overflow-y: auto; transition: transform .45s cubic-bezier(.2, .9, .2, 1), opacity .3s;
@@ -373,9 +374,10 @@ details.questionnaire > summary { cursor: pointer; }
 .onglet-tri.actif { color: var(--texte); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .grille-tri { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; max-height: 56vh; overflow: auto; padding: 4px 2px 10px; }
 .carte-tri { border: 1px solid var(--bord); border-radius: 12px; overflow: hidden; background: rgba(0, 0, 0, .18);
-  opacity: .62; transition: opacity .25s, transform .25s, border-color .25s; animation: arrivee-carte .4s ease-out both; }
-.carte-tri.gardee { opacity: 1; border-color: rgba(93, 211, 158, .55); }
-.carte-tri:hover { opacity: 1; }
+  transition: transform .25s, border-color .25s; animation: arrivee-carte .4s ease-out both; }
+.carte-tri .vignette-tri > img { opacity: .5; transition: opacity .25s; }  /* l'image seule s'atténue : le texte reste lisible */
+.carte-tri.gardee { border-color: rgba(93, 211, 158, .55); }
+.carte-tri.gardee .vignette-tri > img, .carte-tri:hover .vignette-tri > img { opacity: 1; }
 @keyframes arrivee-carte { from { opacity: 0; transform: translateY(10px); } }
 .vignette-tri { position: relative; aspect-ratio: 16 / 10; background: color-mix(in srgb, var(--accent) 12%, var(--fond)); display: grid; place-items: center; }
 .vignette-tri img { width: 100%; height: 100%; object-fit: cover; }
@@ -388,6 +390,7 @@ details.questionnaire > summary { cursor: pointer; }
 .garder-tri { margin: 0 !important; font-weight: 600; }
 .pied-tri { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
   margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--verre); border: 1px solid var(--bord); backdrop-filter: blur(10px); }
+@media (max-width: 760px) { .pied-tri { position: static; } }  /* sur un téléphone, il recouvrait « Tout garder » et « Tout écarter » */
 .carte-tri-resume { display: flex; gap: 14px; align-items: center; margin: 10px 0; }
 .carte-tri-resume .anneau-tri { width: 64px; height: 64px; }
 .carte-tri-resume .bouton { margin-top: 6px; }

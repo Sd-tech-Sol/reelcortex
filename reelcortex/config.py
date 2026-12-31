@@ -6,11 +6,17 @@ ou un cloud, et il garde ses réglages et son historique de traitement.
 from __future__ import annotations
 
 import copy
+import json
 import os
+import re
+import secrets
+import threading
 import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+from .ecriture import remplacer
 
 DOSSIER_INTERNE = ".s2b"
 
@@ -182,6 +188,54 @@ def _fusion(base: dict, ajout: dict) -> dict:
     return res
 
 
+_VERROU_REGLAGES = threading.RLock()
+
+
+def _reporter(avant: dict, apres: dict, sur: dict) -> None:
+    """Applique à `sur` les différences entre `avant` et `apres`, clé par clé."""
+    for k in list(avant):
+        if k not in apres:
+            sur.pop(k, None)
+    for k, v in apres.items():
+        if k in avant and avant[k] == v:
+            continue
+        if isinstance(v, dict) and isinstance(avant.get(k), dict) and isinstance(sur.get(k), dict):
+            _reporter(avant[k], v, sur[k])
+        else:
+            sur[k] = copy.deepcopy(v)
+    ordre = [k for k in apres if k in sur]  # l'ordre compte (la dernière catégorie est « autre »)
+    ajouts = [k for k in sur if k not in apres]
+    ordre[max(0, len(ordre) - 1):0] = ajouts if ordre else []
+    if ordre:
+        sur_copie = {k: sur[k] for k in ordre}
+        sur.clear()
+        sur.update(sur_copie)
+
+
+def identite_cerveau(cerveau: Path) -> str:
+    """Un identifiant durable, gardé dans le cerveau : les accès (téléphones, invités) valent pour CE cerveau (TASK-134).
+    Un cerveau déplacé garde le sien; une copie, tant que l'original existe, en reçoit un neuf."""
+    f = Path(cerveau) / DOSSIER_INTERNE / "identite.json"
+    ici = str(Path(cerveau).resolve())
+
+    def lire(x: Path) -> dict:
+        try:
+            d = json.loads(x.read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) and re.fullmatch(r"[0-9a-f]{16}", str(d.get("id"))) else {}
+        except (OSError, ValueError):
+            return {}
+    with _VERROU_REGLAGES:
+        d = lire(f)
+        if d and d.get("chemin") == ici:
+            return d["id"]
+        original = Path(d["chemin"]) if d.get("chemin") else None
+        copie = bool(original and lire(original / DOSSIER_INTERNE / "identite.json").get("id") == d["id"])
+        d = {"id": secrets.token_hex(8) if copie or not d else d["id"], "chemin": ici}
+        f.parent.mkdir(parents=True, exist_ok=True)
+        remplacer(f, json.dumps(d))
+        return d["id"]
+
+
 def _toml_valeur(v) -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
@@ -346,6 +400,7 @@ def cerveau_par_defaut() -> Path | None:
 class Config:
     cerveau: Path
     data: dict
+    origine: dict | None = None  # les réglages tels que lus : sert à n'enregistrer que les changements
 
     @property
     def interne(self) -> Path:
@@ -370,8 +425,18 @@ class Config:
         if f.exists():  # cerveau existant : ses réglages, complétés par DEFAUTS (inchangés)
             with open(f, "rb") as fh:
                 data = _fusion(DEFAUTS, tomllib.load(fh))
-        return cls(cerveau=cerveau, data=data)
+        return cls(cerveau=cerveau, data=data, origine=copy.deepcopy(data) if f.exists() else None)
 
     def sauver(self) -> None:
+        """Enregistre seulement ce que CETTE copie a changé, par-dessus ce qui est sur le disque : deux fenêtres (ou
+        l'apprentissage en cours) qui enregistrent en même temps ne s'effacent plus l'une l'autre (TASK-133)."""
         self.interne.mkdir(parents=True, exist_ok=True)
-        self.fichier.write_text(vers_toml(self.data), encoding="utf-8")
+        with _VERROU_REGLAGES:
+            if self.origine is not None and self.fichier.exists():
+                with open(self.fichier, "rb") as fh:
+                    actuel = _fusion(DEFAUTS, tomllib.load(fh))
+                _reporter(self.origine, self.data, actuel)
+                self.data.clear()
+                self.data.update(actuel)
+            remplacer(self.fichier, vers_toml(self.data))
+            self.origine = copy.deepcopy(self.data)

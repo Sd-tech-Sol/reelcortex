@@ -137,7 +137,6 @@ def test_cerveau_jamais_eblouissant_et_leger_au_doigt():
     assert "!(R.details === 'auto' && niveauDetails() === 'leger')" in js  # pas de lueur d'office sur un appareil léger
     assert "if (avecLueur()) E.composeur.render();" in js
     assert "uniform float uEclat;" in js and "function reglerLumiere()" in js  # la lumière suit la densité à l'écran
-    assert "noterPeine(true)" in js  # un ordi lent s'en souvient : plus dix secondes éblouissantes à chaque ouverture
     assert "if (e.pointerType !== 'mouse') return;" in js  # tourner au doigt ne cherche plus la fiche survolée
     assert "document.body.classList.contains('ecrin-ouvert')) {" in js  # rien ne se dessine derrière une vitre
     assert "backdrop-filter: none !important" in lire("telephone.css")

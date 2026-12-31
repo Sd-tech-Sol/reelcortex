@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import appareils, synchro
 from . import client_appareil as cli
+from .langue import t
 
 MAX_EN_ATTENTE = 500
 MINUTES_SYNCHRO = 3
@@ -51,7 +52,9 @@ def etat() -> dict:
     d = appareils.distant(m["id"]) or {}
     return {"actif": True, "id": m["id"], "nom": d.get("nom") or m.get("nom") or "?", "dossier": m.get("dossier"),
             "derniere": m.get("derniere"), "en_ligne": bool(m.get("en_ligne")), "erreur": m.get("erreur") or "",
-            "en_attente": len(m.get("envois") or []), "adresses": m.get("adresses") or [],
+            "en_attente": sum(not x.get("refus") for x in m.get("envois") or []),
+            "refuses": [{"texte": x["texte"][:200], "refus": x["refus"]} for x in m.get("envois") or [] if x.get("refus")],
+            "adresses": m.get("adresses") or [],
             "rapport": m.get("rapport") or {}}
 
 
@@ -149,13 +152,25 @@ def envoyer(texte: str) -> dict:
             _ecrire_mere(m)
             return {"envoye": True, "en_attente": len(m.get("envois") or []), "mere": m["nom"]}
         except cli.ErreurAppareil as e:
-            if not _injoignable(e):
+            if not e.passagere:
                 raise ValueError(str(e))  # refus de la mère (droits) : on le dit, on ne garde pas
-            envois = (m.get("envois") or [])[-(MAX_EN_ATTENTE - 1):]
+            envois = list(m.get("envois") or [])
+            if len(envois) >= MAX_EN_ATTENTE:  # jamais en effacer un pour en garder un autre
+                raise ValueError(t("Déjà {0} liens en attente sur cet appareil : rien n'a été ajouté.", len(envois)))
             envois.append({"texte": texte, "date": datetime.now().isoformat(timespec="seconds")})
-            m.update(envois=envois, en_ligne=False, erreur=str(e)[:300])
+            m.update(envois=envois, en_ligne=not _injoignable(e), erreur=str(e)[:300])
             _ecrire_mere(m)
             return {"envoye": False, "en_attente": len(envois), "mere": m["nom"]}
+
+
+def oublier_refuses() -> dict:
+    """Retirer de la liste les liens que l'appareil principal a refusés (demandé par la personne)."""
+    with _verrou:
+        m = _mere()
+        if m:
+            m["envois"] = [x for x in m.get("envois") or [] if not x.get("refus")]
+            _ecrire_mere(m)
+    return etat()
 
 
 def synchroniser(apres_ecriture=None) -> dict:
@@ -170,17 +185,20 @@ def synchroniser(apres_ecriture=None) -> dict:
             m.update(en_ligne=False, erreur=str(e)[:300])
             _ecrire_mere(m)
             return etat()
-        envoyes, restants = 0, []
+        envoyes, restants, arret = 0, [], False
         for x in m.get("envois") or []:
+            if x.get("refus") or arret:
+                restants.append(x)
+                continue
             try:
                 _envoyer_un(c, x["texte"])
                 envoyes += 1
             except cli.ErreurAppareil as e:
-                if _injoignable(e):
-                    restants.append(x)
-                # refusé par la mère : abandonné (dit dans l'erreur)
+                if e.passagere:
+                    arret = True  # panne : ce lien et les suivants repartiront
                 else:
-                    m["erreur"] = str(e)[:300]
+                    x = x | {"refus": str(e)[:300]}  # refusé : gardé et montré, il ne bloque pas les autres
+                restants.append(x)
         m["envois"] = restants
         d = appareils.distant(m["id"]) or {}
         try:
@@ -189,7 +207,7 @@ def synchroniser(apres_ecriture=None) -> dict:
             m.update(en_ligne=not _injoignable(e), erreur=str(e)[:300])
             _ecrire_mere(m)
             return etat()
-        m.update(en_ligne=True, erreur="" if not restants else m.get("erreur", ""),
+        m.update(en_ligne=True, erreur="",
                  derniere=datetime.now().isoformat(timespec="seconds"),
                  rapport={"nouveaux": rapport["nouveaux"], "mis_a_jour": rapport["mis_a_jour"],
                           "conflits": len(rapport["conflits"]), "proposees": len(rapport["suppressions_proposees"]),

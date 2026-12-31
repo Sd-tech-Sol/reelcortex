@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import secrets
 import shutil
 import threading
 import tempfile
@@ -15,6 +16,7 @@ from typing import Callable
 from . import (boite, categories, consigne, doublons, evolution, fiches, images, immunitaire, mutations, sous_categories, structure,
                transcription)
 from .config import Config
+from .ecriture import copier_sans_ecraser, deplacer_sans_ecraser, remplacer
 from .etat import Etat
 from .langue import t
 from .liens import liens_dans_texte
@@ -57,8 +59,17 @@ def verrou_traitement(cfg: Config):
     """
     f = cfg.interne / VERROU
     f.parent.mkdir(parents=True, exist_ok=True)
-    if f.exists() and time.time() - f.stat().st_mtime > VERROU_PERIME_S:
-        f.unlink(missing_ok=True)
+    try:
+        if time.time() - f.stat().st_mtime > VERROU_PERIME_S:  # écarté d'un seul coup : un seul remplaçant y arrive
+            vieux = f.with_name(f"{VERROU}.{secrets.token_hex(4)}.tmp")
+            os.replace(f, vieux)
+            vieux.unlink(missing_ok=True)
+    except OSError:
+        pass
+    jeton = secrets.token_hex(8)
+
+    def a_moi() -> bool:  # un ordinateur sorti de veille ne touche pas au verrou de celui qui l'a remplacé
+        return _lire_verrou(f).get("jeton") == jeton
     try:
         fd = os.open(f, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError as e:
@@ -67,7 +78,7 @@ def verrou_traitement(cfg: Config):
         raise DejaEnCours(t("Un traitement est déjà en cours sur ce cerveau depuis {0} (autre fenêtre ou "
                             "terminal; signe de vie il y a {1} s). S'il ne donne plus signe de vie "
                             "pendant 3 minutes, il sera remplacé au prochain lancement.", depuis, int(d['age_s']))) from e
-    os.write(fd, json.dumps({"pid": os.getpid(), "debut": time.time()}).encode())
+    os.write(fd, json.dumps({"pid": os.getpid(), "debut": time.time(), "jeton": jeton}).encode())
     os.close(fd)
     fin = threading.Event()
     progres = {"t": time.time()}
@@ -75,7 +86,7 @@ def verrou_traitement(cfg: Config):
     def battre():
         # bat tant que le travail avance; coincé sans progrès depuis 45 min : on cesse, le verrou périme
         while not fin.wait(BATTEMENT_S):
-            if time.time() - progres["t"] < SANS_PROGRES_S:
+            if time.time() - progres["t"] < SANS_PROGRES_S and a_moi():
                 try:
                     os.utime(f, None)
                 except OSError:
@@ -84,7 +95,8 @@ def verrou_traitement(cfg: Config):
     def avance():
         progres["t"] = time.time()
         try:
-            os.utime(f, None)
+            if a_moi():
+                os.utime(f, None)
         except OSError:
             pass
     threading.Thread(target=battre, name="s2b-battement", daemon=True).start()
@@ -92,7 +104,8 @@ def verrou_traitement(cfg: Config):
         yield avance
     finally:
         fin.set()
-        f.unlink(missing_ok=True)
+        if a_moi():
+            f.unlink(missing_ok=True)
 
 
 PREPARATIONS = "preparations"  # dans .s2b : vidéo + voix + images gardées quand l'IA échoue (limite, etc.)
@@ -103,13 +116,71 @@ def dossier_preparation(cfg: Config, source: str) -> Path:
     return cfg.interne / PREPARATIONS / hashlib.sha1(source.encode("utf-8")).hexdigest()[:16]
 
 
-def _garder_preparation(prep: Path, video: Video, trans: Transcription, imgs: list, est_local: bool) -> None:
+def signature(source: str) -> str:
+    """L'identité du contenu d'un fichier local (vide pour un lien) : un autre fichier du même nom n'est pas le même travail."""
+    if source.startswith("http"):
+        return ""
+    h = hashlib.sha256()
+    try:
+        with open(source, "rb") as fh:
+            while bloc := fh.read(1 << 20):
+                h.update(bloc)
+    except OSError:
+        return ""
+    return h.hexdigest()
+
+
+def _repere(source: str) -> tuple:
+    try:
+        s = os.stat(source)
+        return s.st_size, s.st_mtime_ns
+    except OSError:
+        return ()
+
+
+SOURCE_LUE, FICHE_ECRITE = "source.sha256", "ecrite.json"
+
+
+def _marquer(prep: Path, sig: str) -> None:
+    prep.mkdir(parents=True, exist_ok=True)
+    remplacer(prep / SOURCE_LUE, sig)
+
+
+def _verifier_preparation(prep: Path, sig: str) -> None:
+    """Une préparation faite à partir d'un autre contenu ne sert plus (le fichier a été remplacé entre-temps)."""
+    if not sig or not prep.exists():
+        return
+    try:
+        if (prep / SOURCE_LUE).read_text(encoding="utf-8") == sig:
+            return
+    except OSError:
+        pass
+    shutil.rmtree(prep, ignore_errors=True)
+
+
+def _deja_ecrite(cfg: Config, prep: Path) -> Path | None:
+    """La fiche écrite au dernier essai, si le programme s'est arrêté avant de le noter : on finit au lieu de la refaire."""
+    try:
+        rel = json.loads((prep / FICHE_ECRITE).read_text(encoding="utf-8"))["fiche"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    f = cfg.cerveau / str(rel)
+    return f if f.is_file() else None
+
+
+def terminer(cfg: Config, source: str) -> None:
+    """La réussite est notée : ce qui servait à reprendre ce travail ne sert plus."""
+    shutil.rmtree(dossier_preparation(cfg, source), ignore_errors=True)
+
+
+def _garder_preparation(prep: Path, video: Video, trans: Transcription, imgs: list, est_local: bool, sig: str = "") -> None:
     """L'IA n'a pas pu lire cette vidéo : on garde ce qui est déjà fait pour ne pas le refaire au prochain essai."""
     try:
         lu = prep / "lecture.md"  # notes de lecture d'un long contenu : longues à refaire, on les garde
         lecture = lu.read_text(encoding="utf-8") if lu.exists() else ""
         shutil.rmtree(prep, ignore_errors=True)
         (prep / "travail").mkdir(parents=True)
+        _marquer(prep, sig)
         if lecture:
             lu.write_text(lecture, encoding="utf-8")
         for im in imgs:
@@ -180,17 +251,14 @@ def ouvrir(cfg: Config) -> tuple[Etat, Index]:
 def ramasser_entrees(cfg: Config, etat: Etat) -> int:
     """Prend les liens collés dans la boîte de dépôt et les vidéos déposées."""
     nouveaux = 0
-    texte = structure.lire_liens_a_traiter(cfg.cerveau)
-    liens = liens_dans_texte(texte)
-    for u in liens:
-        nouveaux += etat.ajouter(u, "01_LIENS_A_TRAITER")
-    if liens:
-        structure.vider_liens_a_traiter(cfg.cerveau)
+    with structure.liens_a_traiter(cfg.cerveau) as texte:  # seulement ce qui a été lu est retiré du fichier
+        for u in liens_dans_texte(texte):
+            nouveaux += etat.ajouter(u, "01_LIENS_A_TRAITER")
     depot = cfg.cerveau / structure.DEPOT_VIDEOS
     if depot.exists():
         for f in sorted(depot.iterdir()):
             if f.is_file() and (f.suffix.lower() in EXTENSIONS_VIDEO or documents.est_document(f)):
-                nouveaux += etat.ajouter(str(f.resolve()), "02_VIDEOS_DEPOSEES_ICI")
+                nouveaux += etat.ajouter(str(f.resolve()), "02_VIDEOS_DEPOSEES_ICI", "{}:{}".format(*(_repere(str(f)) or (0, 0))))
     for f in outils_perso.deposes(cfg):  # prompts et skills déposés (TASK-087)
         nouveaux += etat.ajouter(str(f.resolve()), "06_PROMPTS_ET_SKILLS_ICI")
     return nouveaux
@@ -219,6 +287,33 @@ def traiter_un(source: str, cfg: Config, moteur, index: Index,
         return _traiter_un(source, cfg, moteur, index, progres, pile, prep_sem, ecriture)
 
 
+def _lu(f: Path) -> str:
+    try:
+        return f.read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
+def _ranger_source(cfg: Config, source: str, avant: tuple | None) -> None:
+    """Range (ou supprime, si demandé, seulement une VIDÉO) l'original déposé dans la boîte. Un fichier ajouté depuis un
+    autre dossier reste où il est; un fichier remplacé pendant la lecture aussi : il sera appris à son tour."""
+    if source.startswith("http"):
+        return
+    f = Path(source)
+    try:
+        geree = f.resolve().is_relative_to((cfg.cerveau / structure.DEPOT_VIDEOS).resolve())
+    except OSError:
+        geree = False
+    if not geree or not f.exists():
+        return
+    if avant is not None and _repere(source) != avant:
+        return
+    if avant is not None and cfg["video"].get("supprimer_videos_deposees") and f.suffix.lower() in EXTENSIONS_VIDEO:
+        f.unlink(missing_ok=True)
+        return
+    deplacer_sans_ecraser(f, cfg.cerveau / structure.VIDEOS_TRAITEES, f.stem, f.suffix)
+
+
 def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: ExitStack, prep_sem, ecriture) -> Path:
     est_local = not source.startswith("http")
     if est_local and outils_perso.est_outil(cfg, source):  # un prompt ou un skill à toi (TASK-087)
@@ -227,6 +322,15 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
             pile.enter_context(ecriture)
         return outils_perso.ranger(cfg, moteur, Path(source), index, progres)
     prep = dossier_preparation(cfg, source)
+    ecrite = _deja_ecrite(cfg, prep)
+    if ecrite is not None and (not est_local or not Path(source).exists() or
+                               _lu(prep / SOURCE_LUE) == signature(source)):
+        progres(0, t("Cette fiche était déjà écrite : on termine seulement son rangement."))
+        _ranger_source(cfg, source, None)
+        index.ajouter(cfg.cerveau, ecrite)
+        return ecrite
+    sig, avant = signature(source), _repere(source)
+    _verifier_preparation(prep, sig)
     deja = _lire_preparation(prep)
     with tempfile.TemporaryDirectory(prefix="s2b_") as tmp:
         tmp = Path(tmp)
@@ -279,7 +383,8 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
                         titre=video.titre, langue=cfg["general"]["langue_fiches"],
                         repere="[p. N]" if doc else "[mm:ss]", progres=progres)
                     try:
-                        deja_lu.parent.mkdir(parents=True, exist_ok=True); deja_lu.write_text(lecture, encoding="utf-8")
+                        _marquer(prep, sig)
+                        remplacer(deja_lu, lecture)
                     except OSError:
                         pass
             progres(4, t("analyse par l'IA ({0} images, {1} mots)", len(imgs), len(trans.texte.split())))
@@ -290,10 +395,12 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
             analyse = moteur.analyser(travail, texte, imgs)
         except ErreurMoteur as e:
             if not deja:
-                _garder_preparation(prep, video, trans, imgs, est_local)
+                _garder_preparation(prep, video, trans, imgs, est_local, sig)
             if est_interruption(e):
                 raise Interrompu(str(e)) from e
             raise
+        if longs.NON_LUE in lecture:  # dit dans la fiche, quoi que l'IA en ait fait
+            video.extra = {**(video.extra or {}), "parties_non_lues": lecture.count(longs.NON_LUE)}
         if analyse.get("hors_sujet") is True:  # aucun des sujets de l'usager : pas de fiche
             shutil.rmtree(prep, ignore_errors=True)
             raise HorsSujet(str(analyse.get("raison_hors_sujet") or analyse.get("titre") or t("hors de tes sujets"))[:300])
@@ -326,6 +433,11 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
             fiche = fiches.ecrire(cfg.cerveau, analyse, video, trans, imgs, cfg.categories,
                                  {**cfg["images"], "max_fiche": max_fiche}, source,
                                  langue=cfg["general"].get("langue_fiches"))
+            try:  # si tout s'arrête ici, le prochain essai retrouve cette fiche au lieu d'en écrire une deuxième
+                _marquer(prep, sig)
+                remplacer(prep / FICHE_ECRITE, json.dumps({"fiche": fiche.relative_to(cfg.cerveau).as_posix()}))
+            except OSError:
+                pass
             if verdict and verdict["decision"] in ("complement", "meilleure"):
                 ancienne = cfg.cerveau / verdict["fiche"]
                 if verdict["decision"] == "complement":
@@ -340,31 +452,15 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
         if verdict and verdict["decision"] == "identique":
             pass
         elif cfg["video"].get("garder_video") and not est_local:
-            dest = cfg.interne / "videos"
-            dest.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(video.chemin, dest / f"{fiche.stem}{video.chemin.suffix}")
+            copier_sans_ecraser(video.chemin, cfg.interne / "videos", fiche.stem, video.chemin.suffix)
 
     if est_local:
-        f = Path(source)
-        # seules les vidéos DÉPOSÉES dans la boîte de dépôt sont rangées ou supprimées; un fichier ajouté depuis
-        # n'importe quel autre dossier (même dans le cerveau) reste exactement où il était
-        try:
-            geree = f.resolve().is_relative_to((cfg.cerveau / structure.DEPOT_VIDEOS).resolve())
-        except OSError:
-            geree = False
-        if not geree:
-            pass
-        elif cfg["video"].get("supprimer_videos_deposees"):
-            f.unlink(missing_ok=True)
-        elif f.exists():
-            dest = cfg.cerveau / structure.VIDEOS_TRAITEES
-            dest.mkdir(parents=True, exist_ok=True)
-            cible, n = dest / f.name, 1
-            while cible.exists():  # jamais écraser une vidéo déjà rangée du même nom
-                cible, n = dest / f"{f.stem}-{n}{f.suffix}", n + 1
-            shutil.move(str(f), str(cible))
+        _ranger_source(cfg, source, avant)
 
-    shutil.rmtree(prep, ignore_errors=True)  # fiche faite : la préparation gardée ne sert plus
+    for x in (prep / "travail", prep / "preparation.json", prep / "lecture.md"):  # le lourd ne sert plus; le repère de la
+        shutil.rmtree(x, ignore_errors=True) if x.is_dir() else x.unlink(missing_ok=True)  # fiche écrite reste jusqu'à `terminer`
+    for x in prep.glob("video.*") if prep.is_dir() else ():
+        x.unlink(missing_ok=True)
     index.ajouter(cfg.cerveau, fiche)
     if verdict and verdict["decision"] == "identique":
         try:
@@ -445,6 +541,7 @@ def _traiter_file(cfg: Config, limite, reessayer, rafraichir) -> tuple[int, int]
             continue
         rel = fiche.relative_to(cfg.cerveau).as_posix()
         etat.reussi(source, rel, cfg["moteur"]["nom"])
+        terminer(cfg, source)
         structure.journaliser(cfg.cerveau, "ok", rel, source)
         ok += 1
         print(f"  OK -> {rel}  ({time.time() - debut:.0f} s)")

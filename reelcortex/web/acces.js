@@ -174,7 +174,17 @@
           try { await envoyer('/api/appareils/revoquer', { id: j.id }); toast(_t('Accès retiré'), VERT); } catch (err) { toast(err.message, ROUGE); }
           dessiner();
         });
-        const boutons = elt('div', 'ligne-boutons'); boutons.append(bMod, bRet);
+        const boutons = elt('div', 'ligne-boutons');
+        if (j.en_pause) {  // autorisé pour un autre cerveau : rien ne passe tant que l'hôte n'a pas choisi
+          const bOui = bouton(_t('Autoriser sur ce cerveau'), 'vert');
+          bOui.addEventListener('click', async () => {
+            if (!await window.S2BQuestion.confirmer(_t('{0} avait accès à un autre cerveau. Lui donner accès à celui-ci, avec les mêmes choix ?', j.nom), { oui: _t('Autoriser sur ce cerveau') })) return;
+            try { await envoyer('/api/appareils/rattacher', { id: j.id }); toast(_t('Accès donné sur ce cerveau'), VERT); } catch (err) { toast(err.message, ROUGE); }
+            dessiner();
+          });
+          boutons.append(bOui);
+        }
+        boutons.append(bMod, bRet);
         bMod.addEventListener('click', () => {
           edition++;
           const ed = editeurDroits(j.droits, e.categories, j.genre === 'appareil');
@@ -189,7 +199,9 @@
           const l = elt('div', 'ligne-boutons'); l.append(ok, non);
           c.replaceChildren(tete, ed, l);
         });
-        c.append(tete, resume, boutons);
+        c.append(tete, resume);
+        if (j.en_pause) c.append(elt('p', 'petit-texte acces-pause', _t('Accès en pause : il a été donné pour un autre cerveau.')));
+        c.append(boutons);
         z.push(c);
       });
       // invitations en attente

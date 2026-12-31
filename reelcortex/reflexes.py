@@ -11,6 +11,7 @@ import re
 import uuid
 from pathlib import Path
 
+from .ecriture import remplacer
 from .config import dossier_config_utilisateur
 from .langue import marquer as _t, t
 
@@ -49,7 +50,7 @@ def enregistrer(liste: list) -> list[dict]:
         raise ValueError(t("Liste de consignes invalide."))
     propres = [_valider(r) for r in liste]
     _fichier().parent.mkdir(parents=True, exist_ok=True)
-    _fichier().write_text(json.dumps(propres, ensure_ascii=False, indent=1), encoding="utf-8")
+    remplacer(_fichier(), json.dumps(propres, ensure_ascii=False, indent=1))
     return propres
 
 

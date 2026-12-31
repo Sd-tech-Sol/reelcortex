@@ -22,6 +22,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .ecriture import remplacer
 from .config import dossier_config_utilisateur
 from .langue import t
 
@@ -52,7 +53,7 @@ def reglages() -> dict:
 def enregistrer(r: dict) -> None:
     f = _fichier()
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
+    remplacer(f, json.dumps(r, ensure_ascii=False, indent=2))
     _cache["quand"] = 0.0
 
 
