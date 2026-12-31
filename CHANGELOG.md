@@ -11,6 +11,12 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.28] - 2026-12-31
+
+### Fixed
+
+- The **microphone** button is also in the Notes window that opens from the brain.
+
 ## [0.11.27] - 2026-12-31
 
 ### Added

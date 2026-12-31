@@ -11,6 +11,12 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.28] - 2026-12-31
+
+### Corrections
+
+- Le bouton **micro** est aussi dans la fenêtre Fiches qui s'ouvre depuis le cerveau.
+
 ## [0.11.27] - 2026-12-31
 
 ### Ajouts

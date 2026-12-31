@@ -304,3 +304,28 @@ def test_micro_dans_une_fenetre_etroite(navigateur, pc):
         assert r[0] >= 0 and r[1] <= 480 and r[2] > 40 and r[3] <= 1, r
     g.locator(".micro-bulle button", has_text="Annuler").click()
     _attendre(g, "document.querySelector('.micro-bulle').hidden")
+
+
+@pytest.mark.parametrize("fin", ["seule", "J’ai fini", "Annuler", "Escape"])
+def test_micro_dans_la_fenetre_fiches_du_cerveau(navigateur, pc, fin):
+    """TASK-138 : la fenêtre Fiches de l'accueil a son micro, et toucher la bulle ne ferme pas la fenêtre."""
+    def avant(g):
+        g.add_init_script(FAUX_MICRO if fin == "seule" else FAUX_MICRO.replace("}, 900)", "}, 60000)"))
+        g.route("**/api/dictee", lambda r: r.fulfill(json={"pret": True} if r.request.method == "GET" else {"texte": "Du pain.", "recherche": "pain"}))
+        g.route("**/api/dictee/preparer", lambda r: r.fulfill(json={"pret": True}))
+
+    g = _page(navigateur, pc, "cerveau", avant=avant)
+    _attendre(g, "document.body.classList.contains('cerveau3d-ouvert') && !!window.S2BEcrins")
+    g.evaluate("window.S2BEcrins.fiches()")
+    g.locator(".ecrin-outils .micro-champ").click()
+    _attendre(g, "document.querySelector('.micro-bulle').dataset.etat === 'ecoute'")
+    g.wait_for_timeout(500)
+    if fin == "Escape":
+        g.keyboard.press("Escape")
+    elif fin != "seule":
+        g.locator(".micro-bulle button", has_text=fin).click()
+    champ = "document.querySelector('.ecrin-recherche')"
+    _attendre(g, "document.querySelector('.micro-bulle').hidden")
+    g.wait_for_timeout(500)
+    assert g.locator(".ecrin-galerie").is_visible(), "la fenêtre reste ouverte"
+    assert g.evaluate(champ + ".value") == ("pain" if fin in ("seule", "J’ai fini") else "") and not g.erreurs

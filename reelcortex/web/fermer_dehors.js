@@ -13,7 +13,7 @@
   const E = () => window.S2BEcrins || {};
   const corps = document.body.classList;
   // ce qui n'est « à côté » de rien : messages, questions, bandeau d'essai
-  const NEUTRE = '.toasts, .bandeau, #ouverture, #assistant, .veille-barre';
+  const NEUTRE = '.toasts, .bandeau, .micro-bulle, #ouverture, #assistant, .veille-barre';
   // les barres : au doigt aussi, leurs boutons agissent du premier coup
   const BARRES = '.barre, .c3d-options, .atlas-navigation, .atlas-commandes, .atlas-x, .bouton-plein, .vues-menu, .fermer';
   // un texte tapé par la personne (pas celui que l'appli y a mis) et pas encore effacé

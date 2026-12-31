@@ -162,7 +162,7 @@
   }
   voile.addEventListener('mousedown', toutFermer);
   addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !dansCerveau()) return;
+    if (e.key !== 'Escape' || !dansCerveau() || (window.S2BMicro && window.S2BMicro.actif())) return;  // on parle : Échap arrête le micro, pas la fenêtre
     if (!galerie.hidden) {
       if (filtre.domaine && galerieCle === 'fiches') entrer(null); else { fermerGalerie(); majVoile(); }  // de la catégorie à toutes, puis au cerveau
       e.stopPropagation(); return;
@@ -276,6 +276,7 @@
     champ.placeholder = dom ? _t('Chercher dans {0}…', nomDom) : _t('Chercher dans toutes tes fiches…');
     champ.setAttribute('aria-label', dom ? _t('Chercher dans {0}', nomDom) : _t('Chercher dans toutes tes fiches'));
     outils.append(champ);
+    if (window.S2BMicro) window.S2BMicro.dansChamp(outils, champ);
     const corps = elt('div', 'ecrin-corps');  // tout ce qui défile
     const domaines = elt('div', 'ecrin-domaines'); domaines.setAttribute('role', 'group'); domaines.setAttribute('aria-label', _t('Catégories'));
     if (!dom) {

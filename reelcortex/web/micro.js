@@ -119,11 +119,11 @@
     const b = bouton('bouton icone'); b.id = 'btn-micro'; chercher.after(b);
     b.addEventListener('click', () => parler(b, () => { document.body.classList.add('recherche-ouverte'); chercher.setAttribute('aria-expanded', 'true'); return $('#recherche'); }));
   }
-  /** Un micro dans un champ de recherche (Fiches). */
+  /** Un micro dans un champ de recherche : le tableau complet, et la fenêtre Fiches du cerveau. */
   function dansChamp(zone, champ) {
     const b = bouton('micro-champ'); zone.append(b);
     b.addEventListener('click', (e) => { e.preventDefault(); parler(b, () => champ); });
   }
-  window.S2BMicro = { dansChamp };
+  window.S2BMicro = { dansChamp, actif: () => !!seance };
   document.querySelectorAll('.tb-recherche').forEach((z) => dansChamp(z, z.querySelector('input')));
 })();
