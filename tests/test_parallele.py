@@ -274,9 +274,9 @@ def test_une_petite_panne_ne_termine_pas_une_voie(cfg, monkeypatch):
     faites, ecritures = [], []
     o, evts, faux = _ouvrier(cfg, faites, ecritures)
     monkeypatch.setattr(pipeline, "traiter_un", faux)
-    vrai, pannes = pipeline.terminer, {"n": 2}
+    vrai, pannes = pipeline.terminer, {"n": 3}
 
-    def terminer(c, source):
+    def terminer(c, source):  # trois de suite, même sur la même voie : elle reprend chaque fois
         if len(faites) > 3 and pannes["n"]:
             pannes["n"] -= 1
             raise OSError("disque occupé")

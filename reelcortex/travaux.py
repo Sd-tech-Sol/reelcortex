@@ -435,6 +435,8 @@ class Ouvrier:
             else:
                 rel = fiche.relative_to(cfg.cerveau).as_posix()
                 etat.reussi(source, rel, nom_moteur)
+                if voie:  # noté dès la réussite : une panne juste après (rangement, journal) n'efface pas ce progrès
+                    self._faits_par_voie[voie] = self._faits_par_voie.get(voie, 0) + 1
                 pipeline.terminer(cfg, source)
                 structure.journaliser(cfg.cerveau, "ok", rel, source)
                 self.statut["ok"] += 1
@@ -443,8 +445,6 @@ class Ouvrier:
             maj(source=None, etape=0, texte="")
             if not compte:
                 continue  # interrompue : elle reste « prise », on ne la recommence pas dans la même séance
-            if voie:
-                self._faits_par_voie[voie] = self._faits_par_voie.get(voie, 0) + 1
             self._rendre(source)  # terminée et notée dans la base : inutile de la retenir ici
             self.statut["lot_fait"] += 1
             self._durees.append(time.time() - debut)
