@@ -131,7 +131,7 @@ def test_une_voie_en_limite_l_autre_continue(cfg, monkeypatch):
         time.sleep(0.05)
     o.arreter()  # la voie Claude attend sa reprise : la pause la libère
     o.attendre(10)
-    assert not etat.a_faire() and not etat.echecs()
+    assert not etat.a_faire() and not etat.echecs(), [d.get("texte") for g, d in evts if g == "info"]  # une voie arrêtée dit pourquoi
     assert sum(1 for _, m, _ in faites if m == "codex") >= 4
     lim = next(d for g, d in evts if g == "limite")
     assert lim["voie"] == "claude-code" and lim["autres"]
@@ -220,3 +220,31 @@ def test_api_journal_et_diagnostic(cfg):
     assert c.post("/api/journal/diagnostic", json={"moteur": "rm"}, headers=H).status_code == 400
     assert c.post("/api/reglages", json={"moteur.paralleles": "claude-code,codex", "moteur.preparations": 2}, headers=H).status_code == 200
     assert c.post("/api/reglages", json={"moteur.preparations": 9}, headers=H).status_code == 400
+
+
+def test_le_journal_des_fiches_n_arrete_jamais_une_voie(tmp_path, monkeypatch):
+    """Vu en intégration sous Windows : deux voies créaient le journal au même instant, et l'une s'arrêtait pour de bon."""
+    import builtins
+
+    from reelcortex import structure
+    (tmp_path / structure.JOURNAL).parent.mkdir(parents=True, exist_ok=True)
+    fils = [threading.Thread(target=lambda k=k: [structure.journaliser(tmp_path, "ok", "", f"s{k}-{i}") for i in range(20)]) for k in range(6)]
+    for f in fils:
+        f.start()
+    for f in fils:
+        f.join()
+    texte = (tmp_path / structure.JOURNAL).read_text(encoding="utf-8")
+    assert texte.count("# Journal de traitement") == 1 and all(f"s{k}-{i} |" in texte for k in range(6) for i in range(20))
+    vrai, refus = builtins.open, {"n": 3}
+
+    def capricieux(f, *a, **k):
+        if str(f).endswith(Path(structure.JOURNAL).name) and refus["n"]:
+            refus["n"] -= 1
+            raise PermissionError(13, "occupé")
+        return vrai(f, *a, **k)
+    monkeypatch.setattr(builtins, "open", capricieux)
+    structure.journaliser(tmp_path, "ok", "", "apres-refus")
+    refus["n"] = 99  # refusé pour de bon : une ligne manque, rien ne s'arrête
+    structure.journaliser(tmp_path, "ok", "", "jamais")
+    refus["n"] = 0
+    assert "apres-refus" in (tmp_path / structure.JOURNAL).read_text(encoding="utf-8")

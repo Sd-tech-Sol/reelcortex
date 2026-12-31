@@ -1,7 +1,10 @@
 """Création du cerveau (dossiers + modes d'emploi) et mise à jour de l'index global et du journal."""
 from __future__ import annotations
 
+import logging
 import os
+import threading
+import time
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -135,6 +138,10 @@ Dossier du cerveau : `{cerveau}`
 """
 
 
+_log = logging.getLogger(__name__)
+_VERROU_JOURNAL = threading.Lock()
+
+
 def initialiser(cerveau: Path, categories: dict[str, str]) -> None:
     cerveau.mkdir(parents=True, exist_ok=True)
     (cerveau / DEPOT_VIDEOS).mkdir(parents=True, exist_ok=True)
@@ -206,12 +213,24 @@ def liens_a_traiter(cerveau: Path):
 
 
 def journaliser(cerveau: Path, statut: str, fiche: str, source: str) -> None:
+    """Une ligne au journal des fiches. Deux IA peuvent noter en même temps, et Windows refuse parfois l'ouverture un instant
+    (antivirus, nuage) : on réessaie, et une ligne manquée n'arrête jamais l'apprentissage (TASK-135)."""
     f = cerveau / JOURNAL
-    if not f.exists():
-        remplacer(f, "# Journal de traitement\n\n| Date | Statut | Fiche | Source |\n|---|---|---|---|\n")
     lien = f"[{Path(fiche).stem}](../{fiche})" if fiche else ""
-    with open(f, "a", encoding="utf-8") as fh:
-        fh.write(f"| {datetime.now():%Y-%m-%d %H:%M} | {statut} | {lien} | {source.replace('|', '%7C')} |\n")
+    ligne = f"| {datetime.now():%Y-%m-%d %H:%M} | {statut} | {lien} | {source.replace('|', '%7C')} |\n"
+    for essai in range(10):
+        try:
+            with _VERROU_JOURNAL:
+                if not f.exists():
+                    creer_si_libre(f, "# Journal de traitement\n\n| Date | Statut | Fiche | Source |\n|---|---|---|---|\n")
+                with open(f, "a", encoding="utf-8") as fh:
+                    fh.write(ligne)
+            return
+        except OSError as e:
+            if essai == 9:
+                _log.warning("journal des fiches : ligne non écrite (%s)", e)
+                return
+            time.sleep(0.05)
 
 
 def ecrire_echecs(cerveau: Path, echecs) -> None:
