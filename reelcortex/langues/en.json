@@ -3744,5 +3744,6 @@
  "Le fichier de cette version n’a pas pu être identifié. Réessaie plus tard, ou télécharge-le sur {0}.": "The file for this version could not be identified. Try again later, or download it from {0}.",
  "Le modèle gardé sur l’ordinateur est abîmé : il a été mis de côté. Décoche, puis recoche pour le télécharger.": "The model kept on this computer is damaged: it was set aside. Uncheck, then check again to download it.",
  "la version à installer n’a pas pu être identifiée": "the version to install could not be identified",
- "« {0} » est relié en lecture seule : choisis un autre dossier pour la copie.": "“{0}” is linked read-only: choose another folder for the copy."
+ "« {0} » est relié en lecture seule : choisis un autre dossier pour la copie.": "“{0}” is linked read-only: choose another folder for the copy.",
+ "Voie {0} : petite panne, elle reprend ({1})": "Lane {0}: brief failure, resuming ({1})"
 }

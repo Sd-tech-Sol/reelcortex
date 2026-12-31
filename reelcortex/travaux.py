@@ -304,10 +304,19 @@ class Ouvrier:
             self.statut["paralleles"] = True
             self.publier("info", source=None, texte=t("Apprentissage en parallèle : {0}.", ', '.join(paralleles)))
             erreurs: list[Exception] = []
+            self._faits_par_voie: dict[str, int] = {}  # vidéos terminées par chaque voie
 
             def lancer_voie(nom):
                 try:
-                    self._voie(cfg, rafraichir, [nom], nom, seule=False)
+                    for essai in range(4):
+                        faits = self._faits_par_voie.get(nom, 0)
+                        try:
+                            self._voie(cfg, rafraichir, [nom], nom, seule=False)
+                            return
+                        except Exception as e:  # elle travaillait bien : panne passagère (disque occupé…), elle reprend
+                            if essai == 3 or self._faits_par_voie.get(nom, 0) == faits or self._arret.is_set():
+                                raise
+                            self.publier("info", source=None, voie=nom, texte=t("Voie {0} : petite panne, elle reprend ({1})", nom, e)[:300])
                 except Exception as e:  # le moteur de cette voie ne démarre pas : les autres continuent
                     erreurs.append(e)
                     self._voie_maj(nom, source=None, texte=t("arrêtée : {0}", e)[:200])
@@ -334,6 +343,12 @@ class Ouvrier:
             P["pris"].add(source)
             return source, reste
 
+    def _pris(self) -> set[str]:
+        """Copie de ce que les voies ont en main. Lire l'ensemble partagé pendant qu'une autre voie le change arrêtait cette
+        voie pour de bon (« Set changed size during iteration », TASK-136)."""
+        with self._partage["verrou"]:
+            return set(self._partage["pris"])
+
     def _rendre(self, source: str) -> None:
         with self._partage["verrou"]:
             self._partage["pris"].discard(source)
@@ -346,13 +361,13 @@ class Ouvrier:
         refuses: set[str] = set()
         maj = (lambda **c: self._voie_maj(voie, **c)) if voie else (lambda **c: self.statut.update(**c))
         while not self._arret.is_set():
-            if etat.prochain(P["pris"]) is None:
+            if etat.prochain(self._pris()) is None:
                 break
             if moteur is None or (epuises and nom_moteur != noms[0] and min(epuises.values()) <= datetime.now()):
                 nom_moteur, moteur = self._choisir_moteur(cfg, epuises, refuses, noms, voie)
                 if moteur is None:
                     if not self._attendre_reprise(epuises, rafraichir, voie,
-                                                  encore=lambda: etat.prochain(P["pris"]) is not None):
+                                                  encore=lambda: etat.prochain(self._pris()) is not None):
                         break
                     continue
                 if epuises or (seule and self.statut.get("moteur") not in (None, nom_moteur)):
@@ -428,10 +443,12 @@ class Ouvrier:
             maj(source=None, etape=0, texte="")
             if not compte:
                 continue  # interrompue : elle reste « prise », on ne la recommence pas dans la même séance
+            if voie:
+                self._faits_par_voie[voie] = self._faits_par_voie.get(voie, 0) + 1
             self._rendre(source)  # terminée et notée dans la base : inutile de la retenir ici
             self.statut["lot_fait"] += 1
             self._durees.append(time.time() - debut)
             nb_voies = max(1, sum(1 for v in self.statut.get("voies", {}).values() if not v.get("limite"))) if voie else 1
             moyenne = sum(self._durees) / len(self._durees) / nb_voies
-            reste = etat.restants(P["pris"])
+            reste = etat.restants(self._pris())
             self.statut.update(moyenne_s=round(moyenne, 1), restant_s=int(moyenne * reste))

@@ -11,6 +11,13 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.26] - 2026-12-30
+
+### Fixed
+
+- With two AIs at the same time, one could stop before the end of the queue (introduced in 0.11.25). No note was lost.
+- A brief failure no longer stops an AI for good: it resumes where it was.
+
 ## [0.11.25] - 2026-12-30
 
 ### Added

@@ -248,3 +248,41 @@ def test_le_journal_des_fiches_n_arrete_jamais_une_voie(tmp_path, monkeypatch):
     structure.journaliser(tmp_path, "ok", "", "jamais")
     refus["n"] = 0
     assert "apres-refus" in (tmp_path / structure.JOURNAL).read_text(encoding="utf-8")
+
+
+def test_lire_ce_qui_est_pris_pendant_qu_une_autre_voie_le_change(cfg):
+    """TASK-136, vu en intégration sous Windows après la 0.11.25 : une des deux IA s'arrêtait pour de bon."""
+    etat = _remplir(cfg, 40, "v")
+    o = travaux.Ouvrier(lambda: cfg)
+    o._partage = {"pris": {f"x{i}" for i in range(50)}, "verrou": threading.Lock()}
+    vrai = etat.statut_de
+
+    def statut_de(s):  # change l'ensemble partagé au milieu de la lecture, comme l'autre voie
+        o._partage["pris"].add(f"y{len(o._partage['pris'])}")
+        return vrai(s)
+    etat.statut_de = statut_de
+    assert etat.restants(o._pris()) == 40
+    source = Path(travaux.__file__).read_text(encoding="utf-8")
+    dehors = [l for l in source.splitlines() if 'P["pris"]' in l]
+    assert len(dehors) == 3, dehors  # seulement dans `_prendre`, sous le verrou
+
+
+def test_une_petite_panne_ne_termine_pas_une_voie(cfg, monkeypatch):
+    cfg.data["moteur"]["paralleles"] = "claude-code,codex"
+    etat = _remplir(cfg, 8, "w")
+    monkeypatch.setattr(travaux, "creer_moteur", lambda nom, c: Moteur(nom, lent=0.02))
+    faites, ecritures = [], []
+    o, evts, faux = _ouvrier(cfg, faites, ecritures)
+    monkeypatch.setattr(pipeline, "traiter_un", faux)
+    vrai, pannes = pipeline.terminer, {"n": 2}
+
+    def terminer(c, source):
+        if len(faites) > 3 and pannes["n"]:
+            pannes["n"] -= 1
+            raise OSError("disque occupé")
+        return vrai(c, source)
+    monkeypatch.setattr(pipeline, "terminer", terminer)
+    o.lancer()
+    o.attendre(20)
+    assert not etat.a_faire() and len(faites) == 8, [d.get("texte") for g, d in evts if g == "info"]
+    assert pannes["n"] == 0 and not any("arrêtée" in str(d.get("texte")) for g, d in evts)

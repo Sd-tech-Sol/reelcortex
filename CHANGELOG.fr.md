@@ -11,6 +11,13 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.26] - 2026-12-30
+
+### Corrections
+
+- Avec deux IA en même temps, l'une pouvait s'arrêter avant la fin de la file (défaut de la 0.11.25). Aucune fiche n'était perdue.
+- Une petite panne n'arrête plus une IA pour de bon : elle reprend où elle en était.
+
 ## [0.11.25] - 2026-12-30
 
 ### Ajouts
