@@ -11,6 +11,18 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.29] - 2026-12-31
+
+### Ajouts
+
+- Le cerveau réagit quand tu passes la souris sur un bouton ou que tu cliques dessus, et chaque bouton a sa réaction à lui. Le curseur
+  **Réactions** de l'égaliseur les règle ou les éteint.
+
+### Corrections
+
+- Quand aucune fiche ne contient tes mots, la recherche ne dit plus « 1 trouvé » : elle montre des suggestions, annoncées comme telles.
+- Pendant une recherche, la souris ne touche que les points des fiches trouvées.
+
 ## [0.11.28] - 2026-12-31
 
 ### Corrections

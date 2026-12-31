@@ -1807,7 +1807,8 @@
         ? new Set(docs.filter((x) => x.lobe === etat.vue && (!x.moins || docs.every((y) => y.moins))).map((x) => x.chemin))
         : new Set((r.resultats.some((x) => !x.moins) ? r.resultats.filter((x) => !x.moins) : r.resultats).map((x) => x.chemin));
       const n = [...r.resultats, ...docs].filter((x) => !x.moins).length || r.resultats.length + docs.length;
-      $('#compteur-recherche').textContent = n ? _t("{0} trouvé{1}", n, n > 1 ? 's' : '') : _t('aucun résultat');
+      const exacts = [...r.resultats, ...docs].some((x) => !x.moins);
+      $('#compteur-recherche').textContent = !n ? _t('aucun résultat') : exacts ? _t("{0} trouvé{1}", n, n > 1 ? 's' : '') : n > 1 ? _t('{0} suggestions', n) : _t('1 suggestion');
       // les fiches un peu moins proches (TASK-122) toujours à la fin, dans un groupe à part
       const ensemble = [...r.resultats.map((x) => ({ ...x, genre: 'fiche' })), ...docs.map((x) => ({ ...x, genre: 'document', type: x.genre }))];
       etat.resultats = [...ensemble.filter((x) => !x.moins), ...ensemble.filter((x) => x.moins)];

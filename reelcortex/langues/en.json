@@ -3764,5 +3764,11 @@
  "L’enregistrement n’a pas pu être lu.": "The recording could not be read.",
  "Le modèle de voix n’a pas pu être préparé : {0}": "The voice model could not be prepared: {0}",
  "Enregistrement trop long.": "Recording too long.",
- "Je n’ai pas pu écrire ce que tu as dit : {0}": "I could not write what you said: {0}"
+ "Je n’ai pas pu écrire ce que tu as dit : {0}": "I could not write what you said: {0}",
+ "{0} suggestions": "{0} suggestions",
+ "1 suggestion": "1 suggestion",
+ "Aucun résultat exact": "No exact match",
+ "les suggestions brillent dans le cerveau": "the suggestions glow in the brain",
+ "Réactions": "Reactions",
+ "Ce que fait le cerveau quand tu touches un bouton; à zéro, rien": "What the brain does when you touch a button; at zero, nothing"
 }

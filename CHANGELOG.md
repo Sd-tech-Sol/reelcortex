@@ -11,6 +11,18 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.29] - 2026-12-31
+
+### Added
+
+- The brain reacts when you hover over a button or click it, and each button has its own reaction. The **Reactions** slider in the
+  equalizer adjusts them or turns them off.
+
+### Fixed
+
+- When no note contains your words, the search no longer says "1 found": it shows suggestions, labelled as such.
+- During a search, the mouse only picks the points of the notes that were found.
+
 ## [0.11.28] - 2026-12-31
 
 ### Fixed

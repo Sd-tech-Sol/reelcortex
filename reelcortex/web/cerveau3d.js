@@ -24,8 +24,8 @@
   const DEFAUT = { couleur: 'meduse', details: 'auto', lueur: true, ouverture: 'session', noms: 'survol',
     musique: true, options: true };
   // l'égaliseur (TASK-129, OWNER : « un réglage qu'on puisse ajuster la luminosité de tout et aussi l'activité… comme un
-  // égaliseur ») : dix curseurs de 0 à 200, 100 = le cerveau tel qu'il est réglé d'origine. L'interface : cerveau3d_egaliseur.js
-  const EQ = { tout: 100, points: 100, taille: 100, cerveau: 100, liens: 100, lueur: 100, eau: 100, rayons: 0, courants: 100, mouvement: 100 };  // rayons éteints au départ : « ça fait trop » (OWNER, TASK-131)
+  // égaliseur ») : onze curseurs de 0 à 200, 100 = le cerveau tel qu'il est réglé d'origine. L'interface : cerveau3d_egaliseur.js
+  const EQ = { tout: 100, points: 100, taille: 100, cerveau: 100, liens: 100, lueur: 100, eau: 100, rayons: 0, courants: 100, mouvement: 100, reactions: 100 };  // rayons éteints au départ : « ça fait trop » (OWNER, TASK-131)
   const borner = (v, k) => Math.max(0, Math.min(200, Number.isFinite(Number(v)) ? Number(v) : EQ[k]));
   const lireReglages = () => {
     let r; try { r = JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch { r = {}; }
@@ -118,6 +118,7 @@
     }`;
   const VERT_N = `
     attribute float aTaille; attribute vec3 aCouleur; attribute float aPhase; attribute float aEtat; attribute float aDelai; attribute float aSujet;
+    attribute float aEveil; uniform vec3 uEveilC; uniform float uEveilF; uniform float uEveilV; uniform float uEveilE; varying float vE;  // réaction à un bouton : l'instant où la vague atteint ce point
     uniform float uTemps; uniform float uEchelle; uniform float uRecherche; uniform float uIntro; uniform float uU; uniform float uEnvol;
     uniform float uZoom; uniform float uSujetZoom; uniform float uSurvol; uniform float uEclat;
     uniform float uBandes[12];  // 0..1 par sujet : la musique et les arrivées d'électrons (TASK-088)
@@ -142,20 +143,24 @@
       // uEclat : plus il y a de fiches serrées à l'écran, moins chacune éclaire (sinon leur somme devient une tache blanche);
       // ce qu'on cherche ou le sujet où on est entré garde presque toute sa lumière
       float eclat = mix(uEclat, 1.0, max(step(0.5, uRecherche), step(0.5, uZoom)) * 0.6);
-      vA = (scint + vif * 1.05) * vu * zoomVu * smoothstep(0.0, 0.35, t) * eclat + survol;
+      float de = uTemps - aEveil, vague = de > 0.0 && de < 3.0 ? min(1.0, de * 11.0) * exp(-de * uEveilV) * uEveilF : 0.0;
+      vE = min(1.0, vague * 1.4); vC = mix(vC, uEveilC, vE);
+      // le reste baisse un instant (uEveilE) : la vague se voit sans ajouter de lumière
+      vA = (scint + vif * 1.05) * vu * zoomVu * smoothstep(0.0, 0.35, t) * eclat * (1.0 - 0.45 * uEveilE * (1.0 - vE)) + survol + vague * (fiche ? 0.85 : 0.65) * mix(uEclat, 1.0, 0.35);
       float grand = (aEtat > 1.5 && uRecherche > 0.5 ? 1.8 : 1.0) * (uZoom > 0.5 && fiche && abs(aSujet - uSujetZoom) < 0.5 ? 1.7 : 1.0) * (1.0 + survol * 1.2);
-      gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint + vif * 0.35) * grand * (1.0 + (1.0 - e) * 0.25) / max(-mv.z, 0.05);
+      gl_PointSize = aTaille * uEchelle * (0.7 + 0.5 * scint + vif * 0.35 + vague * 0.5) * grand * (1.0 + (1.0 - e) * 0.25) / max(-mv.z, 0.05);
       gl_PointSize = min(gl_PointSize, uEchelle * 16.0 * (1.0 + survol));  // vu de tout près, un point reste un point, pas une boule de lumière
       gl_Position = projectionMatrix * mv;
     }`;
   const FRAG_N = `
+    uniform vec3 uEveilC; varying float vE;
     varying vec3 vC; varying float vA; varying float vF;
     void main() {
       vec2 d = gl_PointCoord - 0.5; float r = length(d);
       float g = 1.0 - smoothstep(0.0, 0.5, r); g *= g;  // (smoothstep à bornes inversées : indéfini en GLSL)
       float coeur = 1.0 - smoothstep(0.0, 0.12 + vF * 0.1, r);
       float k = 1.0 + vF * 0.9;  // une fiche brille plus fort que la poussière de structure
-      gl_FragColor = vec4(vC * g * vA * 0.9 * k + vec3(1.0) * coeur * vA * (0.7 + vF * 0.6), g * vA);
+      gl_FragColor = vec4(vC * g * vA * 0.9 * k + mix(vec3(1.0), uEveilC, vE * 0.75) * coeur * vA * (0.7 + vF * 0.6), g * vA);
     }`;
   // le courant : des traces fines qui s'allument au passage du front (aArrive = l'instant où le front atteint ce point)
   // un trait du courant = un ruban de 2 triangles tourné vers la caméra, de largeur fixe à l'écran (les lignes WebGL
@@ -295,6 +300,7 @@
   document.body.appendChild(plusBoite);  // hors du cerveau : la vitre « Plus » passe au-dessus du voile
 
   const boutonsOptions = new Map();
+  let ouvertureDue = 0, survolDu = 0;
   function construireOptions() {
     options.innerHTML = '';
     OPTIONS.forEach((op) => {
@@ -304,7 +310,18 @@
       const rond = elt('span', 'c3d-rond'); rond.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[op.cle]}</svg>`;
       const pastille = elt('b', 'c3d-pastille'); pastille.hidden = true; rond.appendChild(pastille);
       b.append(rond, elt('span', 'c3d-option-nom', op.nom), elt('em', 'c3d-option-info'));
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (op.cle !== 'plus') fermerPlus(); impulsionOption(op.cle); if (!op.fenetre && E2().depuis && E2().depuis(op.cle, b)) return; op.action(); });
+      b.addEventListener('click', (e) => {
+        e.stopPropagation(); clearTimeout(ouvertureDue); clearTimeout(survolDu);
+        if (op.cle !== 'plus') fermerPlus();
+        const couvert = document.body.classList.contains('ecrin-ouvert');
+        if (!op.fenetre && E2().depuis && E2().depuis(op.cle, b)) return;  // elle était ouverte : elle se referme
+        // le cerveau réagit d'abord, la vitre en sort un instant après : ouverte tout de suite, elle cachait la réaction
+        const joue = reagir(op.cle); if (!joue) impulsionOption(op.cle);
+        if (joue && !couvert && !sansMouvement()) ouvertureDue = setTimeout(() => { if (E.ouvert) op.action(); }, tactile ? 240 : 340); else op.action();
+      });
+      // la souris posée sur le bouton suffit : c'est là qu'on voit le mieux la réaction, rien ne cache le cerveau
+      b.addEventListener('pointerenter', (e) => { clearTimeout(survolDu); if (e.pointerType === 'mouse' && !document.body.classList.contains('ecrin-ouvert')) survolDu = setTimeout(() => reagir(op.cle, true), 130); });
+      b.addEventListener('pointerleave', () => clearTimeout(survolDu));
       options.appendChild(b); boutonsOptions.set(op.cle, { b, op, pastille, info: b.querySelector('em') });
     });
     placerOptions();
@@ -647,7 +664,7 @@
       const c = new T.Color(cat.couleur).lerp(blanc, 0.25); coul.push(c.r, c.g, c.b);
       tailles.push(f.type === 'element_ia' ? 26 : 30); phases.push(r2()); etats.push(1); sujets.push(cat.k);
       delais.push((cat.k % 10) * 0.26 + r2() * 1.1);
-      const i = pos.length / 3 - 1; E.fiches.push({ i, id: f.id, titre: f.titre, cat }); E.ficheIndex.set(f.id, i);
+      const i = pos.length / 3 - 1; E.fiches.push({ i, id: f.id, titre: f.titre, cat, date: f.date || '', outil: f.type === 'element_ia' }); E.ficheIndex.set(f.id, i);
     });
     E.pos = pos;
     const geo = new T.BufferGeometry();
@@ -658,10 +675,11 @@
     E.attEtat = new T.Float32BufferAttribute(etats, 1); geo.setAttribute('aEtat', E.attEtat);
     geo.setAttribute('aDelai', new T.Float32BufferAttribute(delais, 1));
     geo.setAttribute('aSujet', new T.Float32BufferAttribute(sujets, 1));
+    E.attEveil = new T.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(-1e4), 1); geo.setAttribute('aEveil', E.attEveil); E.reperes = null;
     const ancien = E.matN && E.matN.uniforms;
     E.matN = new T.ShaderMaterial({ vertexShader: VERT_N, fragmentShader: FRAG_N, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       uniforms: { uTemps: { value: 0 }, uEchelle: { value: 1 }, uRecherche: { value: 0 }, uIntro: { value: ancien ? ancien.uIntro.value : 99 },
-        uU: { value: E.U }, uEnvol: { value: ancien ? ancien.uEnvol.value : 1 }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 }, uEclat: { value: 1 }, uBandes: { value: new Array(12).fill(0) } } });
+        uU: { value: E.U }, uEnvol: { value: ancien ? ancien.uEnvol.value : 1 }, uZoom: { value: 0 }, uSujetZoom: { value: -9 }, uSurvol: { value: -1 }, uEclat: { value: 1 }, uEveilC: { value: new T.Color('#ffffff') }, uEveilF: { value: 0 }, uEveilV: { value: 3 }, uEveilE: { value: 0 }, uBandes: { value: new Array(12).fill(0) } } });
     E.neurones = new T.Points(geo, E.matN); E.neurones.frustumCulled = false; E.cerveau.add(E.neurones);
     // 3. dendrites : chaque neurone se lie à ses voisins (plus de liens autour des fiches)
     const lignes = [], lc = [], cel = 0.05 * E.U, grille = new Map();
@@ -724,7 +742,7 @@
     reglerLumiere();
     if (E.naissance) suivreNaissance();
     preparerCircuits(facteur);
-    if (E.recherche) appliquerRecherche(E.recherche);
+    if (E.recherche) appliquerRecherche(E.recherche, E.suggestions);
     majNoms(true); majPied();
   }
   // ------------------------------------------------------------ circuits électriques (TASK-088, OWNER : « les circuits
@@ -819,12 +837,96 @@
   const REGION_OPTION = { apprendre: 'hippocampe', fiches: 'temporal_L', boite: 'frontal_moy_L', evolution: 'parietal_R',
     mutations: 'cingulaire_R', reglages: 'central_R', plus: 'occipital_R', apparence: 'occipital_L', fiche: 'temporal_R',
     journal: 'frontal_inf_R', projets: 'frontal_sup_L', nouveau: 'insula_L', lobes: 'parietal_L', appareils: 'central_L' };
+  // ---------- une réaction par bouton (TASK-139). OWNER : « quand on touche à Apprendre, Fiches, Boîte à outils… il faut qu'il
+  // s'active un peu, mais pas pareil à chaque fois, il faut que ça soit unique à chaque tâche ». Chacune montre ce que fait le
+  // bouton, avec ce que le cerveau a déjà : ses points, ses courants, un petit mouvement. Rien de posé par-dessus.
+  const cloche = (x, de, duree) => { const u = (x - de) / duree; return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2; };
+  const tape = (x, de) => (x < de ? 0 : Math.min(1, (x - de) / 0.07) * Math.exp(-Math.max(0, x - de - 0.07) * 8));
+  const relier = (a, b, couleur, duree, force) => { const A = E.regions[a], B = E.regions[b]; if (A && B) eclair(courbe(A.local, B.local), couleur, duree, force); };
+  const COUPS = [0, 0.38, 0.76];
+  const toucher = (region, force) => (E.regions[region]?.meshes || []).forEach((m) => { const u = m.material.uniforms.uActif; u.value = Math.max(u.value, force); });
+  const regionOutils = () => { const f = E.fiches.find((x) => x.outil); return f ? f.cat.region : 'frontal_moy_L'; };
+  const REACTIONS = {
+    // Apprendre : tout converge vers la mémoire, et le cerveau inspire
+    apprendre: { couleur: '#f2c94c', duree: 1.9, chute: 4.4, point: (p) => 1.05 * (1 - p.rayon),
+      courants: (c, f) => { [...PERCEPTION.images, ...PERCEPTION.voix].forEach((r, i) => plusTard(i * 0.1, () => relier(r, 'hippocampe', c, 0.55, 0.9 * f))); circuit('hippocampe', c, 1.1 * f, 0.75, 3); },
+      geste: (x) => ({ s: 0.04 * cloche(x, 0, 1.9), x: -0.05 * cloche(x, 0, 1.9) }) },
+    // Fiches : une vague passe d'un sujet à l'autre, de gauche à droite, comme si on les feuilletait
+    fiches: { couleur: '#bff1ff', duree: 1.9, chute: 5, point: (p) => 1.15 * p.x,
+      courants: (c, f) => habitees().slice(0, niveauDetails() === 'leger' ? 4 : 8).forEach((r, i, l) => circuit(r.nom, r.categories[0].couleur, 0.6 * f, 1.05 * i / l.length, 1)),
+      geste: (x) => ({ y: 0.2 * Math.sin(x * Math.PI * 2 / 1.9) * cloche(x, -0.4, 2.7) }) },
+    // Boîte à outils : trois petits coups secs : les outils répondent, et chaque coup fait une onde autour
+    boite: { couleur: '#b896ff', gain: 1.7, duree: 1.7, chute: 2.7, point: (p) => { const d = COUPS[Math.floor(p.sort * 2.999)]; return p.outil ? d : p.pres < 0.42 ? d + p.pres * 0.8 : null; },
+      courants: (c, f) => { COUPS.forEach((d) => plusTard(d, () => toucher(regionOutils(), 0.55 * f))); ['frontal_moy_L', 'central_L', 'frontal_inf_L'].forEach((r, i) => circuit(r, c, 0.7 * f, COUPS[i], 2)); },
+      geste: (x) => ({ x: 0.045 * COUPS.reduce((s, d) => s + tape(x, d), 0), s: -0.012 * COUPS.reduce((s, d) => s + tape(x, d), 0) }) },
+    // Évolution : les fiches se rallument dans l'ordre où elles sont arrivées, et le cerveau grandit un peu
+    evolution: { couleur: '#6ee7a8', duree: 2.3, chute: 1.5, point: (p) => (p.fiche ? 1.6 * p.rang : null),
+      courants: (c, f) => habitees('y').slice(0, 5).forEach((r, i) => plusTard(0.15 + i * 0.28, () => relier('hippocampe', r.nom, c, 0.5, 0.6 * f))),
+      geste: (x) => ({ s: -0.035 * cloche(x, -0.5, 1.2) + 0.035 * cloche(x, 0.7, 1.6) }) },
+    // Auto-amélioration : une double hélice monte, et les deux moitiés s'échangent des courants
+    mutations: { couleur: '#ff9fd8', duree: 2.1, chute: 3, point: (p) => { const d = ((p.angle - p.y * Math.PI * 2.4) % Math.PI + Math.PI) % Math.PI; return Math.min(d, Math.PI - d) < 0.42 ? 1.2 * p.y : null; },
+      courants: (c, f) => ['temporal', 'frontal_moy', 'parietal'].forEach((r, i) => plusTard(0.1 + i * 0.3, () => { relier(`${r}_L`, `${r}_R`, c, 0.5, 0.75 * f); relier(`${r}_R`, `${r}_L`, '#9fd8ff', 0.5, 0.75 * f); })),
+      liens: (x) => 0.8 * cloche(x, 0, 2.1), geste: (x) => ({ y: 0.24 * cloche(x, 0, 2.1), z: 0.03 * Math.sin(x * 3) * cloche(x, 0, 2.1) }) },
+    // Réglages : un trait passe de haut en bas, et le cerveau tourne par crans, comme un bouton qu'on ajuste
+    reglages: { couleur: '#b9c7ff', duree: 1.7, chute: 7, point: (p) => 1.15 * (1 - p.y),
+      courants: () => {}, geste: (x) => ({ y: 0.075 * Math.min(2, [0.15, 0.45].reduce((s, d) => s + T.MathUtils.smoothstep(x, d, d + 0.1), 0)) * (1 - T.MathUtils.smoothstep(x, 0.95, 1.6)) }) },
+    // Plus : trois points, l'un après l'autre
+    plus: { couleur: '#e6f4ff', gain: 1.35, duree: 1.5, chute: 3.6, point: (p) => { for (let i = 0; i < 3; i++) { const d = Math.hypot(p.x - (0.22 + i * 0.28), (p.y - 0.5) * 0.8); if (d < (i === 1 ? 0.19 : 0.12)) return i * 0.3 + d * 0.8; } return null; },
+      courants: (c, f) => plusTard(0.3, () => toucher('hippocampe', 0.8 * f)), geste: (x) => ({ z: 0.03 * (cloche(x, 0, 0.5) - cloche(x, 0.56, 0.5)) }) },
+  };
+  // les régions qui ont des fiches, de gauche à droite (ou de bas en haut)
+  const habitees = (axe = 'x') => [...new Set(E.categories.map((c) => c.region))].map((r) => E.regions[r]).filter((r) => r && r.categories.length).sort((a, b) => a.local[axe] - b.local[axe]);
+  /** Où est chaque point, une fois pour toutes : gauche-droite, bas-haut, loin de la mémoire, autour de l'axe, rang d'arrivée. */
+  function reperes() {
+    if (E.reperes) return E.reperes;
+    const P = E.pos, n = P.length / 3, min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < min[k]) min[k] = P[i]; if (P[i] > max[k]) max[k] = P[i]; }
+    const h = E.regions.hippocampe ? E.regions.hippocampe.local : new T.Vector3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+    const l = Array.from({ length: n }, (_, i) => { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      return { x: (x - min[0]) / (max[0] - min[0] || 1), y: (y - min[1]) / (max[1] - min[1] || 1), angle: Math.atan2(z - (min[2] + max[2]) / 2, x - (min[0] + max[0]) / 2),
+        rayon: Math.hypot(x - h.x, y - h.y, z - h.z), sort: (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, fiche: false, outil: false, rang: 0 }; });
+    const loin = l.reduce((m, p) => Math.max(m, p.rayon), 1e-6); l.forEach((p) => { p.rayon /= loin; });
+    const dates = E.fiches.slice().sort((a, b) => a.date.localeCompare(b.date)); dates.forEach((f, i) => { l[f.i].fiche = true; l[f.i].rang = i / dates.length; l[f.i].outil = f.outil; });
+    if (E.fiches.filter((f) => f.outil).length < 6) l.forEach((p) => { p.outil = p.x < 0.45 && p.y > 0.55; });  // pas encore d'outils : l'avant gauche répond
+    // le milieu des outils : l'onde de la Boîte à outils part de là
+    const o = l.map((p, i) => (p.outil ? i : -1)).filter((i) => i >= 0), m = [0, 1, 2].map((k) => o.reduce((s, i) => s + P[i * 3 + k], 0) / Math.max(1, o.length));
+    l.forEach((p, i) => { p.pres = Math.hypot(P[i * 3] - m[0], P[i * 3 + 1] - m[1], P[i * 3 + 2] - m[2]) / loin; });
+    return (E.reperes = l);
+  }
+  const sansMouvement = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Vrai si le cerveau réagit (ou réagit déjà à ce bouton). */
+  function reagir(cle, survol = false) {
+    const r = REACTIONS[cle], f = Math.min(1.5, eq('reactions'));
+    if (!r || !f || !E.pret || !E.ouvert || E.intro || E.zoom || !E.attEveil || document.body.classList.contains('veille')) return false;
+    if (E.reaction && E.reaction.cle === cle && E.temps - E.reaction.t0 < (survol ? r.duree + 1.5 : r.duree)) return true;
+    const t0 = E.temps; E.reaction = { cle, r, f, t0 }; E.vifJusqua = performance.now() + r.duree * 1000;
+    const a = E.attEveil.array; reperes().forEach((p, i) => { const d = r.point(p); a[i] = d == null ? -1e4 : t0 + d; }); E.attEveil.needsUpdate = true;
+    const u = E.matN.uniforms; u.uEveilC.value.set(r.couleur); u.uEveilF.value = f * (r.gain || 1); u.uEveilV.value = r.chute;
+    r.courants(r.couleur, Math.min(1, f)); impulsionOption(cle); relancer();
+    return true;
+  }
+  const RIEN = { x: 0, y: 0, z: 0, s: 0 };
+  function gesteDuMoment(t) {  // le petit mouvement de la réaction, ajouté à celui du cerveau; toujours zéro à la fin
+    const e = E.reaction; if (!e) return RIEN;
+    const x = t - e.t0, fin = x > e.r.duree + 0.5 || E.zoom || E.intro || !E.matN;
+    // ce qui ne réagit pas baisse, puis revient : points (dans le dessin), peau, fils
+    const ombre = fin ? 0 : T.MathUtils.smoothstep(x, 0, 0.24) * (1 - T.MathUtils.smoothstep(x, e.r.duree - 0.5, e.r.duree + 0.5)) * Math.min(1, e.f);
+    if (E.matN) E.matN.uniforms.uEveilE.value = ombre;
+    if (fin) { E.reaction = null; reglerLumiere(); return RIEN; }
+    E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue * (1 - 0.24 * ombre); });
+    if (E.liens) E.liens.material.opacity = Math.min(1, E.liens.userData.opacite * (e.r.liens ? 1 + e.r.liens(x) * e.f : 1 - 0.4 * ombre));
+    if (E.dendrites) E.dendrites.material.opacity = E.dendrites.userData.opacite * (1 - 0.3 * ombre);
+    if (sansMouvement()) return RIEN;
+    const g = e.r.geste(x); return { x: (g.x || 0) * e.f, y: (g.y || 0) * e.f, z: (g.z || 0) * e.f, s: (g.s || 0) * e.f };
+  }
   function eveilOption(cle) {
     if (!E.pret || !E.ouvert) return null;
     const nom = REGION_OPTION[cle] || 'hippocampe', r = E.regions[nom] || E.regions.hippocampe; if (!r) return null;
     const couleur = { apprendre: '#f2c94c', fiches: '#6fe3ff', boite: '#b69cff', evolution: '#6ee7a8', mutations: '#ff8fd0', reglages: '#9fb4ff' }[cle] || th().bord;
-    circuit(r.nom, couleur, 1.4, 0, 3);
-    if (r.nom !== 'hippocampe' && E.regions.hippocampe) eclair(courbe(E.regions.hippocampe.local, r.local), couleur, 0.45, 1);
+    if (!reagir(cle) && eq('reactions')) {  // les entrées de « Plus », une fiche : la région s'allume, sans plus
+      circuit(r.nom, couleur, 1.4, 0, 3);
+      if (r.nom !== 'hippocampe' && E.regions.hippocampe) eclair(courbe(E.regions.hippocampe.local, r.local), couleur, 0.45, 1);
+    }
     const q = r.local.clone(); E.cerveau.localToWorld(q); q.project(E.camera);
     return { x: (q.x + 1) / 2 * innerWidth, y: (1 - q.y) / 2 * innerHeight };
   }
@@ -907,8 +1009,11 @@
     ray.params.Points.threshold = 0.022 * (E.zoom ? 0.55 : 1);  // en unités du monde (le cerveau fait 1,6)
     let fiche = -1;
     if (E.neurones) {
-      const touches = ray.intersectObject(E.neurones, false).filter((h) => E.attEtat.array[h.index] > 0.5 && (!E.zoom || Math.abs(E.neurones.geometry.attributes.aSujet.array[h.index] - E.zoom.k) < 0.5));
-      if (touches.length) fiche = touches[0].index;
+      // pendant une recherche, seules les fiches trouvées répondent : les autres sont éteintes mais encore là, et la souris les
+      // attrapait (OWNER : « j'ai cherché poulet… sur un des points, c'était pas du poulet »)
+      const touches = ray.intersectObject(E.neurones, false).filter((h) => E.attEtat.array[h.index] > 0.5 && (!E.recherche || E.rechercheIds.has(h.index))
+        && (!E.zoom || Math.abs(E.neurones.geometry.attributes.aSujet.array[h.index] - E.zoom.k) < 0.5));
+      if (touches.length) fiche = touches.reduce((a, b) => (b.distanceToRay < a.distanceToRay ? b : a)).index;  // le point le plus près du curseur, pas le premier en profondeur
     }
     const meshes = Object.values(E.regions).flatMap((g) => g.meshes);
     const h = ray.intersectObjects(meshes, false)[0];
@@ -971,7 +1076,7 @@
     if (E.dendrites) E.dendrites.material.opacity = r ? 0.22 : E.dendrites.userData.opacite;
     let cible = new T.Vector3();
     if (r) {
-      E.cerveau.rotation.y = 0; E.cerveau.updateMatrixWorld(true);
+      E.tour = 0; E.reaction = null; E.cerveau.rotation.set(0, 0, 0); E.cerveau.updateMatrixWorld(true);
       const avant = E.fiches.filter((f) => f.cat.k === cat.k).map((f) => E.cerveau.localToWorld(new T.Vector3(E.pos[f.i * 3], E.pos[f.i * 3 + 1], E.pos[f.i * 3 + 2]))).sort((a, b) => b.z - a.z).slice(0, 8);
       if (!avant.length) avant.push(r.centre.clone());
       avant.forEach((v3) => cible.add(v3)); cible.multiplyScalar(1 / avant.length);
@@ -1012,11 +1117,11 @@
     const q = champ.value.trim();
     minuterieRecherche = setTimeout(async () => {
       if (!q) { appliquerRecherche(null); return; }
-      try { const r = await (await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=60`, { cache: 'no-store' })).json(); const l = E.vueLobe ? (r.lobes || []).filter((x) => x.lobe === E.vueLobe.id) : r.resultats || r.fiches || [], forts = l.filter((x) => !x.moins); appliquerRecherche((forts.length ? forts : l).map((x) => x.chemin || x.id)); } catch { /* */ }
+      try { const r = await (await fetch(`/api/chercher?q=${encodeURIComponent(q)}&n=60`, { cache: 'no-store' })).json(); const l = E.vueLobe ? (r.lobes || []).filter((x) => x.lobe === E.vueLobe.id) : r.resultats || r.fiches || [], forts = l.filter((x) => !x.moins); appliquerRecherche((forts.length ? forts : l).map((x) => x.chemin || x.id), !forts.length); } catch { /* */ }
     }, 260);
   });
-  function appliquerRecherche(ids) {
-    E.recherche = ids && ids.length ? ids : null;
+  function appliquerRecherche(ids, suggestions = false) {
+    E.recherche = ids && ids.length ? ids : null; E.suggestions = !!(E.recherche && suggestions);
     if (!E.attEtat) return;
     const a = E.attEtat.array; E.rechercheIds = new Set();
     E.fiches.forEach((f) => { const vu = E.recherche && E.recherche.includes(f.id); a[f.i] = vu ? 2 : 1; if (vu) E.rechercheIds.add(f.i); });
@@ -1057,6 +1162,9 @@
       pied.append(pouls, elt('b', '', _t('En train d’apprendre')), document.createTextNode(` · ${et ? _t('étape {0} sur 5', et) : _t('préparation')}${E.travail.texte && et ? ' · ' + E.travail.texte : ''}`));
       if (file && file !== '0') pied.append(document.createTextNode(` · ${_t('{0} en attente', file)}`));
       const barre = elt('span', 'c3d-progres'); const rempli = elt('i'); rempli.style.width = `${Math.max(6, et * 20)}%`; barre.append(rempli); pied.append(barre);
+    } else if (E.recherche && E.suggestions) {
+      pied.classList.remove('actif');
+      pied.append(elt('b', '', _t('Aucun résultat exact')), document.createTextNode(` · ${_t('les suggestions brillent dans le cerveau')}`));
     } else if (E.recherche) {
       pied.classList.remove('actif');
       pied.append(elt('b', '', E.vueLobe ? (E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 document trouvé') : _t('{0} documents trouvés', E.rechercheIds ? E.rechercheIds.size : 0)) : E.rechercheIds && E.rechercheIds.size === 1 ? _t('1 fiche trouvée') : _t('{0} fiches trouvées', E.rechercheIds ? E.rechercheIds.size : 0)), document.createTextNode(` · ${_t('elles brillent dans le cerveau')}`));
@@ -1198,10 +1306,11 @@
       E.pouls.forEach((p) => { const x = t - p.t0; if (x >= 0) pouls += p.a * (x < 0.06 ? x / 0.06 : Math.exp(-(x - 0.06) * 9)); });
     }
     E.poulsValeur = pouls = Math.min(1.3, pouls) * force * Math.min(1.5, eq('mouvement'));
+    const geste = gesteDuMoment(t);
     if (E.cerveau && !E.intro) {
       // une vitre ouverte : le cerveau recule de 10 % (profondeur), en douceur, et revient quand elle se ferme
       E.reculV = (E.reculV || 0) + ((E.recul || 0) - (E.reculV || 0)) * (1 - Math.exp(-dt * 5));
-      const base = E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 - 0.1 * E.reculV), k = 1 + pouls * 0.045 + battement * 0.006;
+      const base = E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 - 0.1 * E.reculV), k = (1 + pouls * 0.045 + battement * 0.006) * (1 + geste.s);
       E.cerveau.scale.set(base * k, base * (1 + (k - 1) * 0.85), base * k);  // un peu plus en largeur : il se gonfle
     }
     // caméra
@@ -1215,8 +1324,9 @@
     if (E.decalVers) suivreDecal(brut > 0.25 ? 0.25 : brut);
     const mvt = eq('mouvement'); E.phaseTour = (E.phaseTour || 0) + dt * 0.3 * Math.max(0.3, mvt);  // la phase avance toujours : bouger le curseur ne fait pas sauter le cerveau
     if (!E.zoom && !E.vol) {
-      if (veille) E.cerveau.rotation.y = Math.sin(t * 0.22) * 0.9;
-      else E.cerveau.rotation.y += (Math.sin(E.phaseTour) * 0.34 * Math.min(1.5, mvt) - E.cerveau.rotation.y) * (1 - Math.exp(-dt * 4));
+      if (veille) E.tour = Math.sin(t * 0.22) * 0.9;
+      else E.tour = (E.tour || 0) + (Math.sin(E.phaseTour) * 0.34 * Math.min(1.5, mvt) - (E.tour || 0)) * (1 - Math.exp(-dt * 4));
+      E.cerveau.rotation.set(geste.x, E.tour + geste.y, geste.z);
     }
     if (E.neige) { E.neige.position.y = (t * 0.02) % 0.4; E.neige.rotation.y = t * 0.01; }
     // le courant suit l'horloge; ce qui attendait la fin d'un courant se déclenche
@@ -1474,7 +1584,7 @@
     _etat: () => E,
     // OWNER (« une transition qui part du cerveau, qui nous amène une fenêtre ») : une option réveille sa région (un
     // circuit s'y allume, un courant y arrive depuis l'hippocampe) et dit où elle est à l'écran : la vitre en sortira
-    eveil: (cle) => eveilOption(cle),
+    eveil: (cle) => eveilOption(cle), reagir: (cle) => reagir(cle), reactions: () => Object.keys(REACTIONS),
     // le bouton Retour du téléphone : d'une région à tout le cerveau; faux s'il n'y a rien à refermer
     sortirDuZoom: () => { if (!E.ouvert || !E.zoom) return false; zoomer(null); return true; },
     zoome: () => !!(E.ouvert && E.zoom),

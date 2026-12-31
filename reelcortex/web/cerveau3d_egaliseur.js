@@ -21,7 +21,8 @@
       ['rayons', _t('Rayons'), _t('Des rayons de lumière qui descendent dans l’eau; éteints à zéro')]]],
     [_t('Activité'), [
       ['courants', _t('Courants'), _t('Les circuits qui s’allument, au repos et avec la musique')],
-      ['mouvement', _t('Mouvement'), _t('Le balancement du cerveau; à zéro, il reste immobile')]]],
+      ['mouvement', _t('Mouvement'), _t('Le balancement du cerveau; à zéro, il reste immobile')],
+      ['reactions', _t('Réactions'), _t('Ce que fait le cerveau quand tu touches un bouton; à zéro, rien')]]],
   ];
   // Essayées une à une sur un cerveau de 1200 fiches : aucune ne brûle l'image, et chacune se distingue des autres
   const PRETES = [
@@ -53,11 +54,11 @@
   // le dessin d'une ambiance : ses curseurs en petites barres, comme un égaliseur
   const NS = 'http://www.w3.org/2000/svg';
   function barres(v) {
-    const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 44 18'); s.setAttribute('aria-hidden', 'true');
+    const s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 48 18'); s.setAttribute('aria-hidden', 'true');
     CLES.filter((k) => ORIGINE[k]).forEach((k, i) => { const h = 1.5 + (v[k] ?? ORIGINE[k]) / 200 * 16, b = document.createElementNS(NS, 'rect'); Object.entries({ x: i * 5, y: 18 - h, width: 3, height: h, rx: 1 }).forEach(([a, z]) => b.setAttribute(a, z)); s.append(b); });
     return s;
   }
-  const champs = new Map();
+  const champs = new Map(); let essai = 0;
   GROUPES.forEach(([nomG, l]) => {
     const f = elt('fieldset'); f.append(elt('legend', '', nomG));
     l.forEach(([cle, lib, aide]) => {
@@ -66,6 +67,7 @@
       const val = elt('output');
       lab.append(elt('span', '', lib), i, val); f.append(lab); champs.set(cle, { i, val, lab });
       i.addEventListener('input', () => { annulerGlisse(); poser({ [cle]: +i.value }, false); if (cle === 'courants') montrerCourant(); });
+      if (cle === 'reactions') i.addEventListener('change', () => { const l = C.reactions(); C.reagir(l[essai++ % l.length]); });  // on voit tout de suite ce que ça donne
       i.addEventListener('change', () => { C.poserEq({}, true); dessinerChoix(); });
       i.addEventListener('dblclick', () => { poser({ [cle]: ORIGINE[cle] }, true); dessinerChoix(); });
     });

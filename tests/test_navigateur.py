@@ -329,3 +329,98 @@ def test_micro_dans_la_fenetre_fiches_du_cerveau(navigateur, pc, fin):
     g.wait_for_timeout(500)
     assert g.locator(".ecrin-galerie").is_visible(), "la fenêtre reste ouverte"
     assert g.evaluate(champ + ".value") == ("pain" if fin in ("seule", "J’ai fini") else "") and not g.erreurs
+
+
+def _cerveau(navigateur, pc, **o):
+    g = _page(navigateur, pc, "cerveau", **o)
+    _attendre(g, "!!window.S2BCerveau3D && !!S2BCerveau3D._etat().attEveil && S2BCerveau3D._etat().fiches.length > 0", 60)
+    return g
+
+
+def test_chaque_bouton_a_sa_reaction(navigateur, pc):
+    """TASK-139, OWNER : « il faut qu'il s'active un peu, mais pas pareil à chaque fois, unique à chaque tâche »."""
+    g = _cerveau(navigateur, pc)
+    r = g.evaluate("""(() => {
+      const C = S2BCerveau3D, E = C._etat(), l = {};
+      const boutons = [...document.querySelectorAll('.c3d-option')].map((b) => b.dataset.cle);
+      for (const cle of C.reactions()) {
+        E.reaction = null; const oui = C.reagir(cle), t0 = E.temps;
+        const g = [0.2, 0.5, 0.9, 1.3].map((x) => { const v = E.reaction.r.geste(x); return ['x', 'y', 'z', 's'].map((k) => +(v[k] || 0).toFixed(3)); });
+        const fin = E.reaction.r.geste(E.reaction.r.duree + 0.5);
+        l[cle] = { oui, vague: [...E.attEveil.array].map((a) => (a < 0 ? -1 : +(a - t0).toFixed(2))).join(), touches: [...E.attEveil.array].filter((a) => a >= 0).length,
+          couleur: E.matN.uniforms.uEveilC.value.getHexString(), geste: JSON.stringify(g), fin: Math.max(...['x', 'y', 'z', 's'].map((k) => Math.abs(fin[k] || 0))) };
+      }
+      E.reaction = null; return { boutons, l };
+    })()""")
+    assert set(r["boutons"]) == set(r["l"]), "un bouton sans réaction"
+    for quoi in ("vague", "couleur", "geste"):
+        assert len({x[quoi] for x in r["l"].values()}) == len(r["l"]), f"deux boutons font la même chose : {quoi}"
+    for cle, x in r["l"].items():
+        assert x["oui"] and x["touches"] > 0 and x["fin"] < 0.012, (cle, x["touches"], x["fin"])  # le cerveau revient toujours à sa place
+
+
+def test_la_reaction_finit_et_rend_le_cerveau_intact(navigateur, pc):
+    g = _cerveau(navigateur, pc)
+    _attendre(g, "!S2BCerveau3D._etat().naissance && !S2BCerveau3D._etat().intro", 60)
+    lire = "(() => { const E = S2BCerveau3D._etat(); return [E.liens.material.opacity, E.dendrites.material.opacity, E.actifs[0].uniforms.uVoile.value, E.matN.uniforms.uEveilE.value, E.cerveau.rotation.x, E.cerveau.rotation.z].map((x) => +x.toFixed(4)); })()"
+    avant = g.evaluate(lire)
+    g.evaluate("S2BCerveau3D.reagir('mutations')")
+    _attendre(g, "S2BCerveau3D._etat().matN.uniforms.uEveilE.value > 0.5")
+    _attendre(g, "S2BCerveau3D._etat().reaction === null", 90)
+    g.wait_for_timeout(400)
+    assert g.evaluate(lire) == avant and not g.erreurs
+
+
+def test_la_fenetre_s_ouvre_apres_la_reaction(navigateur, pc):
+    g = _cerveau(navigateur, pc)
+    g.evaluate("document.querySelector('.c3d-option[data-cle=reglages]').click()")
+    assert g.evaluate("S2BCerveau3D._etat().reaction.cle") == "reglages"
+    assert not g.evaluate("document.body.classList.contains('ecrin-ouvert')")
+    _attendre(g, "document.querySelector('#panneau-reglages').classList.contains('ouvert')", 5)
+    # une autre option, fenêtre ouverte : tout de suite, le cerveau est caché de toute façon
+    g.evaluate("document.querySelector('.c3d-option[data-cle=evolution]').click()")
+    assert g.evaluate("document.querySelector('#panneau-evolution').classList.contains('ouvert')")
+    assert not g.erreurs
+
+
+def test_deux_clics_rapides_n_ouvrent_que_le_dernier(navigateur, pc):
+    g = _cerveau(navigateur, pc)
+    g.evaluate("document.querySelector('.c3d-option[data-cle=reglages]').click(); document.querySelector('.c3d-option[data-cle=evolution]').click()")
+    _attendre(g, "document.querySelector('#panneau-evolution').classList.contains('ouvert')", 5)
+    g.wait_for_timeout(700)
+    assert not g.evaluate("document.querySelector('#panneau-reglages').classList.contains('ouvert')")
+
+
+def test_curseur_reactions_a_zero_et_moins_de_mouvement(navigateur, pc):
+    g = _cerveau(navigateur, pc)
+    g.evaluate("S2BCerveau3D.poserEq({ reactions: 0 }, false)")
+    g.evaluate("document.querySelector('.c3d-option[data-cle=reglages]').click()")
+    assert g.evaluate("document.querySelector('#panneau-reglages').classList.contains('ouvert')"), "sans réaction, aucune attente"
+    assert not g.evaluate("S2BCerveau3D._etat().reaction")
+    h = _cerveau(navigateur, pc, reduced_motion="reduce")
+    h.evaluate("document.querySelector('.c3d-option[data-cle=evolution]').click()")
+    assert h.evaluate("document.querySelector('#panneau-evolution').classList.contains('ouvert')")
+    h.wait_for_timeout(600)
+    assert h.evaluate("(() => { const r = S2BCerveau3D._etat().cerveau.rotation; return [r.x, r.z]; })()") == [0, 0]
+
+
+def test_pendant_une_recherche_la_souris_ne_touche_que_les_fiches_trouvees(navigateur, pc):
+    """TASK-140, OWNER : « j'ai cherché poulet… un des points, c'était pas du poulet »."""
+    g = _cerveau(navigateur, pc)
+    _attendre(g, "!S2BCerveau3D._etat().naissance && !S2BCerveau3D._etat().intro", 60)
+    g.evaluate("S2BCerveau3D.poserEq({ mouvement: 0 }, false)")
+    trouvee = g.evaluate("S2BCerveau3D._etat().fiches[0].id")
+    g.route("**/api/chercher?*", lambda r: r.fulfill(json={"resultats": [{"chemin": trouvee, "categorie": trouvee.split("/")[0], "resume": "", "extrait": ""}], "lobes": []}))
+    g.evaluate("(() => { const c = document.querySelector('#recherche'); c.value = 'poulet'; c.dispatchEvent(new Event('input')); })()")
+    _attendre(g, "(S2BCerveau3D._etat().rechercheIds || new Set()).size === 1")
+    g.wait_for_timeout(1500)
+    touchees = g.evaluate("""(async () => {
+      const E = S2BCerveau3D._etat(), can = E.rendu.domElement, r = can.getBoundingClientRect(), vus = new Set();
+      for (const f of E.fiches) {
+        const p = E.camera.position.clone().set(E.pos[f.i * 3], E.pos[f.i * 3 + 1], E.pos[f.i * 3 + 2]); E.cerveau.localToWorld(p); p.project(E.camera);
+        can.dispatchEvent(new PointerEvent('pointermove', { clientX: r.left + (p.x + 1) / 2 * r.width, clientY: r.top + (1 - p.y) / 2 * r.height, pointerType: 'mouse' }));
+        if (E.survolFiche >= 0) vus.add(E.fiches.find((x) => x.i === E.survolFiche).id);
+      }
+      return [...vus];
+    })()""")
+    assert touchees == [trouvee]

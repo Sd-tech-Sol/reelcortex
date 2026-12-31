@@ -16,7 +16,7 @@
 .c3d-eq-choix > button:first-child:hover { border-color: rgba(140, 200, 255, .45); }
 .c3d-eq-choix > button[aria-pressed="true"] { border-color: var(--c3d-peau); background: color-mix(in srgb, var(--c3d-peau) 16%, transparent); }
 .c3d-eq-choix button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.c3d-eq-choix svg { width: 44px; height: 18px; fill: #7f98b3; }
+.c3d-eq-choix svg { width: 48px; height: 18px; fill: #7f98b3; }
 .c3d-eq-choix > button[aria-pressed="true"] svg { fill: var(--c3d-peau); }
 .c3d-eq-oter { position: absolute; right: 2px; top: 2px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: #9fb4cc; font-size: 16px; cursor: pointer; }
 .c3d-eq-oter:hover { color: #ff9a9a; }
@@ -54,5 +54,5 @@
 .c3d-petit .c3d-eq-choix { flex: 0 0 auto; min-width: 118px; }
 .c3d-petit .c3d-eq-pied .bouton { width: auto; min-height: 44px; padding: 0 16px; }
 @media (prefers-reduced-motion: reduce) { .c3d-eq { animation: none; } }
-/* écran bas (portable) : les dix curseurs tiennent sans défiler */
+/* écran bas (portable) : les onze curseurs tiennent sans défiler */
 @media (min-width: 761px) and (max-height: 820px) { .c3d-eq .c3d-eq-ligne { min-height: 0; height: 25px; } }

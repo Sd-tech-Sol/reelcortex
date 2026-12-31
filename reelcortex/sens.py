@@ -455,6 +455,10 @@ def chercher(cfg: Config, requete: str, n: int = 30, categorie: str | None = Non
         a_part = set(au_passage) if tous else set(exactes) - set(fortes)
         ordre = _melanger([c for c in exactes if c not in a_part], tous, fortes, len(utiles) <= 2)[:n]
         suite = _melanger(au_passage, True, [c for c in moins if c not in ordre], False)[:max(0, min(n - len(ordre), MOINS_MAX + MOTS_PARTIELS))]
+        # un ou deux mots, et aucune fiche de tête ne les a : ce sont des suggestions, pas « 1 trouvé » (« Général Tao » donnait
+        # une fiche sur l'armée). Une phrase entière, elle, se comprend par le sens : ses fiches restent en tête.
+        if len(utiles) <= 2 and not (tous and any(c in par_mots for c in ordre)):
+            ordre, suite = [], [*ordre, *suite][:n]
         resumes = index.resumes([c for c in [*ordre, *suite] if c not in par_mots])
 
         def ligne(c: str) -> dict:

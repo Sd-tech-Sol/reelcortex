@@ -150,7 +150,7 @@ def test_le_seuil_suit_la_taille_du_cerveau():
 
 
 class Regle:
-    """Un faux modèle dont on choisit la note de chaque texte avec la question « pêcher la truite » (autres axes : sujets)."""
+    """Un faux modèle dont on choisit la note de chaque texte avec la question « pêcher une belle truite » (autres axes : sujets)."""
 
     def __init__(self, notes, question):
         self.notes, self.question = notes, question
@@ -167,13 +167,13 @@ class Regle:
         return v
 
 
-def _regle(tmp_path, question="pêcher la truite"):
+def _regle(tmp_path, question="pêcher une belle truite"):
     cfg = cerveau_factice(tmp_path / "c", n=0)
     fiche(cfg.cerveau, "06_PECHE", "forte", "Forte en rivière", ["ligne"])
     fiche(cfg.cerveau, "06_PECHE", "cousine", "Cousine du même genre", ["ligne"])
     fiche(cfg.cerveau, "06_PECHE", "loin", "Loin de tout", ["autre"])
     f = fiche(cfg.cerveau, "07_CUISINE", "passage", "Passage en cuisine", ["four"])
-    f.write_text(f.read_text(encoding="utf-8") + "\nOn peut aussi pêcher une truite puis la cuire.\n", encoding="utf-8")
+    f.write_text(f.read_text(encoding="utf-8") + "\nOn peut aussi pêcher une belle truite puis la cuire.\n", encoding="utf-8")
     index = Index(cfg.interne / "index.sqlite")
     index.reconstruire(cfg.cerveau)
     index.db.close()
@@ -184,13 +184,23 @@ def _regle(tmp_path, question="pêcher la truite"):
 
 def test_deux_groupes_les_moins_proches_toujours_apres(tmp_path):
     cfg, faux = _regle(tmp_path)
-    r = sens.chercher(cfg, "pêcher la truite", encodeur=faux)
+    r = sens.chercher(cfg, "pêcher une belle truite", encodeur=faux)
     noms = [(x["chemin"].split("/")[1][:-3], bool(x.get("moins"))) for x in r]
     assert noms[0] == ("forte", False)
     assert ("cousine", True) in noms  # ressemble à la meilleure, un peu à la question
     assert ("passage", True) in noms  # a les mots, mais au passage, dans une fiche qui parle d'autre chose
     assert "loin" not in dict(noms)
     assert [m for _, m in noms] == sorted(m for _, m in noms)
+
+
+def test_deux_mots_absents_donnent_des_suggestions_pas_un_resultat(tmp_path):
+    """TASK-140, OWNER : « Général Tao… il n'y a pas de mot Général Tao », et l'application annonçait « 1 trouvé »."""
+    cfg, faux = _regle(tmp_path, "pêcher truite")
+    r = sens.chercher(cfg, "pêcher truite", encodeur=faux)
+    assert r[0]["chemin"] == "06_PECHE/forte.md" and "07_CUISINE/passage.md" in chemins(r)
+    assert all(x["moins"] for x in r)
+    r = sens.chercher(cfg, "passage", encodeur=Regle({"Forte": (0.6, 0.6)}, "passage"))
+    assert "moins" not in r[0] and r[0]["chemin"] == "07_CUISINE/passage.md"  # le mot y est : un vrai résultat
 
 
 def test_un_mot_du_titre_n_est_jamais_relegue(tmp_path):

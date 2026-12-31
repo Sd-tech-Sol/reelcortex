@@ -11,7 +11,7 @@ CLES = re.findall(r"(\w+): \d+", re.search(r"const EQ = \{([^}]*)\}", SCENE)[1])
 
 
 def test_chaque_curseur_agit_sur_le_cerveau():
-    assert len(CLES) == 10
+    assert len(CLES) == 11
     for cle in CLES:
         assert re.search(rf"\['{cle}', _t\(", PANNEAU), f"{cle} : pas de curseur"
         assert f"eq('{cle}')" in SCENE, f"{cle} : le curseur ne ferait rien"
