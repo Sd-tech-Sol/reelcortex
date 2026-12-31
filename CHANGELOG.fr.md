@@ -11,6 +11,17 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.27] - 2026-12-31
+
+### Ajouts
+
+- Bouton **micro** sur l'accueil et dans la recherche des Fiches : clique, parle, et tes mots s'écrivent dans la recherche. Tu peux les
+  corriger. Ta voix est transcrite sur ton ordinateur puis effacée; elle n'est jamais envoyée sur Internet.
+
+### Changements
+
+- Un modèle de voix déjà téléchargé s'ouvre sans contacter Internet.
+
 ## [0.11.26] - 2026-12-30
 
 ### Corrections

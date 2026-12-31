@@ -1221,3 +1221,16 @@ details[open]:not(.perso) > summary::before { transform: rotate(45deg); margin-b
 .ecran-ferme { position: fixed; inset: 0; display: grid; place-content: center; gap: 8px; padding: 24px; text-align: center; background: #04060c; color: #e8f3ff; }
 .ecran-ferme h1 { margin: 0; font-size: 24px; font-weight: 600; }
 .ecran-ferme p { margin: 0; font-size: 16px; color: #9fb4cc; }
+
+/* ---------- parler au lieu d'écrire (TASK-137, micro.js) ---------- */
+.micro-bulle { position: fixed; z-index: 60; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-radius: 14px; max-width: calc(100vw - 24px);
+  background: rgba(6, 16, 30, .95); color: #e8f3ff; border: 1px solid rgba(140, 200, 255, .3); box-shadow: 0 10px 34px rgba(0, 0, 0, .4); font-size: 15px; }
+.micro-bulle .bouton { flex: none; width: auto; padding: 0 12px; white-space: nowrap; color: #e8f3ff; border-color: rgba(140, 200, 255, .35); }
+.micro-mot { white-space: nowrap; }
+.micro-ondes { display: inline-flex; align-items: center; gap: 3px; height: 22px; }
+.micro-ondes i { display: block; width: 4px; height: 22px; border-radius: 2px; background: #8fe3ff; transform: scaleY(.18); }
+.micro-bulle[data-etat="ecrit"] .micro-ondes i, .micro-bulle[data-etat="ouvre"] .micro-ondes i { opacity: .45; }
+.micro-bouton[aria-pressed="true"] { border-color: #ff7b72; color: #ff7b72; }
+.micro-champ { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin-right: -6px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--texte-doux); cursor: pointer; }
+.micro-champ svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.micro-champ:hover, .micro-champ:focus-visible { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }

@@ -29,7 +29,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, apparence, boite, boite_source, coffre, diagnostic, doublons, evolution, graphe, labo, lobes, modeles, mutations, passerelle, reflexes, structure, travaux, tri as tri_mod
+from . import __version__, apparence, boite, boite_source, coffre, diagnostic, doublons, evolution, graphe, labo, lobes, modeles, mutations, passerelle, reflexes, structure, transcription, travaux, tri as tri_mod
 from .config import Config, memoriser_cerveau
 from .etat import Etat
 from .fiches import lire_entete
@@ -57,6 +57,7 @@ MAX_VIDEO = 8 * 1024 ** 3      # 8 Go (un long documentaire en AVI peut être gr
 MAX_DOCUMENT = 500 * 1024 ** 2  # 500 Mo (PDF, Word, OpenDocument)
 MAX_EXPORT = 1024 ** 3         # 1 Go (un export Messenger complet peut être gros)
 MAX_TEXTE = 200_000
+MAX_DICTEE = 10 * 1024 ** 2      # 10 Mo : une minute de voix en fait moins d'un
 
 MOTEURS = ("claude-code", "codex", "anthropic", "ollama", "factice")
 # Réglages modifiables depuis l'interface : clé "section.nom" -> validateur. Rien d'autre n'est accepté.
@@ -1591,6 +1592,52 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             raise HTTPException(400, str(e))
         indexeur.demander(lobe["id"])
         return lobe
+
+    # ---------- dictée : parler au lieu d'écrire (TASK-137). Sur cet ordinateur seulement, jamais relayée aux appareils
+    dictee_libre = asyncio.Semaphore(1)
+
+    @app.get("/api/dictee")
+    async def api_dictee_etat():
+        conf = C()["transcription"]
+        nom = conf.get("modele_whisper", "small")
+        return {"pret": await asyncio.to_thread(transcription.modele_present, conf), "modele": nom,
+                "taille_mo": transcription.TAILLES_MO.get(nom)}
+
+    @app.post("/api/dictee/preparer", dependencies=[Depends(protection_csrf)])
+    async def api_dictee_preparer():
+        try:
+            await asyncio.to_thread(transcription.preparer, C()["transcription"])
+        except Exception as e:
+            raise HTTPException(502, t("Le modèle de voix n’a pas pu être préparé : {0}", str(e)[:200]))
+        return {"pret": True}
+
+    @app.post("/api/dictee", dependencies=[Depends(protection_csrf)])
+    async def api_dictee(request: Request):
+        c = C()
+        attente = c.interne / "televersements"
+        attente.mkdir(parents=True, exist_ok=True)
+        tmp = _fichier_temporaire(attente, ".webm")
+        try:
+            taille = 0
+            with open(tmp, "wb") as fh:
+                async for morceau in request.stream():
+                    taille += len(morceau)
+                    if taille > MAX_DICTEE:
+                        raise HTTPException(413, t("Enregistrement trop long."))
+                    fh.write(morceau)
+            if taille == 0:
+                raise HTTPException(400, t("Fichier vide."))
+            async with dictee_libre:
+                dit = await asyncio.to_thread(transcription.dicter, tmp, c["transcription"], langue_mod.active())
+        except transcription.Muet:
+            return {"texte": "", "recherche": ""}
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(502, t("Je n’ai pas pu écrire ce que tu as dit : {0}", " ".join(str(e).split())[:200]))
+        finally:
+            tmp.unlink(missing_ok=True)  # la voix ne reste jamais sur le disque
+        return {"texte": dit, "recherche": transcription.en_recherche(dit)}
 
     @app.post("/api/lobes/{ident}/deposer", dependencies=[Depends(protection_csrf)])
     async def api_lobe_deposer(ident: str, request: Request, nom: str = Query(..., max_length=255),

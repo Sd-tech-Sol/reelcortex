@@ -11,6 +11,17 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.27] - 2026-12-31
+
+### Added
+
+- **Microphone** button on the home screen and in the Notes search: click, speak, and your words are written in the search. You can
+  correct them. Your voice is transcribed on your computer and then deleted; it is never sent to the Internet.
+
+### Changed
+
+- A voice model that is already downloaded opens without contacting the Internet.
+
 ## [0.11.26] - 2026-12-30
 
 ### Fixed

@@ -230,3 +230,77 @@ def test_telephone_lisible_dans_les_deux_themes(navigateur, pc, theme):
     g.wait_for_timeout(300)
     for s in (".tb-carte h3", ".tb-carte p"):
         assert _contraste(g, s) >= 4.5, (theme, s, _contraste(g, s))
+    assert g.locator(".micro-bouton").count() == 0  # TASK-137 : le clavier du téléphone a déjà le sien
+
+
+FAUX_MICRO = """
+  window.__micro = { ouverts: 0, fermes: 0, demandes: [] };
+  navigator.mediaDevices.getUserMedia = async (c) => {
+    window.__micro.demandes.push(JSON.parse(JSON.stringify(c)));
+    if (window.__refus) throw new DOMException('non', window.__refus);
+    const x = new AudioContext(), o = x.createOscillator(), g = x.createGain(), d = x.createMediaStreamDestination();
+    g.gain.value = 0.3; o.connect(g); g.connect(d); o.start(); setTimeout(() => { g.gain.value = 0; }, 900);
+    window.__micro.ouverts += 1;
+    d.stream.getTracks().forEach((t) => { const s = t.stop.bind(t); t.stop = () => { window.__micro.fermes += 1; s(); }; });
+    return d.stream;
+  };
+"""
+
+
+@pytest.mark.parametrize("accueil, bouton", [("graphe", "#btn-micro"), ("tableau", ".micro-champ")])
+def test_micro_parler_ecrit_dans_la_recherche(navigateur, pc, accueil, bouton):
+    """TASK-137 : un clic, on parle, la phrase finit seule; les mots vont dans la recherche et le micro est refermé."""
+    recus = []
+
+    def avant(g):
+        g.add_init_script(FAUX_MICRO)
+        g.route("**/api/dictee", lambda r: r.fulfill(json={"pret": True}) if r.request.method == "GET" else (
+            recus.append(len(r.request.post_data_buffer or b"")), r.fulfill(json={"texte": "Cherche du pain.", "recherche": "pain"})))
+        g.route("**/api/dictee/preparer", lambda r: r.fulfill(json={"pret": True}))
+
+    g = _page(navigateur, pc, accueil, avant=avant)
+    g.locator(bouton).click()
+    champ = "#recherche" if accueil == "graphe" else ".tb-recherche input"
+    _attendre(g, f"document.querySelector('{champ}').value === 'pain'")
+    assert g.evaluate(f"document.activeElement === document.querySelector('{champ}')"), "prêt à être corrigé"
+    m = g.evaluate("window.__micro")
+    assert m["ouverts"] == m["fermes"] == 1 and recus and recus[0] > 0
+    assert "video" not in m["demandes"][0], "jamais la caméra"
+    assert g.locator(".micro-bulle").is_hidden() and not g.erreurs
+
+
+def test_micro_annuler_et_refus(navigateur, pc):
+    envois = []
+
+    def avant(g):
+        g.add_init_script(FAUX_MICRO)
+        g.route("**/api/dictee", lambda r: r.fulfill(json={"pret": True}) if r.request.method == "GET" else (envois.append(1), r.fulfill(json={})))
+        g.route("**/api/dictee/preparer", lambda r: r.fulfill(json={"pret": True}))
+
+    g = _page(navigateur, pc, avant=avant)
+    g.locator("#btn-micro").click()
+    _attendre(g, "document.querySelector('.micro-bulle').dataset.etat === 'ecoute'")
+    g.keyboard.press("Escape")
+    _attendre(g, "document.querySelector('.micro-bulle').hidden && window.__micro.fermes === 1")
+    g.evaluate("window.__refus = 'NotAllowedError'")
+    g.locator("#btn-micro").click()
+    _attendre(g, "document.querySelector('#toasts').innerText.includes('bloqué')")
+    assert not envois and g.locator(".micro-bulle").is_hidden() and not g.erreurs
+
+
+def test_micro_dans_une_fenetre_etroite(navigateur, pc):
+    """Le bouton est dans le menu ☰, qui se referme au clic : la bulle reste à l'écran, ses deux boutons entiers."""
+    def avant(g):
+        g.add_init_script(FAUX_MICRO.replace("}, 900)", "}, 60000)"))
+        g.route("**/api/dictee", lambda r: r.fulfill(json={"pret": True}))
+        g.route("**/api/dictee/preparer", lambda r: r.fulfill(json={"pret": True}))
+
+    g = _page(navigateur, pc, largeur=480, avant=avant)
+    g.locator(".barre button[aria-expanded]", has_text="☰").click()
+    g.locator("#btn-micro").click()
+    _attendre(g, "document.querySelector('.micro-bulle').dataset.etat === 'ecoute'")
+    g.wait_for_timeout(200)
+    for r in g.evaluate("[...document.querySelectorAll('.micro-bulle, .micro-bulle button')].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, e.scrollWidth - e.clientWidth]; })"):
+        assert r[0] >= 0 and r[1] <= 480 and r[2] > 40 and r[3] <= 1, r
+    g.locator(".micro-bulle button", has_text="Annuler").click()
+    _attendre(g, "document.querySelector('.micro-bulle').hidden")

@@ -137,7 +137,8 @@ douce, l’ouverture animée (un seul point de lumière, puis les fiches s’all
 régions au survol ou toujours, activité au repos, suivi de la musique, et options affichées ou masquées.
 
 **Fiches** montre ce que tu as appris par domaine et sous-domaine, les plus récentes d’abord, avec une recherche qui
-lit dans chaque fiche et un tableau complet avec filtres et lexique A–Z. Les autres vues sont sous **Plus** : le
+lit dans chaque fiche et un tableau complet avec filtres et lexique A–Z. Le bouton micro écrit ta recherche quand tu
+parles; ta voix reste sur ton ordinateur. Les autres vues sont sous **Plus** : le
 graphe des fiches et l’Atlas spatial.
 
 ![Fiches : toutes les fiches par domaine, avec la recherche](docs/images/notes.webp)
@@ -636,6 +637,8 @@ Claude Code et Codex en parallèle, les 218 dernières vraies vidéos ont donné
   son texte, son nom et jusqu'à 16 de ses images. Avec Ollama, tout reste sur ton ordinateur.
 - **Vers les plateformes vidéo :** le téléchargement lui-même, et les informations et la miniature de la vidéo pour
   le tri rapide.
+- **Vers Hugging Face :** le téléchargement des modèles de voix et de recherche, une fois chacun. Ta voix au micro est
+  transcrite sur ton ordinateur puis effacée : elle ne sort jamais.
 - **Vers GitHub :** la recherche de mise à jour, au plus une fois par jour. Elle demande seulement la dernière
   version publiée. Tu peux l'éteindre dans les Réglages.
 - **Vers GitHub, PyPI ou npm :** quand une vidéo montre un outil et que l'IA le propose comme amélioration pour

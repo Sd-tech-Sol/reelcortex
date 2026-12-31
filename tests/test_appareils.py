@@ -29,7 +29,7 @@ class Appareil:
         self.dossier, self.nom = dossier, nom
         self.port, self.port_lan = _port(), _port()
         env = dict(os.environ, RACINE=str(dossier), PORT=str(self.port), PORT_LAN=str(self.port_lan), NOM=nom,
-                   ACTIF="1" if actif else "0", N=str(n), GRAINE=str(graine), S2B_LANGUE="fr", **(env or {}))
+                   ACTIF="1" if actif else "0", N=str(n), GRAINE=str(graine), **{"S2B_LANGUE": "fr", **(env or {})})
         self.p = subprocess.Popen([sys.executable, str(RACINE_DEPOT / "tests" / "aide_appareils.py")], env=env,
                                   cwd=RACINE_DEPOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         for _ in range(150):

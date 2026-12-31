@@ -25,7 +25,7 @@
 body.tableau-ouvert .statut, body.tableau-ouvert .legende, body.tableau-ouvert #vide, body.tableau-ouvert #focus-puce,
 body.tableau-ouvert #ariane, body.tableau-ouvert #fond-decor { display: none !important; }
 body.tableau-ouvert :is(#btn-vitesse, #btn-musique, #btn-2d3d, #btn-noms, #btn-effets, #btn-lumiere, #btn-centrer,
-  #btn-chercher, #btn-veille) { display: none; }
+  #btn-chercher, #btn-micro, #btn-veille) { display: none; }
 body.tableau-ouvert .barre .actions .sep { display: none; }
 body.tableau-ouvert .barre .recherche { display: none; }
 body.veille #tableau { display: none; }

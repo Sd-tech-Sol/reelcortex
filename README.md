@@ -133,7 +133,8 @@ the opening animation (a single point of light, then the notes light up one by o
 names on hover or always, resting activity, following the music, and the options shown or hidden.
 
 **Notes** shows what you learned by topic and subtopic, newest first, with a search that reads inside every note and
-a full table with filters and an A–Z index. The other views are under **More**: the graph of notes and the space
+a full table with filters and an A–Z index. The microphone button writes your search as you speak; your voice stays on
+your computer. The other views are under **More**: the graph of notes and the space
 Atlas.
 
 ![Notes: every note by topic, with search](docs/images/notes.webp)
@@ -615,6 +616,8 @@ between 48 and 71 seconds). Ollama on a computer without a graphics card is slow
   pictures (32 for a long video) and your category names; for a document, its text, its name and up to 16 of its
   pictures. With Ollama, this stays on your computer.
 - **To the video platforms:** the download itself, and the video's details and thumbnail for the quick sort.
+- **To Hugging Face:** the download of the voice and search models, once each. What you say into the microphone is
+  transcribed on your computer and then deleted: it never goes out.
 - **To GitHub:** the update check, at most once a day. It only asks for the latest release. You can turn it off in
   Settings.
 - **To GitHub, PyPI or npm:** when a video shows a tool and the AI suggests it as an improvement for your
