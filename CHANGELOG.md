@@ -11,6 +11,19 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.34] - 2027-01-01
+
+### Changed
+
+- **The phone always reads its own copy, right away.** In airplane mode with Tailscale on, every tap waited up to six seconds for the computer
+  before using the copy. Now notes, pictures and search open from the phone at once, and the computer is only asked in the background: if it has
+  something newer, the screen updates by itself. A new version of ReelCortex is fetched completely before it replaces the old one.
+
+### Fixed
+
+- While your notes are loading, the Notes window no longer says "0 notes" or "your brain is empty". Cards show an icon at once until their
+  picture arrives, and a slow note opens immediately with its title and summary.
+
 ## [0.11.33] - 2027-01-01
 
 ### Added

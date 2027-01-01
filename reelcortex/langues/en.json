@@ -3898,5 +3898,6 @@
  "Un instant…": "One moment…",
  "Voir Tailscale": "See Tailscale",
  "✓ Prêt. Sur ton téléphone, ouvre ReelCortex et touche la pastille du haut, puis « Ouvrir la nouvelle adresse ». Ce certificat se renouvelle de lui-même.": "✓ Ready. On your phone, open ReelCortex, tap the badge at the top, then “Open the new address”. This certificate renews itself.",
- "Pour ouvrir tes fiches sans réseau, ton téléphone doit reconnaître cet ordinateur. Tailscale peut s’en charger : aucun certificat à installer sur le téléphone, et rien n’est ouvert sur Internet.": "To open your notes offline, your phone must recognize this computer. Tailscale can take care of it: no certificate to install on the phone, and nothing is opened to the Internet."
+ "Pour ouvrir tes fiches sans réseau, ton téléphone doit reconnaître cet ordinateur. Tailscale peut s’en charger : aucun certificat à installer sur le téléphone, et rien n’est ouvert sur Internet.": "To open your notes offline, your phone must recognize this computer. Tailscale can take care of it: no certificate to install on the phone, and nothing is opened to the Internet.",
+ "Ouverture de la fiche…": "Opening the note…"
 }

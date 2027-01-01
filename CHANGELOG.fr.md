@@ -11,6 +11,19 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.34] - 2027-01-01
+
+### Changements
+
+- **Le téléphone lit toujours sa propre copie, tout de suite.** En mode avion avec Tailscale allumé, chaque toucher attendait l'ordinateur jusqu'à
+  six secondes avant d'utiliser la copie. Maintenant, les fiches, les images et la recherche s'ouvrent à partir du téléphone, et l'ordinateur est
+  consulté derrière : s'il a du neuf, l'écran se met à jour. Une nouvelle version de ReelCortex est prise au complet avant de remplacer l'ancienne.
+
+### Corrections
+
+- Pendant que les fiches se chargent, la fenêtre Fiches ne dit plus « 0 fiches » ni « ton cerveau est vide ». Les cartes montrent un dessin tout de
+  suite en attendant leur image, et une fiche lente s'ouvre aussitôt avec son titre et son résumé.
+
 ## [0.11.33] - 2027-01-01
 
 ### Ajouté

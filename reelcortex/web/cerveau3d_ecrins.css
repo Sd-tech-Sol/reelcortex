@@ -167,7 +167,11 @@ body.cerveau3d-ouvert .c3d-ecrin input.ecrin-recherche { width: 100%; height: 50
 .ecrin-carte:hover { border-color: color-mix(in srgb, var(--d) 60%, transparent); background: rgba(13, 34, 51, .6); }
 .ecrin-vue { position: relative; flex: none; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden;
   background: color-mix(in srgb, var(--d) 14%, var(--abysse, #050d18)); }
-.ecrin-vue img { width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.ecrin-vue img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.ecrin-fantome { --d: #6fe3ff; pointer-events: none; opacity: .8; animation: ecrin-attend 1.6s ease-in-out infinite; }
+.ecrin-fantome .ecrin-carte-texte { min-height: 62px; }
+@keyframes ecrin-attend { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .ecrin-fantome { animation: none; } }
 .ecrin-dessin { color: var(--d); }
 .ecrin-dessin svg { display: block; width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ecrin-carte-texte { display: grid; gap: 7px; padding: 12px 14px 14px; }

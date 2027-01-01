@@ -129,11 +129,13 @@
   // ------------------------------------------------------------ morceaux
   function vignette(n) {
     const v = elt('div', 'tb-vignette');
+    v.classList.add('sans-image'); v.append(icone(n.type));  // le dessin du type, tout de suite; l'image le remplace quand elle est là
     if (n.image) {
-      const im = elt('img'); im.loading = 'lazy'; im.alt = ''; im.src = `/api/image?chemin=${encodeURIComponent(n.image)}`;
-      im.addEventListener('error', () => { im.remove(); v.append(icone(n.type)); v.classList.add('sans-image'); });
-      v.append(im);
-    } else { v.classList.add('sans-image'); v.append(icone(n.type)); }
+      const im = elt('img'); im.loading = 'lazy'; im.alt = '';
+      im.addEventListener('load', () => { v.classList.remove('sans-image'); v.querySelector('svg')?.remove(); });
+      im.addEventListener('error', () => im.remove());
+      im.src = `/api/image?chemin=${encodeURIComponent(n.image)}`; v.append(im);
+    }
     return v;
   }
   function carte(n) {

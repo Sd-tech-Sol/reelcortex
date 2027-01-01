@@ -62,7 +62,7 @@
         return lignes;
       } },
     fiches: { teinte: '#6fe3ff', titre: _t('Fiches'), phrase: _t('Toutes tes fiches, par domaine.'),
-      chiffres: () => { const d = (S().donnees && S().donnees()) || {}; return [_t('{0} fiches', (d.neurones || []).length), _t('{0} domaines', (d.regions || []).length)]; } },
+      chiffres: () => { const d = S().donnees && S().donnees(); if (!d) return []; return [_t('{0} fiches', (d.neurones || []).length), _t('{0} domaines', (d.regions || []).length)]; } },
     boite: { teinte: '#b69cff', titre: _t('Boîte à outils'), phrase: _t('Les prompts, skills et outils tirés de tes vidéos ou ajoutés par toi.'),
       chiffres: async () => {
         try { const d = await fetch('/api/boite').then((r) => r.json()); const e = d.elements || [];
@@ -255,7 +255,10 @@
     filtre = { texte: '', domaine: nom, haut: 0 };
     dessinerGalerie(); galerie.focus({ preventScroll: true });
   }
+  let enAttente = false;  // la galerie est ouverte, mais les fiches n'ont pas fini d'arriver : on le dit (jamais « 0 fiches » ni « vide »)
+  for (const quand of ['s2b-graphe', 's2b-lecture']) window.addEventListener(quand, () => { if (enAttente && !galerie.hidden) { const dedans = galerie.contains(document.activeElement); dessinerGalerie(); if (dedans) galerie.focus({ preventScroll: true }); } });
   function dessinerGalerie() {
+    enAttente = !(S().donnees && S().donnees());
     const d = (S().donnees && S().donnees()) || {}, regions = d.regions || [], fiches = d.neurones || [];
     const couleur = new Map(regions.map((r) => [r.nom, r.couleur])), libelle = new Map(regions.map((r) => [r.nom, r.libelle || r.nom]));
     const dom = filtre.domaine, nomDom = dom ? (galerieCle === 'boite' ? _t('Boîte à outils') : libelle.get(dom) || dom) : '';
@@ -321,6 +324,11 @@
       const q = filtre.texte.trim(), mots = normal(q).split(/\s+/).filter(Boolean);
       domaines.hidden = !!q; sousTitre.hidden = !!dom && !q;
       sousTitre.textContent = q ? _t('Résultats') : _t('Les plus récentes');
+      if (enAttente) {  // des cartes vides à leur place, plutôt qu'un faux zéro
+        sousTitre.hidden = false; sousTitre.textContent = S().lecture && S().lecture().echec ? _t('Ton cerveau ne répond pas') : _t('Chargement de tes fiches…'); vide.hidden = true; suite.hidden = true; compte.textContent = '';
+        grille.replaceChildren(...Array.from({ length: 6 }, () => { const c = elt('div', 'ecrin-carte ecrin-fantome'); c.setAttribute('aria-hidden', 'true'); c.append(elt('div', 'ecrin-vue'), elt('div', 'ecrin-carte-texte')); return c; }));
+        return;
+      }
       vide.hidden = !!l.length;
       vide.textContent = !fiches.length ? _t('Ton cerveau est encore vide. Ajoute une vidéo : la première fiche apparaîtra ici.')
         : !q ? (galerieCle === 'boite' ? _t('Ta boîte à outils est encore vide.') : _t('Aucune fiche ici pour l’instant.'))
@@ -364,8 +372,11 @@
   function carte(f, c, lib) {
     const b = elt('button', 'ecrin-carte'); b.type = 'button'; b.style.setProperty('--d', c || '#6fe3ff');
     const vue = elt('div', 'ecrin-vue');
-    if (f.image) { const im = elt('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.src = `/api/image?chemin=${encodeURIComponent(f.image)}`; im.addEventListener('error', () => im.remove()); vue.append(im); }
-    else { const d = elt('span', 'ecrin-dessin'); if (window.S2BIconeType) d.append(window.S2BIconeType(f.type)); vue.append(d); }
+    const dessin = elt('span', 'ecrin-dessin'); if (window.S2BIconeType) dessin.append(window.S2BIconeType(f.type)); vue.append(dessin);  // visible tout de suite; l'image se pose dessus
+    if (f.image) {
+      const im = elt('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.addEventListener('load', () => dessin.remove()); im.addEventListener('error', () => im.remove());
+      im.src = `/api/image?chemin=${encodeURIComponent(f.image)}`; vue.append(im);
+    }
     const txt = elt('div', 'ecrin-carte-texte');
     txt.append(elt('b', '', f.titre || ''));
     const meta = elt('small'); meta.append(elt('i'), elt('span', 'ecrin-ou', lib || f.categorie || ''));

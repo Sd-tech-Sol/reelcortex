@@ -520,6 +520,13 @@
     majPastille();
   }
 
+  // sw.js a répondu avec la copie, puis le PC avait mieux : l'écran se met à jour, sans rien demander
+  if (distant && navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => {
+    const m = e.data || {}, S = window.S2B; if (!S) return;
+    if (m.s2b === 'graphe') S.rafraichir();
+    else if (m.s2b === 'fiche' && S.ficheOuverte && S.ficheOuverte() === m.chemin) S.ouvrirFiche(m.chemin);
+  });
+
   async function demarrer() {
     etat.nombre = Object.keys(lireJSON(CLE_SHA, {})).filter((c) => c.endsWith('.md')).length;
     if (navigator.onLine === false) etat.enLigne = false;

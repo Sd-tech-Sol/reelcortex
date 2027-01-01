@@ -1501,10 +1501,26 @@
 
   // « budget%.jpg » n'est pas une adresse encodée : le nom tel quel, et la fiche s'ouvre toujours
   const nomImage = (src) => { try { return decodeURIComponent(src); } catch { return src; } };
+  /** La fiche tarde : son titre et son résumé, déjà connus, tout de suite. Sans ça, toucher une fiche semblait ne rien faire. */
+  function annoncerFiche(chemin) {
+    const n = etat.donnees && !etat.donnees.vueLobe && (etat.donnees.neurones || []).find((x) => x.id === chemin); if (!n) return false;
+    const point = elt('i'); point.style.background = couleurRegion(n.categorie);
+    const region = etat.donnees.regions.find((r) => r.nom === n.categorie);
+    $('#fiche-categorie').replaceChildren(point, region ? region.libelle : n.categorie);
+    $('#fiche-titre').textContent = n.titre || chemin; $('#fiche-resume').textContent = n.resume || '';
+    afficherSource({}); afficherLiees(null);
+    $('#fiche-contenu').replaceChildren(elt('p', 'petit-texte fiche-attente', _t('Ouverture de la fiche…')));
+    $('#btn-ouvrir-document').hidden = $('#btn-copier-chemin').hidden = true;
+    etat.ouvert = null; $('#panneau-fiche').scrollTop = 0; basculerPanneau('panneau-fiche', true);
+    return true;
+  }
   async function ouvrirFiche(chemin, encoreValide = () => true) {
-    let d;
-    try { d = await api(`/api/fiche?chemin=${encodeURIComponent(chemin)}`); }
+    let d, annoncee = false;
+    const deja = etat.ouvert && etat.ouvert.genre === 'fiche' && etat.ouvert.chemin === chemin && $('#panneau-fiche').classList.contains('ouvert'), haut = $('#panneau-fiche').scrollTop;
+    const attente = setTimeout(() => { if (!deja && encoreValide()) annoncee = annoncerFiche(chemin); }, 250);
+    try { d = await api(`/api/fiche?chemin=${encodeURIComponent(chemin)}`); clearTimeout(attente); }
     catch {
+      clearTimeout(attente); if (annoncee && encoreValide()) basculerPanneau('panneau-fiche', false);
       const T = window.S2BTelephone, seul = T && T.horsLigne();  // sans réseau, « introuvable » serait faux : elle est sur l'ordinateur
       if (encoreValide()) toast(seul ? _t('Pas de réseau, et cette fiche n’est pas copiée sur ce téléphone.') : _t('Fiche introuvable'), null, seul);
       return false;
@@ -1543,7 +1559,7 @@
     });
     encadres(c);
     afficherLiees(chemin);
-    $('#panneau-fiche').scrollTop = 0;
+    $('#panneau-fiche').scrollTop = deja ? haut : 0;  // remise à jour pendant la lecture : on garde sa place
     basculerPanneau('panneau-fiche', true);
     majNavResultats();
     return true;
@@ -2700,6 +2716,7 @@
   window.S2B = { fondDecor, toast, basculerPanneau, ouvrirFiche, ouvrirDocument, demarrer, choisirVue, appliquerApparence, appliquerAccent,
     surligner, copierTexte, noeuds: () => etat.noeuds, cliquer: (id) => cliquer(etat.noeuds.get(id)), niveau: () => etat.dans && { ...etat.dans },
     rafraichir: () => rafraichirBientot(), lecture: () => ({ echec: lecture.echec }), reessayer: () => premiereLecture(), apparence: () => ({ ...etat.apparence }), donnees: () => etat.donnees,
+    ficheOuverte: () => (etat.ouvert && etat.ouvert.genre === 'fiche' && $('#panneau-fiche').classList.contains('ouvert') ? etat.ouvert.chemin : null),
     couleurRegion: (c) => couleurRegion(c), couleurLobe: (l) => couleurLobe(l), vue: () => etat.vue, palettes: () => PALETTES,
     scenes: () => SCENES, scene: () => etat.scene, choisirScene,
     luminosite: () => etat.luminosite, appliquerLuminosite, effets: () => etat.effets, choisirEffets, noms: () => etat.noms, choisirNoms, mode3d: () => etat.mode3d, basculer2D3D,
