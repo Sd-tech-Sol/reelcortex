@@ -35,9 +35,9 @@ def _fiches(dossier):
 _tour = iter(range(10 ** 6))
 
 
-def _restaurer(tmp_path, source, mdp=""):
+def _restaurer(tmp_path, source, mdp="", **options):
     cible = tmp_path / f"restaure-{next(_tour)}"
-    s.restaurer(source, cible, mdp)
+    s.restaurer(source, cible, mdp, **options)
     return _fiches(cible)
 
 
@@ -108,7 +108,7 @@ def test_changer_de_mot_de_passe_puis_arreter_garde_l_ancienne(tmp_path):
     s.sauvegarder(c)
     assert s.destination(c) == dest  # même cerveau : même dossier
     assert _restaurer(tmp_path, dest, "un autre mot de passe") == _fiches(c)
-    assert _restaurer(tmp_path, dest, MDP) == avant  # l'ancien mot de passe ouvre encore la sauvegarde d'avant
+    assert _restaurer(tmp_path, dest, MDP, precedente=True) == avant  # l'ancien mot de passe ouvre encore la sauvegarde d'avant
     with pytest.raises(ValueError, match="incorrect"):
         _restaurer(tmp_path, dest, "jamais choisi")
 

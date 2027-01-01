@@ -118,7 +118,9 @@
       s.addEventListener('click', async () => { s.disabled = true; try { majPastille(await envoyer('/api/enfant/synchroniser')); } catch (e) { window.S2BQuestion.avertir(e.message); } s.disabled = false; redessiner(); });
       const q = bouton(_t('Ne plus suivre'), 'bouton petit');
       q.addEventListener('click', async () => {
-        if (!await window.S2BQuestion.confirmer(_t('Ne plus suivre {0} ? La copie reste dans {1}; les vidéos ajoutées ici seront apprises par cet appareil.', d.nom, etatEnfant.dossier))) return;
+        const liens = (etatEnfant.en_attente || 0) + (etatEnfant.refuses || []).length;
+        if (!await window.S2BQuestion.confirmer(_t('Ne plus suivre {0} ? La copie reste dans {1}; les vidéos ajoutées ici seront apprises par cet appareil.', d.nom, etatEnfant.dossier)
+          + (liens ? ` ${_t('Les {0} envoi(s) en attente ne sont pas perdus : ils vont dans la boîte de dépôt de cette copie.', liens)}` : ''))) return;
         try { majPastille(await envoyer('/api/enfant/quitter')); } catch (e) { window.S2BQuestion.avertir(e.message); }
         redessiner();
       });

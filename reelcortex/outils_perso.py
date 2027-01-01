@@ -15,13 +15,12 @@ from __future__ import annotations
 
 import hashlib
 import re
-import shutil
 import tempfile
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .ecriture import remplacer
+from .ecriture import deplacer_sans_ecraser, remplacer
 from . import boite, structure
 from .config import Config
 from .fiches import sans_accents, slug
@@ -282,12 +281,7 @@ def _apres(cfg: Config, chemin: Path) -> None:
     if _sous(chemin, a_ranger(cfg)):
         chemin.unlink(missing_ok=True)
     elif _sous(chemin, cfg.cerveau / DEPOT) and chemin.exists():
-        dest = cfg.cerveau / RANGES
-        dest.mkdir(parents=True, exist_ok=True)
-        cible, n = dest / chemin.name, 1
-        while cible.exists():
-            cible, n = dest / f"{chemin.stem}-{n}{chemin.suffix}", n + 1
-        shutil.move(str(chemin), str(cible))
+        deplacer_sans_ecraser(chemin, cfg.cerveau / RANGES, chemin.stem, chemin.suffix)
 
 
 def deposes(cfg: Config) -> list[Path]:

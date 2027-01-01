@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -37,8 +38,9 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from .config import DOSSIER_INTERNE, dossier_config_utilisateur
-from .ecriture import est_un_lien, remplacer
+from .ecriture import _poser_sans_ecraser, est_un_lien, noms, remplacer
 from .langue import t
+from .recherche import sous_un_refus
 
 FICHIER = "sauvegarde.json"            # réglages, dans .s2b du cerveau
 RACINE = "ReelCortex-sauvegarde"        # dossier créé dans la destination
@@ -46,13 +48,17 @@ FREQUENCES = (1, 6, 24, 168)            # heures
 DEFAUT = {"actif": False, "dossier": "", "frequence_h": 24, "videos": False, "chiffrer": False,
           "derniere": "", "bilan": {}, "erreur": "", "identite": "", "identite_chemin": "", "sous_dossiers": {}}
 VIDEOS = {".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".m4v", ".flv", ".mpg", ".mpeg", ".3gp"}
+PAS_ICI = 0x1000 | 0x400000  # Windows : FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
 BASES_VIVANTES = {"etat.sqlite", "tri.sqlite"}
 SAUTER_INTERNE = {FICHIER, "labo", "index.sqlite", "sens.sqlite", "lobes", "lobes_reseau", "apercus", "cache", "tmp"}
 SAUTER_NOMS = {".git", "__pycache__", "node_modules", ".DS_Store", "Thumbs.db", "desktop.ini"}
 MORCEAU = 1 << 20                       # 1 Mio par morceau chiffré
 ENTETE = b"RCS1"
 ENTETE_MANIFESTE = b"RCS2"              # le manifeste porte sa clé (sel, vérification) : les deux changent d'un seul coup
+PASSES = 5        # un rangement pendant la sauvegarde : on refait l'inventaire jusqu'à ce qu'il ne bouge plus
+RELECTURE = 300_000_000  # octets déjà copiés qu'on relit à chaque fois, les plus anciens d'abord
 VERSIONS_INTERNES = 3
+BOITE = "00_BOITE_DEPOT"
 JETON = b"reelcortex-sauvegarde"
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1}
 
@@ -291,7 +297,7 @@ def _fichiers(cerveau: Path, videos: bool, dossiers: list | None = None, illisib
             liens.append(p.relative_to(cerveau).as_posix())
         return True
 
-    for dossier, sous, noms in os.walk(cerveau, onerror=refus):
+    for dossier, sous, fichiers in os.walk(cerveau, onerror=refus):
         d = Path(dossier)
         rel_d = d.relative_to(cerveau)
         interne = rel_d.parts[:1] == (DOSSIER_INTERNE,)
@@ -299,8 +305,9 @@ def _fichiers(cerveau: Path, videos: bool, dossiers: list | None = None, illisib
                    and not ailleurs(d / s)]
         if dossiers is not None:
             dossiers.extend((rel_d / x).as_posix() for x in sous)
-        for n in noms:
-            if n in SAUTER_NOMS or n.endswith((".tmp", ".part", "-journal", "-wal", "-shm")) or n.startswith("~$"):
+        for n in fichiers:
+            # « ~$ » : le témoin d'un document Word ouvert; une fiche, elle, peut porter ce nom (TASK-151)
+            if n in SAUTER_NOMS or n.endswith((".tmp", ".part", "-journal", "-wal", "-shm")) or (n.startswith("~$") and not n.lower().endswith(".md")):
                 continue
             if interne and len(rel_d.parts) == 1 and n in SAUTER_INTERNE:
                 continue
@@ -594,75 +601,122 @@ def _sauvegarder(cerveau: Path, d: dict, arret: threading.Event | None) -> dict:
     attente = dest / "en-cours" / tour if cle is None else dest / "donnees"
     attente.mkdir(parents=True, exist_ok=True)
     nouveaux, installer, neufs = {}, [], []
-    bilan = {"copies": 0, "inchanges": 0, "retires": 0, "octets": 0, "chiffre": cle is not None}
+    recopies, reparees, numero = set(), set(), itertools.count()
+    bilan = {"octets": 0, "chiffre": cle is not None}
     dossiers: list[str] = []  # même vides (boîte de dépôt, sujet sans fiche) : ils reviennent à la restauration
     fermes: list[str] = []    # dossiers que le système refuse d'ouvrir
     illisibles: list[str] = []
     liens: list[str] = []
     tmpdir = Path(tempfile.mkdtemp(prefix="s2b-sauvegarde-"))
 
+    a_relire, budget = set(), RELECTURE
+    for rel, e in sorted(anciens.items(), key=lambda x: x[1].get("verifie", 0)):
+        if budget > 0:
+            a_relire.add(rel)
+            budget -= e.get("poids", 0) + 1
+
+    def objet(rel: str, e: dict) -> Path:
+        return dest / "fiches" / rel if cle is None else dest / "donnees" / _sur(e["id"])
+
     def present(rel: str, e: dict) -> bool:
-        f = dest / "fiches" / rel if cle is None else dest / "donnees" / _sur(e["id"])
         try:
-            return f.stat().st_size == e["poids"]
+            return objet(rel, e).stat().st_size == e["poids"]
         except (OSError, KeyError):
             return False
 
-    try:
-        for rel, chemin in _fichiers(cerveau, d.get("videos", False), dossiers, fermes, liens):
-            if arret is not None and arret.is_set():
-                raise RuntimeError(t("Sauvegarde interrompue."))
-            e = anciens.get(rel)
+    def intacte(rel: str, e: dict) -> bool:
+        """Relue au complet : un octet changé dans le nuage garde la même taille (TASK-151)."""
+        f = objet(rel, e)
+        try:
+            if getattr(f.stat(), "st_file_attributes", 0) & PAS_ICI:  # seulement dans le nuage : on ne le fait pas redescendre
+                return True
+            return e["sha"] == (_empreinte(f) if cle is None else _dechiffrer_fichier(cle, f, None, e["id"], int(e["morceaux"])))
+        except (OSError, ValueError, KeyError):
+            return False
+
+    def abandonner(rel: str) -> None:
+        """Copiée tantôt, mais elle a changé de place depuis : elle est copiée là où elle est maintenant."""
+        e = nouveaux.pop(rel)
+        recopies.discard(rel)
+        installer[:] = [x for x in installer if x[1] != rel]
+        if e.get("id") in neufs:
+            neufs.remove(e["id"])
+            (dest / "donnees" / e["id"]).unlink(missing_ok=True)
+
+    def copier(rel: str, chemin: Path) -> None:
+        e = anciens.get(rel)
+        try:
+            st = chemin.stat()
+            source = chemin
+            if rel.startswith(f"{DOSSIER_INTERNE}/") and chemin.name in BASES_VIVANTES:
+                source = tmpdir / chemin.name  # copie cohérente même pendant l'apprentissage
+                source.unlink(missing_ok=True)
+                _copie_sqlite(chemin, source)
+            lourd = chemin.suffix.lower() in VIDEOS and e and e.get("sha") and e.get("mtime_ns") == st.st_mtime_ns \
+                and e.get("taille") == st.st_size
+            sha = e["sha"] if lourd else _empreinte(source)  # une vidéo ne change pas sans changer de date
+        except FileNotFoundError:
+            return  # effacée pendant la sauvegarde
+        except (OSError, sqlite3.Error):
+            illisibles.append(rel)
+            if e:
+                nouveaux[rel] = e
+            return
+        if e and cle is None and "sha" not in e:  # copie d'avant la 0.11.25 : on la relit une fois
             try:
-                st = chemin.stat()
-                source = chemin
-                if rel.startswith(f"{DOSSIER_INTERNE}/") and chemin.name in BASES_VIVANTES:
-                    source = tmpdir / chemin.name  # copie cohérente même pendant l'apprentissage
-                    source.unlink(missing_ok=True)
-                    _copie_sqlite(chemin, source)
-                lourd = chemin.suffix.lower() in VIDEOS and e and e.get("sha") and e.get("mtime_ns") == st.st_mtime_ns \
-                    and e.get("taille") == st.st_size
-                sha = e["sha"] if lourd else _empreinte(source)  # une vidéo ne change pas sans changer de date
-            except FileNotFoundError:
-                continue  # effacée pendant la sauvegarde
-            except (OSError, sqlite3.Error):
-                illisibles.append(rel)
-                if e:
-                    nouveaux[rel] = e
-                continue
-            if e and cle is None and "sha" not in e:  # copie d'avant la 0.11.25 : on la relit une fois
-                try:
-                    f = dest / "fiches" / rel
-                    e = {**e, "sha": _empreinte(f), "poids": f.stat().st_size}
-                except OSError:
-                    pass
-            infos = {"taille": st.st_size, "mtime": int(st.st_mtime), "mtime_ns": st.st_mtime_ns}
-            if e and e.get("sha") == sha and present(rel, e):
-                nouveaux[rel] = {**e, **infos}
-                bilan["inchanges"] += 1
-                continue
-            try:
-                source.open("rb").close()
+                f = dest / "fiches" / rel
+                e = {**e, "sha": _empreinte(f), "poids": f.stat().st_size}
             except OSError:
-                illisibles.append(rel)
-                if e:
-                    nouveaux[rel] = e
-                continue
-            if cle is None:
-                n = str(len(installer))
-                sha, poids = _copier(source, attente / n)
-                installer.append([n, rel])
-                nouveaux[rel] = {**infos, "sha": sha, "poids": poids}
-            else:  # toujours un nouvel objet : la version d'avant reste lisible jusqu'à la fin, et après
-                ident = secrets.token_hex(16)
-                neufs.append(ident)
-                morceaux, sha, _ = _chiffrer_fichier(cle, source, attente / ident, ident)
-                if _dechiffrer_fichier(cle, attente / ident, None, ident, morceaux) != sha:
-                    raise OSError(t("La copie ne correspond pas à l'original : {0}", chemin.name))
-                nouveaux[rel] = {**infos, "sha": sha, "id": ident, "morceaux": morceaux,
-                                 "poids": (attente / ident).stat().st_size}
-            bilan["copies"] += 1
-            bilan["octets"] += st.st_size
+                pass
+        infos = {"taille": st.st_size, "mtime": int(st.st_mtime), "mtime_ns": st.st_mtime_ns}
+        if e and e.get("sha") == sha and present(rel, e):
+            if rel not in a_relire:
+                nouveaux[rel] = {**e, **infos}
+                return
+            if intacte(rel, e):
+                nouveaux[rel] = {**e, **infos, "verifie": int(debut)}
+                return
+            reparees.add(rel)
+        try:
+            source.open("rb").close()
+        except OSError:
+            illisibles.append(rel)
+            if e:
+                nouveaux[rel] = e
+            return
+        if cle is None:
+            n = str(next(numero))
+            sha, poids = _copier(source, attente / n)
+            installer.append([n, rel])
+            nouveaux[rel] = {**infos, "sha": sha, "poids": poids, "verifie": int(debut)}
+        else:  # toujours un nouvel objet : la version d'avant reste lisible jusqu'à la fin, et après
+            ident = secrets.token_hex(16)
+            neufs.append(ident)
+            morceaux, sha, _ = _chiffrer_fichier(cle, source, attente / ident, ident)
+            if _dechiffrer_fichier(cle, attente / ident, None, ident, morceaux) != sha:
+                raise OSError(t("La copie ne correspond pas à l'original : {0}", chemin.name))
+            nouveaux[rel] = {**infos, "sha": sha, "id": ident, "morceaux": morceaux,
+                             "poids": (attente / ident).stat().st_size, "verifie": int(debut)}
+        recopies.add(rel)
+
+    try:
+        vues: set[str] = set()
+        for _ in range(PASSES):
+            for x in (dossiers, fermes, liens):
+                x.clear()
+            ici = dict(_fichiers(cerveau, d.get("videos", False), dossiers, fermes, liens))
+            parties = [rel for rel in nouveaux if rel not in ici and not sous_un_refus(rel, fermes)]
+            a_voir = [rel for rel in ici if rel not in vues]
+            if not parties and not a_voir:
+                break
+            for rel in parties:
+                abandonner(rel)
+                vues.discard(rel)
+            for rel in a_voir:
+                if arret is not None and arret.is_set():
+                    raise RuntimeError(t("Sauvegarde interrompue."))
+                vues.add(rel)
+                copier(rel, ici[rel])
         if not cerveau.is_dir() or (anciens and not nouveaux and not fermes):
             raise OSError(t("Le cerveau ne répond plus : la sauvegarde précédente est gardée telle quelle."))
         retirer = []
@@ -670,14 +724,15 @@ def _sauvegarder(cerveau: Path, d: dict, arret: threading.Event | None) -> dict:
         for rel, e in anciens.items():
             if rel in nouveaux:
                 continue
-            if any(rel == x or rel.startswith(x + "/") or x == "." for x in fermes):
+            if sous_un_refus(rel, fermes):
                 illisibles.append(rel)  # son dossier refuse de s'ouvrir : rien ne prouve qu'elle est effacée
                 nouveaux[rel] = e
             elif os.path.lexists(cerveau / rel) and rel.casefold() not in nouveaux_plies and not _sous_un_lien(cerveau, rel):
                 nouveaux[rel] = e  # encore là, mais plus copiée (vidéos désactivées) : sa copie reste
             else:
                 retirer.append(rel)
-        bilan["retires"] = len(retirer)
+        bilan.update(retires=len(retirer), copies=len(recopies), reparees=len(reparees & recopies), inchanges=len(nouveaux) - len(recopies),
+                     octets=sum(nouveaux[r]["taille"] for r in recopies))
         m = {"version": 2, "cerveau": cerveau.name, "date": datetime.now().isoformat(timespec="seconds"),
              "fichiers": nouveaux, "dossiers": sorted(dossiers)}
         if cle is None:
@@ -762,7 +817,9 @@ def est_chiffree(source: Path) -> bool:
     return (trouver(source) / "manifeste.chiffre").exists()
 
 
-def restaurer(source: Path, cible: Path, mot_de_passe: str = "") -> dict:
+def restaurer(source: Path, cible: Path, mot_de_passe: str = "", precedente: bool = False) -> dict:
+    """`precedente` : la personne accepte la sauvegarde d'avant, si c'est la seule que ce mot de passe ouvre. Sans cela, rien
+    n'est écrit et `confirmer` rend sa date (TASK-151)."""
     src = trouver(source)
     cible = Path(cible).expanduser()
     if not cible.is_absolute():
@@ -780,6 +837,8 @@ def restaurer(source: Path, cible: Path, mot_de_passe: str = "") -> dict:
                 cle, m, generation = cle2, m2, "precedente"
         if cle is None:
             raise ValueError(t("Mot de passe incorrect."))
+        if generation and not precedente:
+            return {"confirmer": str(m.get("date") or "?")}
     else:
         m = _lire_manifeste(src, None)
     if not m.get("fichiers"):
@@ -794,33 +853,39 @@ def restaurer(source: Path, cible: Path, mot_de_passe: str = "") -> dict:
     for rel, e in m["fichiers"].items():
         f = cible / chemins[rel]
         f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_name(f".{secrets.token_hex(6)}.tmp")
         try:
-            if cle is None:
-                source = attente[rel] if rel in attente and attente[rel].exists() else src / "fiches" / chemins[rel]
-                shutil.copyfile(source, f)
-                sha, taille = _empreinte(f), f.stat().st_size
-            else:
-                sha = _dechiffrer_fichier(cle, src / "donnees" / _sur(e["id"]), f, e["id"], int(e["morceaux"]))
-                taille = f.stat().st_size
-            if "sha" in e:
-                bon = sha == e["sha"]
-            else:  # d'avant la 0.11.25 : la taille, sauf pour les bases vivantes (copiées autrement)
-                bon = taille == e.get("taille") or f.name in BASES_VIVANTES
-            if not bon:
-                raise ValueError(rel)
-        except (OSError, ValueError, KeyError):
-            f.unlink(missing_ok=True)
-            abimes.append(rel)
-            continue
-        if e.get("mtime"):
             try:
-                os.utime(f, (e["mtime"], e["mtime"]))
-            except OSError:
-                pass
+                if cle is None:
+                    source = attente[rel] if rel in attente and attente[rel].exists() else src / "fiches" / chemins[rel]
+                    shutil.copyfile(source, tmp)
+                    sha, taille = _empreinte(tmp), tmp.stat().st_size
+                else:
+                    sha = _dechiffrer_fichier(cle, src / "donnees" / _sur(e["id"]), tmp, e["id"], int(e["morceaux"]))
+                    taille = tmp.stat().st_size
+                if "sha" in e:
+                    bon = sha == e["sha"]
+                else:  # d'avant la 0.11.25 : la taille, sauf pour les bases vivantes (copiées autrement)
+                    bon = taille == e.get("taille") or f.name in BASES_VIVANTES
+                if not bon:
+                    raise ValueError(rel)
+            except (OSError, ValueError, KeyError):
+                abimes.append(rel)
+                continue
+            if e.get("mtime"):
+                try:
+                    os.utime(tmp, (e["mtime"], e["mtime"]))
+                except OSError:
+                    pass
+            # un fichier du même nom est arrivé pendant la restauration : les deux restent (TASK-151)
+            next(x for x in noms(f.stem, f.suffix) if _poser_sans_ecraser(tmp, f.with_name(x)))
+        finally:
+            tmp.unlink(missing_ok=True)
         n += 1
     if abimes:  # jamais « réussi » quand il manque quelque chose; ce qui est bon est quand même récupéré
         raise ValueError(t("Restauration incomplète : {0} fichier(s) récupéré(s), {1} abîmé(s) ou manquant(s), dont : {2}. "
                            "Regarde aussi le dossier « anciens » de la sauvegarde.", n, len(abimes), ", ".join(abimes[:3])))
+    _rattacher_file(cible)
     indexe = True
     if (cible / DOSSIER_INTERNE).is_dir():  # l'index de recherche n'est pas sauvegardé : on le refait tout de suite
         try:
@@ -829,6 +894,33 @@ def restaurer(source: Path, cible: Path, mot_de_passe: str = "") -> dict:
         except Exception:  # noqa: BLE001 - il se refera à la prochaine ouverture; les fiches, elles, sont là
             indexe = False
     return {"fichiers": n, "cible": str(cible), "chiffre": cle is not None, "indexe": indexe, "generation": generation}
+
+
+def _rattacher_file(cerveau: Path) -> None:
+    """Un document qui attendait son tour : la file le cherche dans la boîte de dépôt d'ici, plus dans l'ancien dossier. Sinon
+    il serait appris deux fois, une par dossier (TASK-151)."""
+    from .pipeline import PREPARATIONS, dossier_de_preparation
+    interne = cerveau / DOSSIER_INTERNE
+    if not (interne / "etat.sqlite").is_file():
+        return
+    db = sqlite3.connect(interne / "etat.sqlite")
+    try:
+        for (source,) in db.execute("SELECT source FROM elements WHERE source NOT LIKE 'http%'").fetchall():
+            morceaux = re.split(r"[\\/]", source)
+            if BOITE not in morceaux:
+                continue
+            ici = str((cerveau / Path(*morceaux[len(morceaux) - 1 - morceaux[::-1].index(BOITE):])).resolve())
+            if ici != source:
+                db.execute("UPDATE OR IGNORE elements SET source=? WHERE source=?", (ici, source))
+                avant, apres = (interne / PREPARATIONS / dossier_de_preparation(x) for x in (source, ici))
+                if avant.is_dir() and not apres.exists():  # dit si sa fiche est déjà écrite; le reste mène à l'ancien dossier
+                    avant.replace(apres)
+                    (apres / "preparation.json").unlink(missing_ok=True)
+        db.commit()
+    except (sqlite3.Error, OSError):  # la file se refera à la prochaine lecture de la boîte
+        db.rollback()
+    finally:
+        db.close()
 
 
 def _ouvrir(src: Path, nom: str, mot_de_passe: str) -> tuple[bytes | None, dict]:

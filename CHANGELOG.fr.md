@@ -11,6 +11,26 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.36] - 2027-01-01
+
+### Corrections
+
+Une revue indépendante a cherché comment perdre, écraser ou dédoubler une fiche. Elle a trouvé 17 cas; la plupart demandent que deux choses arrivent au même
+instant.
+
+- **Corriger pendant un classement :** si un autre programme change une fiche pendant que ReelCortex la classe, les deux changements restent. « Défaire »
+  garde une étiquette corrigée depuis.
+- **Retirer une catégorie** dont une fiche est ouverte ailleurs : rien ne bouge, rien ne se dédouble, et l'écran nomme la fiche à fermer.
+- **« Supprimer les vidéos après apprentissage »** n'efface que la vidéo exacte qui a été apprise, même si une autre du même nom vient d'arriver.
+- **Deux fichiers du même nom déposés** au même moment restent tous les deux. Même chose pour une fiche reçue de ton autre ordinateur et celle que tu corrigeais.
+- **Sauvegarde :** une fiche déplacée pendant la sauvegarde n'est plus oubliée. Les copies déjà dans le nuage sont revérifiées; une copie abîmée est refaite.
+- **Restaurer** ne remplace jamais un fichier, dit quand un mot de passe n'ouvre que la sauvegarde d'avant (et demande d'abord), et un document qui attendait
+  son tour est appris une seule fois, dans le nouveau dossier.
+- **Téléphone :** une réponse en retard ne remplace plus une fiche plus récente. Un dossier que l'ordinateur n'arrive pas à ouvrir un moment, ou un disque
+  débranché, ne vide plus la copie.
+- Liens : aucun n'est coupé dans un très long texte, aucun n'est perdu quand une lecture est interrompue, et « Ne plus suivre » garde ceux qui attendent.
+- Une coupure juste après l'écriture d'une fiche n'en crée plus une deuxième. Un contenu très long est resserré par étapes au lieu d'être coupé sans le dire.
+
 ## [0.11.35] - 2027-01-01
 
 ### Corrections

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
 import threading
 import time
 from contextlib import contextmanager
@@ -177,39 +178,37 @@ def lire_liens_a_traiter(cerveau: Path) -> str:
 def liens_a_traiter(cerveau: Path):
     """Donne le texte des liens à apprendre, puis retire du fichier seulement ce qui a été lu (TASK-133).
 
-    Le fichier est d'abord mis de côté : un lien collé pendant la lecture va dans un fichier neuf, gardé tel quel. Une
-    ligne sans lien reconnu y retourne. Si tout s'arrête au milieu, le fichier mis de côté est repris à la fois suivante."""
+    Le fichier est d'abord mis de côté, tel quel, sous un nom à lui : un lien collé pendant la lecture, n'importe où dans le
+    texte, va dans un fichier neuf ou part avec celui-ci (TASK-151). Une ligne sans lien reconnu y retourne. Si tout s'arrête
+    au milieu, les fichiers mis de côté sont repris à la fois suivante."""
     from .liens import liens_dans_texte
 
     f = cerveau / LIENS
-    pris = f.with_name(".liens-en-lecture.md")
-    texte = ""
-    if pris.exists():
-        texte = pris.read_text(encoding="utf-8", errors="replace") + "\n"
-    if f.exists():
-        nouveau = f.read_text(encoding="utf-8", errors="replace")
-        if liens_dans_texte(nouveau):
-            if texte:
-                remplacer(pris, texte + nouveau)
-                avant = nouveau
-                nouveau = f.read_text(encoding="utf-8", errors="replace")
-                remplacer(f, ENTETE_LIENS + (nouveau[len(avant):] if nouveau.startswith(avant) else ""))
-            else:
-                try:
-                    os.replace(f, pris)
-                except PermissionError:  # ouvert dans un autre programme : on y revient au prochain passage
-                    yield ""
-                    return
-            texte = pris.read_text(encoding="utf-8", errors="replace")
+    if f.exists() and liens_dans_texte(f.read_text(encoding="utf-8", errors="replace")):
+        try:
+            os.replace(f, f.with_name(f".liens-en-lecture-{secrets.token_hex(4)}.md"))
+        except PermissionError:  # ouvert dans un autre programme : on y revient au prochain passage
+            pass
+    pris = sorted(f.parent.glob(".liens-en-lecture*.md"))
+    texte = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in pris)
     yield texte
-    if not pris.exists():
+    if not pris:
         return
     entete = set(ENTETE_LIENS.splitlines())
     reste = [l for l in texte.splitlines() if l.strip() and l not in entete and not liens_dans_texte(l)]
-    if not creer_si_libre(f, ENTETE_LIENS + "".join(x + "\n" for x in reste)) and reste:
-        with open(f, "a", encoding="utf-8") as fh:  # un nouveau fichier est arrivé entre-temps : on complète le sien
-            fh.write("\n" + "".join(x + "\n" for x in reste))
-    pris.unlink(missing_ok=True)
+    if reste or not f.exists():
+        ajouter_liens(cerveau, reste)
+    for p in pris:
+        p.unlink(missing_ok=True)
+
+
+def ajouter_liens(cerveau: Path, lignes: list[str]) -> None:
+    """Ajoute des lignes au fichier des liens à apprendre, sans toucher à ce qui s'y trouve."""
+    f = cerveau / LIENS
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if not creer_si_libre(f, ENTETE_LIENS + "".join(x + "\n" for x in lignes)) and lignes:
+        with open(f, "a", encoding="utf-8") as fh:
+            fh.write("\n" + "".join(x + "\n" for x in lignes))
 
 
 def journaliser(cerveau: Path, statut: str, fiche: str, source: str) -> None:

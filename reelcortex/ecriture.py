@@ -2,17 +2,21 @@
 
 - `remplacer` : le nouveau contenu est écrit à côté, vidé sur le disque, relu, puis mis à la place d'un seul coup. Une panne
   ou un disque plein laisse l'ancien fichier intact.
+- `modifier` : changer une partie d'un texte. Si un autre programme y a touché entre la lecture et l'écriture, on repart de sa
+  version (TASK-151).
 - `creer_si_libre`, `copier_sans_ecraser`, `deplacer_sans_ecraser` : un fichier prend un nom libre d'un seul coup; deux ajouts simultanés donnent deux fichiers.
 - `est_un_lien` : lien symbolique ou jonction Windows (qui mène ailleurs), sans confondre avec les fichiers de OneDrive.
 """
 from __future__ import annotations
 
+import errno
 import os
 import secrets
 import stat
 import shutil
 import time
 from pathlib import Path
+from typing import Callable
 
 _JONCTION = 0xA0000003  # IO_REPARSE_TAG_MOUNT_POINT; OneDrive et les autres nuages ont leurs propres marques
 
@@ -41,27 +45,52 @@ def _a_cote(cible: Path, contenu: str | bytes) -> Path:
     return tmp
 
 
-def remplacer(cible: Path, contenu: str | bytes) -> None:
+def _patiemment(action: Callable[[], None]) -> None:
+    """Sous Windows, un autre programme lit parfois le fichier à cet instant (antivirus, nuage) : on insiste une demi-seconde."""
+    for essai in range(10):
+        try:
+            return action()
+        except PermissionError:
+            if os.name != "nt" or essai == 9:
+                raise
+            time.sleep(0.05)
+
+
+def remplacer(cible: Path, contenu: str | bytes, attendu: bytes | None = None) -> bool:
+    """`attendu` : ce que le fichier contenait à la lecture. Faux, et rien n'est écrit, s'il a changé depuis."""
     cible = Path(cible)
     tmp = _a_cote(cible, contenu)
+    fait = [True]
+
+    def poser():
+        if attendu is not None and cible.read_bytes() != attendu:
+            fait[0] = False
+        else:
+            os.replace(tmp, cible)
     try:
-        for essai in range(10):
-            try:
-                os.replace(tmp, cible)
-                return
-            except PermissionError:  # Windows : un autre programme lit le fichier à cet instant (antivirus, nuage)
-                if os.name != "nt" or essai == 9:
-                    raise
-                time.sleep(0.05)
+        _patiemment(poser)
+        return fait[0]
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def modifier(cible: Path, changer: Callable[[str], str]) -> None:
+    cible = Path(cible)
+    for essai in range(20):
+        avant = cible.read_bytes()
+        if remplacer(cible, changer(avant.decode("utf-8").replace("\r\n", "\n")), attendu=avant):
+            return
+        time.sleep(0.01 * essai)
+    from .langue import t
+    raise OSError(t("« {0} » est modifiée sans arrêt par un autre programme : rien n'a été changé. Réessaie dans un instant.",
+                    cible.name))
 
 
 def _poser_sans_ecraser(tmp: Path, cible: Path) -> bool:
     """Donne son nom définitif au fichier; faux si le nom est déjà pris, même pris à l'instant par un autre programme."""
     if os.name == "nt":
         try:
-            os.rename(tmp, cible)  # sous Windows, échoue si le nom existe
+            _patiemment(lambda: os.rename(tmp, cible))  # sous Windows, échoue si le nom existe
             return True
         except FileExistsError:
             return False
@@ -80,7 +109,13 @@ def _poser_sans_ecraser(tmp: Path, cible: Path) -> bool:
             cible.unlink(missing_ok=True)  # seulement notre réservation vide
             raise
         return True
-    tmp.unlink(missing_ok=True)
+    try:
+        os.unlink(tmp)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        cible.unlink(missing_ok=True)  # l'original ne peut pas partir : jamais deux exemplaires
+        raise
     return True
 
 
@@ -117,8 +152,20 @@ def copier_sans_ecraser(source: Path, dossier: Path, base: str, suffixe: str) ->
     raise AssertionError
 
 
+def _pareils(a: Path, b: Path) -> bool:
+    with open(a, "rb") as x, open(b, "rb") as y:
+        while True:
+            p, q = x.read(1 << 20), y.read(1 << 20)
+            if p != q:
+                return False
+            if not p:
+                return True
+
+
 def deplacer_sans_ecraser(source: Path, dossier: Path, base: str, suffixe: str) -> Path:
-    """Déplace un fichier sous un nom libre; d'un disque à l'autre, l'original ne part qu'une fois la copie complète."""
+    """Déplace un fichier sous un nom libre. Ouvert dans un autre programme, il reste où il est, sans copie (TASK-151).
+    D'un disque à l'autre, l'original ne part qu'une fois la copie complète et encore pareille à lui."""
+    source = Path(source)
     dossier.mkdir(parents=True, exist_ok=True)
     for nom in noms(base, suffixe):
         if os.path.lexists(dossier / nom):
@@ -126,8 +173,29 @@ def deplacer_sans_ecraser(source: Path, dossier: Path, base: str, suffixe: str) 
         try:
             if _poser_sans_ecraser(source, dossier / nom):
                 return dossier / nom
-        except OSError:
+        except OSError as e:
+            if e.errno != errno.EXDEV:
+                raise
             break
-    cible = copier_sans_ecraser(source, dossier, base, suffixe)
-    Path(source).unlink()
-    return cible
+    for _ in range(10):
+        cible = copier_sans_ecraser(source, dossier, base, suffixe)
+        try:
+            if _pareils(source, cible):
+                source.unlink()
+                return cible
+        except BaseException:
+            cible.unlink(missing_ok=True)
+            raise
+        cible.unlink()  # corrigé pendant la copie : on recopie la version corrigée
+    raise OSError(errno.EBUSY, f"modifié sans arrêt : {source.name}")
+
+
+def deplacer_dossier(source: Path, cible: Path) -> None:
+    """Un dossier entier, d'un seul coup; ouvert ailleurs, il reste où il est."""
+    try:
+        _patiemment(lambda: os.rename(source, cible))
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+        shutil.copytree(source, cible)
+        shutil.rmtree(source, ignore_errors=True)

@@ -11,6 +11,23 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.36] - 2027-01-01
+
+### Fixed
+
+An independent review looked for ways to lose, overwrite or duplicate a note. It found 17, most of them needing two things to happen at the same instant.
+
+- **Editing while sorting:** if another program changes a note while ReelCortex files it, both changes are kept. "Undo" keeps a label you corrected since.
+- **Removing a topic** while one of its notes is open elsewhere: nothing moves, nothing is duplicated, and the screen names the note to close.
+- **"Delete videos after learning"** only ever deletes the exact video that was learned, even if another one with the same name has just arrived.
+- **Two files dropped with the same name** at the same moment are both kept. So are a note received from your other computer and the one you were correcting.
+- **Backup:** a note moved during the backup is no longer missed. Copies already in the cloud folder are checked again, and a damaged one is redone.
+- **Restoring** never replaces a file, says when a password only opens the earlier backup (and asks first), and a document still waiting to be learned is learned
+  once, in the new folder.
+- **Phone:** a late answer no longer replaces a newer note. A folder your computer can't open for a moment, or an unplugged drive, no longer empties the copy.
+- Links: none is cut off in a very long text, none is lost when a reading is interrupted, and "Stop following" keeps the ones still waiting.
+- A power cut right after a note is written no longer creates a second one. Very long content is tightened in stages instead of being cut off silently.
+
 ## [0.11.35] - 2027-01-01
 
 ### Fixed

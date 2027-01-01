@@ -22,7 +22,9 @@ import secrets
 from datetime import datetime
 from pathlib import Path
 
+from . import ecriture
 from .fiches import RESERVES_WINDOWS
+from .recherche import sous_un_refus
 
 ETAT = ".s2b-synchro.json"
 DE_COTE = "00_SYNCHRO_MIS_DE_COTE"
@@ -54,16 +56,24 @@ def _sha(f: Path) -> str:
     return hashlib.sha256(f.read_bytes()).hexdigest()
 
 
-def _ecrire(f: Path, octets: bytes, mtime: float | None = None) -> None:
+def _ecrire(f: Path, octets: bytes, mtime: float | None = None, seulement_si: str | None = None) -> bool:
+    """`seulement_si` : l'empreinte que le fichier doit encore avoir (« » : il n'existe pas). Faux, et rien n'est écrit, sinon."""
     f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_name(f".{f.name}.{secrets.token_hex(4)}.tmp")
-    tmp.write_bytes(octets)
-    os.replace(tmp, f)
+    if seulement_si == "":
+        if not ecriture.creer_si_libre(f, octets):
+            return False
+    elif seulement_si is not None:
+        avant = f.read_bytes() if f.is_file() else None
+        if avant is None or hashlib.sha256(avant).hexdigest() != seulement_si or not ecriture.remplacer(f, octets, attendu=avant):
+            return False
+    else:
+        ecriture.remplacer(f, octets)
     if mtime:
         try:
             os.utime(f, (mtime, mtime))
         except OSError:
             pass
+    return True
 
 
 def _lire_etat(dossier: Path) -> dict:
@@ -113,6 +123,7 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
     fichiers = m.get("fichiers") if isinstance(m, dict) else None
     if not isinstance(fichiers, list) or len(fichiers) > MAX_FICHIERS:
         raise ValueError("Manifeste invalide")
+    illisibles = [x for x in m.get("illisibles") or [] if isinstance(x, str)]  # ne s'ouvre pas là-bas : rien ne dit que c'est effacé
     etat = _lire_etat(dossier)
     avant: dict[str, str] = etat["fichiers"]
     apres: dict[str, str] = {}
@@ -157,13 +168,10 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
                 apres[chemin] = avant[chemin]
             continue
         mtime = e.get("mtime") if isinstance(e.get("mtime"), (int, float)) else None
-        if sha_local is None:
-            _ecrire(local, octets, mtime)
-            rapport["nouveaux"] += 1
-            rapport["ecrits"].append(chemin)
-        elif mode == "miroir" or avant.get(chemin) == sha_local:
-            _ecrire(local, octets, mtime)  # pas touché ici depuis la dernière fois : simple mise à jour
-            rapport["mis_a_jour"] += 1
+        # entre la comparaison et l'écriture, la fiche a pu être créée ou corrigée ici : alors les deux versions restent (TASK-151)
+        simple = sha_local is None or mode == "miroir" or avant.get(chemin) == sha_local
+        if simple and _ecrire(local, octets, mtime, None if mode == "miroir" else sha_local or ""):
+            rapport["nouveaux" if sha_local is None else "mis_a_jour"] += 1
             rapport["ecrits"].append(chemin)
         else:
             copie = _nom_conflit(local, appareil_nom)
@@ -174,7 +182,7 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
         local = dossier / chemin
         if chemin_sur(chemin) is None or not local.is_file():
             continue
-        if chemin in annonces:  # refusée cette fois-ci (taille, contenu) : la version d'ici reste
+        if chemin in annonces or sous_un_refus(chemin, illisibles):  # refusée cette fois-ci (taille, contenu) : la version d'ici reste
             apres[chemin] = avant[chemin]
             continue
         jumeau = plies.get(chemin.casefold())

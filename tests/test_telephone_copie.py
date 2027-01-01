@@ -15,7 +15,7 @@ def test_service_worker_garde_les_donnees_seulement_si_permis():
     assert "evenements|lan\\/|appareils" in sw  # jamais : flux d'événements, manifeste, jumelage
     assert "chercherHorsLigne" in sw and "'/partager'" in sw
     js = (WEB / "telephone_copie.js").read_text(encoding="utf-8")
-    assert "r.status === 401 || r.status === 403" in js and "await effacerCopie()" in js
+    assert "r.status === 401 || retiree" in js and "X-S2B-Copie" in js and "await effacerCopie()" in js
     assert "MAX_ATTENTE = 200" in js and "s2b-liens-attente" in (WEB / "appareils_partage.js").read_text(encoding="utf-8")
     html = (WEB / "index.html").read_text(encoding="utf-8")
     assert html.index("/web/enfant.js") < html.index("/web/telephone_copie.js")

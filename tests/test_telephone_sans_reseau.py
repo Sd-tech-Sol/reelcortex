@@ -28,7 +28,7 @@ def _images(cerveau: Path, combien: int = 3, poids: int = 0) -> None:
             (d / f"image-{i}.webp").write_bytes(IMAGE + b"\0" * poids)
 
 
-def test_la_liste_legere_dit_les_memes_fichiers_sans_les_lire(tmp_path, monkeypatch):
+def test_la_liste_legere_dit_les_memes_fichiers_sans_lire_les_images(tmp_path, monkeypatch):
     from reelcortex.reseau_local import Reseau
     from tests.aide_cerveau import cerveau_factice
 
@@ -41,7 +41,7 @@ def test_la_liste_legere_dit_les_memes_fichiers_sans_les_lire(tmp_path, monkeypa
     vrai = Path.read_bytes
     monkeypatch.setattr(Path, "read_bytes", lambda self: lus.append(self) or vrai(self))
     leger = r.manifeste_leger(cfg)
-    assert not lus and {f["chemin"] for f in leger} == set(complet) and len(leger) == 24
+    assert {f.suffix for f in lus} == {".md"} and {f["chemin"] for f in leger} == set(complet) and len(leger) == 24  # jamais les images
     assert all(f["taille"] == complet[f["chemin"]]["taille"] and f["version"] and "sha256" not in f for f in leger)
     assert sorted(f["chemin"] for f in leger if f.get("apercu")) == sorted(c for c in complet if c.endswith("image-0.webp"))
     une = next(f for f in leger if f["chemin"].endswith(".md"))

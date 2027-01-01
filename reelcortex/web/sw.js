@@ -72,8 +72,10 @@ const dire = async (quoi) => { (await self.clients.matchAll({ type: 'window' }))
 async function comparer(req, avant, r) {
   const c = r.clone(), [a, b] = await Promise.all([avant.text(), r.text()]);
   if (a === b) return;
-  await (await caches.open(DONNEES)).put(req, c);
-  const u = new URL(typeof req === 'string' ? req : req.url, location.origin);
+  const u = new URL(typeof req === 'string' ? req : req.url, location.origin), k = await caches.open(DONNEES), ici = await k.match(req);
+  if (ici && await ici.text() !== a) return;  // la copie a été refaite pendant ce temps : cette réponse en retard est plus vieille qu'elle
+  if (u.pathname === '/api/graphe' && !(JSON.parse(b).neurones || []).length) return;  // disque débranché : la copie garde ses fiches
+  await k.put(req, c);
   if (u.pathname === '/api/graphe') await dire({ s2b: 'graphe' });
   else if (u.pathname === '/api/fiche') await dire({ s2b: 'fiche', chemin: u.searchParams.get('chemin') });
 }
@@ -141,7 +143,7 @@ async function donnees(e, u) {
   const req = e.request;
   const permise = await caches.match(MARQUE, { cacheName: DONNEES });
   if (!permise) return fetch(req);
-  const ranger = (r) => { const c = r.clone(); caches.open(DONNEES).then((k) => k.put(req, c)).catch(() => { /* plus de place : on lit quand même */ }); return r; };
+  const ranger = (r) => { const c = r.clone(); caches.open(DONNEES).then(async (k) => { if (!await k.match(req)) await k.put(req, c); }).catch(() => { /* plus de place : on lit quand même */ }); return r; };
   if (u.pathname === '/api/chercher') {
     const r = absent() ? null : await Promise.race([reseau(req, DELAI).then((x) => { la(); return x; }).catch(() => { silence(); return null; }), siMuet()]);
     return r || await chercherHorsLigne(u) || fetch(req);

@@ -60,6 +60,16 @@ BOUCLE = ("127.0.0.1", "::1")
 ENTETES_TUNNEL = ("x-forwarded-for", "x-forwarded-host", "forwarded", "tailscale-funnel-request", "cf-connecting-ip")
 
 
+def _sha_de(f: Path) -> str:
+    return hashlib.sha256(f.read_bytes()).hexdigest()
+
+
+def _noter_refus(illisibles: list | None, rel, err: OSError) -> None:
+    """Un fichier ou un dossier qui existe mais ne s'ouvre pas en ce moment (effacé à l'instant : ce n'est pas un refus)."""
+    if illisibles is not None and not isinstance(err, (FileNotFoundError, NotADirectoryError)):
+        illisibles.append(rel if isinstance(rel, str) else rel.as_posix())
+
+
 # ------------------------------------------------------------------ appel interne d'une application ASGI
 async def appeler(app, methode: str, chemin: str, query: str = "", corps: bytes = b"",
                   entetes: dict | None = None) -> tuple[int, dict, bytes]:
@@ -461,19 +471,20 @@ class Reseau:
         st = f.stat()
         cle = str(f)
         connu = self._sha.get(cle)
-        if connu and connu[0] == st.st_mtime and connu[1] == st.st_size:
+        # une fiche est petite : relue à chaque fois, un changement de même taille et de même date se voit aussi (TASK-151)
+        if connu and connu[0] == st.st_mtime and connu[1] == st.st_size and f.suffix.lower() != ".md":
             return connu[2]
-        h = hashlib.sha256(f.read_bytes()).hexdigest()
+        h = _sha_de(f)
         self._sha[cle] = (st.st_mtime, st.st_size, h)
         return h
 
-    def fichiers_partages(self, cfg: Config) -> dict[str, Path]:
+    def fichiers_partages(self, cfg: Config, illisibles: list | None = None) -> dict[str, Path]:
         """Fiches du cerveau et leurs images (img/<fiche>/), rien d'autre (jamais .s2b, ni boîte de dépôt)."""
         from .recherche import fiches_du_cerveau
 
         sortie: dict[str, Path] = {}
         racine = cfg.cerveau.resolve()
-        for f in fiches_du_cerveau(cfg.cerveau):
+        for f in fiches_du_cerveau(cfg.cerveau, illisibles):
             f = f.resolve()
             try:
                 rel = f.relative_to(racine)
@@ -484,7 +495,12 @@ class Reseau:
             sortie[rel.as_posix()] = f
             imgs = f.parent / "img" / f.stem
             if imgs.is_dir():
-                for i in sorted(imgs.iterdir()):
+                try:
+                    contenu = sorted(imgs.iterdir())
+                except OSError as err:
+                    _noter_refus(illisibles, imgs.relative_to(racine), err)
+                    continue
+                for i in contenu:
                     if i.suffix.lower() not in EXT_IMAGES or not i.is_file() or i.is_symlink():
                         continue
                     try:  # le chemin RÉSOLU doit rester dans le cerveau, hors de tout dossier caché (.s2b…)
@@ -495,36 +511,38 @@ class Reseau:
                         sortie[ri.as_posix()] = i.resolve()
         return sortie
 
-    def manifeste(self, cfg: Config, permise=lambda rel: True) -> list[dict]:
+    def manifeste(self, cfg: Config, permise=lambda rel: True, illisibles: list | None = None) -> list[dict]:
         sortie = []
-        for rel, f in sorted(self.fichiers_partages(cfg).items()):
+        for rel, f in sorted(self.fichiers_partages(cfg, illisibles).items()):
             if not permise(rel):
                 continue
             try:
                 st = f.stat()
                 sortie.append({"chemin": rel, "sha256": self._empreinte(f), "mtime": st.st_mtime, "taille": st.st_size})
-            except OSError:
-                continue
+            except OSError as err:
+                _noter_refus(illisibles, rel, err)
         return sortie
 
-    def manifeste_leger(self, cfg: Config, permise=lambda rel: True) -> list[dict]:
-        """Pour la copie d'un téléphone (TASK-142) : la taille et la date de chaque fichier, jamais son contenu. Calculer
-        1200 fiches et 4000 empreintes prenait plus de temps que le téléphone n'en accordait, et la copie ne se faisait pas."""
+    def manifeste_leger(self, cfg: Config, permise=lambda rel: True, illisibles: list | None = None) -> list[dict]:
+        """Pour la copie d'un téléphone (TASK-142) : la taille et la date de chaque fichier, et l'empreinte des fiches, qui sont
+        petites. Jamais le contenu des images : 4000 empreintes prenaient plus de temps que le téléphone n'en accordait, et la
+        copie ne se faisait pas."""
         import os
 
         from .recherche import fiches_du_cerveau
 
         sortie, racine = [], cfg.cerveau
         vraie = os.path.realpath(racine)
-        for f in fiches_du_cerveau(racine):
+        for f in fiches_du_cerveau(racine, illisibles):
             rel = f.relative_to(racine).as_posix()
             if any(p.startswith(".") for p in rel.split("/")) or not permise(rel):
                 continue
             try:
-                st = f.stat()
-            except OSError:
+                st, sha = f.stat(), _sha_de(f)[:16]
+            except OSError as err:
+                _noter_refus(illisibles, rel, err)
                 continue
-            sortie.append({"chemin": rel, "version": f"{st.st_mtime_ns:x}-{st.st_size:x}", "taille": st.st_size})
+            sortie.append({"chemin": rel, "version": f"{st.st_mtime_ns:x}-{st.st_size:x}", "empreinte": sha, "taille": st.st_size})
             dossier = f.parent / "img" / f.stem
             try:
                 with os.scandir(dossier) as entrees:
@@ -532,7 +550,10 @@ class Reseau:
                                     key=lambda e: e.name)
                 if not images or os.path.commonpath([vraie, os.path.realpath(dossier)]) != vraie:
                     continue  # un dossier d'images qui mène hors du cerveau n'est pas annoncé (il ne serait pas servi non plus)
-            except (OSError, ValueError):
+            except ValueError:
+                continue
+            except OSError as err:
+                _noter_refus(illisibles, dossier.relative_to(racine).as_posix(), err)
                 continue
             base, premiere = dossier.relative_to(racine).as_posix(), True
             for e in images:
@@ -1058,7 +1079,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                 texte = brut.decode("utf-8", errors="replace")
         except (json.JSONDecodeError, UnicodeDecodeError):
             raise HTTPException(400, "Corps illisible")
-        texte = texte.strip()[:20_000]
+        texte = texte.strip()  # au complet : le corps entier est déjà limité (TASK-151)
         if "https://" not in texte and "http://" not in texte:
             raise HTTPException(400, t("Aucun lien de vidéo trouvé. Colle un lien qui commence par https://"))
         corps = json.dumps({"texte": texte, "lancer": True, "trier": "auto"}).encode("utf-8")
@@ -1084,13 +1105,19 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
     # -------------------------------------------------------------- jumelé : copie des fiches (lobe réseau, synchronisation)
     def exiger_copie(request: Request) -> None:
         if not droits(request)["copie"]:
-            raise HTTPException(403, t("L’hôte ne t’a pas permis de copier ce cerveau."))
+            raise HTTPException(403, t("L’hôte ne t’a pas permis de copier ce cerveau."), headers={"X-S2B-Copie": "non"})
 
     @lan.get("/api/lan/manifeste", dependencies=[Depends(exiger_copie)])
     def api_manifeste(request: Request, leger: bool = False):
         c = C()
         faire = reseau.manifeste_leger if leger else reseau.manifeste
-        return {"appareil": appareils.public(), "fichiers": faire(c, lambda rel: permise(request, rel))}
+        illisibles: list[str] = []
+        fichiers = faire(c, lambda rel: permise(request, rel), illisibles)
+        # un dossier qui ne s'ouvre pas, ou un disque débranché, n'est pas un cerveau vidé : la copie garde ce qu'elle a (TASK-151)
+        if not fichiers and next(graphe.fiches_du_cerveau(c.cerveau), None) is None:
+            illisibles = ["."]
+        return {"appareil": appareils.public(), "fichiers": fichiers,
+                "illisibles": [x for x in illisibles if x == "." or permise(request, x)]}
 
     @lan.get("/api/lan/fichier", dependencies=[Depends(exiger_copie)])
     def api_fichier(request: Request, chemin: str = Query(..., max_length=500)):

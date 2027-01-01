@@ -88,7 +88,8 @@ def test_api_sous_categories(cfg):
     r = c.post("/api/sous_categories/etiqueter", json={"chemin": "01_CUISINE_RECETTES/f01.md", "sous": "Grillades"}, headers=H)
     assert r.json()["nouvelle"] == "Grillades"
     assert c.post("/api/sous_categories/etiqueter", json={"chemin": "../x.md", "sous": "A"}, headers=H).status_code == 404
-    assert c.post("/api/sous_categories/defaire", json={"categorie": "01_CUISINE_RECETTES"}, headers=H).json()["remises"] == 18
+    assert c.post("/api/sous_categories/defaire", json={"categorie": "01_CUISINE_RECETTES"}, headers=H).json()["remises"] == 17
+    assert sc.lire_entete(cfg.cerveau / "01_CUISINE_RECETTES" / "f01.md")[0]["sous_categorie"] == "Grillades"  # corrigée depuis : elle reste (TASK-151)
 
 
 def test_retirer_une_categorie_deplace_fiches_et_images(cfg):

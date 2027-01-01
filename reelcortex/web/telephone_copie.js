@@ -194,18 +194,25 @@
       etat.enLigne = true; majPastille();
       await viderAttente();  // les liens d'abord : ils partent même si ce téléphone ne garde pas de copie
       const r = await avecDelai('/api/lan/manifeste?leger=1', {}, DELAI_LISTE);
-      if (r.status === 409) {  // l'ordinateur montre un autre cerveau : la copie d'ici reste, sans rien mélanger
+      const retiree = r.status === 403 && r.headers.get('X-S2B-Copie') === 'non';  // un autre 403 (accès par Internet fermé) ne retire rien
+      if (r.status === 409 || (r.status === 403 && !retiree)) {  // l'ordinateur montre un autre cerveau : la copie d'ici reste, sans rien mélanger
         const d = await r.json().catch(() => ({}));
-        etat.permise = null; etat.erreur = d.detail || '409';
+        etat.permise = null; etat.erreur = d.detail || String(r.status);
         if (manuel) toast(etat.erreur, ROUGE);
         return null;
       }
-      if (r.status === 401 || r.status === 403) {  // oublié par la mère, ou copie retirée : rien ne reste ici
+      if (r.status === 401 || retiree) {  // oublié par la mère, ou copie retirée : rien ne reste ici
         await effacerCopie(); etat.plan = null; etat.permise = r.status !== 403; etat.erreur = r.status === 403 ? _t('Ton ordinateur ne permet pas de copie sur ce téléphone. Pour la permettre, sur l’ordinateur : Réglages › Appareils › Modifier l’accès › « Peut garder une copie de mes fiches ».') : '';
         return null;
       }
       if (!r.ok) throw new Error(String(r.status));
-      etat.plan = planifier((await r.json()).fichiers || []);
+      const d = await r.json(), illisibles = d.illisibles || [];
+      if (illisibles.includes('.') && gardee()) {  // disque débranché, dossier refusé : ce n'est pas un cerveau vidé
+        etat.erreur = _t('Ton ordinateur n’arrive pas à ouvrir ses fiches en ce moment. Ce téléphone garde toutes les siennes.');
+        if (manuel) toast(etat.erreur, ROUGE);
+        return null;
+      }
+      etat.plan = planifier(d.fichiers || []); etat.plan.illisibles = illisibles;
       etat.erreur = ''; etat.permise = true;
       return etat.plan;
     } catch (err) {
@@ -251,20 +258,28 @@
     const avant = lireJSON(CLE_SHA, {}), apres = {}, taches = [];
     const garde = await cache.match(TEXTES), textes = garde ? await garde.json().catch(() => ({})) : {};
     const presentes = new Set((await cache.keys()).map((q) => { const u = new URL(q.url); return u.pathname + u.search; }));
-    let octets = 0;
+    // un dossier que l'ordinateur n'arrive pas à ouvrir : ce qu'on en a déjà reste (TASK-151)
+    const illisibles = plan.illisibles || [], intouchable = (c) => illisibles.some((x) => `${c}/`.startsWith(`${x}/`));
+    Object.keys(avant).forEach((c) => { if (intouchable(c) && presentes.has(adresse({ chemin: c }))) apres[c] = avant[c]; });
+    // la taille, la date et, pour une fiche, le contenu; une copie d'avant la 0.11.36 n'a pas encore le contenu
+    const version = (f) => (f.empreinte ? `${f.version} ${f.empreinte}` : f.version), pareille = (f) => [f.version, version(f)].includes(avant[f.chemin]);
+    let octets = 0, perimes = false;
     for (const f of liste) {
       const url = adresse(f), md = f.chemin.endsWith('.md'), ici = presentes.has(url);  // vérifié pour vrai : le téléphone peut avoir fait le ménage
       if (ici && avant[f.chemin]) apres[f.chemin] = avant[f.chemin];  // l'ancienne version reste tant que la neuve n'est pas là
-      if (ici && avant[f.chemin] === f.version) { if (md && !textes[f.chemin]) { const r = await cache.match(url); textes[f.chemin] = texteDe(await r.json().catch(() => null)); } continue; }
+      if (ici && pareille(f)) { apres[f.chemin] = version(f); if (md && !textes[f.chemin]) { const r = await cache.match(url); textes[f.chemin] = texteDe(await r.json().catch(() => null)); } continue; }
       octets += poids(f);
-      taches.push(async () => { const d = await garder(cache, url, md); if (md) textes[f.chemin] = texteDe(d); apres[f.chemin] = f.version; });
+      if (textes[f.chemin]) { delete textes[f.chemin]; perimes = true; }
+      taches.push(async () => { const d = await garder(cache, url, md); if (md) textes[f.chemin] = texteDe(d); apres[f.chemin] = version(f); });
     }
     if (!voulu && octets > PETIT && cellulaire()) { etat.erreur = _t('{0} à mettre à jour : la copie attend le Wi-Fi.', taille(octets)); return; }
     // rien de neuf : on rafraîchit le cerveau sans refaire croire à une copie
     const neuf = taches.length > 0 || !complete() || lireJSON(CLE_SORTE, sorte) !== sorte;
     etat.total = taches.length; etat.faites = 0; etat.stop = false; if (neuf) etat.phase = 'copie'; majPastille();
     await cache.put(MARQUE, new Response('1'));
-    await garder(cache, '/api/graphe');
+    const ranger = (date) => cache.put(TEXTES, new Response(JSON.stringify(textes), { headers: { 'Content-Type': 'application/json', 'X-S2B-Date': date } }));
+    if (perimes) await ranger(`${Date.now()}`);  // l'ancien texte part avant l'ancienne fiche : arrêtée au milieu, la recherche n'en garde rien
+    if (!illisibles.length || !await cache.match('/api/graphe')) await garder(cache, '/api/graphe');
     await Promise.all(FIXES.slice(1).map((u) => garder(cache, u).catch(() => {})));
     await garderInterface((de, fait) => { if (de) etat.phase = 'copie'; etat.total += de; etat.faites += fait; majPastille(); });  // compté aussi : la barre avance dès le début
     const dejaPris = etat.faites;
@@ -277,24 +292,26 @@
     const permis = new Set((moins ? liste : plan.tout.liste).map(adresse));
     for (const url of presentes) {
       if (url.startsWith('/__s2b/') || permis.has(url) || mondes.has(url) || FIXES.includes(url)) continue;
+      if (illisibles.length && intouchable(new URL(url, location.origin).searchParams.get('chemin') || '')) continue;
       await cache.delete(url);
     }
     const chemins = new Set(liste.map((f) => f.chemin));
-    Object.keys(textes).forEach((c) => { if (!chemins.has(c)) delete textes[c]; });
+    Object.keys(textes).forEach((c) => { if (!chemins.has(c) && !intouchable(c)) delete textes[c]; });
 
     etat.total = dejaPris + taches.length; ecrire(CLE_RESTE, taches.length); majPastille();
     const noter = () => { ecrire(CLE_SHA, apres); ecrire(CLE_RESTE, etat.total - etat.faites); majPastille(); };  // fermer l'appli au milieu ne fait pas tout recommencer
     const { ko, plein } = await parLots(taches, voulu, noter);
     noter();
     const date = new Date().toISOString();
-    try { await cache.put(TEXTES, new Response(JSON.stringify(textes), { headers: { 'Content-Type': 'application/json', 'X-S2B-Date': date } })); } catch { /* plus de place : la recherche lira les titres et les résumés */ }
+    try { await ranger(date); } catch { /* plus de place : la recherche lira les titres et les résumés */ }
     ecrire(CLE_RESTE, ko); ecrire(CLE_SORTE, sorte); if (Object.keys(apres).length && (neuf || !lireJSON(CLE_DATE, null))) ecrire(CLE_DATE, date);
-    if (!ko && !etat.stop) ecrire(CLE_VERIF, date);
+    if (!ko && !etat.stop && !illisibles.length) ecrire(CLE_VERIF, date);
     ecrire(CLE_TAILLE, Math.round(liste.reduce((s, f) => s + (apres[f.chemin] ? poids(f) : 0), FACE)));
     etat.nombre = Object.keys(apres).filter((c) => c.endsWith('.md')).length;
     if (plein) { etat.erreur = _t('Plus assez de place sur ce téléphone. La copie s’est arrêtée; les {0} fiches déjà gardées restent lisibles.', etat.nombre); toast(etat.erreur, ROUGE); }
     else if (etat.stop) etat.erreur = '';
     else if (ko) { etat.erreur = _t('Copie incomplète : {0} élément(s) à reprendre. Les versions déjà gardées restent lisibles.', ko); if (voulu) toast(etat.erreur, ROUGE); }
+    else if (illisibles.length) etat.erreur = _t('Ton ordinateur n’arrive pas à ouvrir {0} dossier(s) en ce moment. Ce téléphone garde ce qu’il en a déjà.', illisibles.length);
     else if (neuf && (voulu || taches.length > 3) && !($('#copie-telephone') && !$('#copie-telephone').hidden)) toast(_t('Copie complète : {0} fiche(s) sur ce téléphone', etat.nombre), VERT);
   }
 

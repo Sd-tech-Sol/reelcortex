@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .ecriture import deplacer_sans_ecraser, noms, remplacer
+from .ecriture import deplacer_dossier, deplacer_sans_ecraser, modifier, noms
 from .config import Config
 from .fiches import sans_accents, slug
 from .langue import t as tl
@@ -106,16 +106,19 @@ def fiches_de(cfg: Config, categorie: str) -> list[str]:
 
 def _changer_categorie(fiche, nouvelle: str) -> None:
     import json as _json
-    txt = fiche.read_text(encoding="utf-8")
-    if txt.startswith("---\n"):
+
+    def changer(txt: str) -> str:
         fin = txt.find("\n---", 4)
-        tete = re.sub(r"(?m)^categorie:.*$", f"categorie: {_json.dumps(nouvelle, ensure_ascii=False)}", txt[4:fin], count=1)
-        remplacer(fiche, "---\n" + tete + txt[fin:])
+        if not txt.startswith("---\n") or fin == -1:
+            return txt
+        ligne = f"categorie: {_json.dumps(nouvelle, ensure_ascii=False)}"
+        return "---\n" + re.sub(r"(?m)^categorie:.*$", lambda _: ligne, txt[4:fin], count=1) + txt[fin:]
+    modifier(fiche, changer)
 
 
 def deplacer_avec_images(src: Path, dest_dir: Path) -> Path:
-    """La fiche et son dossier d'images, sous un nom libre des deux côtés; ses liens d'images suivent."""
-    import shutil
+    """La fiche et son dossier d'images, sous un nom libre des deux côtés; ses liens d'images suivent. Si l'un des deux ne
+    peut pas partir (ouvert dans un autre programme), rien ne bouge (TASK-151)."""
     images = src.parent / "img" / src.stem
     base = src.stem
     if images.is_dir():
@@ -123,10 +126,13 @@ def deplacer_avec_images(src: Path, dest_dir: Path) -> Path:
     dest = deplacer_sans_ecraser(src, dest_dir, base, src.suffix)
     if images.is_dir():
         (dest_dir / "img").mkdir(exist_ok=True)
-        shutil.move(str(images), str(dest_dir / "img" / dest.stem))
+        try:
+            deplacer_dossier(images, dest_dir / "img" / dest.stem)
+        except BaseException:
+            deplacer_sans_ecraser(dest, src.parent, src.stem, src.suffix)
+            raise
         if dest.stem != src.stem:
-            txt = dest.read_text(encoding="utf-8")
-            remplacer(dest, txt.replace(f"img/{src.stem}/", f"img/{dest.stem}/"))
+            modifier(dest, lambda txt: txt.replace(f"img/{src.stem}/", f"img/{dest.stem}/"))
     return dest
 
 

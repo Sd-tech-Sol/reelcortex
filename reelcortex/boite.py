@@ -26,7 +26,7 @@ from . import ecriture
 from . import structure
 from .categories import nom_propre
 from .config import Config
-from .fiches import _yaml, lire_entete, sans_accents, slug
+from .fiches import _yaml, decouper_entete, lire_entete, sans_accents, slug
 from .langue import marquer as _t, t as tl
 
 RACINE = "98_BOITE_A_OUTILS_IA"
@@ -132,10 +132,10 @@ def _ecrire(f: Path, entete: dict, titre: str, corps: str) -> None:
 
 
 def _maj_entete(f: Path, **champs) -> None:
-    e, corps = lire_entete(f)
-    e.update(champs)
-    lignes = ["---"] + [f"{k}: {_yaml(v)}" for k, v in e.items()] + ["---"]
-    ecriture.remplacer(f, "\n".join(lignes) + corps)
+    def changer(txt: str) -> str:
+        e, corps = decouper_entete(txt)
+        return "\n".join(["---"] + [f"{k}: {_yaml(v)}" for k, v in {**e, **champs}.items()] + ["---"]) + corps
+    ecriture.modifier(f, changer)
 
 
 def _corps(el: dict, fiche_rel: str, source: str, alertes: list[str]) -> str:
@@ -357,19 +357,12 @@ def remplacer(cfg: Config, ancien: Path, nouveau: Path) -> Path:
     """Range l'ancienne version dans les remplacées (rien n'est supprimé)."""
     rel = ancien.relative_to(cfg.cerveau)
     dest_dir = cfg.cerveau / REMPLACES / Path(*rel.parts[1:-1])
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / ancien.name
-    i = 2
-    while dest.exists():
-        dest = dest_dir / f"{ancien.stem}-{i}{ancien.suffix}"
-        i += 1
     _maj_entete(ancien, etat="remplace", remplace_par=nouveau.relative_to(cfg.cerveau).as_posix(),
                 remplace_le=date.today().isoformat())
     paquet = _paquet(ancien)
-    shutil.move(str(ancien), str(dest))
+    dest = ecriture.deplacer_sans_ecraser(ancien, dest_dir, ancien.stem, ancien.suffix)
     if paquet is not None:  # le paquet d'un skill à toi (TASK-087) suit son élément
-        cible = dest.parent / f"{dest.stem}{paquet.suffix}"
-        shutil.move(str(paquet), str(cible))
+        cible = ecriture.deplacer_sans_ecraser(paquet, dest.parent, dest.stem, paquet.suffix)
         _maj_entete(dest, paquet=cible.name)
     _maj_entete(nouveau, remplacera="")
     structure.journaliser(cfg.cerveau, "élément IA remplacé", dest.relative_to(cfg.cerveau).as_posix(), rel.as_posix())
@@ -513,18 +506,12 @@ def fusionner(cfg: Config, genre: str, source: str, cible: str) -> dict:
     d_cib.mkdir(exist_ok=True)
     deplaces: dict[str, str] = {}
     for f in sorted(d_src.glob("*.md")):
-        dest = d_cib / f.name
-        i = 2
-        while dest.exists():
-            dest = d_cib / f"{f.stem}-{i}{f.suffix}"
-            i += 1
         ancien_abs = str(f.resolve())
         paquet = _paquet(f)
-        shutil.move(str(f), str(dest))
+        dest = ecriture.deplacer_sans_ecraser(f, d_cib, f.stem, f.suffix)
         _maj_entete(dest, domaine=cible)
         if paquet is not None:
-            p_dest = d_cib / f"{dest.stem}{paquet.suffix}"
-            shutil.move(str(paquet), str(p_dest))
+            p_dest = ecriture.deplacer_sans_ecraser(paquet, d_cib, dest.stem, paquet.suffix)
             _maj_entete(dest, paquet=p_dest.name)
         deplaces[f.relative_to(cfg.cerveau).as_posix()] = dest.relative_to(cfg.cerveau).as_posix()
         deplaces[ancien_abs] = str(dest.resolve())

@@ -20,7 +20,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from . import appareils, synchro
+from . import appareils, structure, synchro
 from . import client_appareil as cli
 from .langue import t
 
@@ -76,15 +76,25 @@ def devenir(ident: str, dossier: str | Path | None = None) -> dict:
          "envois": ancien.get("envois", []) if ancien.get("id") == d["id"] else [],
          "adresses": [d["adresse"]], "port": int(d["port"]),
          "depuis": datetime.now().isoformat(timespec="seconds")}
+    if ancien.get("id") != d["id"]:
+        _garder_envois(ancien)
     _ecrire_mere(m)
     appareils.regler_distant(d["id"], copie=str(chemin))
     appareils.journaliser("enfant", d["adresse"], f"suit {d['nom']}")
     return etat()
 
 
+def _garder_envois(m: dict | None) -> None:
+    textes = [str(x["texte"]) for x in (m or {}).get("envois") or []]
+    if textes and m.get("dossier"):
+        structure.ajouter_liens(Path(m["dossier"]), textes)
+
+
 def quitter() -> dict:
-    """Ne plus suivre la mère. La copie reste telle quelle (rien n'est supprimé)."""
+    """Ne plus suivre la mère. La copie reste telle quelle (rien n'est supprimé) et les liens jamais envoyés vont dans sa
+    boîte de dépôt : cet appareil les apprendra (TASK-151)."""
     m = _mere()
+    _garder_envois(m)
     _ecrire_mere(None)
     if m:
         appareils.journaliser("enfant_fin", "", f"ne suit plus {m.get('nom')}")
@@ -132,14 +142,24 @@ def _joindre(m: dict, delai: float = 30):
     raise erreur or cli.ErreurAppareil("Appareil injoignable : aucune adresse connue.")
 
 
+def _lots(texte: str, taille: int = 20_000) -> list[str]:
+    """Un long texte en plusieurs envois, coupé entre deux lignes : aucun lien ne se perd (TASK-151)."""
+    lots = [""]
+    for ligne in texte.splitlines():
+        if lots[-1] and len(lots[-1]) + len(ligne) > taille:
+            lots.append("")
+        lots[-1] += ligne + "\n"
+    return [x.strip() for x in lots if x.strip()]
+
+
 def _envoyer_un(c, texte: str) -> None:
     c.json("POST", "/api/apprendre", corps={"texte": texte})
 
 
 def envoyer(texte: str) -> dict:
     """Un lien (ou plusieurs) à apprendre : à la mère tout de suite, ou en attente ici si elle est injoignable."""
-    texte = str(texte or "").strip()[:20_000]
-    if not texte:
+    lots = _lots(str(texte or ""))
+    if not lots:
         raise ValueError("Rien à envoyer.")
     with _verrou:
         m = _mere()
@@ -147,7 +167,9 @@ def envoyer(texte: str) -> dict:
             raise ValueError("Cet appareil ne suit aucune mère.")
         try:
             c = _joindre(m, delai=20)
-            _envoyer_un(c, texte)
+            while lots:
+                _envoyer_un(c, lots[0])
+                lots.pop(0)
             m.update(en_ligne=True, erreur="")
             _ecrire_mere(m)
             return {"envoye": True, "en_attente": len(m.get("envois") or []), "mere": m["nom"]}
@@ -155,9 +177,9 @@ def envoyer(texte: str) -> dict:
             if not e.passagere:
                 raise ValueError(str(e))  # refus de la mère (droits) : on le dit, on ne garde pas
             envois = list(m.get("envois") or [])
-            if len(envois) >= MAX_EN_ATTENTE:  # jamais en effacer un pour en garder un autre
+            if len(envois) + len(lots) > MAX_EN_ATTENTE:  # jamais en effacer un pour en garder un autre
                 raise ValueError(t("Déjà {0} liens en attente sur cet appareil : rien n'a été ajouté.", len(envois)))
-            envois.append({"texte": texte, "date": datetime.now().isoformat(timespec="seconds")})
+            envois += [{"texte": x, "date": datetime.now().isoformat(timespec="seconds")} for x in lots]
             m.update(envois=envois, en_ligne=not _injoignable(e), erreur=str(e)[:300])
             _ecrire_mere(m)
             return {"envoye": False, "en_attente": len(envois), "mere": m["nom"]}

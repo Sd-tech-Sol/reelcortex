@@ -18,6 +18,7 @@ from . import (boite, categories, consigne, doublons, evolution, fiches, images,
 from .config import Config
 from .ecriture import copier_sans_ecraser, deplacer_sans_ecraser, remplacer
 from .etat import Etat
+from .fiches import lire_entete
 from .langue import t
 from .liens import liens_dans_texte
 from .moteurs import ErreurMoteur, LimiteAtteinte, creer as creer_moteur, leger
@@ -112,8 +113,12 @@ PREPARATIONS = "preparations"  # dans .s2b : vidéo + voix + images gardées qua
 PREPARATION_GARDEE_JOURS = 14
 
 
+def dossier_de_preparation(source: str) -> str:
+    return hashlib.sha1(source.encode("utf-8")).hexdigest()[:16]
+
+
 def dossier_preparation(cfg: Config, source: str) -> Path:
-    return cfg.interne / PREPARATIONS / hashlib.sha1(source.encode("utf-8")).hexdigest()[:16]
+    return cfg.interne / PREPARATIONS / dossier_de_preparation(source)
 
 
 def signature(source: str) -> str:
@@ -161,11 +166,12 @@ def _verifier_preparation(prep: Path, sig: str) -> None:
 def _deja_ecrite(cfg: Config, prep: Path) -> Path | None:
     """La fiche écrite au dernier essai, si le programme s'est arrêté avant de le noter : on finit au lieu de la refaire."""
     try:
-        rel = json.loads((prep / FICHE_ECRITE).read_text(encoding="utf-8"))["fiche"]
+        d = json.loads((prep / FICHE_ECRITE).read_text(encoding="utf-8"))
+        f = cfg.cerveau / str(d["fiche"])
+        # le nom est noté juste avant la fiche (TASK-151) : on vérifie que c'est bien la nôtre qui le porte
+        return f if f.is_file() and ("source" not in d or str(lire_entete(f)[0].get("source")) == d["source"]) else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
-    f = cfg.cerveau / str(rel)
-    return f if f.is_file() else None
 
 
 def terminer(cfg: Config, source: str) -> None:
@@ -294,9 +300,12 @@ def _lu(f: Path) -> str:
         return ""
 
 
-def _ranger_source(cfg: Config, source: str, avant: tuple | None) -> None:
+def _ranger_source(cfg: Config, source: str, avant: tuple | None, sig: str) -> None:
     """Range (ou supprime, si demandé, seulement une VIDÉO) l'original déposé dans la boîte. Un fichier ajouté depuis un
-    autre dossier reste où il est; un fichier remplacé pendant la lecture aussi : il sera appris à son tour."""
+    autre dossier reste où il est; un fichier remplacé pendant la lecture aussi : il sera appris à son tour.
+
+    Il est d'abord mis de côté, puis comparé à ce qui a été lu (`sig`) : ce qui est effacé est exactement ce qui a été appris,
+    même si une autre vidéo du même nom arrive à cet instant (TASK-151)."""
     if source.startswith("http"):
         return
     f = Path(source)
@@ -308,10 +317,12 @@ def _ranger_source(cfg: Config, source: str, avant: tuple | None) -> None:
         return
     if avant is not None and _repere(source) != avant:
         return
-    if avant is not None and cfg["video"].get("supprimer_videos_deposees") and f.suffix.lower() in EXTENSIONS_VIDEO:
-        f.unlink(missing_ok=True)
-        return
-    deplacer_sans_ecraser(f, cfg.cerveau / structure.VIDEOS_TRAITEES, f.stem, f.suffix)
+    range_ = deplacer_sans_ecraser(f, cfg.cerveau / structure.VIDEOS_TRAITEES, f.stem, f.suffix)
+    if sig and signature(str(range_)) != sig:  # une autre vidéo : elle revient dans la boîte
+        meme = avant is not None and _repere(str(range_)) == avant  # même taille, même date : un autre nom, sinon jamais apprise
+        deplacer_sans_ecraser(range_, f.parent, f"{f.stem}-2" if meme else f.stem, f.suffix)
+    elif sig and avant is not None and cfg["video"].get("supprimer_videos_deposees") and f.suffix.lower() in EXTENSIONS_VIDEO:
+        range_.unlink(missing_ok=True)
 
 
 def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: ExitStack, prep_sem, ecriture) -> Path:
@@ -326,7 +337,7 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
     if ecrite is not None and (not est_local or not Path(source).exists() or
                                _lu(prep / SOURCE_LUE) == signature(source)):
         progres(0, t("Cette fiche était déjà écrite : on termine seulement son rangement."))
-        _ranger_source(cfg, source, None)
+        _ranger_source(cfg, source, None, _lu(prep / SOURCE_LUE))
         index.ajouter(cfg.cerveau, ecrite)
         return ecrite
     sig, avant = signature(source), _repere(source)
@@ -399,8 +410,9 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
             if est_interruption(e):
                 raise Interrompu(str(e)) from e
             raise
-        if longs.NON_LUE in lecture:  # dit dans la fiche, quoi que l'IA en ait fait
-            video.extra = {**(video.extra or {}), "parties_non_lues": lecture.count(longs.NON_LUE)}
+        for cle, marque in (("parties_non_lues", longs.NON_LUE), ("parties_coupees", longs.COUPEE)):  # dit dans la fiche, quoi que l'IA en ait fait
+            if marque in lecture:
+                video.extra = {**(video.extra or {}), cle: lecture.count(marque)}
         if analyse.get("hors_sujet") is True:  # aucun des sujets de l'usager : pas de fiche
             shutil.rmtree(prep, ignore_errors=True)
             raise HorsSujet(str(analyse.get("raison_hors_sujet") or analyse.get("titre") or t("hors de tes sujets"))[:300])
@@ -430,14 +442,16 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
                 structure.journaliser(cfg.cerveau, "nouvelle catégorie", "", cat)
 
             progres(5, t("écriture de la fiche"))
+
+            def noter(chemin: Path, origine: str) -> None:
+                try:  # si tout s'arrête pendant l'écriture, le prochain essai retrouve cette fiche au lieu d'en écrire une deuxième
+                    _marquer(prep, sig)
+                    remplacer(prep / FICHE_ECRITE, json.dumps({"fiche": chemin.relative_to(cfg.cerveau).as_posix(), "source": origine}))
+                except OSError:
+                    pass
             fiche = fiches.ecrire(cfg.cerveau, analyse, video, trans, imgs, cfg.categories,
                                  {**cfg["images"], "max_fiche": max_fiche}, source,
-                                 langue=cfg["general"].get("langue_fiches"))
-            try:  # si tout s'arrête ici, le prochain essai retrouve cette fiche au lieu d'en écrire une deuxième
-                _marquer(prep, sig)
-                remplacer(prep / FICHE_ECRITE, json.dumps({"fiche": fiche.relative_to(cfg.cerveau).as_posix()}))
-            except OSError:
-                pass
+                                 langue=cfg["general"].get("langue_fiches"), noter=noter)
             if verdict and verdict["decision"] in ("complement", "meilleure"):
                 ancienne = cfg.cerveau / verdict["fiche"]
                 if verdict["decision"] == "complement":
@@ -455,7 +469,7 @@ def _traiter_un(source: str, cfg: Config, moteur, index: Index, progres, pile: E
             copier_sans_ecraser(video.chemin, cfg.interne / "videos", fiche.stem, video.chemin.suffix)
 
     if est_local:
-        _ranger_source(cfg, source, avant)
+        _ranger_source(cfg, source, avant, sig)
 
     for x in (prep / "travail", prep / "preparation.json", prep / "lecture.md"):  # le lourd ne sert plus; le repère de la
         shutil.rmtree(x, ignore_errors=True) if x.is_dir() else x.unlink(missing_ok=True)  # fiche écrite reste jusqu'à `terminer`

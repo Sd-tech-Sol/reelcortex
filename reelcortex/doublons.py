@@ -21,7 +21,7 @@ from pathlib import Path
 
 from . import categories, structure
 from .config import Config
-from .ecriture import remplacer
+from .ecriture import modifier, remplacer
 from .fiches import lire_entete
 from .langue import langue_ia, t as tl
 from .recherche import MOTS_VIDES, Index, fiches_du_cerveau, normaliser
@@ -126,14 +126,17 @@ def verifier(cfg: Config, analyse: dict, moteur, index: Index) -> dict | None:
 
 # ------------------------------------------------------------------ actions sur les fiches
 def _ajouter_fin(f: Path, lignes: list[str]) -> None:
-    remplacer(f, f.read_text(encoding="utf-8") + "\n" + "\n".join(lignes) + "\n")
+    modifier(f, lambda txt: txt + "\n" + "\n".join(lignes) + "\n")
 
 
 def ajouter_source(fiche: Path, source: str, auteur: str = "") -> None:
     """La même information vue dans une autre vidéo : on garde la trace de la vidéo, sans nouvelle fiche."""
     lien = (f"[{auteur or tl('vidéo')}]({source})" if source.startswith("http")
             else tl("fichier « {0} »", Path(source).name))
-    _ajouter_fin(fiche, [tl("Aussi vue dans : {0} — {1} (même information)", lien, date.today().isoformat())])
+    jour = date.today().isoformat()
+    ligne = tl("Aussi vue dans : {0} — {1} (même information)", lien, jour)
+    if ligne.split(jour)[0] not in fiche.read_text(encoding="utf-8"):  # déjà noté : reprise après un arrêt
+        _ajouter_fin(fiche, [ligne])
 
 
 def lier(nouvelle: Path, ancienne: Path, nouveautes: list[str]) -> None:

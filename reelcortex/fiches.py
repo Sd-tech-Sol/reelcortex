@@ -75,8 +75,9 @@ def _categorie(analyse: dict, categories: dict[str, str]) -> str:
 
 
 def ecrire(cerveau: Path, analyse: dict, video: Video, trans: Transcription, images: list[ImageCle],
-           categories: dict[str, str], conf_images: dict, source: str, langue: str | None = None) -> Path:
-    """`langue` : langue des fiches du cerveau (« français », « English »…) pour les quelques textes fixes."""
+           categories: dict[str, str], conf_images: dict, source: str, langue: str | None = None, noter=None) -> Path:
+    """`langue` : langue des fiches du cerveau (« français », « English »…) pour les quelques textes fixes.
+    `noter(chemin, source)` : appelé juste avant que la fiche prenne ce nom."""
     code = code_de(langue) if langue else None
     titre = str(analyse.get("titre") or video.titre or t("Sans titre", _code=code)).strip()
     cat = _categorie(analyse, categories)
@@ -89,12 +90,12 @@ def ecrire(cerveau: Path, analyse: dict, video: Video, trans: Transcription, ima
     choisies = choisies[: int(conf_images.get("max_fiche", 8))]
     a_part = dossier_cat / "img" / f".{secrets.token_hex(6)}"  # images prêtes d'abord; elles prennent le nom de la fiche à la fin
     try:
-        return _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_part, cat, titre, conf_images, source, code)
+        return _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_part, cat, titre, conf_images, source, code, noter)
     finally:
         shutil.rmtree(a_part, ignore_errors=True)
 
 
-def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_part, cat, titre, conf_images, source, code) -> Path:
+def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_part, cat, titre, conf_images, source, code, noter=None) -> Path:
     remplacements: dict[str, str] = {}
     legendes: dict[str, str] = {}
     if choisies:
@@ -171,6 +172,10 @@ def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_
     if manque:
         lignes += [t("> [!warning] Contenu lu en partie", _code=code),
                    t("> L'IA n'a rien rendu pour {0} partie(s) de ce contenu : il peut manquer des informations.", manque, _code=code), ""]
+    coupe = (video.extra or {}).get("parties_coupees")
+    if coupe:
+        lignes += [t("> [!warning] Contenu lu en partie", _code=code),
+                   t("> Ce contenu est très long : les notes de {0} partie(s) ont été coupées, il peut manquer des détails.", coupe, _code=code), ""]
     lignes += ["---", ""]
     lignes += ligne_source(entete, code)
     if trans.texte and not (video.extra or {}).get("document"):  # un document reste à sa place : pas recopié ici
@@ -188,6 +193,8 @@ def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_
                     continue
                 raise
         try:
+            if noter:
+                noter(chemin, entete["source"])
             if creer_si_libre(chemin, texte.replace(JETON_NOM, nom)):
                 return chemin
         except BaseException:
@@ -247,7 +254,10 @@ def ligne_source(entete: dict, code: str | None = None) -> list[str]:
 
 def lire_entete(chemin: Path) -> tuple[dict, str]:
     """Relit l'entête (format écrit par ce programme) et le corps d'une fiche."""
-    txt = chemin.read_text(encoding="utf-8", errors="replace")
+    return decouper_entete(chemin.read_text(encoding="utf-8", errors="replace"))
+
+
+def decouper_entete(txt: str) -> tuple[dict, str]:
     entete: dict = {}
     corps = txt
     if txt.startswith("---\n"):

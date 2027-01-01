@@ -111,10 +111,18 @@ class Index:
     def reconstruire(self, cerveau: Path, valider: bool = True) -> int:
         """Refait l'index. Un problème laisse l'index d'avant en place (TASK-133)."""
         os.listdir(cerveau)  # disque débranché ou dossier refusé : on le sait avant de vider quoi que ce soit
+        illisibles: list[str] = []
+        fiches = list(fiches_du_cerveau(cerveau, illisibles))
+        if "." in illisibles:
+            raise OSError(f"dossier illisible : {cerveau}")
         try:
-            self.db.execute("DELETE FROM fiches")
+            if illisibles:  # un dossier ne s'ouvre pas en ce moment : ses fiches restent trouvables
+                gardees = [(c,) for c, in self.db.execute("SELECT chemin FROM fiches") if not sous_un_refus(c, illisibles)]
+                self.db.executemany("DELETE FROM fiches WHERE chemin=?", gardees)
+            else:
+                self.db.execute("DELETE FROM fiches")
             n = 0
-            for f in fiches_du_cerveau(cerveau):
+            for f in fiches:
                 self.ajouter(cerveau, f, valider=False)
                 n += 1
             if valider:
@@ -185,11 +193,22 @@ def _liste(v) -> list[str]:
     return [str(x) for x in v] if isinstance(v, (list, tuple)) else [str(v)]
 
 
-def fiches_du_cerveau(cerveau: Path):
+def sous_un_refus(rel: str, illisibles) -> bool:
+    """Ce chemin est-il dans un dossier qui n'a pas pu s'ouvrir ? Alors rien ne dit qu'il est effacé (TASK-151)."""
+    return any(x == "." or rel == x or rel.startswith(x + "/") for x in illisibles)
+
+
+def fiches_du_cerveau(cerveau: Path, illisibles: list | None = None):
     """Toutes les vraies fiches, triées. Mêmes règles que `_vraie_fiche`, vérifiées une fois par dossier et non par fiche :
-    sous Windows, chaque chemin résolu rouvre le fichier (TASK-130). Les dossiers d'images ne sont pas parcourus."""
+    sous Windows, chaque chemin résolu rouvre le fichier (TASK-130). Les dossiers d'images ne sont pas parcourus.
+    `illisibles` reçoit les dossiers qui n'ont pas pu s'ouvrir (« . » : le cerveau lui-même)."""
     trouvees = []
-    for dossier, sous, noms in os.walk(cerveau):
+
+    def refus(err: OSError) -> None:
+        rel = os.path.relpath(err.filename or cerveau, cerveau).replace("\\", "/")
+        if illisibles is not None and (rel == "." or not isinstance(err, FileNotFoundError)):  # un dossier retiré à l'instant n'est pas un refus
+            illisibles.append(rel)
+    for dossier, sous, noms in os.walk(cerveau, onerror=refus):
         d = Path(dossier)
         haut = d == cerveau
         sous[:] = [s for s in sous if s != "img" and not (haut and s.startswith((".", "00_")))]
@@ -200,7 +219,10 @@ def fiches_du_cerveau(cerveau: Path):
         try:
             if d.resolve().relative_to(cerveau.resolve()) != d.relative_to(cerveau):
                 continue
-        except (ValueError, OSError):
+        except ValueError:
+            continue
+        except OSError as err:
+            refus(OSError(err.errno, err.strerror, str(d)))
             continue
         trouvees += [f for f in (d / n for n in noms) if not f.is_symlink()]
     yield from sorted(trouvees)

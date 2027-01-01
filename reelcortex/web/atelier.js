@@ -1968,7 +1968,8 @@
       if (d.erreur) etat.textContent = _t('Échec de la dernière sauvegarde : {0}', d.erreur);
       else if (d.derniere) {
         const b = d.bilan || {};
-        etat.textContent = _t('✓ Dernière sauvegarde : {0} — {1} fichiers, {2} recopiés ({3})', quand(d.derniere), b.fichiers ?? '?', b.copies ?? 0, taille(b.octets || 0));
+        etat.textContent = _t('✓ Dernière sauvegarde : {0} — {1} fichiers, {2} recopiés ({3})', quand(d.derniere), b.fichiers ?? '?', b.copies ?? 0, taille(b.octets || 0))
+          + (b.reparees ? ` ${_t('{0} copie(s) abîmée(s) refaite(s).', b.reparees)}` : '');
       } else etat.textContent = _t('Pas encore de sauvegarde.');
       const maint = elt('button', 'bouton vert', _t('Sauvegarder maintenant'));
       maint.disabled = !d.dossier;
@@ -2029,7 +2030,15 @@
     go.addEventListener('click', async () => {
       go.disabled = true; etat.className = 'resultat-test'; etat.textContent = _t('Restauration en cours…');
       try {
-        const r = await envoyer('/api/sauvegarde/restaurer', { source: src.value.trim(), cible: cib.value.trim(), mot_de_passe: mdp.value });
+        const demande = { source: src.value.trim(), cible: cib.value.trim(), mot_de_passe: mdp.value };
+        let r = await envoyer('/api/sauvegarde/restaurer', demande);
+        if (r.confirmer) {  // ce mot de passe n'ouvre pas la plus récente : on le dit avant d'écrire quoi que ce soit
+          let date = r.confirmer; try { date = new Date(date).toLocaleString(); } catch { /* */ }
+          if (!await window.S2BQuestion.confirmer(_t('Ce mot de passe n’ouvre pas la sauvegarde la plus récente, seulement celle d’avant, faite le {0}. Restaurer celle-là ?', date), { oui: _t('Restaurer celle d’avant') })) {
+            etat.textContent = _t('Rien n’a été recopié. Entre le mot de passe le plus récent pour avoir la dernière sauvegarde.'); go.disabled = false; return;
+          }
+          r = await envoyer('/api/sauvegarde/restaurer', { ...demande, precedente: true });
+        }
         etat.className = 'resultat-test ok';
         etat.textContent = _t('✓ {0} fichiers recopiés dans {1}. Pour l’ouvrir : Réglages › Essentiel › Cerveau › Changer de dossier.', r.fichiers, r.cible);
       } catch (e) { etat.className = 'resultat-test ko'; etat.textContent = `✗ ${e.message}`; }

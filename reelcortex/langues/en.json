@@ -3901,5 +3901,17 @@
  "Retirer la copie": "Remove the copy",
  "Retirer la copie à {0} ? Ses fiches gardées seront effacées de cet appareil : il ne pourra plus les lire sans réseau.": "Remove the copy from {0}? The notes kept on that device will be erased: it can no longer read them offline.",
  "Peut entrer par Internet (inutile sur ton Wi-Fi ou avec Tailscale)": "Can come in over the Internet (not needed on your Wi-Fi or with Tailscale)",
- "Ton ordinateur ne permet pas de copie sur ce téléphone. Pour la permettre, sur l’ordinateur : Réglages › Appareils › Modifier l’accès › « Peut garder une copie de mes fiches ».": "Your computer doesn’t allow a copy on this phone. To allow it, on the computer: Settings › Devices › Edit access › “Can keep a copy of my notes”."
+ "Ton ordinateur ne permet pas de copie sur ce téléphone. Pour la permettre, sur l’ordinateur : Réglages › Appareils › Modifier l’accès › « Peut garder une copie de mes fiches ».": "Your computer doesn’t allow a copy on this phone. To allow it, on the computer: Settings › Devices › Edit access › “Can keep a copy of my notes”.",
+ "> Ce contenu est très long : les notes de {0} partie(s) ont été coupées, il peut manquer des détails.": "> This content is very long: the notes of {0} part(s) were cut short, so some details may be missing.",
+ "Ce mot de passe n’ouvre pas la sauvegarde la plus récente, seulement celle d’avant, faite le {0}. Restaurer celle-là ?": "This password doesn't open the latest backup, only the one before it, made on {0}. Restore that one?",
+ "Les {0} envoi(s) en attente ne sont pas perdus : ils vont dans la boîte de dépôt de cette copie.": "The {0} waiting link(s) are not lost: they go into this copy's drop box.",
+ "Restaurer celle d’avant": "Restore the earlier one",
+ "Rien n’a été recopié. Entre le mot de passe le plus récent pour avoir la dernière sauvegarde.": "Nothing was copied. Enter the most recent password to get the latest backup.",
+ "Texte trop long : colle tes liens en plusieurs fois.": "Text too long: paste your links in several goes.",
+ "Ton ordinateur n’arrive pas à ouvrir ses fiches en ce moment. Ce téléphone garde toutes les siennes.": "Your computer can't open its notes right now. This phone keeps all of its own.",
+ "Ton ordinateur n’arrive pas à ouvrir {0} dossier(s) en ce moment. Ce téléphone garde ce qu’il en a déjà.": "Your computer can't open {0} folder(s) right now. This phone keeps what it already has.",
+ "lecture par l'IA : les notes sont resserrées ({0} sur {1})": "AI reading: tightening the notes ({0} of {1})",
+ "{0} copie(s) abîmée(s) refaite(s).": "{0} damaged copy(ies) redone.",
+ "« {0} » est modifiée sans arrêt par un autre programme : rien n'a été changé. Réessaie dans un instant.": "“{0}” keeps being changed by another program: nothing was changed. Try again in a moment.",
+ "« {0} » est ouverte dans un autre programme : ferme-la, puis recommence. Rien n'est perdu.": "“{0}” is open in another program: close it, then try again. Nothing is lost."
 }

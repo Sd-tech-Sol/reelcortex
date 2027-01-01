@@ -37,7 +37,7 @@ from .liens import liens_dans_chemin, liens_dans_texte, normaliser
 from .moteurs import creer as creer_moteur
 from .recherche import Index
 from . import categories as categories_mod, journal, lecture_images, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
-from . import outils_perso, son as son_mod
+from . import ecriture, outils_perso, son as son_mod
 from . import requetes, reseau_local
 from . import enfant as enfant_mod
 from . import maj as maj_mod, systeme
@@ -188,13 +188,17 @@ def _nom_sur(nom: str) -> str:
     return base[:120]
 
 
-def _unique(dossier: Path, nom: str) -> Path:
-    f = dossier / nom
-    i = 2
-    while f.exists():
-        f = dossier / f"{Path(nom).stem}_{i}{Path(nom).suffix}"
-        i += 1
-    return f
+def _occupee(e: OSError, nom) -> HTTPException:
+    """Une fiche que Windows ne laisse pas toucher : rien n'a été perdu, et on dit quoi faire."""
+    if isinstance(e, PermissionError):
+        return HTTPException(409, t("« {0} » est ouverte dans un autre programme : ferme-la, puis recommence. Rien n'est perdu.",
+                                    Path(str(e.filename or nom)).stem))
+    return HTTPException(409, str(e))
+
+
+def _base_et_suffixe(nom: str) -> tuple[str, str]:
+    propre = Path(_nom_sur(nom))
+    return propre.stem, propre.suffix
 
 
 def montrer_dans_explorateur(f: Path) -> None:
@@ -520,6 +524,9 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             raise HTTPException(404, t("Catégorie inconnue"))
         except ValueError as e:
             raise HTTPException(400, str(e))
+        except OSError as e:  # ce qui a déjà changé de place est entier : on le retrouve, et on peut recommencer
+            Index(c.interne / "index.sqlite").reconstruire(c.cerveau)
+            raise _occupee(e, cat)
         Index(c.interne / "index.sqlite").reconstruire(c.cerveau)
         structure.regenerer_index(c.cerveau, c.categories)
         evolution.evenement(c, "categorie", texte=t("Catégorie retirée : {0} ({1} fiche(s) déplacée(s))", graphe.nom_affiche(cat), len(r['deplacees'])))
@@ -566,6 +573,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                 n = sous_mod.appliquer(c, cat, {str(a)[:60]: str(b)[:60] for a, b in list(ren.items())[:20]})
             except FileNotFoundError as e:
                 raise HTTPException(404, str(e))
+            except OSError as e:  # « Appliquer » reprend où il en était
+                raise _occupee(e, cat)
             Index(c.interne / "index.sqlite").reconstruire(c.cerveau)
             evolution.evenement(c, "sous_categories", texte=t("{0} rangée en sous-catégories ({1} fiches)", graphe.nom_affiche(cat), n))
             return {"etiquetees": n}
@@ -574,14 +583,20 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             f.unlink(missing_ok=True)
             return {"abandonne": True}
         if action == "defaire":
-            n = sous_mod.defaire(c, cat)
+            try:
+                n = sous_mod.defaire(c, cat)
+            except OSError as e:
+                raise _occupee(e, cat)
             evolution.evenement(c, "sous_categories", texte=t("Sous-catégories de {0} défaites ({1} fiches)", graphe.nom_affiche(cat), n))
             return {"remises": n}
         if action == "etiqueter":  # changer la sous-catégorie d'une seule fiche (depuis la fiche ouverte)
             f = graphe.fiche_valide(c.cerveau, str(corps.get("chemin", ""))[:500])
             if not f:
                 raise HTTPException(404, t("Fiche introuvable"))
-            ancienne = sous_mod.etiqueter(f, str(corps.get("sous", ""))[:60])
+            try:
+                ancienne = sous_mod.etiqueter(f, str(corps.get("sous", ""))[:60])
+            except OSError as e:
+                raise _occupee(e, f)
             evolution.evenement(c, "sous_categories", texte=t("Fiche déplacée dans « {0} »", sous_mod.nom_propre(corps.get('sous')) or t("aucune")))
             return {"ancienne": ancienne, "nouvelle": sous_mod.nom_propre(corps.get("sous"))}
         raise HTTPException(404, t("Action inconnue"))
@@ -1107,7 +1122,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         corps = await request.json()
         try:
             return await asyncio.to_thread(svg_mod.restaurer, Path(str(corps.get("source", "")).strip()),
-                                           Path(str(corps.get("cible", "")).strip()), str(corps.get("mot_de_passe", "")))
+                                           Path(str(corps.get("cible", "")).strip()), str(corps.get("mot_de_passe", "")),
+                                           corps.get("precedente") is True)
         except (ValueError, OSError) as e:
             raise HTTPException(400, str(e))
 
@@ -1130,7 +1146,9 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     @app.post("/api/apprendre", dependencies=[Depends(protection_csrf)])
     async def api_apprendre(request: Request):
         corps = await request.json()
-        texte = str(corps.get("texte", ""))[:MAX_TEXTE]
+        texte = str(corps.get("texte", ""))
+        if len(texte) > MAX_TEXTE:  # coupé, il perdrait des liens sans le dire
+            raise HTTPException(413, t("Texte trop long : colle tes liens en plusieurs fois."))
         liens = liens_dans_texte(texte)
         if not liens:
             liens = [normaliser(m) for m in re.findall(r"https?://\S+", texte)]
@@ -1198,14 +1216,12 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
                     raise HTTPException(400, t("Pas de SKILL.md dans ce paquet : ce n'est pas un skill."))
                 depot = c.cerveau / outils_perso.DEPOT
                 depot.mkdir(parents=True, exist_ok=True)
-                dest = _unique(depot, _nom_sur(nom))
-                shutil.move(str(tmp), str(dest))
+                dest = ecriture.deplacer_sans_ecraser(tmp, depot, *_base_et_suffixe(nom))
                 return {"genre": "outil", **_ajouter([str(dest.resolve())], "interface", lancer)}
             if ext in EXTENSIONS_VIDEO or ext in EXTENSIONS_DOCUMENT:
                 depot = c.cerveau / structure.DEPOT_VIDEOS
                 depot.mkdir(parents=True, exist_ok=True)
-                dest = _unique(depot, _nom_sur(nom))
-                shutil.move(str(tmp), str(dest))
+                dest = ecriture.deplacer_sans_ecraser(tmp, depot, *_base_et_suffixe(nom))
                 return {"genre": "document" if ext in EXTENSIONS_DOCUMENT else "video",
                         **_ajouter([str(dest.resolve())], "interface", lancer)}
             try:

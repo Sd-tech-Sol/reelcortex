@@ -214,7 +214,7 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const mem = new Map(); let plein = false, reponses = {}, garde = new Map();
 const cache = { match: async (u) => garde.get(typeof u === 'string' ? u : u.cle), put: async (u, r) => { garde.set(u, r); },
   delete: async (r) => garde.delete(typeof r === 'string' ? r : r.cle), keys: async () => [...garde.keys()].map((c) => ({ url: 'https://pc' + c, cle: c })) };
-const rep = (status, corps) => ({ ok: status < 400, status, json: async () => corps, clone() { return this; } });
+const rep = (status, corps, copie = null) => ({ ok: status < 400, status, headers: { get: (n) => (n === 'X-S2B-Copie' ? copie : null) }, json: async () => corps, clone() { return this; } });
 const ctx = { console, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), clearTimeout, setInterval: () => 0, AbortController, URL, Response: class { constructor(c) { this.c = c; } async json() { return JSON.parse(this.c); } }, matchMedia: () => ({ matches: false }),
   addEventListener() {}, requestIdleCallback: (f) => f(), _t: (s, ...a) => a.reduce((x, v, i) => x.replace(`{${i}}`, v), s),
   localStorage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { if (plein) throw new Error('plein'); mem.set(k, v); }, removeItem: (k) => mem.delete(k) },
@@ -254,7 +254,8 @@ const T = ctx.S2BTelephone, file = () => JSON.parse(mem.get('s2b-liens-attente')
   // autre cerveau ouvert sur l'ordinateur : la copie reste; accès retiré : elle part
   reponses['/api/lan/manifeste?leger=1'] = rep(409, { detail: 'en pause' }); await T.synchroniser(false);
   assert(garde.has(u('A/b.md')) && T.etat().erreur === 'en pause');
-  reponses['/api/lan/manifeste?leger=1'] = rep(403, {}); await T.synchroniser(false); assert.equal(garde.size, 0); assert.equal(T.etat().permise, false);
+  const avant = garde.size; reponses['/api/lan/manifeste?leger=1'] = rep(403, { detail: 'par Internet' }); await T.synchroniser(false); assert.equal(garde.size, avant);  // un autre refus ne retire rien (TASK-151)
+  reponses['/api/lan/manifeste?leger=1'] = rep(403, {}, 'non'); await T.synchroniser(false); assert.equal(garde.size, 0); assert.equal(T.etat().permise, false);
   console.log('ok');
 })().catch((e) => { console.error(e); process.exit(1); });
 """, encoding="utf-8")
