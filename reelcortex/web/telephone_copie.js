@@ -201,7 +201,7 @@
         return null;
       }
       if (r.status === 401 || r.status === 403) {  // oublié par la mère, ou copie retirée : rien ne reste ici
-        await effacerCopie(); etat.plan = null; etat.permise = r.status !== 403; etat.erreur = r.status === 403 ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.') : '';
+        await effacerCopie(); etat.plan = null; etat.permise = r.status !== 403; etat.erreur = r.status === 403 ? _t('Ton ordinateur ne permet pas de copie sur ce téléphone. Pour la permettre, sur l’ordinateur : Réglages › Appareils › Modifier l’accès › « Peut garder une copie de mes fiches ».') : '';
         return null;
       }
       if (!r.ok) throw new Error(String(r.status));
@@ -461,7 +461,7 @@
           : mode === 'etape' ? (etat.adresse ? _t('Ton ordinateur a maintenant une adresse que ton téléphone reconnaît. Touche le bouton, c’est tout : pas de code, rien à installer.')
             : _t('Ton téléphone ne reconnaît pas encore ton ordinateur. Tant que ce n’est pas fait, il refuse d’ouvrir tes fiches sans réseau.'))
             : mode === 'fait' ? (loin ? _t('{0} fiches, copiées le {1}. Elles se mettront à jour au retour du réseau.', etat.nombre, dateCourte(verif)) : liste ? _t('{0} fiches. Je regarde s’il y a du nouveau…', etat.nombre) : _t('{0} fiches, environ {1}. Tout est à jour, vérifié le {2}.', etat.nombre, taille(lireJSON(CLE_TAILLE, 0)), dateCourte(verif)))
-              : etat.permise === false ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.')
+              : etat.permise === false ? _t('Ton ordinateur ne permet pas de copie sur ce téléphone. Pour la permettre, sur l’ordinateur : Réglages › Appareils › Modifier l’accès › « Peut garder une copie de mes fiches ».')
                 : !gardee() ? _t('Rien n’est encore copié ici. Avec une copie, tu peux lire tes fiches et chercher dedans en mode avion.')
                   : complete() ? _t('{0} fiches sur ce téléphone, environ {1}.', etat.nombre, taille(lireJSON(CLE_TAILLE, 0)))
                     : _t('{0} fiches sur ce téléphone. Il en manque : la copie n’est pas finie.', etat.nombre);

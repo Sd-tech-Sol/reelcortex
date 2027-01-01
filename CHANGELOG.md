@@ -11,6 +11,15 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.35] - 2027-01-01
+
+### Fixed
+
+- Saving **Edit access** for a phone silently removed its right to keep a copy, and the phone then erased its notes. The checkbox is now shown,
+  nothing hidden is ever changed, and removing a copy asks first.
+- Opening ReelCortex from a link in another app said "not paired yet" on a phone that was. The page now checks again and opens.
+- When a phone isn't allowed to keep a copy, it says where to allow it. The "over the Internet" checkbox says it isn't needed with Wi-Fi or Tailscale.
+
 ## [0.11.34] - 2027-01-01
 
 ### Changed

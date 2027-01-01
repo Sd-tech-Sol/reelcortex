@@ -2690,8 +2690,6 @@
  "Ouvrir mon cerveau à mes invités": "Open my brain to my guests",
  "Par Internet, seule une invitation personnelle permet d'entrer.": "Over the Internet, only a personal invitation lets you in.",
  "Aucun invité. Invite quelqu’un, ou jumelle ton téléphone plus bas.": "No guests. Invite someone, or pair your phone below.",
- "Peut copier mes fiches (pour un autre ReelCortex)": "Can copy my notes (for another ReelCortex)",
- "Peut entrer par Internet (pas seulement depuis mon Wi-Fi)": "Can come in over the Internet (not only from my Wi-Fi)",
  "Peut m’envoyer des vidéos (elles vont dans ma file d’apprentissage)": "Can send me videos (they go into my learning queue)",
  "Pour inviter quelqu’un, ton cerveau doit d’abord être ouvert à tes appareils (rien n’est visible sans invitation ou jumelage).": "To invite someone, your brain must first be open to your devices (nothing is visible without an invitation or pairing).",
  "Pour tout fermer d’un coup : décoche ci-dessus. Les invités gardent leur accès sur ton Wi-Fi, s’ils l’avaient.": "To close everything at once: uncheck above. Guests keep their access on your Wi-Fi, if they had it.",
@@ -3501,7 +3499,6 @@
  "Copie · {0} fiches": "Copy · {0} notes",
  "Hors ligne · copie du {0}": "Offline · copy from {0}",
  "Hors ligne · {0}": "Offline · {0}",
- "L’appareil principal ne permet pas de copie sur ce téléphone.": "The main ReelCortex does not allow a copy on this phone.",
  "Appareil principal injoignable : la copie de ce téléphone reste lisible.": "Main ReelCortex unreachable: this phone's copy stays readable.",
  "Appareil principal injoignable : le lien est gardé sur ce téléphone et partira à son retour.": "Main ReelCortex unreachable: the link is kept on this phone and will be sent when it is back.",
  "{0} lien(s) en attente": "{0} link(s) waiting",
@@ -3899,5 +3896,10 @@
  "Voir Tailscale": "See Tailscale",
  "✓ Prêt. Sur ton téléphone, ouvre ReelCortex et touche la pastille du haut, puis « Ouvrir la nouvelle adresse ». Ce certificat se renouvelle de lui-même.": "✓ Ready. On your phone, open ReelCortex, tap the badge at the top, then “Open the new address”. This certificate renews itself.",
  "Pour ouvrir tes fiches sans réseau, ton téléphone doit reconnaître cet ordinateur. Tailscale peut s’en charger : aucun certificat à installer sur le téléphone, et rien n’est ouvert sur Internet.": "To open your notes offline, your phone must recognize this computer. Tailscale can take care of it: no certificate to install on the phone, and nothing is opened to the Internet.",
- "Ouverture de la fiche…": "Opening the note…"
+ "Ouverture de la fiche…": "Opening the note…",
+ "Peut garder une copie de mes fiches (pour les lire sans réseau)": "Can keep a copy of my notes (to read them offline)",
+ "Retirer la copie": "Remove the copy",
+ "Retirer la copie à {0} ? Ses fiches gardées seront effacées de cet appareil : il ne pourra plus les lire sans réseau.": "Remove the copy from {0}? The notes kept on that device will be erased: it can no longer read them offline.",
+ "Peut entrer par Internet (inutile sur ton Wi-Fi ou avec Tailscale)": "Can come in over the Internet (not needed on your Wi-Fi or with Tailscale)",
+ "Ton ordinateur ne permet pas de copie sur ce téléphone. Pour la permettre, sur l’ordinateur : Réglages › Appareils › Modifier l’accès › « Peut garder une copie de mes fiches ».": "Your computer doesn’t allow a copy on this phone. To allow it, on the computer: Settings › Devices › Edit access › “Can keep a copy of my notes”."
 }

@@ -1129,8 +1129,10 @@ def _page_non_jumele(reseau: Reseau) -> HTMLResponse:
     moi = appareils.lire()
     corps = (f"<h1>{html.escape(moi['nom'])}</h1>"
              f"<p>{html.escape(t('Cet appareil n’est pas encore jumelé. Sur l’ordinateur : Réglages › Appareils › Jumeler un appareil, puis scanne le QR ou tape le code.'))}</p>"
-             f'<a class="bouton" href="/jumeler">{html.escape(t("J’ai un code"))}</a>')
-    return _page("reelcortex", corps, statut=401)
+             f'<a class="bouton" href="/jumeler">{html.escape(t("J’ai un code"))}</a><p id="reprise" hidden></p>')
+    # Un lien touché dans une autre application : le navigateur retient le témoin à l'arrivée (SameSite=Strict), et un téléphone
+    # déjà jumelé se faisait dire qu'il ne l'était pas. La page, elle, a le droit de le présenter : elle revérifie une fois.
+    return _page("reelcortex", corps, "/jumeler.js", statut=401)
 
 
 # ------------------------------------------------------------------ lobe réseau et copie

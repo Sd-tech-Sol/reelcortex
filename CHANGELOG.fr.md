@@ -11,6 +11,15 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.35] - 2027-01-01
+
+### Corrections
+
+- Enregistrer **Modifier l'accès** pour un téléphone lui retirait le droit de garder une copie, sans le dire, et le téléphone effaçait ses fiches. La
+  case est maintenant montrée, rien de caché n'est changé, et retirer une copie demande d'abord.
+- Ouvrir ReelCortex par un lien d'une autre application disait « pas encore jumelé » sur un téléphone qui l'était. La page revérifie et s'ouvre.
+- Un téléphone qui n'a pas le droit de garder une copie dit où le permettre. La case « par Internet » dit qu'elle est inutile en Wi-Fi ou avec Tailscale.
+
 ## [0.11.34] - 2027-01-01
 
 ### Changements

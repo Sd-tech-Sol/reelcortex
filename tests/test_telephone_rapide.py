@@ -125,3 +125,77 @@ def test_une_fiche_lente_montre_son_titre_tout_de_suite(navigateur, mere):  # no
     assert g.inner_text("#fiche-titre") == g.evaluate("window.__n.titre") and "Ouverture de la fiche" in g.inner_text("#fiche-contenu")
     _attendre(g, "document.querySelector('#fiche-contenu').textContent.includes('Un point.')", 10)
     assert g.evaluate("S2B.ficheOuverte() === window.__n.id")
+
+
+# ------------------------------------------------------------------------------- l'accès du téléphone (TASK-150)
+def test_un_lien_venu_d_une_autre_application_reconnait_le_telephone(navigateur, mere):  # noqa: F811
+    """OWNER, 2027-01-01, 01 h 56 : « pas encore jumelé », alors qu'il l'était. Un lien touché ailleurs arrive sans le témoin."""
+    import http.server
+    import threading
+
+    base = f"https://127.0.0.1:{mere.port_lan}/"
+
+    class Ailleurs(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(f'<a href="{base}">ouvre</a>'.encode())
+
+        def log_message(self, *a):
+            pass
+
+    s = http.server.HTTPServer(("127.0.0.1", 0), Ailleurs)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        g = _telephone(navigateur, mere)
+        neuf = navigateur.new_context(ignore_https_errors=True, locale="fr-CA", service_workers="block")
+        neuf.add_cookies(g.context.cookies())
+        for page in (neuf.new_page(), g):  # sans sw.js, puis avec
+            page.goto(f"http://localhost:{s.server_port}/")
+            page.click("a")
+            page.wait_for_url(base)
+            page.wait_for_timeout(2000)  # la page revérifie, puis s'ouvre
+            _attendre(page, "!!(window.S2B && window.S2B.donnees && window.S2B.donnees())", 15)
+        # un appareil vraiment inconnu voit toujours la même page, sans tourner en rond
+        inconnu = navigateur.new_context(ignore_https_errors=True, locale="fr-CA").new_page()
+        vues = []
+        inconnu.on("framenavigated", lambda f: vues.append(f.url))
+        inconnu.goto(base)
+        inconnu.wait_for_timeout(1500)
+        assert "pas encore jumelé" in inconnu.inner_text("body") and len(vues) == 1
+    finally:
+        s.shutdown()
+
+
+def test_modifier_l_acces_ne_retire_jamais_la_copie_en_silence(navigateur, mere):  # noqa: F811
+    from tests.test_appareils import _jeton_navigateur
+
+    _jeton_navigateur(mere)
+    copie = lambda: mere.etat()["jumeles"][0]["droits"]["copie"]  # noqa: E731
+    assert copie() is True
+    g = navigateur.new_context(locale="fr-CA", viewport={"width": 1280, "height": 900}).new_page()
+    g.goto(f"http://127.0.0.1:{mere.port}/?ouverture=0", wait_until="domcontentloaded")
+    _attendre(g, "!!(window.S2B && window.S2B.donnees && window.S2B.donnees())")
+    g.evaluate("document.querySelector('#btn-appareils').click()")
+    g.locator(".acces-carte button", has_text="Modifier l’accès").click()
+    g.locator(".acces-carte label", has_text="Peut entrer par Internet").locator("input").check()
+    g.locator(".acces-carte button", has_text="Enregistrer").click()
+    for _ in range(50):
+        if mere.etat()["jumeles"][0]["droits"]["internet"]:
+            break
+        g.wait_for_timeout(100)
+    assert mere.etat()["jumeles"][0]["droits"]["internet"] is True and copie() is True
+    # la retirer reste possible : c'est montré, et confirmé
+    g.locator(".acces-carte button", has_text="Modifier l’accès").click()
+    g.locator(".acces-carte label", has_text="Peut garder une copie").locator("input").uncheck()
+    g.locator(".acces-carte button", has_text="Enregistrer").click()
+    g.locator("dialog.question button", has_text="Annuler").click()
+    assert copie() is True
+    g.locator(".acces-carte button", has_text="Enregistrer").click()
+    g.locator("dialog.question button", has_text="Retirer la copie").click()
+    for _ in range(50):
+        if not copie():
+            break
+        g.wait_for_timeout(100)
+    assert copie() is False

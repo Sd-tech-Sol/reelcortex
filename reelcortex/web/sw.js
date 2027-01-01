@@ -87,9 +87,9 @@ function enFond(e, avant) {
   })().catch(() => {}));
 }
 /** La réponse du PC si elle vient vite, sinon la copie. `arrive` range ce que le PC envoie, même en retard. */
-async function viteOuCopie(e, copie, arrive) {
+async function viteOuCopie(e, req, copie, arrive) {
   if (absent()) return copie;
-  const appel = reseau(e.request, TARD).then((r) => { la(); return arrive(r); }).catch(() => { silence(); return null; });
+  const appel = reseau(req, TARD).then((r) => { la(); return arrive(r); }).catch(() => { silence(); return null; });
   e.waitUntil(appel);  // même en retard, ce que le PC envoie est rangé
   const r = await Promise.race([appel, siMuet(), new Promise((f) => { setTimeout(f, ATTENTE, null); })]);
   if (!r && !muet) vu = 0;  // trop long : la prochaine demande repose la question au lieu d'attendre encore
@@ -164,12 +164,13 @@ async function nouvellePage(k, req, r) {
   await k.put(req, c);
 }
 async function facade(e, u) {
-  const req = e.request, k = await caches.open(CACHE), page = u.pathname === '/';
+  // redemandée en propre : une page ouverte par un lien d'une autre application arriverait sans le témoin (« pas encore jumelé »)
+  const req = e.request.mode === 'navigate' ? new Request(u.pathname + u.search, { credentials: 'same-origin' }) : e.request, k = await caches.open(CACHE), page = u.pathname === '/';
   const garde = await k.match(req, { ignoreSearch: u.pathname === '/partager' }) || (page ? await k.match('/') : null);
   if (garde && u.pathname.startsWith('/web/') && u.search.startsWith('?v=')) return garde;  // une adresse versionnée ne change jamais de contenu
   const ranger = (r) => { if (r.ok && r.type === 'basic') { const c = r.clone(); k.put(req, c).catch(() => { /* plus de place */ }); } return r; };
   if (!garde) return seulement(req).then(ranger);
-  if (!await caches.match(MARQUE, { cacheName: DONNEES })) return viteOuCopie(e, garde, ranger);  // pas de copie ici : le PC d'abord (accès retiré, nouvelle version…)
+  if (!await caches.match(MARQUE, { cacheName: DONNEES })) return viteOuCopie(e, req, garde, ranger);  // pas de copie ici : le PC d'abord (accès retiré, nouvelle version…)
   if (!absent()) e.waitUntil((async () => {
     if (!frais() && !await sonder()) return;
     const r = await reseau(req, DELAI_SEUL); la();

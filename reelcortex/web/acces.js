@@ -45,8 +45,9 @@
     return parts.join(' · ');
   }
 
-  // éditeur de droits réutilisé par « Inviter » et « Modifier »
-  function editeurDroits(droits, categories, avecAvance) {
+  // éditeur de droits réutilisé par « Inviter » et « Modifier ». Ce qui n'est pas montré n'est jamais changé : la case de la copie manquait
+  // pour un téléphone, et enregistrer lui retirait ce droit sans le dire (OWNER, 2027-01-01)
+  function editeurDroits(droits, categories, avecCopie) {
     const z = elt('div', 'acces-droits');
     const nom = 'voir-' + Math.random().toString(36).slice(2);
     const rTout = document.createElement('input'); rTout.type = 'radio'; rTout.name = nom; rTout.checked = droits.categories === 'toutes';
@@ -68,13 +69,13 @@
       const l = elt('label', 'etiquette-champ'); l.append(x, document.createTextNode(' ' + texte)); return [l, x];
     };
     const [lEnv, xEnv] = cocher(_t('Peut m’envoyer des vidéos (elles vont dans ma file d’apprentissage)'), droits.envoyer);
-    const [lInt, xInt] = cocher(_t('Peut entrer par Internet (pas seulement depuis mon Wi-Fi)'), droits.internet);
-    const [lCop, xCop] = cocher(_t('Peut copier mes fiches (pour un autre ReelCortex)'), droits.copie);
+    const [lInt, xInt] = cocher(_t('Peut entrer par Internet (inutile sur ton Wi-Fi ou avec Tailscale)'), droits.internet);
+    const [lCop, xCop] = cocher(_t('Peut garder une copie de mes fiches (pour les lire sans réseau)'), droits.copie);
     z.append(lTout, lPart, puces, lEnv, lInt);
-    if (avecAvance) z.append(lCop);
+    if (avecCopie) z.append(lCop);
     z.valeur = () => ({
       categories: rTout.checked ? 'toutes' : [...puces.querySelectorAll('input:checked')].map((x) => x.value),
-      envoyer: xEnv.checked, internet: xInt.checked, copie: avecAvance ? xCop.checked : false,
+      envoyer: xEnv.checked, internet: xInt.checked, copie: avecCopie ? xCop.checked : !!droits.copie,
     });
     return z;
   }
@@ -187,11 +188,12 @@
         boutons.append(bMod, bRet);
         bMod.addEventListener('click', () => {
           edition++;
-          const ed = editeurDroits(j.droits, e.categories, j.genre === 'appareil');
+          const ed = editeurDroits(j.droits, e.categories, true);
           const ok = bouton(_t('Enregistrer'), 'vert'); const non = bouton(_t('Annuler'));
           non.addEventListener('click', () => { edition = Math.max(0, edition - 1); dessiner(); });
           ok.addEventListener('click', async () => {
             const v = ed.valeur();
+            if (j.droits.copie && !v.copie && !await window.S2BQuestion.confirmer(_t('Retirer la copie à {0} ? Ses fiches gardées seront effacées de cet appareil : il ne pourra plus les lire sans réseau.', j.nom), { oui: _t('Retirer la copie'), danger: true })) return;
             if (v.categories !== 'toutes' && !v.categories.length) { toast(_t('Choisis au moins une catégorie, ou « Tout mon cerveau ».')); return; }
             try { await envoyer('/api/appareils/droits', { id: j.id, droits: v }); toast(_t('Enregistré'), VERT); edition = Math.max(0, edition - 1); dessiner(); }
             catch (err) { toast(err.message, ROUGE); }

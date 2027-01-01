@@ -4,6 +4,11 @@
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
+  if ($('#reprise')) {  // « pas encore jumelé » : vrai, ou seulement un lien venu d'une autre application ? On le demande une fois
+    let deja = true; try { deja = Date.now() - Number(sessionStorage.getItem('s2b-reprise') || 0) < 15000; sessionStorage.setItem('s2b-reprise', String(Date.now())); } catch { /* sans mémoire, on ne risque pas de tourner en rond */ }
+    if (!deja) fetch('/api/info', { credentials: 'same-origin', cache: 'no-store' }).then((r) => { if (r.ok) location.replace(location.pathname + location.search); }).catch(() => { /* la page dit déjà quoi faire */ });
+    return;
+  }
   const T = $('#textes').dataset;
   const q = new URLSearchParams(location.search);
   const code = (q.get('code') || '').replace(/\D/g, '').slice(0, 6);
