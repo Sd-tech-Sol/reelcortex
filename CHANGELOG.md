@@ -11,6 +11,15 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.33] - 2027-01-01
+
+### Added
+
+- **Airplane mode without installing anything on the phone:** in Settings → Devices, "Read in airplane mode" gives your computer an address
+  that phones recognize, thanks to Tailscale. On the phone, one button takes you there with the same access and settings. Nothing is opened to
+  the Internet; you are told first that the computer's Tailscale name becomes public. The certificate renews itself.
+- When your notes are on the phone, a button puts the ReelCortex icon on the home screen (browsers that allow it).
+
 ## [0.11.32] - 2026-12-31
 
 ### Fixed

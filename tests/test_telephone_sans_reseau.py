@@ -346,11 +346,12 @@ def test_certificat_inconnu_l_etape_est_dite_et_une_fois_faite_tout_s_ouvre(navi
         assert _gardes(g)["fiches"] == 0  # une copie qui ne s'ouvrirait jamais n'est pas faite
         assert g.locator("#pastille-telephone").text_content().strip() == "À terminer"
         g.locator("#pastille-telephone").click()
+        g.locator(".copie-autrement summary").click()  # sans Tailscale (TASK-147) : le certificat à la main reste possible
         texte = g.inner_text("#copie-telephone")
         assert "Une étape avant le mode avion" in texte and "certificat CA" in texte and not g.locator(".copie-choix").is_visible()
         assert g.locator(".copie-etapes a").get_attribute("href") == "/certificat.crt"
         g.locator("#copie-telephone button", has_text="Vérifier").click()
-        _attendre(g, "document.querySelector('.copie-avis').textContent.startsWith('Pas encore reconnu')")
+        _attendre(g, "document.querySelector('.copie-avis').textContent.startsWith('Pas encore prêt')")
     finally:
         c.close()
     c = _severe(P, mere, tmp_path, reconnu=True)

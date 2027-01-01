@@ -11,6 +11,15 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.33] - 2027-01-01
+
+### Ajouté
+
+- **Le mode avion sans rien installer sur le téléphone :** dans Réglages → Appareils, « Lire en mode avion » donne à ton ordinateur une
+  adresse que les téléphones reconnaissent, grâce à Tailscale. Sur le téléphone, un bouton t'y amène avec le même accès et les mêmes réglages.
+  Rien n'est ouvert sur Internet; on te dit d'abord que le nom Tailscale de l'ordinateur devient public. Le certificat se renouvelle tout seul.
+- Quand tes fiches sont sur le téléphone, un bouton met l'icône de ReelCortex sur l'écran d'accueil (navigateurs qui le permettent).
+
 ## [0.11.32] - 2026-12-31
 
 ### Corrections

@@ -26,6 +26,7 @@ import html
 import io
 import ipaddress
 import json
+import secrets
 import socket
 import threading
 import time
@@ -37,6 +38,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, appareils, evolution, graphe
+from .adresse_sure import AdresseSure, situation
 from .certificats import Certificats, _ip_permise, adresses_locales, genre_adresse, lisible
 from .config import Config, identite_cerveau
 from .langue import active, t
@@ -54,6 +56,7 @@ RELAIS_GET = {"/langue.js", "/api/apparence", "/api/mondes", "/api/monde", "/api
 EXT_IMAGES = {".webp", ".png", ".jpg", ".jpeg", ".gif"}
 MAX_CORPS = 64 * 1024
 # en-têtes posés par un relais (tailscaled, cloudflared, nginx…) : la requête vient d'ailleurs que du réseau local
+BOUCLE = ("127.0.0.1", "::1")
 ENTETES_TUNNEL = ("x-forwarded-for", "x-forwarded-host", "forwarded", "tailscale-funnel-request", "cf-connecting-ip")
 
 
@@ -160,6 +163,9 @@ class Reseau:
         self.v_relais = threading.RLock()  # activation, changement de cible et fermeture du relais : l'un après l'autre
         self.tunnel_port = 0  # port RÉELLEMENT réservé par l'écouteur Internet en service (0 = aucun)
         self.tunnel_fil: threading.Thread | None = None
+        self.adresse = AdresseSure(appareils.dossier())  # nom reconnu par les téléphones (TASK-147), si voulu
+        self._fin_entretien = threading.Event()
+        self._passages: dict[str, tuple[float, str]] = {}  # secret (empreinte) → (limite, jeton) : en mémoire seulement
 
     def certificats(self) -> Certificats:
         return Certificats(appareils.dossier(), appareils.lire()["id"])
@@ -194,6 +200,8 @@ class Reseau:
             conf = uvicorn.Config(creer_app_lan(self), host=self.hote, port=port, ssl_certfile=str(chaine),
                                   ssl_keyfile=str(cle), log_level="warning", proxy_headers=False,
                                   server_header=False, lifespan="off", timeout_graceful_shutdown=2)
+            conf.load()
+            conf.ssl.sni_callback = self.adresse.aiguiller  # le même écouteur, un autre certificat pour ce nom-là
             self.serveur = uvicorn.Server(conf)
             self.fil = threading.Thread(target=self._tourner, name="s2b-reseau-local", daemon=True)
             self.fil.start()
@@ -202,6 +210,8 @@ class Reseau:
                     break
                 time.sleep(0.05)
             appareils.journaliser("ecoute", "", f"réseau local ouvert sur le port {port}")
+            self._fin_entretien = threading.Event()
+            threading.Thread(target=self._entretenir, args=(self._fin_entretien,), name="s2b-adresse", daemon=True).start()
         self._suivre_decouverte()
         self.suivre_tunnel()
 
@@ -211,8 +221,37 @@ class Reseau:
         except BaseException as e:  # noqa: BLE001 - y compris SystemExit d'uvicorn
             self.erreur = t("Le réseau local n'a pas pu démarrer : {0}", e)
 
-    def arreter(self) -> None:
+    def _entretenir(self, fin: threading.Event) -> None:
+        """Deux fois par jour : le certificat de l'adresse reconnue est refait bien avant sa date."""
+        attente = 60.0
+        while not fin.wait(attente):
+            attente = 12 * 3600.0
+            try:
+                fait = self.adresse.entretenir()
+            except Exception:  # noqa: BLE001 - réessayé au prochain tour
+                fait = False
+            if fait is not None:
+                appareils.journaliser("adresse", "", "certificat renouvelé" if fait else "certificat : renouvellement à refaire")
+
+    # -------------------------------------------------------------- passage d'un téléphone vers l'adresse reconnue
+    def creer_passage(self, jeton: str) -> str:
+        """Secret à usage unique, 5 minutes : le téléphone garde le même accès à l'autre adresse, sans code à taper."""
+        secret = secrets.token_urlsafe(24)
+        maintenant = time.monotonic()
         with self._v:
+            vivants = [(k, v) for k, v in self._passages.items() if v[0] > maintenant][-19:]
+            self._passages = dict(vivants) | {hashlib.sha256(secret.encode()).hexdigest(): (maintenant + 300, jeton)}
+        return secret
+
+    def prendre_passage(self, secret) -> str | None:
+        with self._v:
+            limite, jeton = self._passages.pop(hashlib.sha256(str(secret or "")[:200].encode()).hexdigest(), (0.0, ""))
+        return jeton if limite > time.monotonic() else None
+
+    def arreter(self) -> None:
+        self._fin_entretien.set()
+        with self._v:
+            self._passages = {}
             if self.serveur:
                 self.serveur.should_exit = True
             if self.fil:
@@ -563,9 +602,13 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         # Point d'entrée du tunnel (écoute 127.0.0.1 seulement, port à part) : TOUT y est traité comme Internet.
         # L'écouteur du réseau local, lui, refuse le nom public et toute requête relayée (DEC-033, revue 048).
         internet = tunnel
-        if not tunnel and (par_nom or relayee):
+        # Le nom Tailscale avec un vrai certificat (TASK-147) est une adresse de plus de CET écouteur, pour les appareils du
+        # réseau Tailscale. Jamais pour ce qui arriverait de l'ordi lui-même : ce serait une redirection, donc Internet.
+        nom_sur = "" if tunnel else reseau.adresse.hote()
+        sure = bool(nom_sur) and _nom_hote(hote) == nom_sur and not (pair in BOUCLE and reseau.hote not in BOUCLE)
+        if not tunnel and (relayee or (par_nom and not sure)):
             return JSONResponse({"detail": t("Par Internet, passe par l’adresse publique (tunnel), pas par le réseau local.")}, status_code=403)
-        if not internet and not _hote_permis(hote):
+        if not internet and not sure and not _hote_permis(hote):
             return JSONResponse({"detail": "Hôte refusé"}, status_code=400)
         if internet:
             if not dist["actif"]:
@@ -579,6 +622,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                 return JSONResponse({"detail": "Adresse refusée"}, status_code=403)
         request.state.internet = internet
         request.state.ip = ip
+        request.state.sure = sure
         chemin = request.url.path
         if chemin not in PUBLICS:
             if not reseau.refus.permis(ip):
@@ -612,11 +656,15 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         return _entetes(await call_next(request))
 
     def _entetes(rep):
-        rep.headers["Content-Security-Policy"] = CSP
+        rep.headers.setdefault("Content-Security-Policy", CSP)
         rep.headers["X-Content-Type-Options"] = "nosniff"
         rep.headers["Referrer-Policy"] = "no-referrer"
         rep.headers["X-Frame-Options"] = "DENY"
         return rep
+
+    def lien_sur() -> str:
+        nom = "" if tunnel else reseau.adresse.hote()
+        return f"https://{nom}:{appareils.lire()['port']}" if nom else ""
 
     def C() -> Config:
         c = reseau.cfg()
@@ -714,6 +762,8 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         ip = getattr(request.state, "ip", ip)
         if corps.get("invitation"):
             return _accepter_invitation(request, corps, ip)
+        if corps.get("passage"):
+            return _accepter_passage(request, corps, ip)
         if getattr(request.state, "internet", False):  # par Internet : jamais le code à 6 chiffres
             appareils.journaliser("jumelage_refuse", ip, "code à 6 chiffres refusé par Internet")
             raise HTTPException(403, t("Par Internet, seule une invitation personnelle permet d'entrer."))
@@ -737,6 +787,29 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         rep = JSONResponse(sortie)
         rep.set_cookie(TEMOIN, jeton, max_age=400 * 86400, httponly=True, secure=True, samesite="strict", path="/")
         return rep
+
+    def _accepter_passage(request: Request, corps: dict, ip: str) -> JSONResponse:
+        """Un téléphone DÉJÀ jumelé arrive à l'adresse reconnue : même accès, mêmes droits, aucun nouvel appareil."""
+        if not reseau.jumelage.par_adresse.permis(ip):
+            raise HTTPException(429, t("Trop d'essais : attends 5 minutes."))
+        reseau.jumelage.par_adresse.noter(ip)
+        jeton = reseau.prendre_passage(corps.get("passage")) if request.state.sure else None
+        app_ = appareils.verifier_jeton(jeton)
+        if not app_:
+            appareils.journaliser("passage_refuse", ip, "lien inconnu, déjà utilisé ou expiré")
+            raise HTTPException(403, t("Ce lien a déjà servi ou a expiré. Retourne à l’ancienne adresse et touche de nouveau le bouton."))
+        appareils.journaliser("passage", ip, f"{app_['nom']} : nouvelle adresse")
+        rep = JSONResponse({"appareil": appareils.public(), "id_acces": app_["id"]})
+        rep.set_cookie(TEMOIN, jeton, max_age=400 * 86400, httponly=True, secure=True, samesite="strict", path="/")
+        return rep
+
+    @lan.post("/api/passage")
+    def api_passage(request: Request):
+        """Le lien, à usage unique, qui mène CE téléphone à l'adresse que les téléphones reconnaissent (TASK-147)."""
+        jeton, source = jeton_de(request)
+        if source != "temoin" or request.state.sure or not lien_sur():
+            raise HTTPException(409, t("Aucune nouvelle adresse à ouvrir."))
+        return {"adresse": lien_sur(), "lien": f"{lien_sur()}/jumeler#passage={reseau.creer_passage(jeton)}"}
 
     def _accepter_invitation(request: Request, corps: dict, ip: str) -> JSONResponse:
         if not reseau.jumelage.par_adresse.permis(ip):
@@ -796,7 +869,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
 
     # -------------------------------------------------------------- jumelé : l'interface et la lecture
     @lan.get("/")
-    async def accueil():
+    async def accueil(request: Request):
         statut, _, corps = await appeler(reseau.app_principale, "GET", "/")
         if statut != 200:
             raise HTTPException(statut, "Interface indisponible")
@@ -804,7 +877,9 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         page = page.replace("<html ", '<html data-distant="1" ', 1)
         page = page.replace("</head>", '<link rel="manifest" href="/manifest.webmanifest">'
                                        '<meta name="theme-color" content="#05060f"></head>', 1)
-        return HTMLResponse(page, headers={"Cache-Control": "no-cache"})
+        ailleurs = "" if request.state.sure else lien_sur()  # cette page peut vérifier que l'adresse reconnue répond
+        return HTMLResponse(page, headers={"Cache-Control": "no-cache",
+                                           "Content-Security-Policy": CSP.replace("connect-src 'self'", f"connect-src 'self' {ailleurs}".rstrip())})
 
     async def relais(request: Request):
         chemin = request.url.path
@@ -844,7 +919,9 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                 "droits": {"envoyer": d["envoyer"], "copie": d["copie"], "toutes": d["categories"] == "toutes"},
                 # TASK-090 : un appareil jumelé (déjà authentifié) apprend les adresses de la mère, Wi-Fi ET Tailscale,
                 # pour la rejoindre aussi hors de la maison
-                **({"adresses": adresses_locales(), "port": moi["port"]} if entier else {})}
+                **({"adresses": adresses_locales(), "port": moi["port"]} if entier else {}),
+                # TASK-147 : l'adresse que ce téléphone reconnaîtrait, s'il n'y est pas déjà
+                **({"adresse_sure": lien_sur()} if d["copie"] and not request.state.sure and lien_sur() else {})}
 
     @lan.get("/api/graphe")
     def api_graphe(request: Request):
@@ -1147,6 +1224,12 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
     r = APIRouter(prefix="/api/appareils", route_class=RouteSure)
     action = [Depends(csrf)]
 
+    def _adresse_sure() -> dict:
+        """Sans rien demander à Tailscale : ce qui est réglé et gardé ici."""
+        nom, r, fin = reseau.adresse.hote(), appareils.adresse_sure(), reseau.adresse.fin()
+        return {"voulue": r["actif"], "prete": bool(nom), "hote": r["hote"], "fin": fin.date().isoformat() if fin else None,
+                "lien": f"https://{nom}:{appareils.lire()['port']}" if nom else ""}
+
     def etat() -> dict:
         d = appareils.lire()
         emp = ""
@@ -1177,7 +1260,7 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
                 "actif": d["actif"], "en_ligne": reseau.en_ligne, "erreur": reseau.erreur, "decouverte": d["decouverte"],
                 "adresses": adresses_locales(), "port": d["port"], "jumeles": jumeles,
                 "invitations": appareils.invitations(), "distance": appareils.distance(), "categories": cats,
-                "tunnel_en_ligne": reseau.tunnel_en_ligne,
+                "tunnel_en_ligne": reseau.tunnel_en_ligne, "adresse_sure": _adresse_sure(),
                 "durees": list(appareils.DUREES_INVITATION),
                 "distants": appareils.distants(), "voisins": [v | {"jumele": v["id"] in connus} for v in voisins],
                 "journal": list(appareils.RECENTS)[:30], "code": reseau.jumelage.etat()}
@@ -1212,7 +1295,9 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
         for x in genres:
             if x["genre"] not in vus:
                 vus.add(x["genre"])
-                qrs.append({"genre": x["genre"], "adresse": x["adresse"], "qr": _qr(x["lien"])})
+                nom = reseau.adresse.hote() if x["genre"] == "tailscale" else ""  # un nouveau téléphone arrive tout de suite à la bonne adresse
+                qrs.append({"genre": x["genre"], "adresse": nom or x["adresse"],
+                            "qr": _qr(f"https://{nom}:{appareils.lire()['port']}/jumeler?code={quote(c['code'])}" if nom else x["lien"])})
         return c | {"liens": liens, "liens_genres": genres, "qr": qrs[0]["qr"], "qrs": qrs,
                     "empreinte_lisible": lisible(reseau.certificats().empreinte())}
 
@@ -1290,6 +1375,37 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
     def api_annuler_invitation(ident: str):
         if not appareils.annuler_invitation(ident[:20]):
             raise HTTPException(404, "Invitation inconnue")
+        return etat()
+
+    @r.get("/adresse")
+    async def api_adresse():
+        """Lecture SEULEMENT : ce que Tailscale permet maintenant, et l'adresse déjà prête s'il y en a une."""
+        return await asyncio.to_thread(situation) | _adresse_sure()
+
+    @r.post("/adresse", dependencies=action)
+    async def api_adresse_regler(request: Request):
+        """`actif` vrai : obtenir le certificat du nom Tailscale de cet ordi (le nom devient public; l'interface l'a dit).
+        Faux : revenir au certificat de la maison et effacer la clé."""
+        corps = await request.json()
+        if not isinstance(corps, dict) or not isinstance(corps.get("actif"), bool):
+            raise HTTPException(400, "oui/non attendu")
+        if not corps["actif"]:
+            appareils.regler(adresse_sure={"actif": False, "hote": ""})
+            await asyncio.to_thread(reseau.adresse.oublier)
+            appareils.journaliser("adresse", "", "adresse reconnue retirée")
+            return etat()
+        s = await asyncio.to_thread(situation)
+        if not s["connecte"] or not s["https"]:
+            raise HTTPException(409, t("Tailscale n’est pas prêt sur cet ordinateur."))
+        if corps.get("nom") != s["nom"]:  # le nom montré à la personne est celui qui sera publié, pas un autre
+            raise HTTPException(409, t("Le nom de cet ordinateur a changé dans Tailscale. Recommence."))
+        fait = await asyncio.to_thread(reseau.adresse.demander, s["nom"])
+        if not fait["ok"]:
+            appareils.journaliser("adresse", "", f"certificat non obtenu ({fait['raison']})")
+            raise HTTPException(502, t("Tailscale n’a pas répondu à temps. Réessaie dans une minute.") if fait["raison"] == "delai"
+                                else t("Tailscale n’a pas donné le certificat. Réessaie dans quelques minutes."))
+        appareils.regler(adresse_sure={"actif": True, "hote": s["nom"]})
+        appareils.journaliser("adresse", "", "adresse reconnue prête")
         return etat()
 
     @r.get("/internet")

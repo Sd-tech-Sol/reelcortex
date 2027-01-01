@@ -130,6 +130,11 @@ def regler(**champs) -> dict:
                     raise ValueError("Indique d'abord l'adresse publique (ex. mon-pc.mon-reseau.ts.net).")
                 dist["actif"] = v["actif"]
             d["distance"] = dist
+        if "adresse_sure" in champs:  # TASK-147 : le nom Tailscale de cet ordi, avec un vrai certificat
+            v = champs["adresse_sure"]
+            if not isinstance(v, dict) or not isinstance(v.get("actif"), bool):
+                raise ValueError("réglage d'adresse invalide")
+            d["adresse_sure"] = {"actif": v["actif"], "hote": hote_distance_valide(v.get("hote"))}
         if "port" in champs:
             p = champs["port"]
             if not isinstance(p, int) or isinstance(p, bool) or not 1024 <= p <= 65535:
@@ -175,6 +180,11 @@ def distance() -> dict:
     d = lire().get("distance") or {}
     return {"actif": bool(d.get("actif")) and bool(d.get("hote")), "hote": str(d.get("hote") or ""),
             "funnel": int(d.get("funnel") or 0), "alerte": str(d.get("alerte") or "")}
+
+
+def adresse_sure() -> dict:
+    d = lire().get("adresse_sure") or {}
+    return {"actif": bool(d.get("actif")) and bool(d.get("hote")), "hote": str(d.get("hote") or "")}
 
 
 # ------------------------------------------------------------------ droits de chaque accès (TASK-048)

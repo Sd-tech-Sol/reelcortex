@@ -492,9 +492,12 @@ Les téléphones (iPhone et Android) sont des **compagnons** d'un ordinateur de 
 Depuis le téléphone, tu parcours et cherches ton cerveau, lis tes fiches et envoies des vidéos à l'ordinateur
 (Android : menu *Partager*; iPhone : un Raccourci iOS).
 
-**En mode avion aussi.** Touche **Pas de copie** en haut du téléphone. La première fois, ReelCortex te guide pour une
-étape : installer le certificat de ton ordinateur, parce qu'Android et l'iPhone refusent d'ouvrir sans réseau la page
-d'un ordinateur qu'ils ne reconnaissent pas. Ce certificat vaut seulement pour des adresses privées. ReelCortex montre
+**En mode avion aussi.** Android et l'iPhone refusent d'ouvrir sans réseau la page d'un ordinateur qu'ils ne reconnaissent
+pas : il y a donc une étape d'abord. Sur l'ordinateur, **Réglages → Appareils → Lire en mode avion** lui donne une adresse que
+les téléphones reconnaissent, grâce à Tailscale : tu acceptes que le nom Tailscale de l'ordinateur soit inscrit au registre public
+des certificats (le nom seulement, jamais tes fiches), et rien n'est ouvert sur Internet. Ensuite, sur le téléphone, touche la
+pastille du haut puis **Ouvrir la nouvelle adresse** : aucun code à taper. Sans Tailscale, tu peux encore installer le
+certificat de ton ordinateur à la main. ReelCortex montre
 ensuite la place que la copie va prendre, avec une image par fiche ou avec toutes, et ne copie rien tant que tu n'as pas
 dit oui. Ensuite, sans
 connexion, tu parcours, ouvres et cherches dans le texte complet de tes fiches, et les liens envoyés attendent sur le

@@ -168,6 +168,42 @@
 
   // ------------------------------------------------------------------ Réglages › Appareils (sur l'ordi)
   let arretSection = null;
+  /** « Lire en mode avion » (TASK-147) : une adresse que le téléphone reconnaît, grâce à Tailscale. Un seul pas montré à la fois. */
+  function blocAvion() {
+    const b = elt('div', 'appareils-avion'); b.id = 'appareils-avion';
+    const titre = elt('h3', 'sous-titre', _t('Lire en mode avion')), texte = elt('p', 'petit-texte'), pas = elt('div'), l = elt('div', 'ligne-boutons');
+    texte.setAttribute('role', 'status'); b.append(titre, texte, pas, l);
+    const bouton = (nom, vert, faire) => { const x = elt('button', `bouton petit${vert ? ' vert' : ''}`, nom); x.type = 'button'; x.addEventListener('click', faire); return x; };
+    const montrer = (t, boutons, enPlus) => { texte.textContent = t; pas.replaceChildren(...(enPlus || [])); l.replaceChildren(...boutons); };
+    const lienVers = (nom, url) => { const a = elt('a', 'bouton petit vert', nom); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; };
+    let prete = null;  // ce que le dernier état du serveur disait : on ne redessine pas un pas en cours pour rien
+    function repos(a) {
+      if (a.prete) {
+        montrer(_t('✓ Prêt. Sur ton téléphone, ouvre ReelCortex et touche la pastille du haut, puis « Ouvrir la nouvelle adresse ». Ce certificat se renouvelle de lui-même.'),
+          [bouton(_t('Ne plus l’utiliser'), false, retirer)], [ligneCopie(a.lien)]);
+      } else montrer(_t('Pour ouvrir tes fiches sans réseau, ton téléphone doit reconnaître cet ordinateur. Tailscale peut s’en charger : aucun certificat à installer sur le téléphone, et rien n’est ouvert sur Internet.'), [bouton(_t('Préparer'), true, preparer)]);
+    }
+    async function retirer() {
+      if (!await window.S2BQuestion.confirmer(_t('Ne plus utiliser cette adresse ? Un téléphone qui l’utilise ne pourra plus se mettre à jour par elle.'), { oui: _t('Ne plus l’utiliser'), danger: true })) return;
+      try { const e = await envoyer('/api/appareils/adresse', { actif: false }); prete = false; repos(e.adresse_sure); } catch (err) { toast(err.message, ROUGE); }
+    }
+    async function preparer() {
+      montrer(_t('Je regarde Tailscale…'), []);
+      let a;
+      try { a = await lire('/api/appareils/adresse'); } catch (err) { montrer(err.message, [bouton(_t('Réessayer'), true, preparer)]); return; }
+      const encore = bouton(_t('C’est fait, continuer'), false, preparer);
+      if (!a.installe) { montrer(_t('Il faut Tailscale sur cet ordinateur et sur ton téléphone, avec le même compte.'), [lienVers(_t('Voir Tailscale'), 'https://tailscale.com/download'), encore]); return; }
+      if (!a.connecte) { montrer(_t('Tailscale est fermé ou déconnecté sur cet ordinateur. Ouvre-le, puis reviens ici.'), [encore]); return; }
+      if (!a.https) { montrer(_t('Il reste un bouton à activer dans ton compte Tailscale. Ouvre la page, descends jusqu’à « HTTPS Certificates » et touche « Enable HTTPS ».'), [lienVers(_t('Ouvrir la page de Tailscale'), 'https://login.tailscale.com/admin/dns'), encore]); return; }
+      if (!await window.S2BQuestion.confirmer(_t('Le nom « {0} » sera inscrit dans le registre public des certificats, comme pour tout site sécurisé. Seulement ce nom : jamais tes fiches. Continuer ?', a.nom), { oui: _t('Continuer') })) { repos(a); return; }
+      montrer(_t('Tailscale prépare le certificat. Ça peut prendre deux minutes, garde cette page ouverte.'), []);
+      try { const e = await envoyer('/api/appareils/adresse', { actif: true, nom: a.nom }); prete = true; repos(e.adresse_sure); }
+      catch (err) { montrer(err.message, [bouton(_t('Réessayer'), true, preparer)]); }
+    }
+    b.suivre = (a) => { if (a && prete !== a.prete) { prete = a.prete; repos(a); } };
+    return b;
+  }
+
   function section() {
     const s = elt('section', 'reglage');
     s.append(elt('h2', 'sous-titre', _t('Appareils reliés')),
@@ -184,6 +220,7 @@
     const tableauAcces = window.S2BAcces && !distant ? window.S2BAcces.tableau() : null;  // TASK-048
     if (tableauAcces) s.appendChild(tableauAcces);
     const corps = elt('div'); s.appendChild(corps);
+    const avion = blocAvion();
     let minuteur = null;
     let dernierCode = null;
     const dessiner = async () => {
@@ -252,6 +289,7 @@
       }
       // les personnes et appareils qui ont accès : tableau « Qui peut voir mon cerveau » (acces.js)
       if (!tableauAcces) e.jumeles.forEach((j) => z.push(elt('div', 'appareils-ligne', j.nom)));
+      if (e.en_ligne && e.adresse_sure) { avion.suivre(e.adresse_sure); z.push(avion); }
       // téléphone : Android (partage) et iPhone (Raccourci)
       if (e.en_ligne) {
         const det = elt('details'); det.appendChild(elt('summary', '', _t('Envoyer des vidéos depuis le téléphone')));

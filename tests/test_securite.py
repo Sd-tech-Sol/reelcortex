@@ -72,7 +72,8 @@ def test_reseau_local_rien_sans_jeton_et_surface_connue(app):
     c = TestClient(lan, base_url="https://192.168.1.20", client=("192.168.1.21", 5000))
     reseau_surface = {(m, x) for m in ("GET", "POST") for x in _routes(lan, m)}
     # liste écrite à la main : ouvrir une route de plus au réseau est une décision, pas un oubli
-    assert {x for m, x in reseau_surface if m == "POST"} == {"/api/jumeler", "/api/apprendre"}
+    # /api/passage (TASK-147) : un téléphone déjà jumelé demande le lien vers l'adresse qu'il reconnaît; entre en service avec le GO d'OWNER
+    assert {x for m, x in reseau_surface if m == "POST"} == {"/api/jumeler", "/api/apprendre", "/api/passage"}
     n = 0
     for methode, chemin in sorted(reseau_surface):
         if chemin in PUBLICS:

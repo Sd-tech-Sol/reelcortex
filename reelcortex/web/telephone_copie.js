@@ -5,7 +5,8 @@
  *   répond avec cette copie quand la mère est injoignable. Mise à jour : seulement les fichiers changés (date et taille).
  * - Copie refusée par la mère (403) ou téléphone oublié (401) : la copie est effacée.
  * - Un Android ou un iPhone qui ne reconnaît pas le certificat de l'ordinateur refuse sw.js : la copie se ferait, mais ne
- *   s'ouvrirait jamais sans réseau (OWNER, 2026-12-31). On le vérifie d'abord (TASK-146), et on montre l'étape qui manque.
+ *   s'ouvrirait jamais sans réseau (OWNER, 2026-12-31). On le vérifie d'abord (TASK-146), et on montre l'étape qui manque :
+ *   un bouton vers l'adresse reconnue de l'ordinateur s'il en a préparé une (TASK-147), sinon comment la préparer.
  * - Liens envoyés hors ligne : gardés ici (localStorage, 200 au plus) et envoyés au retour de la mère.
  * - Pastille en haut : elle dit l'état vrai (« Pas de copie », « Copie 43 % », « Copie », « Hors ligne »); un clic ouvre le panneau.
  */
@@ -33,7 +34,8 @@
 
   // phase : null | 'liste' (on demande la taille) | 'copie'
   // confiance : true (le téléphone accepte sw.js), false (certificat non reconnu), null (pas encore su)
-  const etat = { confiance: null, enCours: false, phase: null, enLigne: null, nombre: 0, erreur: '', permise: null, faites: 0, total: 0, plan: null, stop: false };
+  // adresse : celle que ce téléphone reconnaîtrait, annoncée par l'ordinateur ('' : aucune)
+  const etat = { confiance: null, adresse: '', enCours: false, phase: null, enLigne: null, nombre: 0, erreur: '', permise: null, faites: 0, total: 0, plan: null, stop: false };
   /** 'leger', 'tout', 'non' ou null (jamais demandé). Une copie faite avant TASK-142 garde ce qu'elle avait. */
   function choix() {
     const c = lireJSON(CLE_CHOIX, null); if (c) return c;
@@ -72,7 +74,30 @@
       if (await actif()) etat.confiance = true;  // déjà installé; l'ordinateur est seulement loin
       else if (err && err.name === 'SecurityError') etat.confiance = false;
     }
+    if (etat.confiance === false) await chercherAdresse();
     majPastille(); return etat.confiance;
+  }
+  async function chercherAdresse() {
+    try { const r = await avecDelai('/api/info'); if (r.ok) etat.adresse = (await r.json()).adresse_sure || ''; } catch { /* l'ordinateur est loin : on garde ce qu'on sait */ }
+  }
+  let bloquee = false;  // cette page date d'avant la nouvelle adresse : elle n'a pas le droit de la vérifier, on l'ouvre sans vérifier
+  addEventListener('securitypolicyviolation', () => { bloquee = true; });
+  /** Mène ce téléphone à l'adresse reconnue, avec le même accès et les mêmes préférences. → '' ou ce qui empêche. */
+  async function passer(quandMeme) {
+    if (!quandMeme) {
+      try { await avecDelai(`${etat.adresse}/icone.svg`, { mode: 'no-cors', credentials: 'omit' }); }
+      catch { await pause(50); if (!bloquee) return _t('La nouvelle adresse ne répond pas. Ouvre l’application Tailscale sur ce téléphone, allume-la, puis réessaie.'); }
+    }
+    try {
+      await viderAttente();
+      const r = await avecDelai('/api/passage', { method: 'POST', headers: { 'X-S2B': '1' } }), d = await r.json().catch(() => ({}));
+      if (!r.ok) return d.detail || String(r.status);
+      const prefs = {};
+      for (let i = 0; i < localStorage.length; i++) { const c = localStorage.key(i), v = localStorage.getItem(c); if (c.startsWith('s2b-') && !c.startsWith('s2b-copie') && c !== CLE_ATTENTE && v.length < 2000) prefs[c] = v; }
+      await effacerCopie();  // celle-ci ne se rouvrirait jamais sans réseau; la personne l'a lu avant de toucher le bouton
+      location.href = `${d.lien}&prefs=${encodeURIComponent(JSON.stringify(prefs))}`;
+      return '';
+    } catch { return _t('Ton ordinateur ne répond pas. Réessaie dans un moment.'); }
   }
 
   // ---------------------------------------------------------------- liens en attente
@@ -342,7 +367,15 @@
     c.append(elt('p', '', reste ? _t('Il manque une étape pour lire tes fiches sans réseau.') : _t('Lire tes fiches même sans réseau ?')), l); document.body.appendChild(c);
   }
 
-  /** Ce qu'il faut faire, une seule fois, pour que ce téléphone reconnaisse l'ordinateur. */
+  /** Sans nouvelle adresse : où la préparer, et l'ancienne façon pour qui n'a pas Tailscale. */
+  function aPreparer() {
+    const o = elt('div'), d = elt('details', 'copie-autrement');
+    d.append(elt('summary', '', _t('Je n’utilise pas Tailscale')), etapes());
+    o.append(elt('p', '', _t('Sur ton ordinateur, ouvre Réglages › Appareils › « Lire en mode avion » et suis le bouton. Reviens ensuite ici.')), d);
+    return o;
+  }
+
+  /** Installer le certificat de l'ordinateur à la main, une seule fois. */
   function etapes() {
     const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const o = elt('ol', 'copie-etapes'), un = elt('li', '', _t('Télécharge le certificat de ton ordinateur.')), lien = elt('a', 'bouton petit', _t('Télécharger'));
@@ -354,9 +387,14 @@
       _t('Dans les paramètres du téléphone, cherche « certificat CA ». Sur un Samsung : Sécurité et confidentialité › Autres paramètres de sécurité › Installer depuis la mémoire du téléphone.'),
       _t('Le téléphone t’avertit : c’est normal. Touche « Installer quand même » et choisis reelcortex.crt.'),
     ];
+    const note = elt('p', 'petit-texte', _t('Ce certificat vaut seulement pour des adresses privées comme celles de ta maison, jamais pour de vrais sites. Tu peux l’enlever quand tu veux.'));
     o.append(un, ...suite.map((x) => elt('li', '', x)), elt('li', '', _t('Ferme complètement le navigateur, puis rouvre ReelCortex ici.')));
-    return o;
+    const tout = elt('div'); tout.append(o, note); return tout;
   }
+
+  let installer = null;  // ce que Chrome offre pour mettre l'icône sur l'écran d'accueil
+  addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; majPastille(); });
+  addEventListener('appinstalled', () => { installer = null; majPastille(); });
 
   let voulue = null;  // le choix coché dans le panneau, avant de lancer
   function panneau() {
@@ -379,14 +417,20 @@
         r.addEventListener('change', () => { voulue = cle; f.dessiner(); });
       }
       const bouton = (texte, vert) => { const b = elt('button', `bouton petit${vert ? ' vert' : ''}`, texte); b.type = 'button'; return b; };
-      const agir = bouton('', true), effacer = bouton(_t('Effacer la copie')), changer = bouton(_t('Changer ou effacer…')), fermer = bouton(_t('Fermer'));
-      let passe = '', changement = false;  // passe : ce que dit le dernier « Vérifier »; changement : la personne veut revoir son choix
+      const agir = bouton('', true), effacer = bouton(_t('Effacer la copie')), changer = bouton(_t('Changer ou effacer…')), fermer = bouton(_t('Fermer')), icone = bouton(_t('Mettre l’icône sur l’écran d’accueil'));
+      icone.addEventListener('click', async () => { const i = installer; installer = null; if (i) { i.prompt(); await i.userChoice.catch(() => {}); } f.dessiner(); });
+      let passe = '', changement = false, quandMeme = false, enRoute = false;  // passe : ce que dit le dernier « Vérifier »; changement : la personne veut revoir son choix
       agir.addEventListener('click', async () => {
         if (etat.phase === 'copie') { etat.stop = true; agir.disabled = true; return; }
         passe = '';
+        if (f.mode === 'etape' && etat.adresse) {
+          enRoute = true; f.dessiner();
+          passe = await passer(quandMeme); enRoute = false; quandMeme = !!passe && !quandMeme;  // un téléphone qui se trompe n'enferme personne
+          f.dessiner(); return;
+        }
         if (f.mode === 'etape') {
           agir.disabled = true;
-          if (await verifierConfiance() === false) passe = _t('Pas encore reconnu. Ferme complètement le navigateur, puis rouvre ReelCortex.');
+          if (await verifierConfiance() === false && !etat.adresse) passe = _t('Pas encore prêt. Si tu viens d’installer le certificat, ferme complètement le navigateur, puis rouvre ReelCortex.');
           f.dessiner(); if (etat.confiance && gardee()) await synchroniser(true);
           return;
         }
@@ -404,7 +448,7 @@
       fermer.addEventListener('click', clore);
       f.addEventListener('click', (e) => { if (e.target === f) clore(); });
       f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); clore(); } });
-      const l = elt('div', 'ligne-boutons'); l.append(agir, effacer, changer, fermer);
+      const l = elt('div', 'ligne-boutons'); l.append(icone, agir, effacer, changer, fermer);
       boite.append(titre, info, marche, barre, groupe, conseil, avis, rejets, l);
       f.appendChild(boite); document.body.appendChild(f);
       f.dessiner = () => {
@@ -414,13 +458,15 @@
         const verif = lireJSON(CLE_VERIF, null) || lireJSON(CLE_DATE, null);
         titre.textContent = mode === 'etape' ? _t('Une étape avant le mode avion') : mode === 'fait' ? _t('✓ Tes fiches sont sur ce téléphone') : _t('Tes fiches sans réseau');
         info.textContent = mode === 'copie' ? (!etat.faites ? _t('Préparation… Garde ReelCortex ouvert jusqu’à la fin.') : _t('{0} sur {1} éléments copiés. Garde ReelCortex ouvert jusqu’à la fin.', etat.faites, etat.total))
-          : mode === 'etape' ? _t('Ton téléphone ne reconnaît pas encore ton ordinateur. Tant que ce n’est pas fait, il refuse d’ouvrir tes fiches sans réseau.')
+          : mode === 'etape' ? (etat.adresse ? _t('Ton ordinateur a maintenant une adresse que ton téléphone reconnaît. Touche le bouton, c’est tout : pas de code, rien à installer.')
+            : _t('Ton téléphone ne reconnaît pas encore ton ordinateur. Tant que ce n’est pas fait, il refuse d’ouvrir tes fiches sans réseau.'))
             : mode === 'fait' ? (loin ? _t('{0} fiches, copiées le {1}. Elles se mettront à jour au retour du réseau.', etat.nombre, dateCourte(verif)) : liste ? _t('{0} fiches. Je regarde s’il y a du nouveau…', etat.nombre) : _t('{0} fiches, environ {1}. Tout est à jour, vérifié le {2}.', etat.nombre, taille(lireJSON(CLE_TAILLE, 0)), dateCourte(verif)))
               : etat.permise === false ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.')
                 : !gardee() ? _t('Rien n’est encore copié ici. Avec une copie, tu peux lire tes fiches et chercher dedans en mode avion.')
                   : complete() ? _t('{0} fiches sur ce téléphone, environ {1}.', etat.nombre, taille(lireJSON(CLE_TAILLE, 0)))
                     : _t('{0} fiches sur ce téléphone. Il en manque : la copie n’est pas finie.', etat.nombre);
-        if (mode !== 'etape') marche.replaceChildren(); else if (!marche.firstChild) marche.append(etapes());
+        const aMontrer = mode === 'etape' && !etat.adresse;
+        if (!aMontrer) marche.replaceChildren(); else if (!marche.firstChild) marche.append(aPreparer());
         barre.hidden = mode !== 'copie'; plein.style.width = `${pourcent()}%`; barre.setAttribute('aria-valuenow', String(pourcent()));
         groupe.hidden = !plan || mode !== 'choix';
         if (plan) {
@@ -433,7 +479,7 @@
             options[cle].poids.textContent = taille(plan[cle].octets); options[cle].radio.checked = cle === c;
           }
         }
-        conseil.textContent = mode === 'etape' ? _t('Ce certificat vaut seulement pour des adresses privées comme celles de ta maison, jamais pour de vrais sites. Tu peux l’enlever quand tu veux.')
+        conseil.textContent = mode === 'etape' ? (!etat.adresse ? '' : gardee() ? _t('Tailscale doit être allumé sur ce téléphone. La copie d’ici, que ton téléphone ne peut pas rouvrir, sera effacée : tu la referas à la nouvelle adresse.') : _t('Tailscale doit être allumé sur ce téléphone.'))
           : mode === 'fait' ? _t('Tu peux passer en mode avion. Ouvre toujours ReelCortex par la même adresse ou la même icône : la copie est liée à {0}.', location.host)
             : mode === 'choix' && plan ? _t('Le navigateur ne nous dit pas l’espace libre de ton téléphone. Pour le voir : réglages du téléphone, puis Stockage.') : '';
         conseil.hidden = !conseil.textContent;
@@ -442,11 +488,12 @@
         avis.textContent = passe || etat.erreur || (manque ? _t('Ce téléphone n’accorde pas assez de place à ReelCortex pour ce choix.')
           : mode === 'choix' && plan && cellulaire() && besoin > PETIT ? _t('Tu es sur le réseau cellulaire : la copie va utiliser tes données.') : '');
         avis.hidden = !avis.textContent;
-        agir.textContent = mode === 'copie' ? _t('Arrêter') : mode === 'etape' ? _t('Vérifier') : mode === 'fait' ? (liste ? _t('Je vérifie…') : _t('Vérifier les nouveautés'))
+        agir.textContent = mode === 'copie' ? _t('Arrêter') : mode === 'etape' ? (!etat.adresse ? _t('Vérifier') : enRoute ? _t('Un instant…') : quandMeme ? _t('Ouvrir quand même') : _t('Ouvrir la nouvelle adresse')) : mode === 'fait' ? (liste ? _t('Je vérifie…') : _t('Vérifier les nouveautés'))
           : liste ? (plan ? _t('Préparation…') : _t('Je demande la taille…')) : !plan ? _t('Voir la taille') : gardee() && !complete() && c === choix() ? _t('Reprendre la copie') : _t('Copier ({0})', taille(plan[c].octets));
         agir.hidden = mode === 'choix' && changement && complete() && c === choix();  // rien à changer : rien à lancer
-        agir.disabled = (liste && mode !== 'etape') || etat.permise === false || (mode === 'fait' && loin) || !!manque || (mode === 'copie' && etat.stop);
-        agir.classList.toggle('vert', mode !== 'fait'); fermer.classList.toggle('vert', mode === 'fait');
+        agir.disabled = enRoute || (liste && mode !== 'etape') || etat.permise === false || (mode === 'fait' && loin) || !!manque || (mode === 'copie' && etat.stop);
+        agir.classList.toggle('vert', mode !== 'fait'); fermer.classList.toggle('vert', mode === 'fait' && !installer);
+        icone.hidden = mode !== 'fait' || !installer; icone.classList.toggle('vert', !icone.hidden);
         changer.hidden = mode !== 'fait' || loin; effacer.hidden = mode !== 'choix' || !gardee();
         if (!f.hidden && document.activeElement === document.body) f.focus({ preventScroll: true });  // un bouton qui s'éteint ne perd pas le clavier
         const refuses = attente().filter((x) => x.refus);
@@ -476,7 +523,13 @@
   async function demarrer() {
     etat.nombre = Object.keys(lireJSON(CLE_SHA, {})).filter((c) => c.endsWith('.md')).length;
     if (navigator.onLine === false) etat.enLigne = false;
-    poserPastille(); verifierConfiance();  // installe aussi sw.js, pour tout le reste de l'application
+    poserPastille();
+    const q = new URLSearchParams(location.search);
+    if (q.has('copie')) {  // on arrive de l'ancienne adresse : la suite logique, c'est la copie
+      q.delete('copie'); const reste = String(q); history.replaceState(null, '', location.pathname + (reste ? `?${reste}` : ''));
+      setTimeout(panneau, 1200);
+    }
+    verifierConfiance();  // installe aussi sw.js, pour tout le reste de l'application
     setTimeout(() => synchroniser(false), 15000);  // d'abord le cerveau, fluide; la copie ensuite
     setInterval(() => { if (document.visibilityState === 'visible') synchroniser(false); }, PERIODE);
     addEventListener('online', () => synchroniser(false));
