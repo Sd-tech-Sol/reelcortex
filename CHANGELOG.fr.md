@@ -11,6 +11,16 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.32] - 2026-12-31
+
+### Corrections
+
+- **Mode avion sur un vrai téléphone :** Android et l'iPhone refusent de rouvrir sans réseau la page d'un ordinateur qu'ils ne reconnaissent pas.
+  La copie était là, mais rien ne s'ouvrait. ReelCortex vérifie maintenant d'abord, montre l'étape qui manque (installer le certificat de ton
+  ordinateur) et ne dit plus jamais « Copie » si ça ne peut pas marcher.
+- Quand la copie est finie, la fenêtre le dit clairement : « Tes fiches sont sur ce téléphone », tout est à jour, prêt pour le mode avion.
+  Vérifier les nouveautés ne ressemble plus à une nouvelle copie quand rien n'a changé.
+
 ## [0.11.31] - 2026-12-31
 
 ### Ajouts

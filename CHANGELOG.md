@@ -11,6 +11,16 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.32] - 2026-12-31
+
+### Fixed
+
+- **Airplane mode on a real phone:** Android and iPhone refuse to reopen a page offline from a computer they don't recognize, so the copy was
+  there but nothing opened. ReelCortex now checks first, shows the missing step (installing your computer's certificate) and never says
+  "Copy" when it wouldn't work.
+- When the copy is done, the window says so clearly: "Your notes are on this phone", everything up to date, ready for airplane mode. Checking
+  for updates no longer looks like a new copy when nothing has changed.
+
 ## [0.11.31] - 2026-12-31
 
 ### Added

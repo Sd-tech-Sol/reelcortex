@@ -141,6 +141,12 @@ body.veille .bouton-plein { display: none !important; }
 .cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #copie-telephone .sous-titre { margin-top: 0; }
 .copie-etat { font-size: 15px; line-height: 1.5; margin: 6px 0 12px; }
+.copie-etapes { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 12px; font-size: 15px; line-height: 1.45; }
+.copie-etapes li::marker { font-weight: 700; color: var(--accent); }
+.copie-etapes .bouton { display: flex; width: fit-content; align-items: center; padding: 0 16px; margin-top: 8px; text-decoration: none; color: var(--texte); border-color: var(--accent); }
+.envoi-lien > div:has(.copie-etapes) { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.envoi-lien > div:has(.copie-etapes) .ligne-boutons { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 10px 20px 20px; background: var(--fond); border-top: 1px solid var(--bord); }
+body:has(.envoi-lien:not([hidden])) .bouton-plein { display: none; }
 .copie-avis { font-size: 14px; line-height: 1.45; margin: 10px 0 0; padding-left: 10px; border-left: 3px solid #f2c94c; }
 .copie-barre { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--texte) 16%, transparent); overflow: hidden; margin: 0 0 14px; }
 .copie-barre i { display: block; height: 100%; min-width: 8px; border-radius: 4px; background: #5dd39e; transition: width .3s linear; }

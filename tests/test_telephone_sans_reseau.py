@@ -8,6 +8,7 @@ import base64
 import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -170,6 +171,17 @@ def test_rien_n_est_copie_sans_un_oui_et_la_taille_est_dite_avant(navigateur, me
     _attendre(g, "S2BTelephone.complete()")
     assert _gardes(g) == {"fiches": 12, "images": 12}
     _attendre(g, "document.querySelector('#pastille-telephone').textContent.trim() === 'Copie'")
+    _attendre(g, "document.querySelector('#copie-titre').textContent === '✓ Tes fiches sont sur ce téléphone'")
+    fini = g.inner_text("#copie-telephone")  # TASK-146 : à la fin, la fenêtre le dit, et ne repropose pas de choisir
+    assert "Tout est à jour" in fini and "mode avion" in fini and not g.locator(".copie-choix").is_visible()
+    demandes = []
+    g.on("request", lambda q: demandes.append(q.url))
+    g.evaluate("""() => { window.__vu = []; const t = document.querySelector('#copie-telephone'); new MutationObserver(() => window.__vu.push(t.querySelector('.copie-barre').hidden ? 'calme' : 'barre')).observe(t, { subtree: true, childList: true, characterData: true, attributes: true }); }""")
+    g.locator("#copie-telephone button", has_text="Vérifier les nouveautés").click()
+    _attendre(g, "!S2BTelephone.etat().enCours")
+    g.wait_for_timeout(300)
+    assert "barre" not in g.evaluate("window.__vu") and "Tout est à jour" in g.inner_text("#copie-telephone")  # rien de neuf : pas de fausse copie
+    assert not [u for u in demandes if "/api/fiche?" in u or "/api/image?" in u]
     assert not g.erreurs
 
 
@@ -238,6 +250,8 @@ def test_choisir_moins_rend_la_place_et_effacer_enleve_tout(navigateur, mere):
     _attendre(g, "!S2BTelephone.etat().enCours")
     assert _gardes(g) == {"fiches": 12, "images": 12}
     g.locator("#pastille-telephone").click()
+    g.locator("#copie-telephone button", has_text="Changer ou effacer").click()
+    assert g.locator(".copie-choix").is_visible()
     g.locator("#copie-telephone button", has_text="Effacer la copie").click()
     g.locator(".question button", has_text="Annuler").click()  # un doigt qui glisse n'efface rien
     assert _gardes(g)["fiches"] == 12
@@ -284,3 +298,76 @@ def test_chercher_est_devant_et_ne_cache_rien(navigateur, mere):
         assert not mesure["trop"] and mesure["dedans"] and min(mesure["haut"], mesure["large"]) >= 44, (largeur, mesure)
     g.locator("#chercher-devant").click()
     assert g.evaluate("document.activeElement.id") == "recherche"
+
+
+# ------------------------------------------------------------------------------- un vrai téléphone est sévère (TASK-146)
+def _severe(p, mere, dossier, reconnu):
+    """Chrome sans passe-droit : le certificat de l'ordinateur est inconnu, sauf si on l'installe comme sur un téléphone."""
+    maison = dossier / "maison"
+    nss = maison / ".pki" / "nssdb"
+    if not nss.exists():
+        nss.mkdir(parents=True)
+        subprocess.run(["certutil", "-d", f"sql:{nss}", "-N", "--empty-password"], check=True)
+    if reconnu:
+        (maison / "ac.pem").write_bytes(mere.lan("GET", "/certificat.pem", brut=True)[1])
+        subprocess.run(["certutil", "-d", f"sql:{nss}", "-A", "-t", "C,,", "-n", "s2b", "-i", str(maison / "ac.pem")], check=True)
+    c = p.chromium.launch_persistent_context(
+        str(maison / "profil"), executable_path=CHROME, headless=True, viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True, locale="fr-CA",
+        args=["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox", "--no-proxy-server"],
+        env={**os.environ, "HOME": str(maison)}, ignore_default_args=["--ignore-certificate-errors"])
+    c.add_init_script("try { localStorage.setItem('s2b-ecran-accueil', 'graphe'); localStorage.setItem('s2b-ouverture', 'non'); } catch {}")
+    return c
+
+
+@navigateur_requis
+@pytest.mark.skipif(not shutil.which("certutil"), reason="certutil absent (libnss3-tools)")
+def test_certificat_inconnu_l_etape_est_dite_et_une_fois_faite_tout_s_ouvre(navigateur, mere, tmp_path):
+    """OWNER, 2026-12-31, sur son vrai Android : « Copie » affiché, mais aucune fiche ne s'ouvrait en mode avion et la page rouvrait blanche.
+    Android refuse sw.js tant qu'il ne reconnaît pas le certificat. Les autres essais d'ici l'acceptaient d'office et ne pouvaient pas le voir."""
+    p = navigateur.browser_type
+    base = f"https://127.0.0.1:{mere.port_lan}/"
+    jeton = {"name": "s2b_jeton", "value": _jeton_navigateur(mere), "url": base, "secure": True, "httpOnly": True, "sameSite": "Strict"}
+    pret = "!!(window.S2B && window.S2B.donnees && window.S2B.donnees() && window.S2BTelephone)"
+
+    class P:
+        chromium = p
+    c = _severe(P, mere, tmp_path, reconnu=False)
+    try:
+        c.add_cookies([jeton])
+        g = c.pages[0]
+        with pytest.raises(sync_api.Error, match="ERR_CERT_AUTHORITY_INVALID"):
+            g.goto(base, wait_until="domcontentloaded")
+        g.wait_for_timeout(800)
+        g.keyboard.type("thisisunsafe", delay=40)  # « Continuer quand même »
+        g.wait_for_url(base)
+        _attendre(g, pret)
+        _attendre(g, "S2BTelephone.etat().confiance === false")
+        g.evaluate("S2BTelephone.choisir('leger')")
+        assert _gardes(g)["fiches"] == 0  # une copie qui ne s'ouvrirait jamais n'est pas faite
+        assert g.locator("#pastille-telephone").text_content().strip() == "À terminer"
+        g.locator("#pastille-telephone").click()
+        texte = g.inner_text("#copie-telephone")
+        assert "Une étape avant le mode avion" in texte and "certificat CA" in texte and not g.locator(".copie-choix").is_visible()
+        assert g.locator(".copie-etapes a").get_attribute("href") == "/certificat.crt"
+        g.locator("#copie-telephone button", has_text="Vérifier").click()
+        _attendre(g, "document.querySelector('.copie-avis').textContent.startsWith('Pas encore reconnu')")
+    finally:
+        c.close()
+    c = _severe(P, mere, tmp_path, reconnu=True)
+    try:
+        c.add_cookies([jeton])
+        g = c.pages[0]
+        g.goto(base, wait_until="domcontentloaded")  # plus aucun avertissement
+        _attendre(g, pret)
+        _attendre(g, "S2BTelephone.etat().confiance === true")
+        g.evaluate("S2BTelephone.synchroniser(false)")
+        _attendre(g, "S2BTelephone.complete()")
+        mere.p.kill()
+        mere.p.wait(10)
+        c.set_offline(True)
+        g.goto(base, wait_until="domcontentloaded")  # rouvert en mode avion
+        _attendre(g, pret)
+        g.evaluate("S2B.ouvrirFiche(S2B.donnees().neurones[0].id)")
+        _attendre(g, "document.querySelector('#panneau-fiche .contenu').textContent.includes('Un point.')")
+    finally:
+        c.close()

@@ -220,7 +220,7 @@ const ctx = { console, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), cl
   localStorage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { if (plein) throw new Error('plein'); mem.set(k, v); }, removeItem: (k) => mem.delete(k) },
   caches: { open: async () => cache, delete: async () => garde.clear() },
   document: { documentElement: { hasAttribute: () => true, lang: 'fr' }, readyState: 'loading', addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], visibilityState: 'visible' },
-  navigator: {}, location: { origin: 'https://pc' }, performance: { getEntriesByType: () => [] },
+  navigator: { serviceWorker: { register: async () => ({}), getRegistration: async () => ({ active: {} }) } }, location: { origin: 'https://pc' }, performance: { getEntriesByType: () => [] },
   fetch: async (u, o) => { const r = reponses[u]; const v = typeof r === 'function' ? r(o) : r; if (!v) { const e = new Error('hors ligne'); e.name = 'TypeError'; throw e; } return v; } };
 ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
 const T = ctx.S2BTelephone, file = () => JSON.parse(mem.get('s2b-liens-attente') || '[]');

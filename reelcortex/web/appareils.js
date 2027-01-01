@@ -119,7 +119,6 @@
       if (i && i.droits && i.droits.envoyer === false) { peutEnvoyer = false; lien.remove(); document.documentElement.classList.add('visiteur-lecture'); }
       if (i && i.droits && !i.droits.toutes) document.documentElement.classList.add('visiteur-partiel');
     }).catch(() => { /* */ });
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { /* certificat non installé : pas d'appli */ });
   }
 
   let peutEnvoyer = true;

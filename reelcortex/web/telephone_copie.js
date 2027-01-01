@@ -4,6 +4,8 @@
  * - Le graphe, chaque fiche, son texte (pour la recherche) et les images choisies vont dans le cache « s2b-copie-v1 »; sw.js
  *   répond avec cette copie quand la mère est injoignable. Mise à jour : seulement les fichiers changés (date et taille).
  * - Copie refusée par la mère (403) ou téléphone oublié (401) : la copie est effacée.
+ * - Un Android ou un iPhone qui ne reconnaît pas le certificat de l'ordinateur refuse sw.js : la copie se ferait, mais ne
+ *   s'ouvrirait jamais sans réseau (OWNER, 2026-12-31). On le vérifie d'abord (TASK-146), et on montre l'étape qui manque.
  * - Liens envoyés hors ligne : gardés ici (localStorage, 200 au plus) et envoyés au retour de la mère.
  * - Pastille en haut : elle dit l'état vrai (« Pas de copie », « Copie 43 % », « Copie », « Hors ligne »); un clic ouvre le panneau.
  */
@@ -13,7 +15,7 @@
   const DONNEES = 's2b-copie-v1', INTERFACE = 's2b-interface-v2';
   const MARQUE = '/__s2b/copie-permise', TEXTES = '/__s2b/textes';
   const CLE_SHA = 's2b-copie-sha', CLE_DATE = 's2b-copie-date', CLE_ATTENTE = 's2b-liens-attente', CLE_NON = 's2b-copie-non';
-  const CLE_CHOIX = 's2b-copie-choix', CLE_RESTE = 's2b-copie-reste', CLE_POSEE = 's2b-copie-demandee', CLE_FACE = 's2b-copie-interface', CLE_TAILLE = 's2b-copie-taille', CLE_SORTE = 's2b-copie-sorte';
+  const CLE_CHOIX = 's2b-copie-choix', CLE_RESTE = 's2b-copie-reste', CLE_POSEE = 's2b-copie-demandee', CLE_FACE = 's2b-copie-interface', CLE_TAILLE = 's2b-copie-taille', CLE_SORTE = 's2b-copie-sorte', CLE_VERIF = 's2b-copie-verif';
   const MAX_ATTENTE = 200, PAR_LOT = 3, PAR_LOT_VOULU = 6, PERIODE = 10 * 60 * 1000, DELAI = 8000;
   const DELAI_LISTE = 180000;  // la liste de milliers de fichiers peut être longue à faire sur un vieil ordinateur : on attend
   const FIXES = ['/api/graphe', '/api/info', '/api/apparence', '/api/mondes', '/api/evolution'];
@@ -30,7 +32,8 @@
   const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch { return false; /* stockage plein ou refusé */ } };
 
   // phase : null | 'liste' (on demande la taille) | 'copie'
-  const etat = { enCours: false, phase: null, enLigne: null, nombre: 0, erreur: '', permise: null, faites: 0, total: 0, plan: null, stop: false };
+  // confiance : true (le téléphone accepte sw.js), false (certificat non reconnu), null (pas encore su)
+  const etat = { confiance: null, enCours: false, phase: null, enLigne: null, nombre: 0, erreur: '', permise: null, faites: 0, total: 0, plan: null, stop: false };
   /** 'leger', 'tout', 'non' ou null (jamais demandé). Une copie faite avant TASK-142 garde ce qu'elle avait. */
   function choix() {
     const c = lireJSON(CLE_CHOIX, null); if (c) return c;
@@ -54,6 +57,22 @@
   function taille(o) {
     const n = (v, u) => `${v.toLocaleString(document.documentElement.lang || 'fr', { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u}`;
     return o >= 1e9 ? n(o / 1e9, _t('Go')) : o >= 1e6 ? n(o / 1e6, _t('Mo')) : n(Math.max(1, o / 1e3), _t('ko'));
+  }
+
+  // ---------------------------------------------------------------- le téléphone fait-il confiance à l'ordinateur ?
+  async function verifierConfiance() {
+    const sw = navigator.serviceWorker;
+    if (!sw) { etat.confiance = false; return false; }  // navigateur sans ce qu'il faut (page privée de Firefox…)
+    const actif = async () => { const r = await sw.getRegistration('/').catch(() => null); return !!(r && r.active); };
+    try {
+      await sw.register('/sw.js', { scope: '/' });
+      for (let i = 0; i < 40 && !await actif(); i++) await pause(250);
+      if (await actif()) etat.confiance = true;
+    } catch (err) {
+      if (await actif()) etat.confiance = true;  // déjà installé; l'ordinateur est seulement loin
+      else if (err && err.name === 'SecurityError') etat.confiance = false;
+    }
+    majPastille(); return etat.confiance;
   }
 
   // ---------------------------------------------------------------- liens en attente
@@ -99,7 +118,7 @@
   // ---------------------------------------------------------------- copie
   async function effacerCopie() {
     try { await caches.delete(DONNEES); } catch { /* */ }
-    try { [CLE_SHA, CLE_DATE, CLE_RESTE, CLE_TAILLE, CLE_SORTE].forEach((c) => localStorage.removeItem(c)); } catch { /* */ }
+    try { [CLE_SHA, CLE_DATE, CLE_RESTE, CLE_TAILLE, CLE_SORTE, CLE_VERIF].forEach((c) => localStorage.removeItem(c)); } catch { /* */ }
     etat.nombre = 0; majPastille();
   }
   async function garder(cache, url, lire) {
@@ -174,10 +193,11 @@
   /** L'interface elle-même : sans elle, rien ne s'ouvre sans réseau. Refaite seulement quand la version change. */
   async function garderInterface(avance) {
     const iface = await caches.open(INTERFACE), ici = location.origin;
-    const vues = [...document.querySelectorAll('script[src], link[rel="stylesheet"][href], link[rel~="icon"][href]')].map((n) => n.src || n.href)
-      .concat(performance.getEntriesByType('resource').map((e) => e.name)).map((u) => { try { return new URL(u, ici); } catch { return null; } })
+    const page = [...document.querySelectorAll('script[src^="/web/"], link[rel="stylesheet"][href]')].map((n) => n.src || n.href);
+    const vues = [...page, ...[...document.querySelectorAll('link[rel~="icon"][href]')].map((n) => n.href), ...performance.getEntriesByType('resource').map((e) => e.name)].map((u) => { try { return new URL(u, ici); } catch { return null; } })
       .filter((u) => u && u.origin === ici && (u.pathname.startsWith('/web/') || u.pathname === '/langue.js')).map((u) => u.pathname + u.search);
-    const signe = vues.filter((u) => u.includes('?v=')).sort().join('|'), nouvelle = lireJSON(CLE_FACE, '') !== signe;
+    // la version se lit dans la page elle-même : ce qui se charge plus tard (le cerveau, l'Atlas) ne doit pas faire croire à une nouvelle version
+    const signe = page.filter((u) => u.includes('?v=')).map((u) => u.slice(ici.length)).sort().join('|'), nouvelle = lireJSON(CLE_FACE, '') !== signe;
     let manque = 0; const aPrendre = [];
     for (const u of new Set(['/', '/partager', '/web/appareils_partage.js', '/web/style.css', ...ATLAS, ...vues])) {
       if ((!nouvelle || u.includes('?v=')) && await iface.match(u)) continue;  // une adresse versionnée ne change jamais de contenu
@@ -188,7 +208,7 @@
     if (!manque) {
       ecrire(CLE_FACE, signe);
       if (nouvelle) for (const q of await iface.keys()) {  // les versions d'avant ne servent plus à rien
-        const u = new URL(q.url); if (u.search.startsWith('?v=') && !vues.includes(u.pathname + u.search)) await iface.delete(q);
+        const u = new URL(q.url); if (u.search.startsWith('?v=') && vues.some((v) => v.startsWith(`${u.pathname}?v=`) && v !== u.pathname + u.search)) await iface.delete(q);
       }
     }
   }
@@ -215,15 +235,17 @@
       taches.push(async () => { const d = await garder(cache, url, md); if (md) textes[f.chemin] = texteDe(d); apres[f.chemin] = f.version; });
     }
     if (!voulu && octets > PETIT && cellulaire()) { etat.erreur = _t('{0} à mettre à jour : la copie attend le Wi-Fi.', taille(octets)); return; }
-    etat.phase = 'copie'; etat.total = taches.length; etat.faites = 0; etat.stop = false; majPastille();
+    // rien de neuf : on rafraîchit le cerveau sans refaire croire à une copie
+    const neuf = taches.length > 0 || !complete() || lireJSON(CLE_SORTE, sorte) !== sorte;
+    etat.total = taches.length; etat.faites = 0; etat.stop = false; if (neuf) etat.phase = 'copie'; majPastille();
     await cache.put(MARQUE, new Response('1'));
     await garder(cache, '/api/graphe');
     await Promise.all(FIXES.slice(1).map((u) => garder(cache, u).catch(() => {})));
-    await garderInterface((de, fait) => { etat.total += de; etat.faites += fait; majPastille(); });  // compté aussi : la barre avance dès le début
+    await garderInterface((de, fait) => { if (de) etat.phase = 'copie'; etat.total += de; etat.faites += fait; majPastille(); });  // compté aussi : la barre avance dès le début
     const dejaPris = etat.faites;
     const g = await (await cache.match('/api/graphe')).json();
     const mondes = new Set((g.regions || []).map((r) => `/api/monde?categorie=${encodeURIComponent(r.nom)}`));
-    for (const u of mondes) if (!presentes.has(u) || voulu) taches.push(() => garder(cache, u));
+    for (const u of mondes) if (!presentes.has(u) || neuf) taches.push(() => garder(cache, u));
     // ce qui n'est plus permis, plus voulu ou n'existe plus sur l'appareil principal disparaît d'ici, même une image vue une seule fois
     // (une image vue reste; sauf si la personne vient de passer de « toutes les images » à « une par fiche » : elle veut la place)
     const moins = sorte === 'leger' && lireJSON(CLE_SORTE, '') === 'tout';
@@ -241,13 +263,14 @@
     noter();
     const date = new Date().toISOString();
     try { await cache.put(TEXTES, new Response(JSON.stringify(textes), { headers: { 'Content-Type': 'application/json', 'X-S2B-Date': date } })); } catch { /* plus de place : la recherche lira les titres et les résumés */ }
-    ecrire(CLE_RESTE, ko); ecrire(CLE_SORTE, sorte); if (Object.keys(apres).length) ecrire(CLE_DATE, date);
+    ecrire(CLE_RESTE, ko); ecrire(CLE_SORTE, sorte); if (Object.keys(apres).length && (neuf || !lireJSON(CLE_DATE, null))) ecrire(CLE_DATE, date);
+    if (!ko && !etat.stop) ecrire(CLE_VERIF, date);
     ecrire(CLE_TAILLE, Math.round(liste.reduce((s, f) => s + (apres[f.chemin] ? poids(f) : 0), FACE)));
     etat.nombre = Object.keys(apres).filter((c) => c.endsWith('.md')).length;
     if (plein) { etat.erreur = _t('Plus assez de place sur ce téléphone. La copie s’est arrêtée; les {0} fiches déjà gardées restent lisibles.', etat.nombre); toast(etat.erreur, ROUGE); }
     else if (etat.stop) etat.erreur = '';
     else if (ko) { etat.erreur = _t('Copie incomplète : {0} élément(s) à reprendre. Les versions déjà gardées restent lisibles.', ko); if (voulu) toast(etat.erreur, ROUGE); }
-    else if (voulu || taches.length > 3) toast(_t('Copie complète : {0} fiche(s) sur ce téléphone', etat.nombre), VERT);
+    else if (neuf && (voulu || taches.length > 3) && !($('#copie-telephone') && !$('#copie-telephone').hidden)) toast(_t('Copie complète : {0} fiche(s) sur ce téléphone', etat.nombre), VERT);
   }
 
   /** Une ronde : demander la liste, puis copier si la personne a déjà dit oui. `voulu` : elle vient de le demander. */
@@ -258,6 +281,7 @@
       const plan = await interroger(voulu); if (!plan) return;  // redemandé chaque fois : le droit de copier a pu être retiré depuis
       const c = choix();
       if (c !== 'leger' && c !== 'tout') { if (c === null) proposer(plan); return; }
+      if (await verifierConfiance() === false) { if (gardee()) proposer(plan); return; }  // la copie ne s'ouvrirait pas : l'étape qui manque d'abord
       if (voulu) await resterAllume(true);
       await copier(plan, c, voulu);
     } catch (err) {
@@ -279,6 +303,7 @@
     const date = lireJSON(CLE_DATE, null);
     if (etat.enLigne === false) return (gardee() ? _t('Hors ligne · copie du {0}', dateCourte(date)) : _t('Hors ligne, et aucune copie sur ce téléphone')) + fin;
     if (etat.permise === false) return _t('Copie non permise') + fin;
+    if (etat.confiance === false && choix() && choix() !== 'non') return _t('Il manque une étape pour lire tes fiches sans réseau') + fin;
     if (!gardee()) return _t('Pas de copie sur ce téléphone') + fin;
     return (complete() ? _t('Copie · {0} fiches', etat.nombre) : _t('Copie incomplète · {0} fiches', etat.nombre)) + fin;
   }
@@ -287,12 +312,13 @@
     if (etat.phase === 'copie') return _t('Copie {0} %', pourcent());
     if (etat.enLigne === false) return n ? _t('Hors ligne · {0}', n) : _t('Hors ligne');
     if (n) return _t('{0} en attente', n);
+    if (etat.confiance === false && choix() && choix() !== 'non') return _t('À terminer');
     return !gardee() ? _t('Pas de copie') : complete() ? _t('Copie') : _t('Incomplète');
   }
   function majPastille() {
     const p = $('#pastille-telephone');
     if (p) {
-      p.classList.toggle('hors-ligne', etat.enLigne === false || (gardee() && !complete() && etat.phase !== 'copie'));
+      p.classList.toggle('hors-ligne', etat.enLigne === false || (gardee() && !complete() && etat.phase !== 'copie') || (etat.confiance === false && gardee()));
       p.classList.toggle('sans-copie', etat.enLigne !== false && !gardee());
       p.classList.toggle('travaille', etat.phase === 'copie');
       const texte = matchMedia('(max-width: 700px)').matches ? texteCourt() : texteEtat(), s = p.querySelector('span');
@@ -305,14 +331,31 @@
 
   /** Une seule fois : la copie existe, voici ce qu'elle pèse. Une petite carte, jamais par-dessus le reste ni bloquante. */
   function proposer(plan) {
-    if (lireJSON(CLE_POSEE, false) || !plan.fiches || $('#invite-copie') || document.body.classList.contains('ecrin-ouvert')) return;
+    if ((lireJSON(CLE_POSEE, false) && !(etat.confiance === false && gardee() && !etat.rappele)) || !plan.fiches || $('#invite-copie') || document.body.classList.contains('ecrin-ouvert')) return;
     const c = elt('div', 'invite-copie'); c.id = 'invite-copie'; c.setAttribute('role', 'region'); c.setAttribute('aria-label', _t('Copie sur ce téléphone'));
     const voir = elt('button', 'bouton petit vert', _t('Voir la taille')), non = elt('button', 'bouton petit', _t('Plus tard'));
     voir.type = non.type = 'button';
     const fermer = () => { ecrire(CLE_POSEE, true); c.remove(); };
     voir.addEventListener('click', () => { fermer(); panneau(); }); non.addEventListener('click', fermer);
     const l = elt('div', 'ligne-boutons'); l.append(voir, non);
-    c.append(elt('p', '', _t('Lire tes fiches même sans réseau ?')), l); document.body.appendChild(c);
+    const reste = etat.confiance === false && gardee(); if (reste) { etat.rappele = true; voir.textContent = _t('Voir l’étape'); }  // une copie déjà faite, mais que ce téléphone ne peut pas rouvrir
+    c.append(elt('p', '', reste ? _t('Il manque une étape pour lire tes fiches sans réseau.') : _t('Lire tes fiches même sans réseau ?')), l); document.body.appendChild(c);
+  }
+
+  /** Ce qu'il faut faire, une seule fois, pour que ce téléphone reconnaisse l'ordinateur. */
+  function etapes() {
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const o = elt('ol', 'copie-etapes'), un = elt('li', '', _t('Télécharge le certificat de ton ordinateur.')), lien = elt('a', 'bouton petit', _t('Télécharger'));
+    lien.href = '/certificat.crt'; lien.setAttribute('download', 'reelcortex.crt'); lien.setAttribute('aria-label', _t('Télécharger le certificat')); un.append(lien);
+    const suite = iphone ? [
+      _t('Réglages › Profil téléchargé : installe-le.'),
+      _t('Réglages › Général › Informations › Réglages des certificats : active « reelcortex ».'),
+    ] : [
+      _t('Dans les paramètres du téléphone, cherche « certificat CA ». Sur un Samsung : Sécurité et confidentialité › Autres paramètres de sécurité › Installer depuis la mémoire du téléphone.'),
+      _t('Le téléphone t’avertit : c’est normal. Touche « Installer quand même » et choisis reelcortex.crt.'),
+    ];
+    o.append(un, ...suite.map((x) => elt('li', '', x)), elt('li', '', _t('Ferme complètement le navigateur, puis rouvre ReelCortex ici.')));
+    return o;
   }
 
   let voulue = null;  // le choix coché dans le panneau, avant de lancer
@@ -322,8 +365,9 @@
     if (!f) {
       f = elt('div', 'envoi-lien'); f.id = 'copie-telephone'; f.tabIndex = -1;
       const boite = elt('div'); boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-modal', 'true'); boite.setAttribute('aria-labelledby', 'copie-titre');
-      const titre = elt('h2', 'sous-titre', _t('Tes fiches sans réseau')); titre.id = 'copie-titre';
-      const info = elt('p', 'copie-etat'), avis = elt('p', 'copie-avis'), rejets = elt('div');
+      const titre = elt('h2', 'sous-titre'); titre.id = 'copie-titre';
+      const info = elt('p', 'copie-etat'), marche = elt('div', 'copie-marche'), conseil = elt('p', 'petit-texte'), avis = elt('p', 'copie-avis'), rejets = elt('div');
+      info.setAttribute('role', 'status');
       const barre = elt('div', 'copie-barre'), plein = elt('i'); barre.append(plein);
       barre.setAttribute('role', 'progressbar'); barre.setAttribute('aria-label', _t('Avancement de la copie')); barre.setAttribute('aria-valuemin', '0'); barre.setAttribute('aria-valuemax', '100');
       const groupe = elt('fieldset', 'copie-choix'); groupe.append(elt('legend', 'cache-visuel', _t('Que garder sur ce téléphone ?')));
@@ -334,36 +378,51 @@
         options[cle] = { radio: r, nom, detail, poids: l.lastChild };
         r.addEventListener('change', () => { voulue = cle; f.dessiner(); });
       }
-      const place = elt('p', 'petit-texte');
-      const agir = elt('button', 'bouton petit vert'), effacer = elt('button', 'bouton petit', _t('Effacer la copie')), fermer = elt('button', 'bouton petit', _t('Fermer'));
-      agir.type = effacer.type = fermer.type = 'button';
+      const bouton = (texte, vert) => { const b = elt('button', `bouton petit${vert ? ' vert' : ''}`, texte); b.type = 'button'; return b; };
+      const agir = bouton('', true), effacer = bouton(_t('Effacer la copie')), changer = bouton(_t('Changer ou effacer…')), fermer = bouton(_t('Fermer'));
+      let passe = '', changement = false;  // passe : ce que dit le dernier « Vérifier »; changement : la personne veut revoir son choix
       agir.addEventListener('click', async () => {
         if (etat.phase === 'copie') { etat.stop = true; agir.disabled = true; return; }
+        passe = '';
+        if (f.mode === 'etape') {
+          agir.disabled = true;
+          if (await verifierConfiance() === false) passe = _t('Pas encore reconnu. Ferme complètement le navigateur, puis rouvre ReelCortex.');
+          f.dessiner(); if (etat.confiance && gardee()) await synchroniser(true);
+          return;
+        }
         if (!etat.plan) { await synchroniser(true); return; }
-        ecrire(CLE_CHOIX, voulue || choix() || 'leger'); ecrire(CLE_NON, false); etat.erreur = '';
+        ecrire(CLE_CHOIX, voulue || choix() || 'leger'); ecrire(CLE_NON, false); etat.erreur = ''; changement = false;
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { /* */ }  // que le téléphone ne l'efface pas de lui-même
         await synchroniser(true);
       });
+      changer.addEventListener('click', () => { changement = true; f.dessiner(); });
       effacer.addEventListener('click', async () => {  // un doigt glisse vite, et sans réseau la copie ne se refait pas
         if (!await window.S2BQuestion.confirmer(_t('Effacer la copie de ce téléphone ? Sans réseau, tes fiches ne s’ouvriront plus ici. Ton ordinateur garde tout.'), { oui: _t('Effacer la copie'), danger: true })) return;
-        ecrire(CLE_CHOIX, 'non'); etat.stop = true; while (etat.enCours) await pause(100); await effacerCopie(); toast(_t('Copie effacée de ce téléphone'), VERT); f.dessiner();
+        ecrire(CLE_CHOIX, 'non'); etat.stop = true; while (etat.enCours) await pause(100); await effacerCopie(); changement = false; toast(_t('Copie effacée de ce téléphone'), VERT); f.dessiner();
       });
-      const clore = () => { f.hidden = true; };
+      const clore = () => { f.hidden = true; changement = false; voulue = null; passe = ''; };
       fermer.addEventListener('click', clore);
       f.addEventListener('click', (e) => { if (e.target === f) clore(); });
       f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); clore(); } });
-      const l = elt('div', 'ligne-boutons'); l.append(agir, effacer, fermer);
-      boite.append(titre, info, barre, groupe, place, avis, rejets, l);
+      const l = elt('div', 'ligne-boutons'); l.append(agir, effacer, changer, fermer);
+      boite.append(titre, info, marche, barre, groupe, conseil, avis, rejets, l);
       f.appendChild(boite); document.body.appendChild(f);
       f.dessiner = () => {
-        const enCopie = etat.phase === 'copie', plan = etat.plan, c = voulue || (choix() === 'tout' ? 'tout' : 'leger'), date = lireJSON(CLE_DATE, null);
-        info.textContent = enCopie && !etat.faites ? _t('Préparation… Garde ReelCortex ouvert jusqu’à la fin.') : enCopie ? _t('{0} sur {1} éléments copiés. Garde ReelCortex ouvert jusqu’à la fin.', etat.faites, etat.total)
-          : etat.permise === false ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.')
-            : !gardee() ? _t('Rien n’est encore copié ici. Avec une copie, tu peux lire tes fiches et chercher dedans en mode avion.')
-              : complete() ? _t('{0} fiches sur ce téléphone, environ {1}. Mise à jour : {2}.', etat.nombre, taille(lireJSON(CLE_TAILLE, 0)), dateCourte(date))
-                : _t('{0} fiches sur ce téléphone. Il en manque : la copie n’est pas finie.', etat.nombre);
-        barre.hidden = !enCopie; plein.style.width = `${pourcent()}%`; barre.setAttribute('aria-valuenow', String(pourcent()));
-        groupe.hidden = !plan || enCopie; place.hidden = !plan || enCopie;
+        const plan = etat.plan, c = voulue || (choix() === 'tout' ? 'tout' : 'leger'), liste = etat.phase === 'liste', loin = etat.enLigne === false;
+        // une seule chose à la fois : ce qui se copie, l'étape qui manque, « c'est fait », ou le choix
+        const mode = f.mode = etat.phase === 'copie' ? 'copie' : etat.permise !== false && etat.confiance === false ? 'etape' : gardee() && complete() && !changement ? 'fait' : 'choix';
+        const verif = lireJSON(CLE_VERIF, null) || lireJSON(CLE_DATE, null);
+        titre.textContent = mode === 'etape' ? _t('Une étape avant le mode avion') : mode === 'fait' ? _t('✓ Tes fiches sont sur ce téléphone') : _t('Tes fiches sans réseau');
+        info.textContent = mode === 'copie' ? (!etat.faites ? _t('Préparation… Garde ReelCortex ouvert jusqu’à la fin.') : _t('{0} sur {1} éléments copiés. Garde ReelCortex ouvert jusqu’à la fin.', etat.faites, etat.total))
+          : mode === 'etape' ? _t('Ton téléphone ne reconnaît pas encore ton ordinateur. Tant que ce n’est pas fait, il refuse d’ouvrir tes fiches sans réseau.')
+            : mode === 'fait' ? (loin ? _t('{0} fiches, copiées le {1}. Elles se mettront à jour au retour du réseau.', etat.nombre, dateCourte(verif)) : liste ? _t('{0} fiches. Je regarde s’il y a du nouveau…', etat.nombre) : _t('{0} fiches, environ {1}. Tout est à jour, vérifié le {2}.', etat.nombre, taille(lireJSON(CLE_TAILLE, 0)), dateCourte(verif)))
+              : etat.permise === false ? _t('L’appareil principal ne permet pas de copie sur ce téléphone.')
+                : !gardee() ? _t('Rien n’est encore copié ici. Avec une copie, tu peux lire tes fiches et chercher dedans en mode avion.')
+                  : complete() ? _t('{0} fiches sur ce téléphone, environ {1}.', etat.nombre, taille(lireJSON(CLE_TAILLE, 0)))
+                    : _t('{0} fiches sur ce téléphone. Il en manque : la copie n’est pas finie.', etat.nombre);
+        if (mode !== 'etape') marche.replaceChildren(); else if (!marche.firstChild) marche.append(etapes());
+        barre.hidden = mode !== 'copie'; plein.style.width = `${pourcent()}%`; barre.setAttribute('aria-valuenow', String(pourcent()));
+        groupe.hidden = !plan || mode !== 'choix';
         if (plan) {
           const memes = plan.tout.images === plan.leger.images;
           options.leger.nom.textContent = memes ? _t('Fiches et images') : _t('Une image par fiche');
@@ -373,32 +432,36 @@
             options[cle].detail.textContent = _t('{0} fiches, {1} images', plan.fiches, plan[cle].images);
             options[cle].poids.textContent = taille(plan[cle].octets); options[cle].radio.checked = cle === c;
           }
-          place.textContent = _t('Le navigateur ne nous dit pas l’espace libre de ton téléphone. Pour le voir : réglages du téléphone, puis Stockage.');
         }
+        conseil.textContent = mode === 'etape' ? _t('Ce certificat vaut seulement pour des adresses privées comme celles de ta maison, jamais pour de vrais sites. Tu peux l’enlever quand tu veux.')
+          : mode === 'fait' ? _t('Tu peux passer en mode avion. Ouvre toujours ReelCortex par la même adresse ou la même icône : la copie est liée à {0}.', location.host)
+            : mode === 'choix' && plan ? _t('Le navigateur ne nous dit pas l’espace libre de ton téléphone. Pour le voir : réglages du téléphone, puis Stockage.') : '';
+        conseil.hidden = !conseil.textContent;
         const besoin = plan ? plan[c].octets - lireJSON(CLE_TAILLE, 0) : 0;
-        const manque = plan && etat.permis != null && besoin > etat.permis;
-        avis.textContent = etat.erreur || (manque ? _t('Ce téléphone n’accorde pas assez de place à ReelCortex pour ce choix.')
-          : plan && !enCopie && cellulaire() && besoin > PETIT ? _t('Tu es sur le réseau cellulaire : la copie va utiliser tes données.') : '');
+        const manque = mode === 'choix' && plan && etat.permis != null && besoin > etat.permis;
+        avis.textContent = passe || etat.erreur || (manque ? _t('Ce téléphone n’accorde pas assez de place à ReelCortex pour ce choix.')
+          : mode === 'choix' && plan && cellulaire() && besoin > PETIT ? _t('Tu es sur le réseau cellulaire : la copie va utiliser tes données.') : '');
         avis.hidden = !avis.textContent;
-        const change = plan && gardee() && complete() && c !== choix();
-        agir.textContent = enCopie ? _t('Arrêter') : etat.phase === 'liste' ? (plan ? _t('Préparation…') : _t('Je demande la taille…')) : !plan ? _t('Voir la taille')
-          : gardee() && !change ? (complete() ? _t('Mettre à jour') : _t('Reprendre la copie')) : _t('Copier ({0})', taille(plan[c].octets));
-        agir.disabled = etat.phase === 'liste' || etat.permise === false || !!(manque && !enCopie) || (enCopie && etat.stop);
-        effacer.hidden = !gardee() || enCopie;
+        agir.textContent = mode === 'copie' ? _t('Arrêter') : mode === 'etape' ? _t('Vérifier') : mode === 'fait' ? (liste ? _t('Je vérifie…') : _t('Vérifier les nouveautés'))
+          : liste ? (plan ? _t('Préparation…') : _t('Je demande la taille…')) : !plan ? _t('Voir la taille') : gardee() && !complete() && c === choix() ? _t('Reprendre la copie') : _t('Copier ({0})', taille(plan[c].octets));
+        agir.hidden = mode === 'choix' && changement && complete() && c === choix();  // rien à changer : rien à lancer
+        agir.disabled = (liste && mode !== 'etape') || etat.permise === false || (mode === 'fait' && loin) || !!manque || (mode === 'copie' && etat.stop);
+        agir.classList.toggle('vert', mode !== 'fait'); fermer.classList.toggle('vert', mode === 'fait');
+        changer.hidden = mode !== 'fait' || loin; effacer.hidden = mode !== 'choix' || !gardee();
         if (!f.hidden && document.activeElement === document.body) f.focus({ preventScroll: true });  // un bouton qui s'éteint ne perd pas le clavier
         const refuses = attente().filter((x) => x.refus);
         rejets.replaceChildren(...(refuses.length ? [elt('p', 'petit-texte', _t('{0} lien(s) refusé(s) par l’appareil principal : {1}', refuses.length, refuses[0].refus))] : []));
         if (refuses.length) {
-          const b = elt('button', 'bouton petit', _t('Retirer ces liens')); b.type = 'button';
+          const b = bouton(_t('Retirer ces liens'));
           b.addEventListener('click', () => { ecrire(CLE_ATTENTE, attente().filter((x) => !x.refus)); majPastille(); f.dessiner(); });
           rejets.append(b);
         }
       };
     }
-    f.hidden = false; f.dessiner();
-    f.querySelector('.ligne-boutons .bouton').focus({ preventScroll: true });
+    f.hidden = false; f.dessiner(); f.focus({ preventScroll: true });
     // ce que le navigateur accorde à l'appli (pas l'espace libre du téléphone, que les navigateurs cachent exprès)
     if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { etat.permis = Math.max(0, (e.quota || 0) - (e.usage || 0)); f.dessiner(); }).catch(() => {});
+    if (etat.confiance !== true) verifierConfiance();
     if (!etat.enCours && !etat.plan) { etat.enCours = true; etat.phase = 'liste'; majPastille(); interroger(false).finally(() => { etat.enCours = false; etat.phase = null; majPastille(); }); }
   }
   function poserPastille() {
@@ -413,7 +476,7 @@
   async function demarrer() {
     etat.nombre = Object.keys(lireJSON(CLE_SHA, {})).filter((c) => c.endsWith('.md')).length;
     if (navigator.onLine === false) etat.enLigne = false;
-    poserPastille();
+    poserPastille(); verifierConfiance();  // installe aussi sw.js, pour tout le reste de l'application
     setTimeout(() => synchroniser(false), 15000);  // d'abord le cerveau, fluide; la copie ensuite
     setInterval(() => { if (document.visibilityState === 'visible') synchroniser(false); }, PERIODE);
     addEventListener('online', () => synchroniser(false));

@@ -475,11 +475,13 @@ AI) needs a computer.
 From the phone you can browse and search your brain, read notes, and send videos to the computer
 (Android: the *Share* menu; iPhone: an iOS Shortcut).
 
-**In airplane mode too.** Touch **No copy** at the top of the phone: ReelCortex shows how much space the copy takes,
-with one image per note or with all of them, and copies nothing until you agree. After that you can browse, open notes
+**In airplane mode too.** Touch **No copy** at the top of the phone. The first time, ReelCortex guides you through one
+step: installing your computer's certificate, because Android and iPhone refuse to open a page offline from a computer
+they don't recognize. That certificate only works for private addresses. ReelCortex then shows how much space the copy
+takes, with one image per note or with all of them, and copies nothing until you agree. After that you can browse, open notes
 and search their full text without a connection, and links you send wait on the phone until the computer is back. For
 about 1,200 notes, expect 40 to 60 MB with one image each. The browser hides your phone's free space from us: check
-it in the phone's settings, under *Storage*.
+it in the phone's settings, under *Storage*. The copy is tied to the address you opened: always use the same one.
 
 Linked devices are **off by default**, limited to your local network (or your Tailscale network)
 and to paired devices, and pairing can be revoked at any time.

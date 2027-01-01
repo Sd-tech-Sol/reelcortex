@@ -492,11 +492,15 @@ Les téléphones (iPhone et Android) sont des **compagnons** d'un ordinateur de 
 Depuis le téléphone, tu parcours et cherches ton cerveau, lis tes fiches et envoies des vidéos à l'ordinateur
 (Android : menu *Partager*; iPhone : un Raccourci iOS).
 
-**En mode avion aussi.** Touche **Pas de copie** en haut du téléphone : ReelCortex montre la place que la copie va
-prendre, avec une image par fiche ou avec toutes, et ne copie rien tant que tu n'as pas dit oui. Ensuite, sans
+**En mode avion aussi.** Touche **Pas de copie** en haut du téléphone. La première fois, ReelCortex te guide pour une
+étape : installer le certificat de ton ordinateur, parce qu'Android et l'iPhone refusent d'ouvrir sans réseau la page
+d'un ordinateur qu'ils ne reconnaissent pas. Ce certificat vaut seulement pour des adresses privées. ReelCortex montre
+ensuite la place que la copie va prendre, avec une image par fiche ou avec toutes, et ne copie rien tant que tu n'as pas
+dit oui. Ensuite, sans
 connexion, tu parcours, ouvres et cherches dans le texte complet de tes fiches, et les liens envoyés attendent sur le
 téléphone le retour de l'ordinateur. Pour environ 1200 fiches, compte de 40 à 60 Mo avec une image chacune. Le
-navigateur nous cache l'espace libre du téléphone : regarde-le dans ses réglages, sous *Stockage*.
+navigateur nous cache l'espace libre du téléphone : regarde-le dans ses réglages, sous *Stockage*. La copie est liée à l'adresse
+que tu as ouverte : prends toujours la même.
 
 Les appareils reliés sont **désactivés par défaut**, limités au réseau local
 (ou à ton réseau Tailscale) et aux appareils jumelés, et un jumelage se révoque à tout moment.
