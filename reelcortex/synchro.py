@@ -29,6 +29,7 @@ DE_COTE = "00_SYNCHRO_MIS_DE_COTE"
 EXTENSIONS = {".md", ".webp", ".png", ".jpg", ".jpeg", ".gif"}
 MAX_FICHIER = 25 * 1024 ** 2
 MAX_FICHIERS = 50_000
+DELAI_LISTE = 300  # secondes
 _SEGMENT = re.compile(r"^[^\x00-\x1f<>:\"|?*\\/]{1,120}$")
 
 
@@ -102,7 +103,13 @@ def tirer(client, dossier: Path, appareil_nom: str, mode: str = "copie") -> dict
     dossier = Path(dossier)
     dossier.mkdir(parents=True, exist_ok=True)
     racine = dossier.resolve()
-    m = client.json("GET", "/api/lan/manifeste")
+    # la première fois, l'autre ordinateur lit toutes ses fiches et ses images pour en calculer l'empreinte (TASK-142) : un appareil
+    # éteint se voit tout de suite, mais un appareil qui travaille a le temps de finir
+    client.patience = DELAI_LISTE
+    try:
+        m = client.json("GET", "/api/lan/manifeste")
+    finally:
+        client.patience = None
     fichiers = m.get("fichiers") if isinstance(m, dict) else None
     if not isinstance(fichiers, list) or len(fichiers) > MAX_FICHIERS:
         raise ValueError("Manifeste invalide")

@@ -11,6 +11,28 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.31] - 2026-12-31
+
+### Added
+
+- On the phone, **Search your brain** is right there when you open the app, above the buttons.
+- Before copying your notes to the phone, ReelCortex shows how much space the copy takes and waits for your OK. Choose one image per note or
+  all of them, follow the progress, stop and resume whenever you like.
+- **Evolution** has milestones: topics, depth, months of learning, sources, tools, linked brains, improvements. Each shows how far the
+  next one is. Taking a break never costs you anything.
+
+### Changed
+
+- Your brain's levels no longer stop at 200 notes: there is always a next one. Existing brains move to the right level on their own.
+
+### Fixed
+
+- **Airplane mode:** the phone now really keeps its copy. With a large brain, it gave up waiting for the computer and showed "Copy" with
+  nothing copied, so search, notes and the Atlas did nothing offline.
+- Offline search reads the full text of your notes, and a note that isn't on the phone says so.
+- Pressing Enter right after typing a word shows its results.
+- A second computer now waits long enough for its first copy of a large brain.
+
 ## [0.11.30] - 2026-12-31
 
 ### Fixed

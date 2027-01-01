@@ -248,7 +248,7 @@
   const PLUS = [
     // sur téléphone, la barre du bas garde 5 options (Fitts : de grandes cibles); Évolution et Mutations passent ici
     [_t('Suivi'), [
-      ['evolution', _t('Évolution'), _t('historique des ajouts'), clic('#btn-evolution'), 'petit'],
+      ['evolution', _t('Évolution'), _t('niveaux, jalons, histoire'), clic('#btn-evolution'), 'petit'],
       ['mutations', _t('Auto-amélioration'), _t('améliorations proposées'), clic('#btn-mutations'), 'petit']]],
     [_t('Ton cerveau'), [
       ['lobes', _t('Cerveaux reliés'), _t('tes autres dossiers de notes'), () => listeLobes()],

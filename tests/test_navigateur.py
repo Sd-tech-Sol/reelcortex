@@ -110,6 +110,35 @@ def test_recherche_le_dernier_mot_gagne(navigateur, pc):
     assert not g.locator("#panneau-fiche.ouvert").count() and "réessaie" in g.inner_text("#compteur-recherche")
 
 
+def test_entree_tout_de_suite_apres_le_mot_montre_les_resultats(navigateur, pc):
+    """Écrire puis toucher Entrée (ou la loupe du clavier) sans attendre : la recherche en route annulait celle d'Entrée (TASK-142)."""
+    g = _page(navigateur, pc)
+    _pret(g)
+    champ = g.locator("#recherche")
+    for mot in ("point", "fiche"):
+        g.evaluate("""(m) => { const c = document.querySelector('#recherche'); c.focus(); c.value = m; c.dispatchEvent(new InputEvent('input', { bubbles: true }));
+          c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); c.dispatchEvent(new InputEvent('input', { bubbles: true })); }""", mot)
+        _attendre(g, "document.querySelector('#panneau-resultats').classList.contains('ouvert')", 8)
+        g.evaluate("S2B.basculerPanneau('panneau-resultats', false)")
+    champ.fill("zzzqqq")
+    champ.press("Enter")
+    _attendre(g, "document.body.textContent.includes('Aucun résultat pour « zzzqqq ».')", 8)
+
+
+def test_evolution_niveau_et_jalons(navigateur, pc):
+    g = _page(navigateur, pc)
+    _pret(g)
+    assert "maximal" not in g.evaluate("document.body.textContent")
+    g.evaluate("S2B.basculerPanneau('panneau-evolution', true)")
+    g.locator("#evolution-bilan .evol-niveau b").wait_for()
+    texte = g.inner_text("#evolution-bilan")
+    assert "Niveau 2" in texte and "Prochain niveau à 50 : Jeune cerveau" in texte and "maximal" not in texte
+    assert g.locator(".evol-jalons li").count() == 7 and g.locator(".evol-jalons .proche").count() <= 1
+    assert g.locator("#ligne-du-temps li").count() > 3
+    for b in g.locator(".evol-jauge").all():  # une barre se lit aussi à voix haute
+        assert b.get_attribute("aria-label") and int(b.get_attribute("aria-valuenow")) <= int(b.get_attribute("aria-valuemax"))
+
+
 def test_clavier_panneaux_et_fenetres(navigateur, pc):
     g = _page(navigateur, pc)
     _pret(g)

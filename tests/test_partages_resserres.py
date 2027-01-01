@@ -214,12 +214,13 @@ const fs = require('fs'), vm = require('vm'), assert = require('assert');
 const mem = new Map(); let plein = false, reponses = {}, garde = new Map();
 const cache = { match: async (u) => garde.get(typeof u === 'string' ? u : u.cle), put: async (u, r) => { garde.set(u, r); },
   delete: async (r) => garde.delete(typeof r === 'string' ? r : r.cle), keys: async () => [...garde.keys()].map((c) => ({ url: 'https://pc' + c, cle: c })) };
-const rep = (status, corps) => ({ ok: status < 400, status, json: async () => corps });
-const ctx = { console, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), clearTimeout, setInterval: () => 0, AbortController, URL, Response: class { }, matchMedia: () => ({ matches: false }),
+const rep = (status, corps) => ({ ok: status < 400, status, json: async () => corps, clone() { return this; } });
+const ctx = { console, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), clearTimeout, setInterval: () => 0, AbortController, URL, Response: class { constructor(c) { this.c = c; } async json() { return JSON.parse(this.c); } }, matchMedia: () => ({ matches: false }),
   addEventListener() {}, requestIdleCallback: (f) => f(), _t: (s, ...a) => a.reduce((x, v, i) => x.replace(`{${i}}`, v), s),
   localStorage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => { if (plein) throw new Error('plein'); mem.set(k, v); }, removeItem: (k) => mem.delete(k) },
   caches: { open: async () => cache, delete: async () => garde.clear() },
-  document: { documentElement: { hasAttribute: () => true, lang: 'fr' }, readyState: 'loading', addEventListener() {}, querySelector: () => null, visibilityState: 'visible' },
+  document: { documentElement: { hasAttribute: () => true, lang: 'fr' }, readyState: 'loading', addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], visibilityState: 'visible' },
+  navigator: {}, location: { origin: 'https://pc' }, performance: { getEntriesByType: () => [] },
   fetch: async (u, o) => { const r = reponses[u]; const v = typeof r === 'function' ? r(o) : r; if (!v) { const e = new Error('hors ligne'); e.name = 'TypeError'; throw e; } return v; } };
 ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
 const T = ctx.S2BTelephone, file = () => JSON.parse(mem.get('s2b-liens-attente') || '[]');
@@ -240,7 +241,10 @@ const T = ctx.S2BTelephone, file = () => JSON.parse(mem.get('s2b-liens-attente')
   const graphe = rep(200, { neurones: [] });
   Object.assign(reponses, { '/api/graphe': graphe, '/api/info': rep(200, {}), '/api/apparence': rep(200, {}), '/api/mondes': rep(200, {}),
     '/partager': rep(200, {}), '/web/appareils_partage.js': rep(200, {}), '/web/style.css': rep(200, {}),
-    '/api/lan/manifeste': rep(200, { fichiers: [{ chemin: 'A/a.md', sha256: 'neuf' }, { chemin: 'A/b.md', sha256: 'b' }] }), [u('A/a.md')]: rep(500, {}), [u('A/b.md')]: rep(200, 'b') });
+    '/icone.svg': rep(200, {}),
+    '/api/lan/manifeste?leger=1': rep(200, { fichiers: [{ chemin: 'A/a.md', version: 'neuf', taille: 9 }, { chemin: 'A/b.md', version: 'b', taille: 9 }] }), [u('A/a.md')]: rep(500, {}), [u('A/b.md')]: rep(200, { entete: {}, markdown: 'b' }) });
+  await T.synchroniser(false); assert.equal(garde.size, 0); assert.equal(T.etat().plan.fiches, 2);  // TASK-142 : sans un oui, rien n'est copié
+  mem.set('s2b-copie-choix', JSON.stringify('leger'));
   garde.set(u('A/a.md'), 'ancienne'); garde.set(u('B/c.md'), 'retiree'); garde.set(im, 'retiree'); garde.set('/api/chercher?q=x', 'retiree');
   mem.set('s2b-copie-sha', JSON.stringify({ 'A/a.md': 'vieux', 'A/b.md': 'b', 'B/c.md': 'c' }));  // b.md : notée, mais effacée par le téléphone
   await T.synchroniser(false);
@@ -248,9 +252,9 @@ const T = ctx.S2BTelephone, file = () => JSON.parse(mem.get('s2b-liens-attente')
   assert(!garde.has(u('B/c.md')) && !garde.has(im) && !garde.has('/api/chercher?q=x'));
   assert.deepEqual(JSON.parse(mem.get('s2b-copie-sha')), { 'A/a.md': 'vieux', 'A/b.md': 'b' }); assert.match(T.etat().erreur, /incomplète : 1/);
   // autre cerveau ouvert sur l'ordinateur : la copie reste; accès retiré : elle part
-  reponses['/api/lan/manifeste'] = rep(409, { detail: 'en pause' }); await T.synchroniser(false);
+  reponses['/api/lan/manifeste?leger=1'] = rep(409, { detail: 'en pause' }); await T.synchroniser(false);
   assert(garde.has(u('A/b.md')) && T.etat().erreur === 'en pause');
-  reponses['/api/lan/manifeste'] = rep(403, {}); await T.synchroniser(false); assert.equal(garde.size, 0); assert.equal(T.etat().permise, false);
+  reponses['/api/lan/manifeste?leger=1'] = rep(403, {}); await T.synchroniser(false); assert.equal(garde.size, 0); assert.equal(T.etat().permise, false);
   console.log('ok');
 })().catch((e) => { console.error(e); process.exit(1); });
 """, encoding="utf-8")

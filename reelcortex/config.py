@@ -136,9 +136,9 @@ DEFAUTS: dict = {
         "ecarter": "",
     },
     "visuel": {
-        # Nombre de fiches pour passer au stade suivant :
-        # cellule -> amas de neurones -> réseau -> cerveau -> cerveau mature
-        "seuils_stades": [1, 10, 50, 200],
+        # Nombre de fiches pour passer au niveau suivant, de la cellule à la grande bibliothèque; ensuite, un niveau de plus
+        # tous les 25 000 (graphe.py). Changer la liste change l'échelle de ce cerveau.
+        "seuils_stades": [1, 10, 50, 200, 500, 1000, 2500, 5000, 10000, 25000],
         "port": 8765,
     },
     "images": {

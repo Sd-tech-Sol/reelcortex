@@ -122,6 +122,23 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .9em; paddi
 .contenu hr { border: 0; border-top: 1px solid var(--bord); margin: 22px 0 12px; }
 .contenu ul, .contenu ol { padding-left: 22px; }
 
+/* niveau et jalons (TASK-144) */
+.evol-titre { font-size: 16px; margin: 22px 0 10px; }
+.evol-niveau { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; padding: 16px 18px; border-radius: 14px;
+  background: color-mix(in srgb, #6ee7a8 9%, transparent); border: 1px solid color-mix(in srgb, #6ee7a8 38%, transparent); }
+.evol-niveau b { font-size: 21px; line-height: 1.2; grid-column: 1 / -1; order: 2; } .evol-rang { font-size: 14px; color: var(--texte-doux); order: 1; grid-column: 1 / -1; }
+.evol-niveau .evol-jauge { order: 3; grid-column: 1 / -1; height: 10px; margin: 8px 0 6px; } .evol-niveau small { order: 4; grid-column: 1 / -1; font-size: 14px; color: var(--texte-doux); }
+.evol-jauge { height: 6px; border-radius: 5px; background: color-mix(in srgb, var(--texte) 14%, transparent); overflow: hidden; }
+.evol-jauge i { display: block; height: 100%; border-radius: 5px; background: #6ee7a8; }
+.evol-jalons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0 26px; }
+.evol-jalons li { padding: 12px 0 14px; border-top: 1px solid var(--bord); display: grid; gap: 7px; align-content: start; }
+.evol-tete { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; } .evol-tete b { font-size: 15px; } .evol-tete span { font-size: 14px; color: var(--texte-doux); white-space: nowrap; }
+.evol-jalons p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--texte-doux); }
+.evol-paliers { display: flex; gap: 5px; } .evol-paliers i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--texte) 34%, transparent); }
+.evol-paliers i.fait { background: #f2c94c; border-color: #f2c94c; }
+.evol-jalons .proche .evol-jauge i { background: #f2c94c; } .evol-jalons em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--texte); }
+.ligne-du-temps li.evol-suite::before { display: none; }
+.ligne-du-temps li.jalon::before { width: 16px; height: 16px; left: -31px; top: 11px; background: #f2c94c; } .ligne-du-temps li.jalon .quoi { font-weight: 600; }
 .ligne-du-temps { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 2px solid var(--bord); }
 .ligne-du-temps li { position: relative; padding: 8px 0 14px 8px; font-size: 14px; cursor: default; }
 .ligne-du-temps li[data-chemin] { cursor: pointer; }

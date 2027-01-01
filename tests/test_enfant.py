@@ -124,3 +124,42 @@ def test_ecrans_de_l_enfant():
     assert "Relier mes appareils (réseau local)" in js  # le vrai nom de la case, côté mère
     assert "Tailscale" in js and "pastille-enfant" in js
     assert "window.S2BEnfant.blocDistant(d, etatEnfant, dessiner)" in (web / "appareils.js").read_text(encoding="utf-8")
+
+
+def test_un_ordinateur_lent_a_le_temps_de_repondre(monkeypatch, tmp_path):
+    """TASK-142 : la première liste d'un gros cerveau prend plus de temps que les 15 s accordées aux autres demandes."""
+    import http.client
+    import threading
+    import time
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from reelcortex import client_appareil as cli
+    from reelcortex import synchro
+
+    class Lent(BaseHTTPRequestHandler):
+        def do_GET(self):
+            time.sleep(1.2)
+            try:
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"fichiers": []}')
+            except OSError:
+                pass
+
+        def log_message(self, *a):
+            pass
+    s = HTTPServer(("127.0.0.1", 0), Lent)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    monkeypatch.setattr(http.client, "HTTPSConnection", lambda h, p, timeout=None, context=None: http.client.HTTPConnection(h, p, timeout=timeout))
+    c = cli.Client("127.0.0.1", s.server_port, delai=0.3)
+    try:
+        assert synchro.tirer(c, tmp_path / "copie", "PC")["fichiers"] == 0
+        with pytest.raises(cli.ErreurAppareil):  # les autres demandes, elles, n'attendent pas
+            c.json("GET", "/api/info")
+    finally:
+        s.shutdown()
+        s.server_close()
+    debut = time.time()
+    with pytest.raises(cli.ErreurAppareil):  # éteint : on le sait tout de suite
+        synchro.tirer(c, tmp_path / "copie", "PC")
+    assert time.time() - debut < 3

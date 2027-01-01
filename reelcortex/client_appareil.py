@@ -41,6 +41,7 @@ class Client:
     def __init__(self, adresse: str, port: int, ac_pem: str | None = None, jeton: str | None = None, delai: float = 10):
         self.adresse, self.port = verifier_adresse(adresse, port)
         self.ac_pem, self.jeton, self.delai = ac_pem, jeton, delai
+        self.patience: float | None = None  # attente de la réponse, une fois l'autre appareil joint (None : comme `delai`)
 
     def _contexte(self) -> ssl.SSLContext:
         if self.ac_pem:
@@ -69,6 +70,9 @@ class Client:
             entetes["Authorization"] = f"Bearer {self.jeton}"
         conn = http.client.HTTPSConnection(self.adresse, self.port, timeout=self.delai, context=self._contexte())
         try:
+            conn.connect()
+            if self.patience:
+                conn.sock.settimeout(self.patience)
             conn.request(methode, chemin, body=donnees, headers=entetes)
             r = conn.getresponse()
             brut = r.read(max_octets + 1)

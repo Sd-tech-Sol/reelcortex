@@ -59,7 +59,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>Agent</span>
       </button>
       <i class="sep" aria-hidden="true"></i>
-      <button id="btn-evolution" class="bouton compact" title="Évolution du cerveau : historique des ajouts" aria-label="Évolution du cerveau">
+      <button id="btn-evolution" class="bouton compact" title="Évolution du cerveau : niveaux, jalons et histoire" aria-label="Évolution du cerveau">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Évolution</span>
       </button>
       <button id="btn-mutations" class="bouton compact" title="Auto-amélioration : améliorations proposées" aria-label="Auto-amélioration">
@@ -173,6 +173,8 @@
   <aside id="panneau-evolution" class="panneau gauche" aria-hidden="true">
     <button class="fermer" data-fermer="panneau-evolution" aria-label="Fermer">×</button>
     <h1>Évolution</h1>
+    <section id="evolution-bilan" class="evol-bilan" hidden></section>
+    <h2 class="evol-titre">Histoire</h2>
     <p class="resume">Tout ce que le cerveau a appris, du plus récent au plus ancien.</p>
     <ol id="ligne-du-temps" class="ligne-du-temps"></ol>
   </aside>
@@ -261,7 +263,7 @@
           La recherche fouille aussi tes autres cerveaux reliés. <kbd>Entrée</kbd> (ou un clic sur « 11 trouvés ») montre
           tous les résultats en aperçu à droite; clique sur celui que tu veux, puis <b>‹ ›</b> pour passer au suivant.</li>
         <li>Chaque couleur est une <b>région</b> (catégorie). L'IA en crée une nouvelle quand rien ne convient.</li>
-        <li><b>Évolution</b> : l'historique des ajouts, dans l'ordre. Le cerveau grandit par niveaux : cellule, amas, réseau…</li></ul></details>
+        <li><b>Évolution</b> : le niveau de ton cerveau, tes jalons et l'histoire de tout ce qu'il a appris.</li></ul></details>
     <details><summary>Relier d’autres cerveaux</summary>
       <ul><li>Réglages › <b>Cerveaux reliés</b> › Parcourir… › Relier ce dossier.</li>
         <li>Le dossier est <b>lu sur place</b> : rien n'y est déplacé, renommé ni modifié. Tu continues de le travailler comme avant;

@@ -244,7 +244,12 @@
     const T = window.CerveauLibs && window.CerveauLibs.THREE;
     if (!T) return;
     let d;
-    try { d = await fetch('/api/graphe', { headers: { 'X-S2B': '1' } }).then((r) => r.json()); } catch { return; }
+    try { d = await fetch('/api/graphe', { headers: { 'X-S2B': '1' } }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }); }
+    catch {  // l'ordinateur ne répond pas : l'Atlas s'ouvre avec les fiches déjà affichées, sinon il le dit
+      d = window.S2B && window.S2B.donnees && window.S2B.donnees();
+      if (!d || d.vueLobe || !(d.neurones || []).length) { if (window.S2B) window.S2B.toast(_t('L’Atlas a besoin de ton ordinateur, qui ne répond pas.')); return; }
+      d = { ...d };
+    }
     const couleurCat = (nom, defaut) => { try { return (window.S2B && window.S2B.couleurRegion(nom)) || defaut; } catch { return defaut; } };
     const extraireRegions = (g) => (g.regions || []).filter((r) => r.fiches > 0).map((r) => ({ ...r, couleur: couleurCat(r.nom, r.couleur) }));
     let regions = extraireRegions(d), neurones = d.neurones || [], lobes = d.lobes || [];

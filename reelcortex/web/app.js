@@ -1504,7 +1504,11 @@
   async function ouvrirFiche(chemin, encoreValide = () => true) {
     let d;
     try { d = await api(`/api/fiche?chemin=${encodeURIComponent(chemin)}`); }
-    catch { if (encoreValide()) toast(_t('Fiche introuvable')); return false; }
+    catch {
+      const T = window.S2BTelephone, seul = T && T.horsLigne();  // sans réseau, « introuvable » serait faux : elle est sur l'ordinateur
+      if (encoreValide()) toast(seul ? _t('Pas de réseau, et cette fiche n’est pas copiée sur ce téléphone.') : _t('Fiche introuvable'), null, seul);
+      return false;
+    }
     if (!encoreValide()) return false;
     const e = d.entete || {};
     const cat = String(e.categorie || chemin.split('/')[0]);
@@ -1686,9 +1690,43 @@
   async function chargerEvolution() {
     let d;
     try { d = await api('/api/evolution'); } catch { return; }
-    const ol = $('#ligne-du-temps');
+    bilanEvolution(d);
+    const ol = $('#ligne-du-temps'), tout = d.evenements.slice().reverse();
     ol.replaceChildren();
-    for (const e of d.evenements.slice().reverse()) {
+    const plus = elt('li', 'evol-suite'), bPlus = elt('button', 'bouton petit', _t('Voir la suite')); bPlus.type = 'button'; plus.append(bPlus);
+    let vus = 0;
+    const suite = () => { ajouterHistoire(ol, tout.slice(vus, vus += 60)); if (vus < tout.length) ol.append(plus); else plus.remove(); };
+    bPlus.addEventListener('click', suite); suite();
+  }
+  // niveau et jalons (TASK-144) : calculés par le serveur à partir de ce que le cerveau contient
+  const nombre = (n) => Number(n || 0).toLocaleString(S2B_LOCALE);
+  function jauge(valeur, haut, nom) {  // depuis zéro : « 5 sur 10 » se lit comme une barre à moitié pleine
+    const b = elt('div', 'evol-jauge'), i = elt('i'); i.style.width = `${valeur ? Math.max(2, Math.min(100, Math.round(100 * valeur / Math.max(1, haut)))) : 0}%`;
+    b.setAttribute('role', 'progressbar'); b.setAttribute('aria-label', nom); b.setAttribute('aria-valuemin', '0'); b.setAttribute('aria-valuemax', String(haut)); b.setAttribute('aria-valuenow', String(Math.min(valeur, haut)));
+    b.append(i); return b;
+  }
+  function bilanEvolution(d) {
+    const z = $('#evolution-bilan'), s = d.stade; z.replaceChildren(); z.hidden = !s; if (!s) return;
+    const n = elt('div', 'evol-niveau');
+    n.append(elt('span', 'evol-rang', _t('Niveau {0}', s.niveau)), elt('b', '', s.nom), jauge(s.fiches, s.prochain_seuil, _t('Vers le prochain niveau')),
+      elt('small', '', s.prochain_nom && s.prochain_nom !== s.nom ? _t('{0} fiches. Prochain niveau à {1} : {2}.', nombre(s.fiches), nombre(s.prochain_seuil), s.prochain_nom)
+        : _t('{0} fiches. Prochain niveau à {1}.', nombre(s.fiches), nombre(s.prochain_seuil))));
+    const part = (j) => (j.prochain && j.valeur ? j.valeur / j.prochain : -1), l = d.jalons || [];
+    const proche = l.filter((j) => part(j) >= 0.5).sort((a, b) => part(b) - part(a))[0];
+    const ul = elt('ul', 'evol-jalons');
+    for (const j of l) {
+      const li = elt('li', j === proche ? 'proche' : ''), tete = elt('div', 'evol-tete');
+      tete.append(elt('b', '', j.titre), elt('span', '', j.prochain ? _t('{0} sur {1}', nombre(j.valeur), nombre(j.prochain)) : _t('Complet')));
+      const pas = elt('div', 'evol-paliers'); pas.setAttribute('aria-hidden', 'true');
+      j.paliers.forEach((p, i) => pas.append(elt('i', i < j.atteints ? 'fait' : '')));
+      li.append(tete, jauge(j.valeur, j.prochain || j.valeur, j.titre), elt('p', '', j.quoi), pas);
+      if (j === proche) li.append(elt('em', '', _t('Le plus proche')));
+      ul.append(li);
+    }
+    z.append(n, elt('h2', 'evol-titre', _t('Jalons')), ul);
+  }
+  function ajouterHistoire(ol, liste) {
+    for (const e of liste) {
       const li = elt('li', e.type);
       if (e.categorie) li.style.setProperty('--c', couleurRegion(e.categorie));
       li.append(elt('span', 'quoi', e.texte || e.type), elt('span', 'date', dateFr(e.date)));
@@ -1717,12 +1755,9 @@
       ajout(d.neurones.length, 'neurone'); c.append(' · ');
       ajout(d.regions.length, 'région'); c.append(' · ');
       ajout(d.synapses.length, 'synapse');
-      c.append(document.createElement('br'),
-        s.prochain_seuil ? _t("Prochain niveau à {0} fiches", s.prochain_seuil) : _t('Niveau maximal atteint'));
+      c.append(document.createElement('br'), _t("Prochain niveau à {0} fiches", nombre(s.prochain_seuil)));
     }
-    const seuils = [0, 1, 10, 50, 200];
-    const bas = seuils[s.niveau] || 0;
-    const frac = s.prochain_seuil ? (s.fiches - bas) / Math.max(1, s.prochain_seuil - bas) : 1;
+    const frac = s.prochain_seuil ? s.fiches / s.prochain_seuil : 1;
     $('#barre-progression').style.width = `${Math.round(Math.max(0.03, Math.min(1, frac)) * 100)}%`;
 
     majLegende(d);
@@ -1795,6 +1830,17 @@
 
   // ---------------------------------------------------------------- recherche
   let jetonRecherche = 0;  // seule la dernière demande a le droit d'afficher quelque chose
+  // Entrée (ou la loupe du clavier) demande d'ouvrir les résultats. Sur un téléphone, le clavier confirme le mot APRÈS la
+  // touche : la recherche repartait, annulait la première, et rien ne s'ouvrait (TASK-142). La demande suit donc le mot.
+  let entree = null;
+  function conclure(q) {
+    if (entree === null || entree !== q) return;
+    entree = null;
+    const l = etat.resultats || [];
+    if (l.length === 1) ouvrirResultat(l[0]);
+    else if (l.length > 1) ouvrirListe();
+    else toast(_t('Aucun résultat pour « {0} ».', q));
+  }
   async function rechercher(q) {
     q = q.trim(); const moi = ++jetonRecherche;
     const liste = $('#resultats-recherche');
@@ -1815,11 +1861,24 @@
       etat.requete = q;
       afficherResultats();
       if ($('#panneau-resultats').classList.contains('ouvert')) remplirListe();
+      conclure(q);
       return true;
     } catch {
       if (moi !== jetonRecherche) return false;
-      oublierResultats(); $('#compteur-recherche').textContent = _t('recherche impossible : réessaie');
-      return false;
+      // l'ordinateur ne répond pas : on cherche au moins dans ce que la page a déjà, les titres et les résumés
+      const plat = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), mots = plat(q).split(/\s+/).filter(Boolean);
+      const locaux = etat.donnees && !etat.donnees.vueLobe ? (etat.donnees.neurones || []).filter((n) => { const t = plat(`${n.titre} ${n.resume} ${n.sous_categorie}`); return mots.every((m) => t.includes(m)); }) : [];
+      if (!locaux.length) {
+        oublierResultats(); $('#compteur-recherche').textContent = _t('recherche impossible : réessaie');
+        if (entree === q) { entree = null; toast(_t('La recherche ne répond pas : ton ordinateur est injoignable.'), null, true); }
+        return false;
+      }
+      etat.resultats = locaux.slice(0, 50).map((n) => ({ chemin: n.id, categorie: n.categorie, resume: n.resume, extrait: n.resume, genre: 'fiche' }));
+      etat.recherche = new Set(etat.resultats.map((x) => x.chemin)); etat.requete = q;
+      $('#compteur-recherche').textContent = _t('{0} dans les titres', etat.resultats.length);
+      afficherResultats(); if ($('#panneau-resultats').classList.contains('ouvert')) remplirListe();
+      conclure(q);
+      return true;
     }
   }
   function oublierResultats() { etat.recherche = null; etat.resultats = []; etat.requete = ''; $('#compteur-recherche').textContent = ''; $('#resultats-recherche').hidden = true; }
@@ -1857,16 +1916,12 @@
     liste.hidden = !etat.resultats.length || document.activeElement !== $('#recherche');
   }
   const champ = $('#recherche');
-  champ.addEventListener('input', () => { jetonRecherche += 1; if (champ.value.trim() !== etat.requete) oublierResultats(); chercher(champ.value); });
+  champ.addEventListener('input', () => { if (champ.value.trim() !== entree) entree = null; jetonRecherche += 1; if (champ.value.trim() !== etat.requete) oublierResultats(); chercher(champ.value); });
   champ.addEventListener('focus', () => { if (etat.resultats && etat.resultats.length) $('#resultats-recherche').hidden = false; });
   champ.addEventListener('blur', () => setTimeout(() => { $('#resultats-recherche').hidden = true; }, 150));
-  champ.addEventListener('keydown', async (e) => {
+  champ.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { champ.value = ''; chercher(''); }
-    if (e.key === 'Enter' && champ.value.trim()) {
-      if (!await rechercher(champ.value)) return;
-      if ((etat.resultats || []).length === 1) ouvrirResultat(etat.resultats[0]);
-      else if ((etat.resultats || []).length > 1) ouvrirListe();
-    }
+    if ((e.key === 'Enter' || e.keyCode === 13) && !e.isComposing && champ.value.trim()) { entree = champ.value.trim(); rechercher(champ.value); }
   });
   $('#compteur-recherche').addEventListener('mousedown', (e) => {  // « 11 trouvés » : cliquer montre la liste
     if (!(etat.resultats || []).length) return;
@@ -2035,6 +2090,12 @@
     if (o) $('#recherche').focus();  // tout de suite : 30 ms plus tard, qui tape vite perdait sa première lettre
   }
   $('#btn-chercher').addEventListener('click', () => ouvrirRecherche());
+  // téléphone (TASK-143) : la recherche devant, au pouce, sans passer par le menu ☰. telephone.css la montre seulement sur un petit écran.
+  const devant = elt('button', 'chercher-devant'); devant.type = 'button'; devant.id = 'chercher-devant';
+  const loupe = $('#btn-chercher svg'); if (loupe) devant.append(loupe.cloneNode(true));
+  devant.append(elt('span', '', _t('Chercher dans ton cerveau')));
+  devant.addEventListener('click', () => ouvrirRecherche(true));
+  document.body.append(devant);
   $('#recherche').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#recherche').value) { ouvrirRecherche(false); e.preventDefault(); e.target.blur(); } });
   $('#recherche').addEventListener('blur', () => setTimeout(() => {
     if (!$('#recherche').value && document.activeElement !== $('#recherche')) ouvrirRecherche(false);
@@ -2615,6 +2676,7 @@
     es.addEventListener('evolution', (m) => {
       let e; try { e = JSON.parse(m.data); } catch { return; }
       if (e.type === 'stade') toast(e.texte, '#5dd39e', true);
+      else if (e.type === 'jalon') toast(e.texte, '#f2c94c', true, { libelle: _t('Voir'), fn: () => basculerPanneau('panneau-evolution', true) });
       else if (e.type === 'region') toast(e.texte, couleurRegion(e.categorie));
       else if (e.type === 'neurone') toast(e.texte, couleurRegion(e.categorie), false, e.chemin ? { libelle: _t('Ouvrir'), fn: () => ouvrirFiche(e.chemin) } : null);
       else if (e.type === 'outil_ia') toast(_t("Boîte à outils IA : {0} (à essayer)", e.texte), '#9b7bff', true);

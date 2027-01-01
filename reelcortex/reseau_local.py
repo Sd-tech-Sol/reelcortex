@@ -468,6 +468,45 @@ class Reseau:
                 continue
         return sortie
 
+    def manifeste_leger(self, cfg: Config, permise=lambda rel: True) -> list[dict]:
+        """Pour la copie d'un téléphone (TASK-142) : la taille et la date de chaque fichier, jamais son contenu. Calculer
+        1200 fiches et 4000 empreintes prenait plus de temps que le téléphone n'en accordait, et la copie ne se faisait pas."""
+        import os
+
+        from .recherche import fiches_du_cerveau
+
+        sortie, racine = [], cfg.cerveau
+        vraie = os.path.realpath(racine)
+        for f in fiches_du_cerveau(racine):
+            rel = f.relative_to(racine).as_posix()
+            if any(p.startswith(".") for p in rel.split("/")) or not permise(rel):
+                continue
+            try:
+                st = f.stat()
+            except OSError:
+                continue
+            sortie.append({"chemin": rel, "version": f"{st.st_mtime_ns:x}-{st.st_size:x}", "taille": st.st_size})
+            dossier = f.parent / "img" / f.stem
+            try:
+                with os.scandir(dossier) as entrees:
+                    images = sorted((e for e in entrees if os.path.splitext(e.name)[1].lower() in EXT_IMAGES and e.is_file(follow_symlinks=False)),
+                                    key=lambda e: e.name)
+                if not images or os.path.commonpath([vraie, os.path.realpath(dossier)]) != vraie:
+                    continue  # un dossier d'images qui mène hors du cerveau n'est pas annoncé (il ne serait pas servi non plus)
+            except (OSError, ValueError):
+                continue
+            base, premiere = dossier.relative_to(racine).as_posix(), True
+            for e in images:
+                try:
+                    st = e.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                apercu = premiere and e.name.lower().endswith(graphe.EXT_APERCU)
+                premiere = premiere and not apercu
+                sortie.append({"chemin": f"{base}/{e.name}", "version": f"{st.st_mtime_ns:x}-{st.st_size:x}", "taille": st.st_size,
+                               **({"apercu": True} if apercu else {})})
+        return sortie
+
 
 class Allege:
     """Le téléphone reçoit moins d'octets (TASK-116) : l'interface et le graphe voyagent compressés, et un fichier
@@ -782,7 +821,8 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                     donnees["categories"] = [c for c in donnees.get("categories", [])
                                              if appareils.categorie_permise(d, c.get("categorie", ""))]
                 else:
-                    donnees["evenements"] = [e for e in donnees.get("evenements", []) if _evenement_permis(d, e)]
+                    # niveau et jalons comptent tout le cerveau : un invité limité n'en saurait que ce qui lui est caché
+                    donnees = {"evenements": [e for e in donnees.get("evenements", []) if _evenement_permis(d, e)]}
                 corps = json.dumps(donnees, ensure_ascii=False).encode("utf-8")
             except (json.JSONDecodeError, AttributeError, TypeError):
                 raise HTTPException(502, "Réponse illisible")
@@ -823,8 +863,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
                 degre[x["target"]] = degre.get(x["target"], 0) + 1
             for n in g["neurones"]:
                 n["degre"] = degre.get(n["id"], 0)
-            seuils = list(cfg.data.get("visuel", {}).get("seuils_stades", [1, 10, 50, 200]))
-            g["stade"] = graphe.stade(len(g["neurones"]), seuils)
+            g["stade"] = graphe.stade(len(g["neurones"]), graphe.seuils_stades(cfg))
         g["droits_v"] = appareils.empreinte_droits(d)
         return g
 
@@ -971,9 +1010,10 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
             raise HTTPException(403, t("L’hôte ne t’a pas permis de copier ce cerveau."))
 
     @lan.get("/api/lan/manifeste", dependencies=[Depends(exiger_copie)])
-    def api_manifeste(request: Request):
+    def api_manifeste(request: Request, leger: bool = False):
         c = C()
-        return {"appareil": appareils.public(), "fichiers": reseau.manifeste(c, lambda rel: permise(request, rel))}
+        faire = reseau.manifeste_leger if leger else reseau.manifeste
+        return {"appareil": appareils.public(), "fichiers": faire(c, lambda rel: permise(request, rel))}
 
     @lan.get("/api/lan/fichier", dependencies=[Depends(exiger_copie)])
     def api_fichier(request: Request, chemin: str = Query(..., max_length=500)):

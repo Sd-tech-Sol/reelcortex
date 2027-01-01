@@ -20,7 +20,12 @@ from .fiches import lire_entete
 from .langue import marquer as _t, t as tl
 from .recherche import _liste, MOTS_VIDES, est_fiche, fiches_du_cerveau, normaliser
 
-NOMS_STADES = [_t("Cellule"), _t("Amas de neurones"), _t("Réseau"), _t("Cerveau"), _t("Cerveau mature")]  # traduits au rendu
+# Un cerveau grandit pendant des années (TASK-144). Les quatre premiers seuils sont ceux du premier jour : l'apparence du
+# cerveau en dépend et ne change pas. Après le dernier, un niveau de plus à chaque nouvelle tranche : jamais de plafond.
+SEUILS = [1, 10, 50, 200, 500, 1000, 2500, 5000, 10000, 25000]
+SEUILS_DU_DEBUT = [1, 10, 50, 200]  # écrits dans les cerveaux créés avant : ils suivent la nouvelle échelle
+NOMS_STADES = [_t("Cellule"), _t("Amas de neurones"), _t("Réseau"), _t("Jeune cerveau"), _t("Cerveau éveillé"), _t("Cerveau curieux"),
+               _t("Cerveau actif"), _t("Cerveau cultivé"), _t("Cerveau savant"), _t("Cerveau mature"), _t("Grande bibliothèque")]  # traduits au rendu
 MAX_SYNAPSES = 6
 MIN_TERMES_COMMUNS = 2
 
@@ -53,11 +58,28 @@ def couleur_region(nom: str, index: int) -> str:
     return PALETTE[h % len(PALETTE)]
 
 
+def seuils_stades(cfg: Config) -> list[int]:
+    """L'échelle du cerveau : la sienne si la personne l'a changée, sinon celle du programme."""
+    v = cfg.data.get("visuel", {}).get("seuils_stades")
+    propre = [int(s) for s in v if isinstance(s, (int, float)) and s > 0] if isinstance(v, list) else []
+    return sorted(set(propre)) if propre and propre != SEUILS_DU_DEBUT else list(SEUILS)
+
+
+def nom_stade(niveau: int) -> str:
+    return tl(NOMS_STADES[max(0, min(niveau, len(NOMS_STADES) - 1))])
+
+
 def stade(nb_fiches: int, seuils: list[int]) -> dict:
-    niveau = sum(1 for s in seuils if nb_fiches >= s)
-    niveau = min(niveau, len(NOMS_STADES) - 1)
-    prochain = next((s for s in seuils if nb_fiches < s), None)
-    return {"niveau": niveau, "nom": tl(NOMS_STADES[niveau]), "fiches": nb_fiches, "prochain_seuil": prochain}
+    niveau, depuis = 0, 0
+    for s in seuils:
+        if nb_fiches < s:
+            return {"niveau": niveau, "nom": nom_stade(niveau), "fiches": nb_fiches, "depuis": depuis, "prochain_seuil": s, "prochain_nom": nom_stade(niveau + 1)}
+        niveau, depuis = niveau + 1, s
+    tranche = seuils[-1] if seuils else 1  # au-delà de l'échelle : un niveau de plus à chaque tranche
+    tours = max(1, nb_fiches // tranche)
+    niveau += tours - 1
+    return {"niveau": niveau, "nom": nom_stade(niveau), "fiches": nb_fiches, "depuis": tours * tranche, "prochain_seuil": (tours + 1) * tranche,
+            "prochain_nom": nom_stade(niveau + 1)}
 
 
 def _termes(entete: dict) -> set[str]:
@@ -234,7 +256,7 @@ def construire(cfg: Config) -> dict:
             "fiches": compte[cat],
         })
 
-    seuils = list(cfg.data.get("visuel", {}).get("seuils_stades", [1, 10, 50, 200]))
+    seuils = seuils_stades(cfg)
     from .atlas_identite import graine
 
     return {
@@ -246,6 +268,15 @@ def construire(cfg: Config) -> dict:
         "stade": stade(len(neurones), seuils),
         "lobes": lobes.resume_graphe(cfg),
     }
+
+
+def entetes(cfg: Config):
+    """(chemin, entête) de chaque fiche, relus seulement quand la fiche a changé."""
+    for f in fiches_du_cerveau(cfg.cerveau):
+        try:
+            yield f.relative_to(cfg.cerveau).as_posix(), _memoire.entete(f)[0]
+        except OSError:
+            continue
 
 
 def preparer(cfg: Config) -> None:

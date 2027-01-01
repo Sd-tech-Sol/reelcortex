@@ -642,7 +642,8 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
 
     @app.get("/api/evolution")
     def api_evolution():
-        return {"evenements": evolution.lire(C())}
+        c = C()
+        return {"evenements": evolution.histoire(c), **evolution.bilan(c)}
 
     @app.get("/api/evenements")
     async def api_evenements(request: Request, depuis: int = Query(-1)):
@@ -650,15 +651,19 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
             cerveau = S["cfg"]
             dernier = depuis if (depuis >= 0 or cerveau is None) else len(evolution.lire(cerveau))
             dernier_travail = ouvrier.dernier
-            attente = 0
+            attente, grandi = 0, True  # à l'ouverture : un jalon franchi pendant que personne ne regardait s'annonce maintenant
             while not await request.is_disconnected():
                 if S["cfg"] is not cerveau:  # cerveau choisi ou changé : on repart de sa fin
                     cerveau = S["cfg"]
-                    dernier = len(evolution.lire(cerveau)) if cerveau else 0
+                    dernier, grandi = len(evolution.lire(cerveau)) if cerveau else 0, True
                 if cerveau is not None:
                     for e in evolution.lire(cerveau, depuis=dernier):
                         dernier = max(dernier, int(e.get("n", 0)))
+                        grandi = grandi or e.get("type") in evolution.FAIT_GRANDIR
                         yield f"id: {dernier}\nevent: evolution\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"
+                    if grandi:  # un jalon franchi s'écrit au registre et part au tour suivant, une seule fois
+                        grandi = False
+                        await asyncio.to_thread(evolution.annoncer, cerveau)
                 for e in ouvrier.evenements(dernier_travail):
                     dernier_travail = e["n"]
                     yield f"event: travail\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"

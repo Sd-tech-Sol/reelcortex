@@ -55,7 +55,8 @@ async def main():
         await pg.goto(base, wait_until="domcontentloaded")
         await pg.evaluate("navigator.serviceWorker.ready.then(() => 1)")
         await pg.reload(wait_until="domcontentloaded")  # page maintenant servie sous le service worker
-        await attendre(pg, "!!localStorage.getItem('s2b-copie-date')")
+        await pg.evaluate("S2BTelephone.choisir('leger')")  # depuis TASK-142, rien n'est copié sans un oui
+        await attendre(pg, "S2BTelephone.complete()")
         res["copie"] = await pg.evaluate("""async () => { const k = await caches.open('s2b-copie-v1'); const cles = await k.keys();
             return { fiches: cles.filter(r => r.url.includes('/api/fiche?')).length, graphe: cles.some(r => r.url.endsWith('/api/graphe')),
                      pastille: document.querySelector('#pastille-telephone span').textContent }; }""")
@@ -77,7 +78,7 @@ async def main():
         await pg.screenshot(path=str(TMP) + "/2_hors_ligne.jpg", type="jpeg", quality=80)
         await pg.click("#pastille-telephone"); await pg.wait_for_timeout(500)
         await pg.screenshot(path=str(TMP) + "/3_panneau.jpg", type="jpeg", quality=80)
-        await pg.click("#copie-telephone button.bouton:not(.vert)")
+        await pg.locator("#copie-telephone button", has_text="Fermer").click()
         # --- partage Android hors ligne
         await pg.goto(base + "partager?url=" + urllib.parse.quote("https://www.tiktok.com/@demo/video/7000000000000000043"), wait_until="domcontentloaded")
         await pg.wait_for_timeout(3000)

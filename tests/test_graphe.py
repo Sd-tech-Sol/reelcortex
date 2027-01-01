@@ -1,17 +1,40 @@
 import time
 
 from reelcortex import graphe
-from reelcortex.graphe import stade, synapses
+from reelcortex.graphe import NOMS_STADES, SEUILS, seuils_stades, stade, synapses
 
 from .aide_cerveau import cerveau_factice, fiche
 
 
 def test_stades():
-    seuils = [1, 10, 50, 200]
-    assert stade(0, seuils)["nom"] == "Cellule"
-    assert stade(1, seuils)["niveau"] == 1 and stade(1, seuils)["prochain_seuil"] == 10
-    assert stade(50, seuils)["nom"] == "Cerveau"
-    assert stade(5000, seuils) == {"niveau": 4, "nom": "Cerveau mature", "fiches": 5000, "prochain_seuil": None}
+    assert stade(0, SEUILS)["nom"] == "Cellule"
+    assert stade(1, SEUILS)["niveau"] == 1 and stade(1, SEUILS)["prochain_seuil"] == 10
+    assert stade(50, SEUILS)["nom"] == "Jeune cerveau"
+    assert stade(1214, SEUILS) == {"niveau": 6, "nom": "Cerveau actif", "fiches": 1214, "depuis": 1000, "prochain_seuil": 2500, "prochain_nom": "Cerveau cultivé"}
+
+
+def test_il_y_a_toujours_un_niveau_devant():
+    """TASK-144 : « niveau maximal » après 200 fiches n'avait pas de sens pour un cerveau de plusieurs années."""
+    avant = -1
+    for n in [0, 1, 9, 10, 49, 50, 199, 200, 499, 500, 1214, 24999, 25000, 49999, 50000, 75000, 400000]:
+        s = stade(n, SEUILS)
+        assert s["depuis"] <= n < s["prochain_seuil"] and s["niveau"] >= avant and s["nom"], s
+        avant = s["niveau"]
+    assert stade(49999, SEUILS)["niveau"] == 10 and stade(50000, SEUILS)["niveau"] == 11
+    assert len(NOMS_STADES) == len(SEUILS) + 1
+
+
+def test_les_cerveaux_d_avant_suivent_la_nouvelle_echelle(tmp_path):
+    from reelcortex.config import Config
+
+    cfg = Config.charger(tmp_path)
+    cfg.data["visuel"]["seuils_stades"] = [1, 10, 50, 200]  # écrit d'office par les versions d'avant
+    assert seuils_stades(cfg) == SEUILS
+    cfg.data["visuel"]["seuils_stades"] = [5, 20]  # choisi par la personne : respecté
+    assert seuils_stades(cfg) == [5, 20] and stade(45, [5, 20])["niveau"] == 3
+    for abime in ("oups", [], [0, -3], ["a"], None):
+        cfg.data["visuel"]["seuils_stades"] = abime
+        assert seuils_stades(cfg) == SEUILS
 
 
 def test_synapses_seuil_et_plafond():
@@ -49,7 +72,7 @@ def test_mille_fiches_rapide(tmp_path):
     debut = time.time()
     d = graphe.construire(cfg)
     duree = time.time() - debut
-    assert len(d["neurones"]) == 1000 and d["stade"]["nom"] == "Cerveau mature"
+    assert len(d["neurones"]) == 1000 and d["stade"]["nom"] == "Cerveau actif"
     assert all(sum(1 for l in d["synapses"] if n["id"] in (l["source"], l["target"])) <= 6 for n in d["neurones"][:50])
     assert duree < 10, duree
 

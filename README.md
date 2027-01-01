@@ -181,8 +181,8 @@ Atlas.
   (“tarp” finds “shelter”), typical questions and the full text. Check one box in Settings and it also searches **by
   meaning**: “get ready to meet an employer” finds your notes on job interviews. The free model (about 235 MB) is
   downloaded once and runs on your computer.
-- **A brain that grows.** It starts as a single cell and grows with every video: regions, synapses, growth stages, an
-  evolution timeline, and new neurons appearing live while videos are processed.
+- **A brain that grows, for years.** It starts as a single cell and grows with every video: there is always a next level, and
+  milestones follow what you learn (topics, depth, months of learning…). Nothing is lost when you take a break.
 - **Other views, if you want them.** Under **More**, the same notes as a 2D/3D graph of neurons or as the space Atlas (stars and planets).
 - **Screensaver.** The 3D brain, full screen, glowing with the music playing on your computer.
 - **Easy learning queue.** Paste links or drop video files, documents and Messenger exports anywhere on the page.
@@ -198,7 +198,7 @@ Atlas.
   restart; give it a topic and it suggests new videos every day, for you to approve.
 - **AI toolbox.** Prompts and skills your videos teach, kept to try and adopt; add your own by pasting them in Learn.
 - **Phone companion.** Pair your phone with a QR code; it browses, searches, sends videos and keeps a copy you can
-  read offline.
+  read and search in airplane mode.
 - **Cloud backup.** An automatic copy in your OneDrive, Google Drive, Dropbox or iCloud Drive folder, optionally
   encrypted, and restored in one step on a new computer.
 - **A second computer.** Link a laptop to your main ReelCortex: its own copy, updated every few minutes.
@@ -473,9 +473,15 @@ AI) needs a computer.
 3. Add the page to your home screen: it works like an app.
 
 From the phone you can browse and search your brain, read notes, and send videos to the computer
-(Android: the *Share* menu; iPhone: an iOS Shortcut). When the computer allows it, the phone also **keeps a copy**:
-without a connection you can still browse, open notes and search, and links you send wait on the phone until the
-computer is back. Linked devices are **off by default**, limited to your local network (or your Tailscale network)
+(Android: the *Share* menu; iPhone: an iOS Shortcut).
+
+**In airplane mode too.** Touch **No copy** at the top of the phone: ReelCortex shows how much space the copy takes,
+with one image per note or with all of them, and copies nothing until you agree. After that you can browse, open notes
+and search their full text without a connection, and links you send wait on the phone until the computer is back. For
+about 1,200 notes, expect 40 to 60 MB with one image each. The browser hides your phone's free space from us: check
+it in the phone's settings, under *Storage*.
+
+Linked devices are **off by default**, limited to your local network (or your Tailscale network)
 and to paired devices, and pairing can be revoked at any time.
 
 **A second computer** (a laptop, say) can link the same way: on its first launch, choose *I already have a

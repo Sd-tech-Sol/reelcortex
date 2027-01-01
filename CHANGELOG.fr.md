@@ -11,6 +11,28 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.31] - 2026-12-31
+
+### Ajouts
+
+- Sur le téléphone, **Chercher dans ton cerveau** est devant dès l'ouverture, au-dessus des boutons.
+- Avant de copier tes fiches sur le téléphone, ReelCortex montre la place que ça va prendre et attend ton oui. Choisis une image par fiche ou
+  toutes les images, suis l'avancement, arrête et reprends quand tu veux.
+- **Évolution** a des jalons : sujets, profondeur, mois d'apprentissage, sources, outils, cerveaux reliés, améliorations. Chacun montre où est
+  le prochain. Une pause ne fait rien perdre.
+
+### Changements
+
+- Les niveaux de ton cerveau ne s'arrêtent plus à 200 fiches : il y en a toujours un prochain. Un cerveau existant passe tout seul au bon niveau.
+
+### Corrections
+
+- **Mode avion :** le téléphone garde vraiment sa copie. Avec un gros cerveau, il abandonnait avant la réponse de l'ordinateur et affichait
+  « Copie » sans rien avoir copié : sans réseau, la recherche, les fiches et l'Atlas ne faisaient rien.
+- Sans réseau, la recherche lit le texte complet de tes fiches, et une fiche absente du téléphone le dit.
+- Appuyer sur Entrée tout de suite après un mot montre ses résultats.
+- Un 2e ordinateur attend maintenant assez longtemps la première copie d'un gros cerveau.
+
 ## [0.11.30] - 2026-12-31
 
 ### Corrections

@@ -187,8 +187,9 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
   synonymes (« bâche » trouve « tarp »), questions types et texte complet. Coche une case dans les Réglages et
   elle cherche aussi **par le sens** : « me préparer pour un employeur » trouve tes fiches sur l'entrevue d'embauche. Le
   modèle gratuit (environ 235 Mo) se télécharge une seule fois et tourne sur ton ordinateur.
-- **Un cerveau qui grandit.** Il commence par une cellule et grandit à chaque vidéo : régions, synapses, stades,
-  ligne du temps de l'évolution, et neurones qui naissent en direct pendant le traitement.
+- **Un cerveau qui grandit, pendant des années.** Il commence par une cellule et grandit à chaque vidéo : il y a toujours un
+  prochain niveau, et des jalons suivent ce que tu apprends (sujets, profondeur, mois d'apprentissage…). Une pause ne
+  fait rien perdre.
 - **D’autres vues, si tu veux.** Sous **Plus**, les mêmes fiches en graphe de neurones (2D ou 3D) ou en Atlas spatial (étoiles et planètes).
 - **Veille.** Le cerveau 3D en plein écran, qui s’illumine au son de la musique de ton ordinateur.
 - **File d'apprentissage facile.** Colle des liens ou glisse des vidéos, des documents et des exports Messenger
@@ -209,7 +210,7 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
 - **Boîte à outils IA.** Les prompts et skills que tes vidéos enseignent, gardés pour les essayer et les adopter;
   ajoute les tiens en les collant dans Apprendre.
 - **Compagnon téléphone.** Jumelle ton téléphone par code QR; il parcourt, cherche, envoie des vidéos et garde une
-  copie lisible hors ligne.
+  copie à lire et à fouiller en mode avion.
 - **Sauvegarde dans le nuage.** Une copie automatique dans ton dossier OneDrive, Google Drive, Dropbox ou iCloud
   Drive, chiffrée si tu veux, et restaurée d'un coup sur un nouvel ordinateur.
 - **Un 2e ordinateur.** Relie un portable à ton ReelCortex principal : sa propre copie, mise à jour aux quelques
@@ -489,9 +490,15 @@ Les téléphones (iPhone et Android) sont des **compagnons** d'un ordinateur de 
 3. Ajoute la page à ton écran d'accueil : elle s'utilise comme une application.
 
 Depuis le téléphone, tu parcours et cherches ton cerveau, lis tes fiches et envoies des vidéos à l'ordinateur
-(Android : menu *Partager*; iPhone : un Raccourci iOS). Quand l'ordinateur le permet, le téléphone **garde aussi une
-copie** : sans connexion, tu peux encore parcourir, ouvrir et chercher tes fiches, et les liens envoyés attendent sur
-le téléphone le retour de l'ordinateur. Les appareils reliés sont **désactivés par défaut**, limités au réseau local
+(Android : menu *Partager*; iPhone : un Raccourci iOS).
+
+**En mode avion aussi.** Touche **Pas de copie** en haut du téléphone : ReelCortex montre la place que la copie va
+prendre, avec une image par fiche ou avec toutes, et ne copie rien tant que tu n'as pas dit oui. Ensuite, sans
+connexion, tu parcours, ouvres et cherches dans le texte complet de tes fiches, et les liens envoyés attendent sur le
+téléphone le retour de l'ordinateur. Pour environ 1200 fiches, compte de 40 à 60 Mo avec une image chacune. Le
+navigateur nous cache l'espace libre du téléphone : regarde-le dans ses réglages, sous *Stockage*.
+
+Les appareils reliés sont **désactivés par défaut**, limités au réseau local
 (ou à ton réseau Tailscale) et aux appareils jumelés, et un jumelage se révoque à tout moment.
 
 **Un 2e ordinateur** (un portable, par exemple) se relie de la même façon : à son premier lancement, choisis *J'ai

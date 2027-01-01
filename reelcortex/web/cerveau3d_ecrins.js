@@ -68,8 +68,8 @@
         try { const d = await fetch('/api/boite').then((r) => r.json()); const e = d.elements || [];
           return [_t('{0} outils', e.length), _t('{0} adoptés', e.filter((x) => x.etat === 'adopte').length)]; } catch { return []; }
       } },
-    evolution: { teinte: '#6ee7a8', titre: _t('Évolution'), phrase: _t('Historique des ajouts.'),
-      chiffres: () => { const s = ((S().donnees && S().donnees()) || {}).stade; return s ? [_t('Niveau {0} : {1}', s.niveau, s.nom), s.prochain_seuil ? _t('prochain niveau à {0} fiches', s.prochain_seuil) : _t('niveau maximal')] : []; } },
+    evolution: { teinte: '#6ee7a8', titre: _t('Évolution'), phrase: _t('Niveaux, jalons et histoire.'),
+      chiffres: () => [] },  // le niveau est la première chose du panneau : pas deux fois
     mutations: { teinte: '#ff8fd0', titre: _t('Auto-amélioration'), phrase: _t('Améliorations proposées. Rien ne change sans ton accord.'), garderResume: true,
       chiffres: () => { const n = nombre('#badge-mutations'); return [n ? _t('{0} propositions', n) : _t('Aucune nouvelle proposition')]; } },
     reglages: { teinte: '#9fb4ff', titre: _t('Réglages'), phrase: _t('Tout s’enregistre dès que tu changes quelque chose.'), chiffres: () => [] },

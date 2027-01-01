@@ -144,7 +144,7 @@ def test_cerveau_jamais_eblouissant_et_leger_au_doigt():
 
 def test_copie_du_telephone_reprend_ou_elle_en_etait():
     js = lire("telephone_copie.js")
-    assert "faites % 25 === 0" in js and "await parLots(taches, () => ecrire(CLE_SHA, apres));" in js
+    assert "faites % 25 === 0" in js and "await parLots(taches, voulu, noter);" in js and "const noter = () => { ecrire(CLE_SHA, apres);" in js
     assert "await placeLibre();" in js
 
 
