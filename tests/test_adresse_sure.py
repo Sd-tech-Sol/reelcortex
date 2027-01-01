@@ -185,17 +185,24 @@ def test_le_certificat_est_refait_avant_sa_date(tmp_path, monkeypatch):
     assert AdresseSure(appareils.dossier()).demander("exemple.com") == {"ok": False, "raison": "nom"}
 
 
-def test_ce_qui_vient_de_l_ordinateur_lui_meme_ou_d_un_relais_est_refuse(tmp_path):
-    """Un relais public posé à la main (Funnel en TCP) arriverait de 127.0.0.1 avec ce nom : jamais par cette porte."""
-    d, env = _outils(tmp_path)
-    a = Appareil(tmp_path / "pc", "PC", n=3, env={**env, "S2B_LAN_HOTE": "0.0.0.0"})
-    a.ts = d
-    try:
-        _preparer(a)
-        assert _par_nom(a, "GET", "/icone.svg")[0] == 400
-        assert a.lan("GET", "/icone.svg", brut=True)[0] == 200
-    finally:
-        a.fermer()
+def test_ce_qui_vient_de_l_ordinateur_lui_meme_ou_d_un_relais_est_refuse(tmp_path, monkeypatch):
+    """Un relais public posé à la main (Funnel en TCP) arriverait de 127.0.0.1 avec ce nom : jamais par cette porte.
+    Sans ouvrir de vrai port sur toutes les adresses : chercher le nom de l'ordinateur bloque sur les Mac de GitHub."""
+    from fastapi.testclient import TestClient
+    from reelcortex.reseau_local import Reseau, creer_app_lan
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    r = Reseau(None, lambda: None)
+    monkeypatch.setattr(r.adresse, "hote", lambda: NOM)
+    lan = creer_app_lan(r)
+    demande = lambda d_ou, **h: TestClient(lan, base_url=f"https://{NOM}:8766", client=(d_ou, 5000)).get("/icone.svg", headers=h).status_code  # noqa: E731
+    assert r.hote == "0.0.0.0" and demande("100.64.0.7") == 200  # un appareil du réseau Tailscale
+    assert demande("127.0.0.1") == 400 and demande("::1") == 400
+    assert demande("203.0.113.9") == 403                         # jamais une adresse d'Internet
+    assert demande("100.64.0.7", **{"X-Forwarded-For": "203.0.113.9"}) == 403
+    r.hote = "127.0.0.1"                                         # écoute limitée à cet ordinateur (essais)
+    assert demande("127.0.0.1") == 200
 
 
 def test_une_requete_relayee_est_refusee_meme_avec_ce_nom(pc):
