@@ -42,7 +42,7 @@ from .adresse_sure import AdresseSure, situation
 from .certificats import Certificats, _ip_permise, adresses_locales, genre_adresse, lisible
 from .config import Config, identite_cerveau
 from .langue import active, t
-from .requetes import RouteSure
+from .requetes import RouteSure, SansPanne
 
 WEB = Path(__file__).parent / "web"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
@@ -1131,6 +1131,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
 
     lan.mount("/web", StaticFiles(directory=WEB), name="web")
     lan.add_middleware(Allege)
+    lan.add_middleware(SansPanne, ou="accès par Internet" if tunnel else "réseau local")  # la dernière ajoutée est celle du dehors
     return lan
 
 
@@ -1222,20 +1223,13 @@ def _qr(texte: str) -> str:
     return segno.make(texte, error="m").svg_data_uri(scale=5, border=2, dark="#000000", light="#ffffff")
 
 
-def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
-    """Ajoute au serveur LOCAL les routes de gestion des appareils et démarre le réseau local s'il est activé."""
-    from . import client_appareil as cli
-
-    from . import lobes as lobes_mod
-
-    reseau = Reseau(app, cfg)
-    app.state.reseau = reseau
+def a_la_fin(app: FastAPI, fermer: callable) -> None:
+    """Fin du programme : relais Funnel retiré, que la fin soit normale (console, fenêtre) ou un arrêt du serveur, signal compris."""
     import atexit
+    import contextlib
 
-    atexit.register(reseau.fermer_tout)  # fin normale (console, fenêtre) : relais Funnel retiré
-    try:  # arrêt du serveur (signal compris) : relais retiré avant la sortie (cycle de vie ASGI, toutes versions)
-        import contextlib
-
+    atexit.register(fermer)
+    try:  # avant la sortie (cycle de vie ASGI, toutes versions)
         ancien = app.router.lifespan_context
 
         @contextlib.asynccontextmanager
@@ -1244,11 +1238,22 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
                 try:
                     yield etat_
                 finally:
-                    await asyncio.to_thread(reseau.fermer_tout)
+                    await asyncio.to_thread(fermer)
 
         app.router.lifespan_context = cycle
     except AttributeError:  # pragma: no cover - très vieux Starlette : atexit seulement
         pass
+
+
+def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
+    """Ajoute au serveur LOCAL les routes de gestion des appareils et démarre le réseau local s'il est activé."""
+    from . import client_appareil as cli
+
+    from . import lobes as lobes_mod
+
+    reseau = Reseau(app, cfg)
+    app.state.reseau = reseau
+    a_la_fin(app, reseau.fermer_tout)
     lobes_mod.RAFRAICHIR_RESEAU = rafraichir_lobe
     r = APIRouter(prefix="/api/appareils", route_class=RouteSure)
     action = [Depends(csrf)]

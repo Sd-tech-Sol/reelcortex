@@ -19,7 +19,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from . import categories, structure
+from . import categories, structure, versions
 from .config import Config
 from .ecriture import modifier, remplacer
 from .fiches import lire_entete
@@ -160,6 +160,7 @@ def archiver(cfg: Config, ancienne: Path, remplacee_par: Path | None, index: Ind
                                 tl("> Remplacée par « {0} » ({1}). {2}", e.get('titre', remplacee_par.stem),
                                    remplacee_par.relative_to(cfg.cerveau).as_posix(), raison).rstrip()])
     dest = categories.deplacer_avec_images(ancienne, dest_dir)
+    versions.suivre(cfg, rel.as_posix(), dest.relative_to(cfg.cerveau).as_posix())
     if index is not None:
         index.retirer(rel.as_posix())
     structure.journaliser(cfg.cerveau, "archivée (doublon)", f"{ARCHIVE}/{cat}/{dest.name}", rel.as_posix())

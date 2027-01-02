@@ -1,6 +1,7 @@
 /* Partage avec les IA (TASK-108) : Réglages › 🤝 IA.
  * L'usager coche ce qu'une autre IA (Claude Desktop, Claude Code…) peut lire, et où elle peut ajouter des fiches.
  * Rien n'est coché au départ. Chaque changement est enregistré tout de suite et vaut dès la question suivante de l'IA.
+ * Les cases disent toujours vrai : un seul envoi à la fois, le dernier clic gagne, et un refus remontre le choix du serveur.
  * Seulement sur cet ordinateur : la page servie aux appareils reliés n'a pas cet onglet (et le serveur ne le relaie pas).
  * Les textes venant du serveur passent par textContent (jamais innerHTML).
  */
@@ -22,7 +23,7 @@
     return d;
   }
   async function envoyer(url, corps) {
-    const r = await fetch(url, { method: 'POST', headers: { 'X-S2B': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(corps || {}) });
+    const r = await fetch(url, { method: 'POST', keepalive: true, headers: { 'X-S2B': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(corps || {}) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.detail || `erreur ${r.status}`);
     return d;
@@ -43,7 +44,7 @@
     if (!n && !l) return _t('Rien n’est partagé : une IA connectée ne voit rien de ton cerveau.');
     const parts = [];
     if (n) parts.push(_t('{0} sujet(s) en lecture', n));
-    if (e) parts.push(_t('{0} où elle peut ajouter des fiches', e));
+    if (e) parts.push(choix.modifier ? _t('{0} où elle peut ajouter et modifier des fiches', e) : _t('{0} où elle peut ajouter des fiches', e));
     if (l) parts.push(_t('{0} cerveau(x) relié(s)', l));
     return _t('Partagé : {0}.', parts.join(', '));
   }
@@ -51,25 +52,29 @@
   function section() {
     const s = elt('section', 'reglage bloc-partage-ia');
     s.append(elt('h2', 'sous-titre', _t('Partage avec les IA')),
-      elt('p', 'pia-intro', _t('Une autre IA (Claude sur ton ordinateur, Claude Code…) peut chercher dans ton cerveau avant d’aller ailleurs, et y ajouter des fiches au bon format. Elle ne voit que ce que tu coches ici. Rien n’est coché au départ, et décocher coupe l’accès tout de suite.')));
+      elt('p', 'pia-intro', _t('Une autre IA (Claude, ChatGPT…) peut chercher dans ton cerveau avant d’aller ailleurs, et y ajouter des fiches au bon format. Elle ne voit que ce que tu coches ici. Rien n’est coché au départ, et décocher coupe l’accès tout de suite.')));
     const etat = elt('p', 'pia-etat');
     const corps = elt('div', 'pia-corps');
     const brancher = elt('div', 'pia-brancher');
     s.append(etat, corps, brancher);
-    let choix = null, minuteur = null, numero = 0;
+    let choix = null, marque = '', voulu = 0, fait = 0, enCours = false;
 
-    const enregistrer = () => {
-      clearTimeout(minuteur);
-      etat.textContent = resume(choix);
-      minuteur = setTimeout(async () => {
-        try {
-          const envoi = ++numero;
-          const r = await envoyer('/api/partage_ia', choix);
-          if (envoi === numero) { choix = r.choix; etat.textContent = resume(choix); }  // pas d'écrasement d'un clic plus récent
-          toast(_t('Partage enregistré'), VERT);
-        } catch (err) { toast(_t('Partage non enregistré : {0}', err.message), ROUGE); }
-      }, 400);
-    };
+    const enregistrer = () => { voulu += 1; etat.textContent = _t('J’enregistre…'); if (!enCours) pousser(); };
+    async function pousser() {
+      enCours = true;
+      try {
+        while (fait !== voulu) {
+          const envoi = voulu, r = await envoyer('/api/partage_ia', { ...choix, marque });
+          marque = r.marque; fait = envoi;
+          if (envoi === voulu) { choix = r.choix; etat.textContent = resume(choix); toast(_t('Partage enregistré'), VERT); }
+        }
+      } catch (err) {
+        toast(_t('Partage non enregistré : {0}', err.message), ROUGE);
+        fait = voulu;
+        await charger();
+      } finally { enCours = false; }
+      if (fait !== voulu) pousser();
+    }
 
     function dessinerSujets(sujets) {
       const bloc = elt('div', 'pia-bloc');
@@ -84,7 +89,7 @@
         const nom = elt('span', 'pia-nom'); nom.append(elt('b', '', nomCat(sj.nom)), elt('small', '', ' ' + _t('{0} fiche(s)', sj.fiches)));
         if (sj.description) nom.title = sj.description;
         const [lLire, xLire] = case_(choix.categories.includes(sj.nom), _t('Lire'));
-        const [lAj, xAj] = case_(choix.ecriture.includes(sj.nom), _t('Ajouter'), _t('Elle crée seulement des fiches neuves, marquées « ajoutée par » son nom. Elle ne modifie et n’efface jamais rien.'));
+        const [lAj, xAj] = case_(choix.ecriture.includes(sj.nom), _t('Ajouter'), _t('Elle crée des fiches neuves, marquées « ajoutée par » son nom.'));
         const maj = () => { xAj.disabled = !xLire.checked; lAj.classList.toggle('pia-inactif', !xLire.checked); ligne.classList.toggle('pia-oui', xLire.checked); };
         xLire.addEventListener('change', () => {
           choix.categories = choix.categories.filter((c) => c !== sj.nom);
@@ -101,6 +106,10 @@
         ligne.append(nom, lLire, lAj); table.appendChild(ligne);
       });
       bloc.appendChild(table);
+      const [lMod, xMod] = case_(choix.modifier, _t('Elle peut aussi modifier les fiches des sujets cochés « Ajouter », quand je le demande'));
+      lMod.classList.add('pia-modifier');
+      xMod.addEventListener('change', () => { choix.modifier = xMod.checked; enregistrer(); });
+      bloc.append(lMod, elt('p', 'pia-note', _t('L’ancienne version est toujours gardée : tu reviens en arrière au bas de la fiche. Une IA ne peut jamais effacer une fiche.')));
       return bloc;
     }
 
@@ -168,18 +177,19 @@
       const l = elt('div', 'appareils-copie'); const c = elt('code', '', d.claude_code);
       const bc = elt('button', 'bouton petit', _t('Copier')); bc.type = 'button'; bc.addEventListener('click', () => copier(d.claude_code));
       l.append(c, bc); code.appendChild(l);
-      const plus = elt('p', 'pia-note', _t('Claude sur le Web ou le téléphone, et ChatGPT : ils passent par Internet. Ça viendra ensuite, avec un mot de passe, et seulement après ton accord.'));
-      brancher.replaceChildren(...z, carte, code, plus);
+      brancher.replaceChildren(...z, window.S2BMesIA.carte(() => choix), carte, code);
     }
 
-    (async () => {
+    async function charger() {
       let d;
-      try { d = await lire('/api/partage_ia'); } catch (err) { corps.replaceChildren(elt('p', 'resultat-test ko', err.message)); return; }
-      choix = { categories: [...d.choix.categories], ecriture: [...d.choix.ecriture], lobes: { ...d.choix.lobes } };
+      try { d = await lire('/api/partage_ia'); } catch (err) { etat.textContent = ''; corps.replaceChildren(elt('p', 'resultat-test ko', err.message)); return; }
+      marque = d.marque;
+      choix = { categories: [...d.choix.categories], ecriture: [...d.choix.ecriture], lobes: { ...d.choix.lobes }, modifier: !!d.choix.modifier };
       etat.textContent = resume(choix);
       corps.replaceChildren(dessinerSujets(d.sujets), dessinerLobes(d.lobes));
-      dessinerBrancher(d);
-    })();
+      if (!brancher.childElementCount) dessinerBrancher(d);
+    }
+    charger();
     return s;
   }
 

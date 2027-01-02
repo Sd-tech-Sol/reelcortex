@@ -57,7 +57,7 @@ def test_recherche_limitee_aux_sujets_partages(cerveau):
 def test_reglage_nettoye(cerveau):
     cfg, a, b = cerveau
     p = partage_ia.regler(cfg, categories=[a, "../secret", "inexistant"], ecriture=[a, b], lobes_partages={"zzz": ["*"]})
-    assert p == {"categories": [a], "ecriture": [a], "lobes": {}}  # écriture ⊆ lecture; lobe inconnu retiré
+    assert p == {"categories": [a], "ecriture": [a], "lobes": {}, "modifier": False}  # écriture ⊆ lecture; lobe inconnu retiré
 
 
 def test_chemins_hors_partage_refuses(cerveau):
@@ -139,7 +139,7 @@ def test_mcp_protocole(cerveau):
     assert par_id[1]["result"]["protocolVersion"] == "2025-06-18"
     assert par_id[1]["result"]["serverInfo"]["name"] == "reelcortex"
     noms = [t["name"] for t in par_id[2]["result"]["tools"]]
-    assert noms == ["cerveau_partage", "cerveau_chercher", "cerveau_lire", "cerveau_ajouter_fiche"]
+    assert noms == ["cerveau_partage", "cerveau_chercher", "cerveau_lire", "cerveau_ajouter_fiche", "cerveau_modifier_fiche"]
     trouve = par_id[3]["result"]["structuredContent"]["resultats"]
     assert [x["sujet"] for x in trouve] == [a]
     assert par_id[4]["result"]["isError"] is True
@@ -177,7 +177,7 @@ def test_api_partage(cerveau):
     assert "mcp" in d["claude_code"]
     assert c.post("/api/partage_ia", json={"categories": [a]}).status_code == 403  # sans en-tête anti-CSRF
     r = c.post("/api/partage_ia", json={"categories": [a], "ecriture": [a, b]}, headers=H)
-    assert r.json()["choix"] == {"categories": [a], "ecriture": [a], "lobes": {}}
+    assert r.json()["choix"] == {"categories": [a], "ecriture": [a], "lobes": {}, "modifier": False}
     assert c.post("/api/partage_ia", json={"categories": "tout"}, headers=H).status_code == 400
 
 

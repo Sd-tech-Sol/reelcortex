@@ -160,6 +160,16 @@ a.fiche-source-lien:hover { color: var(--accent); }
 .fiche-source-details { flex-basis: 100%; color: var(--texte-doux); font-size: 13px; }
 /* fiches liées (TASK-120) : au bas de la fiche, un bouton par fiche voisine */
 .fiche-liees:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 26px 0 8px; padding-top: 18px; border-top: 1px solid var(--bord); }
+.fiche-versions { margin: 20px 0 8px; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 12px; }
+.fiche-versions summary { cursor: pointer; font-weight: 600; }
+.fiche-version { padding: 10px 0; border-top: 1px solid var(--bord); }
+.fiche-versions summary + div .fiche-version:first-child { margin-top: 10px; }
+.fiche-version-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.fiche-version-tete span { flex: 1 1 14em; }
+.fiche-version-origine { display: inline-block; padding: 0 8px; border: 1px solid #7fe3b4; border-radius: 999px; font-size: 12px; font-weight: 600; color: #7fe3b4; }
+.fiche-version-diff { margin-top: 8px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.fiche-version-diff .moins { color: #ff9c9c; }
+.fiche-version-diff .plus { color: #7fe3b4; }
 .fiche-liees h3 { margin: 0 0 4px; font-size: 1rem; }
 .fiche-liee { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 10px 12px; text-align: left;
   color: var(--texte); background: transparent; border: 1px solid var(--bord); border-radius: 10px; cursor: pointer; }

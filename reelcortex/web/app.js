@@ -1508,7 +1508,7 @@
     const region = etat.donnees.regions.find((r) => r.nom === n.categorie);
     $('#fiche-categorie').replaceChildren(point, region ? region.libelle : n.categorie);
     $('#fiche-titre').textContent = n.titre || chemin; $('#fiche-resume').textContent = n.resume || '';
-    afficherSource({}); afficherLiees(null);
+    afficherSource({}); afficherLiees(null); if (window.S2BVersions) window.S2BVersions.afficher(null);
     $('#fiche-contenu').replaceChildren(elt('p', 'petit-texte fiche-attente', _t('Ouverture de la fiche…')));
     $('#btn-ouvrir-document').hidden = $('#btn-copier-chemin').hidden = true;
     etat.ouvert = null; $('#panneau-fiche').scrollTop = 0; basculerPanneau('panneau-fiche', true);
@@ -1559,6 +1559,7 @@
     });
     encadres(c);
     afficherLiees(chemin);
+    if (window.S2BVersions) window.S2BVersions.afficher(chemin, d);
     $('#panneau-fiche').scrollTop = deja ? haut : 0;  // remise à jour pendant la lecture : on garde sa place
     basculerPanneau('panneau-fiche', true);
     majNavResultats();

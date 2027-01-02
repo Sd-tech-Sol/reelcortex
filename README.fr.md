@@ -106,8 +106,18 @@ Dans Réglages › 🤝 IA, coche ce qu'une autre IA peut voir : sujet par sujet
 **Ajouter**), et tes cerveaux reliés en entier ou dossier par dossier. Rien n'est coché au départ. Clique ensuite
 **Brancher à Claude Desktop**, ou copie la commande affichée pour Claude Code. Claude peut alors chercher dans ton
 cerveau avant d'aller ailleurs, lire ce que tu as partagé, et ajouter des fiches neuves au modèle de ReelCortex,
-marquées de son nom. Il ne modifie et n'efface jamais une fiche, et décocher coupe l'accès tout de suite. Le
-connecteur tourne seulement sur ton ordinateur (`s2b mcp`) : rien n'est ouvert sur le réseau.
+marquées de son nom. Décocher coupe l'accès tout de suite. Ce connecteur tourne seulement sur ton ordinateur
+(`s2b mcp`) : rien n'est ouvert sur le réseau.
+
+Une case de plus lui permet de **modifier** des fiches quand tu le demandes, dans les sujets que tu as ouverts à l'ajout.
+L'ancienne version est toujours gardée : ouvre la fiche, regarde en bas, compare, et remets-la. Une IA ne peut jamais
+effacer une fiche.
+
+**Claude sur le Web et au téléphone, ou ChatGPT :** la même page peut ouvrir un accès à distance, fermé au départ. Il passe
+par [Tailscale](https://tailscale.com) Funnel (gratuit), qui donne une adresse sûre à ton ordinateur. Colle cette adresse
+dans ton IA, puis écris le code affiché sur ton ordinateur : sans lui, connaître l'adresse ne sert à rien. Ton IA voit
+seulement les sujets cochés; tu peux la retirer, ou tout fermer, à tout moment. Ton ordinateur doit être allumé, et les
+fiches qu'une IA lit passent par les serveurs de son fabricant. Ce que ChatGPT peut modifier dépend de ton forfait ChatGPT.
 
 ## Du lien à la fiche
 

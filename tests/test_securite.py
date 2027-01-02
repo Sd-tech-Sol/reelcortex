@@ -16,7 +16,7 @@ from .aide_cerveau import cerveau_factice
 
 H = {"X-S2B": "1", "Content-Type": "application/json"}
 # Actions qui ouvrent une fenêtre, un programme ou le réseau, ou qui ferment ReelCortex : jamais appelées avec un corps, même brisé, dans un test.
-SANS_ESSAI = ("parcourir", "/maj", "agent", "ollama", "montrer", "claude_desktop", "skill", "internet", "projets", "modeles", "quitter", "dictee")
+SANS_ESSAI = ("parcourir", "/maj", "agent", "ollama", "montrer", "claude_desktop", "skill", "internet", "projets", "modeles", "quitter", "dictee", "mes_ia/ouvrir", "mes_ia/fermer")
 
 
 def _routes(app, methode):

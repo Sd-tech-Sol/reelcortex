@@ -11,6 +11,23 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.37] - 2027-01-01
+
+### Added
+
+- **Your brain in Claude on the web and on your phone, and in ChatGPT.** In Settings → AI, open remote access, paste the address in your AI and type the code
+  shown on your computer. Closed at first; your AI only sees the topics you ticked, and you can remove it at any time. Needs Tailscale (free).
+- **An AI can edit a note when you ask**, if you tick it. The previous version is always kept: compare and put it back at the bottom of the note.
+
+### Fixed
+
+- **Settings → AI: every click now counts.** Unticking a topic while the previous change was still being saved could be lost: the box looked empty, but the AI
+  could still read. Now the last click always wins, and if saving fails the boxes show the real choice again.
+- **Your linked devices are safer.** If their settings file was briefly locked by another program, ReelCortex could start over with an empty one. It now waits,
+  and never overwrites what it could not read.
+- Connections cut in the middle no longer grow the program log without end, and that log now has a maximum size.
+- On a phone, a scrolled panel no longer slides sideways.
+
 ## [0.11.36] - 2027-01-01
 
 ### Fixed

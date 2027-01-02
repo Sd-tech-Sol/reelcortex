@@ -201,7 +201,7 @@ body.cerveau3d-ouvert .c3d-plus.c3d-ecrin .c3d-plus-item:hover, body.cerveau3d-o
 /* ---------- téléphone : la vitre prend l'écran au-dessus de la barre d'options ---------- */
 @media (max-width: 760px) {
   body.cerveau3d-ouvert { --ecrin-haut: calc(env(safe-area-inset-top) + 62px); --ecrin-bas: calc(env(safe-area-inset-bottom) + 96px); --ecrin-l: calc(100vw - 16px); }
-  body.cerveau3d-ouvert :is(.panneau.c3d-ecrin, .ecrin-galerie:not([hidden]), .c3d-plus.c3d-ecrin:not([hidden])) { padding: 24px 18px 22px; border-radius: 16px; }
+  body.cerveau3d-ouvert :is(.panneau.c3d-ecrin, .ecrin-galerie:not([hidden]), .c3d-plus.c3d-ecrin:not([hidden])) { --cote-panneau: 18px; padding: 24px 18px 22px; border-radius: 16px; }
   body.cerveau3d-ouvert .assistant-boite.c3d-ecrin { padding: 24px 18px 22px; }
   body.cerveau3d-ouvert .assistant.ecrin-fond { padding-left: 8px; padding-right: 8px; }
   body.cerveau3d-ouvert .c3d-ecrin > .ecrin-tete { grid-template-columns: 54px 1fr; gap: 14px; margin-right: 46px; margin-bottom: 20px; }

@@ -275,7 +275,7 @@ def test_funnel_lu_et_commandes():
     assert acces_distant.port_443("", HOTE) is None
     # un service privé sur un autre chemin du 443 : vu comme occupant le port
     p = acces_distant.port_443(json.dumps({"Web": {f"{HOTE}:443": {"Handlers": {"/prive": {"Proxy": "http://127.0.0.1:9"}}}}}), HOTE)
-    assert p == {"racine": "", "autres": ["/prive"], "tcp_etranger": False, "public": False}
+    assert p == {"racine": "", "autres": ["/prive"], "tcp_etranger": False, "public": False, "ailleurs": False}
     c = acces_distant.commandes(8768)
     assert c["activer"] == "tailscale funnel --bg http://127.0.0.1:8768"
 
@@ -356,7 +356,7 @@ def test_cycle_de_vie_du_relais_funnel(tmp_path):
     trace, relais = d / "trace.log", d / "relais"
     pt = _port()
     a = Appareil(tmp_path / "A", "PC-A", n=4, env={"S2B_PORT_TUNNEL": str(pt), "FAUX_TS": str(d),
-                                                    "PATH": f"{outils}{os.pathsep}{os.environ['PATH']}"})
+                                                    "S2B_TAILSCALE": str(faux)})
     ferme = False
     try:
         assert a.local("POST", "/api/appareils/internet", {"funnel": "activer"})[0] == 409   # porte fermée

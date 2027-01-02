@@ -5,27 +5,31 @@ Règles :
   certains de leurs dossiers) qu'une IA peut voir. Ce qui n'est pas coché n'existe pas pour elle : la recherche ne
   le trouve pas, la lecture le refuse, la liste ne le nomme pas.
 - **L'écriture est à part** : sujet par sujet, et seulement des fiches NEUVES, au modèle de fiche de ReelCortex
-  (titre, résumé, contenu, mots-clés…), marquées « ajoutée par <IA> ». Une IA ne modifie ni n'efface jamais rien.
-  Un lobe n'est jamais écrit (règle d'or des lobes).
+  (titre, résumé, contenu, mots-clés…), marquées « ajoutée par <IA> ». Un lobe n'est jamais écrit (règle d'or des lobes).
+- **Modifier est un deuxième oui** (TASK-145), pour les sujets ouverts à l'écriture : l'ancienne version est gardée et l'usager
+  peut revenir en arrière. Une IA n'efface jamais une fiche.
 - Le choix vit dans le cerveau : `.s2b/partage_ia.json`. Un fichier abîmé vaut « rien de partagé ».
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
+import threading
 from datetime import date
 from pathlib import Path
 
 from .ecriture import creer_si_libre, noms
-from . import lecture_images, lobes, recherche_ia
-from .config import Config
-from .fiches import lire_entete, slug
+from . import ecriture, lecture_images, lobes, recherche_ia
+from .config import Config, identite_cerveau
+from .fiches import _place_neuve, _yaml, decouper_entete, lire_entete, slug
 from .langue import t
 from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau, normaliser, separer_transcription
 
 FICHIER = "partage_ia.json"
-VIDE = {"categories": [], "ecriture": [], "lobes": {}}
+_verrou = threading.RLock()
+VIDE = {"categories": [], "ecriture": [], "lobes": {}, "modifier": False}
 AVIS_IMAGE = ("Texte lu par reconnaissance dans une image : il peut contenir des erreurs. Vérifie l'original avant de citer "
               "une date, un montant ou un nom.")
 TOUT = "*"   # dans « lobes » : le lobe entier
@@ -49,8 +53,15 @@ def _fichier(cfg: Config) -> Path:
 
 def lire(cfg: Config) -> dict:
     try:
-        d = json.loads(_fichier(cfg).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return _choix(cfg)
+    except OSError:  # illisible à l'instant : rien n'est partagé, plutôt que trop
+        return json.loads(json.dumps(VIDE))
+
+
+def _choix(cfg: Config) -> dict:
+    try:
+        d = json.loads(ecriture.lire_ou_rien(_fichier(cfg)) or b"{}")
+    except ValueError:
         return json.loads(json.dumps(VIDE))
     if not isinstance(d, dict):
         return json.loads(json.dumps(VIDE))
@@ -63,27 +74,47 @@ def lire(cfg: Config) -> dict:
             propres = sorted({str(x).strip("/") for x in dossiers if isinstance(x, str) and str(x).strip("/")})
             if propres:
                 lb[ident] = [TOUT] if TOUT in propres else propres
-    return {"categories": cats, "ecriture": ecr, "lobes": lb}
+    return {"categories": cats, "ecriture": ecr, "lobes": lb, "modifier": d.get("modifier") is True}
 
 
-def regler(cfg: Config, categories=None, ecriture=None, lobes_partages=None) -> dict:
+class Depasse(Refus):
+    """Le choix a changé depuis que cet écran l'a lu : rien n'est enregistré."""
+
+
+def marque(cfg: Config) -> str:
+    """Change avec le choix et avec le cerveau ouvert : un écran resté ouvert ne recoche pas ce qui a été décoché ailleurs."""
+    try:
+        contenu = _fichier(cfg).read_bytes()
+    except OSError:
+        contenu = b""
+    return hashlib.sha256(identite_cerveau(cfg.cerveau).encode() + b"\0" + contenu).hexdigest()[:20]
+
+
+def regler(cfg: Config, categories=None, ecriture=None, lobes_partages=None, modifier=None, vu: str | None = None) -> dict:
     """Remplace le choix (seulement les champs donnés). Ce qui est inconnu est ignoré, jamais ajouté."""
-    d = lire(cfg)
+    with _verrou:
+        if vu is not None and vu != marque(cfg):
+            raise Depasse(t("Ce choix a changé dans une autre fenêtre. Voici le vrai : recommence si tu veux le changer."))
+        return _regler(cfg, categories, ecriture, lobes_partages, modifier)
+
+
+def _regler(cfg: Config, categories, ecrire, lobes_partages, modifier) -> dict:
+    d = _choix(cfg)  # illisible : une erreur, jamais un choix vide réécrit par-dessus le vrai
     if categories is not None:
         d["categories"] = [c for c in categories if c in cfg.categories]
-    if ecriture is not None:
-        d["ecriture"] = list(ecriture)
+    if ecrire is not None:
+        d["ecriture"] = list(ecrire)
     if lobes_partages is not None:
         prives = [l["nom"] for l in lobes.lister(cfg) if lobes_partages.get(l["id"]) and not l.get("ia_peut_lire", True)]
         if prives:
             raise Refus(t("« {0} » est réglé « local seulement ». Change d'abord ce choix dans Réglages › Cerveaux.", prives[0]))
         d["lobes"] = dict(lobes_partages)
+    if modifier is not None:
+        d["modifier"] = modifier is True
     d["ecriture"] = [c for c in d["ecriture"] if c in d["categories"]]  # écrire suppose lire
     f = _fichier(cfg)
     f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-    tmp.replace(f)
+    ecriture.remplacer(f, json.dumps(d, ensure_ascii=False, indent=1))
     return lire(cfg)
 
 
@@ -101,9 +132,10 @@ def _lobe_permis(p: dict, ident: str, chemin: str) -> bool:
 
 
 # ------------------------------------------------------------------ ce que l'IA peut faire
-def apercu(cfg: Config) -> dict:
+# `p` : le choix à respecter. Par défaut, celui de l'usager; une IA à distance en voit parfois moins (`mes_ia.partage`).
+def apercu(cfg: Config, p: dict | None = None) -> dict:
     """Ce qui est partagé : sujets (avec le nombre de fiches) et lobes; rien d'autre n'est nommé."""
-    p = lire(cfg)
+    p = p or lire(cfg)
     compte: dict[str, int] = {}
     if p["categories"]:
         for f in fiches_du_cerveau(cfg.cerveau):
@@ -119,6 +151,7 @@ def apercu(cfg: Config) -> dict:
                        "dossiers": "tout" if TOUT in p["lobes"][l["id"]] else p["lobes"][l["id"]]})
     return {"cerveau": cfg.cerveau.name if sujets else "", "sujets": sujets, "lobes": lb,
             "ecriture_possible": [c for c in p["ecriture"]],
+            "modification_possible": [c for c in p["ecriture"] if p["modifier"]],
             "modele_de_fiche": modele()}
 
 
@@ -154,9 +187,9 @@ def _cible(cfg: Config, p: dict, dans: str) -> tuple[list[str], list[str]]:
     raise Refus(f"« {dans[:80]} » n'est pas partagé ou n'existe pas. Possible : {', '.join(noms) or 'rien de partagé'}")
 
 
-def rechercher(cfg: Config, requete: str, n: int = 10, dans: str = "") -> dict:
+def rechercher(cfg: Config, requete: str, n: int = 10, dans: str = "", p: dict | None = None) -> dict:
     """Résultats et compte par cerveau, seulement dans ce qui est partagé (et dans « dans », s'il est donné)."""
-    p = lire(cfg)
+    p = p or lire(cfg)
     if rien_de_partage(p):
         return {"resultats": [], "trouves": []}
     cats, ids = _cible(cfg, p, dans) if dans.strip() else (p["categories"], list(p["lobes"]))
@@ -186,23 +219,51 @@ def _page(texte: str, debut: int, maximum: int) -> dict:
     return {"contenu": texte[debut:fin], "tronque": len(texte) > fin, **({"suite": fin} if len(texte) > fin else {})}
 
 
-def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000, debut: int = 0) -> dict:
-    p = lire(cfg)
+def _fiche_partagee(cfg: Config, p: dict, ident: str) -> Path:
+    rel = ident[len("fiche:"):]
+    parties = Path(rel).parts
+    if not parties or parties[0] not in p["categories"] or ".." in parties or Path(rel).is_absolute():
+        raise Refus("cette fiche n'est pas partagée")
+    f = cfg.cerveau / rel
+    if not _fiche_valide(cfg.cerveau, f) or not _nom_exact(cfg.cerveau, rel):
+        raise Refus("fiche introuvable : donne l'id exact rendu par la recherche")
+    return f
+
+
+def _nom_exact(cerveau: Path, rel: str) -> bool:
+    """Windows et macOS ouvrent « Fiche.md » quand le fichier s'appelle « fiche.md » : la même fiche aurait deux noms, donc deux
+    places dans la recherche et deux listes de versions."""
+    ici = cerveau
+    for partie in rel.split("/"):
+        if partie not in os.listdir(ici):
+            return False
+        ici = ici / partie
+    return True
+
+
+def _modifiable(p: dict, sujet: str, entete: dict) -> bool:
+    """Un outil ou un prompt de la boîte à outils est suivi par d'autres IA : il ne se change pas à distance."""
+    return p["modifier"] and sujet in p["ecriture"] and entete.get("type") != "element_ia"
+
+
+def _version(contenu: bytes) -> str:
+    return hashlib.sha256(contenu).hexdigest()[:16]
+
+
+def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000, debut: int = 0, p: dict | None = None) -> dict:
+    p = p or lire(cfg)
     debut = max(0, int(debut or 0))
     if not isinstance(ident, str) or len(ident) > 1100:
         raise Refus("identifiant invalide")
     if ident.startswith("fiche:"):
-        rel = ident[len("fiche:"):]
-        parties = Path(rel).parts
-        if not parties or parties[0] not in p["categories"] or ".." in parties or Path(rel).is_absolute():
-            raise Refus("cette fiche n'est pas partagée")
-        f = cfg.cerveau / rel
-        if not _fiche_valide(cfg.cerveau, f):
-            raise Refus("fiche introuvable")
-        e, corps = lire_entete(f)
+        f = _fiche_partagee(cfg, p, ident)
+        brut = f.read_bytes()
+        e, corps = decouper_entete(brut.decode("utf-8", errors="replace").replace("\r\n", "\n"))
+        sujet = f.relative_to(cfg.cerveau).parts[0]
         corps = separer_transcription(corps)[0]  # la transcription brute n'est jamais donnée
-        return {"id": ident, "titre": e.get("titre", f.stem), "sujet": parties[0], "resume": e.get("resume", ""),
+        return {"id": ident, "titre": e.get("titre", f.stem), "sujet": sujet, "resume": e.get("resume", ""),
                 "mots_cles": e.get("mots_cles", []), "source": e.get("source", ""), "date_ajout": e.get("date_ajout", ""),
+                "version": _version(brut), "modifiable": _modifiable(p, sujet, e),
                 **_page(corps.strip(), debut, max_caracteres)}
     if ident.startswith("lobe:"):
         _, lid, chemin = (ident.split(":", 2) + ["", ""])[:3]
@@ -217,47 +278,130 @@ def lire_element(cfg: Config, ident: str, max_caracteres: int = 40_000, debut: i
     raise Refus("identifiant inconnu : utilise un « id » rendu par la recherche")
 
 
-def ajouter_fiche(cfg: Config, champs: dict, auteur: str) -> dict:
+def _sans_html(texte: str) -> str:
+    """Ni HTML ni script dans une fiche écrite par une IA, peu importe la longueur de la balise. Ce qui reste d'une balise mal
+    formée n'en est plus une : « <a » devient « < a »."""
+    return re.sub(r"<(?=[A-Za-z/!?])", "< ", re.sub(r"<[A-Za-z/!?][^<>]*>", "", texte))
+
+
+def _auteur(nom: str) -> str:
+    return re.sub(r"[^\w .()-]", "", str(nom or "une IA"))[:60] or "une IA"
+
+
+def _texte_du_modele(champs: dict, cle: str) -> str:
+    v = champs.get(cle)
+    v = "" if v is None else str(v).strip()
+    a, b = MODELE[cle]
+    if not a <= len(v) <= b:
+        raise Refus(f"« {cle} » doit faire entre {a} et {b} caractères (il en a {len(v)})")
+    return v
+
+
+def _liste_du_modele(champs: dict, cle: str) -> list[str]:
+    v = champs.get(cle) or []
+    if isinstance(v, str):
+        v = [x.strip() for x in v.split(",")]
+    if not isinstance(v, list):
+        raise Refus(f"« {cle} » doit être une liste")
+    v = [str(x).strip()[:120] for x in v if str(x).strip()]
+    a, b = MODELE[cle]
+    if not a <= len(v) <= b:
+        raise Refus(f"« {cle} » doit contenir entre {a} et {b} éléments (il en a {len(v)})")
+    return v
+
+
+def modifier_fiche(cfg: Config, champs: dict, auteur: str, p: dict | None = None) -> dict:
+    """Change une partie d'une fiche, dans un sujet où l'usager le permet. L'ancienne version est gardée (`versions`).
+
+    Le texte à remplacer est donné mot pour mot, et `version` est celle de la dernière lecture : une fiche changée entre-temps
+    n'est pas touchée. La transcription brute n'est ni donnée ni changée."""
+    from . import evolution, versions
+
+    p = p or lire(cfg)
+    ident = champs.get("id")
+    if not isinstance(ident, str) or not ident.startswith("fiche:") or len(ident) > 1100:
+        raise Refus("seule une fiche du cerveau peut être modifiée : donne l'id rendu par la recherche")
+    f = _fiche_partagee(cfg, p, ident)
+    rel = f.relative_to(cfg.cerveau).as_posix()
+    avant = f.read_bytes()
+    try:
+        texte = avant.decode("utf-8").replace("\r\n", "\n")
+    except UnicodeDecodeError:
+        raise Refus("cette fiche n'est pas lisible au complet : elle n'est pas modifiée")
+    e, corps = decouper_entete(texte)
+    if not _modifiable(p, rel.split("/")[0], e) or not e:
+        raise Refus("l'usager n'a pas permis de modifier cette fiche (ReelCortex, Réglages › IA)")
+    if str(champs.get("version") or "") != _version(avant):
+        raise Refus("la fiche a changé depuis ta lecture, ou « version » manque : relis-la avec cerveau_lire, puis recommence")
+
+    marque = "\0transcription\0"
+    brute = separer_transcription(corps)[1]
+    visible = corps.replace(brute, marque, 1) if brute else corps
+    remplacements = champs.get("remplacements") or []
+    if not isinstance(remplacements, list) or len(remplacements) > 30 or not all(isinstance(r, dict) for r in remplacements):
+        raise Refus("« remplacements » doit être une liste d'au plus 30 paires {ancien, nouveau}")
+    for r in remplacements:
+        ancien, nouveau = str(r.get("ancien") or "").replace("\r\n", "\n"), _sans_html(str(r.get("nouveau") or ""))
+        n = visible.count(ancien) if ancien.strip() and "\0" not in ancien else 0
+        if n != 1:
+            raise Refus(f"« ancien » doit se trouver une seule fois dans la fiche, mot pour mot (trouvé {n} fois) : {ancien[:80]}")
+        visible = visible.replace(ancien, nouveau.replace("\0", ""))
+    ajout = _sans_html(str(champs.get("ajouter") or "")).replace("\0", "").strip()
+    if ajout:
+        place = visible.rfind("\n---\n")  # avant la ligne de la source
+        place = place if place >= 0 else visible.find(marque) if brute else len(visible)
+        visible = f"{visible[:place].rstrip()}\n\n{ajout}\n{visible[place:]}"
+    neufs = {}
+    for cle in ("titre", "resume"):
+        if champs.get(cle) is not None:
+            neufs[cle] = " ".join(_sans_html(_texte_du_modele(champs, cle)).split())
+            vieux, tete = str(e.get(cle) or ""), "# " if cle == "titre" else "> "
+            if vieux and visible.count(f"\n{tete}{vieux}\n") == 1:
+                visible = visible.replace(f"\n{tete}{vieux}\n", f"\n{tete}{neufs[cle]}\n")
+    for cle, champ in (("mots_cles", "mots_cles"), ("questions", "questions"), ("synonymes", "aliases")):
+        if champs.get(cle) is not None:
+            neufs[champ] = _liste_du_modele(champs, cle)
+    if len(visible) > 2 * MODELE["contenu_markdown"][1]:
+        raise Refus("la fiche deviendrait trop longue")
+    corps_neuf = visible.replace(marque, brute, 1) if brute else visible
+    if corps_neuf == corps and all(e.get(k) == v for k, v in neufs.items()):
+        raise Refus("rien ne change dans cette fiche")
+    par = _auteur(auteur)
+    entete = {**e, **neufs, "modifie_par": par, "modifie_le": date.today().isoformat()}
+    neuf = "\n".join(["---"] + [f"{k}: {_yaml(v)}" for k, v in entete.items()] + ["---"]) + corps_neuf
+    if not versions.remplacer(cfg, rel, neuf, avant, par):
+        raise Refus("la fiche a changé à l'instant : relis-la avec cerveau_lire, puis recommence")
+    idx = Index(cfg.interne / "index.sqlite")
+    try:
+        idx.ajouter(cfg.cerveau, f)
+    finally:
+        idx.db.close()
+    evolution.evenement(cfg, "ia_modifie", texte=t("{0} a modifié « {1} »", par, entete.get("titre") or f.stem), chemin=rel)
+    return {"id": ident, "titre": entete.get("titre") or f.stem, "version": _version(f.read_bytes()),
+            "ancienne_version": "gardée : l'usager peut revenir en arrière depuis la fiche"}
+
+
+def ajouter_fiche(cfg: Config, champs: dict, auteur: str, p: dict | None = None) -> dict:
     """Écrit une fiche NEUVE au modèle de ReelCortex, dans un sujet ouvert à l'écriture. Rend son id."""
-    p = lire(cfg)
+    p = p or lire(cfg)
     sujet = str(champs.get("sujet") or "").strip()
     if sujet not in p["ecriture"]:
         ouverts = ", ".join(p["ecriture"]) or "aucun"
         raise Refus(f"le sujet « {sujet} » n'est pas ouvert à l'écriture (sujets ouverts : {ouverts})")
 
-    def texte(cle):
-        v = champs.get(cle)
-        v = "" if v is None else str(v).strip()
-        a, b = MODELE[cle]
-        if not a <= len(v) <= b:
-            raise Refus(f"« {cle} » doit faire entre {a} et {b} caractères (il en a {len(v)})")
-        return v
-
-    def liste(cle):
-        v = champs.get(cle) or []
-        if isinstance(v, str):
-            v = [x.strip() for x in v.split(",")]
-        if not isinstance(v, list):
-            raise Refus(f"« {cle} » doit être une liste")
-        v = [str(x).strip()[:120] for x in v if str(x).strip()]
-        a, b = MODELE[cle]
-        if not a <= len(v) <= b:
-            raise Refus(f"« {cle} » doit contenir entre {a} et {b} éléments (il en a {len(v)})")
-        return v
-
     for cle in ("titre", "resume", "contenu_markdown"):  # pas de HTML (ni script) dans une fiche écrite par une IA
         if isinstance(champs.get(cle), str):
-            champs = {**champs, cle: re.sub(r"<[^>]{0,200}>", "", champs[cle])}
-    titre, resume, contenu = texte("titre"), texte("resume"), texte("contenu_markdown")
+            champs = {**champs, cle: _sans_html(champs[cle])}
+    titre, resume, contenu = (_texte_du_modele(champs, x) for x in ("titre", "resume", "contenu_markdown"))
     titre, resume = " ".join(titre.split()), " ".join(resume.split())  # une seule ligne
-    mots, questions, synonymes = liste("mots_cles"), liste("questions"), liste("synonymes")
+    mots, questions, synonymes = (_liste_du_modele(champs, x) for x in ("mots_cles", "questions", "synonymes"))
     genre = str(champs.get("type") or "notes").strip().lower()
     if genre not in TYPES:
         genre = "autre"
     source = str(champs.get("source") or "").strip()[:500]
     if source and not re.match(r"https?://", source):
         source = ""
-    auteur = re.sub(r"[^\w .()-]", "", str(auteur or "une IA"))[:60] or "une IA"
+    auteur = _auteur(auteur)
 
     dossier = cfg.cerveau / sujet
     dossier.mkdir(parents=True, exist_ok=True)
@@ -270,6 +414,7 @@ def ajouter_fiche(cfg: Config, champs: dict, auteur: str) -> dict:
               f"# {titre}", "", f"> {resume}", "", contenu, "", "---", "", f"*Fiche ajoutée par {auteur}.*"]
     f = next(x for nom in noms(slug(titre), ".md")  # nom libre pris d'un seul coup, même face à l'apprentissage en cours
              if creer_si_libre(x := dossier / nom, "\n".join(lignes) + "\n"))
+    _place_neuve(cfg.cerveau, f)
     idx = Index(cfg.interne / "index.sqlite")
     try:
         idx.ajouter(cfg.cerveau, f)

@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 from datetime import datetime
 from pathlib import Path
 
+from . import ecriture
 from .config import dossier_config_utilisateur
 from .langue import t
 
@@ -36,12 +38,14 @@ def _lire() -> dict:
 def ecrire_prive(f: Path, octets: bytes) -> None:
     """Fichier lisible par toi seul DÈS sa création (sous Windows, AppData est déjà propre à l'utilisateur)."""
     f.parent.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_name(f.name + ".tmp")
-    tmp.unlink(missing_ok=True)  # un ancien fichier temporaire garderait ses droits d'accès
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-    with os.fdopen(fd, "wb") as h:
-        h.write(octets)
-    tmp.replace(f)
+    tmp = f.with_name(f"{f.name}.{secrets.token_hex(4)}.tmp")
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        with os.fdopen(fd, "wb") as h:
+            h.write(octets)
+        ecriture._patiemment(lambda: os.replace(tmp, f))  # sous Windows, refusé pendant qu'on lit l'ancien
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _ecrire(data: dict) -> None:

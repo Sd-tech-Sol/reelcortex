@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from . import versions
 from .ecriture import deplacer_dossier, deplacer_sans_ecraser, modifier, noms
 from .config import Config
 from .fiches import sans_accents, slug
@@ -143,7 +144,9 @@ def deplacer_fiche(cfg: Config, rel: str, dossier_dest: str, nouvelle_categorie:
     dest = deplacer_avec_images(src, cfg.cerveau / dossier_dest)
     if nouvelle_categorie:
         _changer_categorie(dest, nouvelle_categorie)
-    return dest.relative_to(cfg.cerveau).as_posix()
+    nouveau = dest.relative_to(cfg.cerveau).as_posix()
+    versions.suivre(cfg, rel, nouveau)
+    return nouveau
 
 
 def retirer(cfg: Config, categorie: str, destinations: dict[str, str] | None = None, defaut: str = "") -> dict:

@@ -27,6 +27,9 @@ _RE_LIEN = re.compile(r"https://login\.tailscale\.com/[^\s\"'<>]+")
 
 
 def executable() -> str | None:
+    force = os.environ.get("S2B_TAILSCALE")  # les essais : « 0 » = jamais, ou le chemin d'un faux; le vrai n'est alors pas cherché
+    if force is not None:
+        return force if force != "0" and Path(force).is_file() else None
     trouve = shutil.which("tailscale")
     if trouve:
         return trouve
@@ -73,7 +76,8 @@ def lire_funnel(texte: str, nom: str, port: int) -> bool | None:
 def port_443(texte: str, nom: str) -> dict | None:
     """Tout ce que Tailscale fait du port 443 de ce nom (revue 048-6 : Funnel rend public le port ENTIER) :
     {racine : cible de « / » ('' si rien; 'texte:' / 'fichier:' / 'autre:' si pas un relais), autres : autres chemins
-    montés, tcp_etranger : redirection TCP sur 443, public : Funnel activé pour ce port}. None si inexploitable."""
+    montés, tcp_etranger : redirection TCP sur 443, public : Funnel activé pour ce port, ailleurs : un autre port est
+    public}. None si inexploitable."""
     if not nom or not (texte or "").strip():
         return None
     try:
@@ -106,15 +110,30 @@ def port_443(texte: str, nom: str) -> dict | None:
     racine = cible(handlers["/"]) if "/" in handlers else ""
     autres = sorted(k for k in handlers if k != "/")
     tcp_etranger = any(t443.get(k) for k in ("TCPForward", "TerminateTLS"))
-    return {"racine": racine, "autres": autres, "tcp_etranger": tcp_etranger, "public": bool(permis.get(cle))}
+    p = {"racine": racine, "autres": autres, "tcp_etranger": tcp_etranger, "public": bool(permis.get(cle)),
+         "ailleurs": any(v is True and k != cle for k, v in permis.items())}
+    fenetres = d.get("Foreground") or {}  # `tailscale funnel` lancé dans une fenêtre : la même forme, à part
+    if not isinstance(fenetres, dict):
+        return None
+    for f in fenetres.values():
+        q = port_443(json.dumps({k: v for k, v in f.items() if k != "Foreground"}), nom) if isinstance(f, dict) else None
+        if q is None:
+            return None
+        p["ailleurs"] = p["ailleurs"] or q["ailleurs"]
+        p["public"] = p["public"] or q["public"]
+        p["tcp_etranger"] = p["tcp_etranger"] or q["tcp_etranger"]
+        p["autres"] = sorted({*p["autres"], *q["autres"], *(["/"] if q["racine"] and p["racine"] and q["racine"] != p["racine"] else [])})
+        p["racine"] = p["racine"] or q["racine"]
+    return p
 
 
 def etat(port: int) -> dict:
     """Tailscale installé ? connecté ? nom public ? Relais public vers CE port : True, False ou None (inconnu).
     `autre` : la racine sert autre chose; `port_occupe` : le port 443 sert d'autres choses (chemins, TCP), qui
-    deviendraient publiques avec Funnel — on n'active jamais alors; `public_autres` : d'autres choses y sont publiques."""
+    deviendraient publiques avec Funnel — on n'active jamais alors; `public_autres` : d'autres choses y sont publiques;
+    `racine_port` : le port de cet ordinateur que vise la racine, peu importe lequel."""
     sortie = {"installe": False, "connecte": False, "nom": "", "funnel": None, "autre": False, "port_occupe": None,
-              "public_autres": False, "commandes": commandes(port)}
+              "public_autres": False, "public": False, "public_ailleurs": False, "racine_port": 0, "commandes": commandes(port)}
     if not executable():
         return sortie
     sortie["installe"] = True
@@ -135,6 +154,9 @@ def etat(port: int) -> dict:
             sortie["funnel"] = lire_funnel(texte, sortie["nom"], port)
             notre = re.fullmatch(rf"https?(\+insecure)?://(localhost|127\.0\.0\.1):{int(port)}/?", p["racine"]) is not None
             sortie["autre"] = bool(p["racine"]) and not notre
+            sortie["public"], sortie["public_ailleurs"] = p["public"], p["ailleurs"]
+            vise = re.fullmatch(r"https?(?:\+insecure)?://(?:localhost|127\.0\.0\.1):(\d{1,5})/?", p["racine"])
+            sortie["racine_port"] = int(vise.group(1)) if vise else 0
             sortie["port_occupe"] = sortie["autre"] or bool(p["autres"]) or p["tcp_etranger"]
             sortie["public_autres"] = p["public"] and (bool(p["autres"]) or p["tcp_etranger"])
     return sortie

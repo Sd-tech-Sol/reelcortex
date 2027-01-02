@@ -77,7 +77,7 @@ def _outils(tmp_path) -> tuple:
     f = outils / "tailscale"
     f.write_text(FAUX.replace("/usr/bin/env python3", sys.executable, 1), encoding="utf-8")  # celui qui a « cryptography »
     f.chmod(f.stat().st_mode | stat.S_IEXEC)
-    return d, {"FAUX_TS": str(d), "PATH": f"{outils}{os.pathsep}{os.environ['PATH']}"}
+    return d, {"FAUX_TS": str(d), "S2B_TAILSCALE": str(f)}
 
 
 @pytest.fixture

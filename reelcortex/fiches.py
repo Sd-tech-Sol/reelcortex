@@ -196,6 +196,7 @@ def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_
             if noter:
                 noter(chemin, entete["source"])
             if creer_si_libre(chemin, texte.replace(JETON_NOM, nom)):
+                _place_neuve(cerveau, chemin)
                 return chemin
         except BaseException:
             if choisies:
@@ -204,6 +205,15 @@ def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_
         if choisies:
             dossier_img.rename(a_part)
     raise AssertionError
+
+
+def _place_neuve(cerveau: Path, chemin: Path) -> None:
+    """Une fiche neuve n'hérite pas des versions d'une autre qui portait ce nom. Jamais une raison de perdre la fiche."""
+    from . import versions
+    try:
+        versions.place_neuve(Path(cerveau), Path(chemin).relative_to(cerveau).as_posix())
+    except OSError:
+        pass
 
 
 def _taille(chemin) -> int:

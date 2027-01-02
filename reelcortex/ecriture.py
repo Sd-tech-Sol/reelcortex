@@ -56,6 +56,22 @@ def _patiemment(action: Callable[[], None]) -> None:
             time.sleep(0.05)
 
 
+def lire_ou_rien(f: Path) -> bytes | None:
+    """None seulement si le fichier n'existe pas. Illisible (pris par un autre programme), ce n'est PAS vide : OSError."""
+    lu: list[bytes] = []
+    try:
+        _patiemment(lambda: lu.append(Path(f).read_bytes()))
+    except FileNotFoundError:
+        return None
+    return lu[0]
+
+
+def mettre_de_cote(f: Path) -> None:
+    """Un fichier abîmé est gardé à côté avant d'être remplacé par un neuf."""
+    f = Path(f)
+    _patiemment(lambda: os.replace(f, f.with_name(f"{f.stem}.abime-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}{f.suffix}")))
+
+
 def remplacer(cible: Path, contenu: str | bytes, attendu: bytes | None = None) -> bool:
     """`attendu` : ce que le fichier contenait à la lecture. Faux, et rien n'est écrit, s'il a changé depuis."""
     cible = Path(cible)

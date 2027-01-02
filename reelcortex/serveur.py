@@ -37,8 +37,8 @@ from .liens import liens_dans_chemin, liens_dans_texte, normaliser
 from .moteurs import creer as creer_moteur
 from .recherche import Index
 from . import categories as categories_mod, journal, lecture_images, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
-from . import ecriture, outils_perso, son as son_mod
-from . import requetes, reseau_local
+from . import ecriture, outils_perso, son as son_mod, versions
+from . import porte_ia, requetes, reseau_local
 from . import enfant as enfant_mod
 from . import maj as maj_mod, systeme
 from . import langue as langue_mod
@@ -367,7 +367,49 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         if not f:
             raise HTTPException(404, t("Fiche introuvable"))
         entete, corps = lire_entete(f)
-        return {"chemin": chemin, "entete": entete, "markdown": corps}
+        return {"chemin": chemin, "entete": entete, "markdown": corps,
+                "versions": len(versions.lister(C(), f.relative_to(C().cerveau.resolve()).as_posix()))}
+
+    # ---------- versions d'une fiche changée par une IA (TASK-145) : voir, revenir en arrière
+    def _fiche_ouverte(chemin) -> tuple[Config, Path, str]:
+        c = C()
+        f = graphe.fiche_valide(c.cerveau, str(chemin or "")[:500])
+        if not f:
+            raise HTTPException(404, t("Fiche introuvable"))
+        return c, f, f.relative_to(c.cerveau.resolve()).as_posix()
+
+    @app.get("/api/versions")
+    def api_versions(chemin: str = Query(..., max_length=500)):
+        c, f, rel = _fiche_ouverte(chemin)
+        return {"versions": versions.lister(c, rel)}
+
+    @app.get("/api/versions/comparer")
+    def api_versions_comparer(chemin: str = Query(..., max_length=500), version: str = Query(..., max_length=60)):
+        """Ce que « remettre » changerait : lignes retirées (-) et rendues (+)."""
+        import difflib
+
+        c, f, rel = _fiche_ouverte(chemin)
+        try:
+            vieux = versions.lire(c, rel, version).decode("utf-8", errors="replace").splitlines()
+        except (KeyError, OSError):
+            raise HTTPException(404, t("Cette version n'existe plus."))
+        ici = f.read_text(encoding="utf-8", errors="replace").splitlines()
+        lignes = [x for x in list(difflib.unified_diff(ici, vieux, lineterm="", n=0))[2:] if not x.startswith("@@")]
+        return {"lignes": [x[:400] for x in lignes if x[1:].strip() and not x[1:].startswith(("modifie_par:", "modifie_le:"))][:200]}
+
+    @app.post("/api/versions/remettre", dependencies=[Depends(protection_csrf)])
+    async def api_versions_remettre(request: Request):
+        corps = await request.json()
+        c, f, rel = _fiche_ouverte(corps.get("chemin"))
+        try:
+            versions.remettre(c, rel, str(corps.get("version", ""))[:60])
+        except KeyError:
+            raise HTTPException(404, t("Cette version n'existe plus."))
+        except OSError as e:
+            raise _occupee(e, f)
+        Index(c.interne / "index.sqlite").ajouter(c.cerveau, c.cerveau / rel)
+        evolution.evenement(c, "version_remise", texte=t("Version d'avant remise : « {0} »", lire_entete(f)[0].get("titre") or f.stem), chemin=rel)
+        return {"versions": versions.lister(c, rel)}
 
     # ---------- journal : voir, copier, faire lire par l'IA, ouvrir un agent sur le code de l'appli
     @app.get("/api/journal")
@@ -1933,18 +1975,22 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     @app.get("/api/partage_ia")
     def api_partage_ia():
         c = C()
-        return {"choix": partage_ia.lire(c), **partage_ia.choix_possibles(c),
+        return {"marque": partage_ia.marque(c), "choix": partage_ia.lire(c), **partage_ia.choix_possibles(c),
                 "claude_desktop": partage_ia.etat_claude_desktop(c), "claude_code": partage_ia.commande_claude_code(c)}
 
     @app.post("/api/partage_ia", dependencies=[Depends(protection_csrf)])
     def api_partage_ia_regler(corps: dict = Body(...)):
         c = C()
-        cats, ecr, lb = corps.get("categories"), corps.get("ecriture"), corps.get("lobes")
+        cats, ecr, lb, mod, vu = (corps.get(x) for x in ("categories", "ecriture", "lobes", "modifier", "marque"))
         if (cats is not None and not isinstance(cats, list)) or (ecr is not None and not isinstance(ecr, list)) \
-                or (lb is not None and not isinstance(lb, dict)):
+                or (lb is not None and not isinstance(lb, dict)) or (mod is not None and not isinstance(mod, bool)) \
+                or (vu is not None and not isinstance(vu, str)):
             raise HTTPException(400, t("Choix invalide."))
         try:
-            return {"choix": partage_ia.regler(c, categories=cats, ecriture=ecr, lobes_partages=lb)}
+            choix = partage_ia.regler(c, categories=cats, ecriture=ecr, lobes_partages=lb, modifier=mod, vu=vu)
+            return {"choix": choix, "marque": partage_ia.marque(c)}
+        except partage_ia.Depasse as e:
+            raise HTTPException(409, str(e))
         except partage_ia.Refus as e:
             raise HTTPException(400, str(e))
 
@@ -2017,6 +2063,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return await asyncio.to_thread(diagnostic.analyser, dossier)
 
     reseau_local.brancher(app, lambda: S["cfg"], protection_csrf)  # Appareils reliés (TASK-030), désactivé par défaut
+    porte_ia.installer(app, lambda: S["cfg"], protection_csrf)  # Mes IA à distance (TASK-145), fermé par défaut
     app.mount("/web", StaticFiles(directory=WEB), name="web")
     return app
 

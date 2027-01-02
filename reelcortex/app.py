@@ -8,6 +8,7 @@ seulement le serveur, rien à l'écran. `--verifier` fait un auto-test (utilisé
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 import threading
@@ -19,6 +20,44 @@ from .langue import t
 TITRE = "Cerveau — reelcortex"
 
 
+class JournalBorne(io.TextIOBase):
+    """Le journal du programme sans console, avec une taille maximale : plein, il devient cerveau.1.log et on recommence."""
+
+    def __init__(self, chemin: Path, maximum: int = 2_000_000):
+        self.chemin, self.maximum, self._v = chemin, maximum, threading.RLock()
+        self._ouvrir("a")
+
+    def _ouvrir(self, mode: str) -> None:
+        self._f = open(self.chemin, mode, encoding="utf-8", errors="replace", buffering=1)  # noqa: SIM115 (ouvert toute la vie du programme)
+        self._taille = self.chemin.stat().st_size
+
+    def write(self, texte: str) -> int:
+        with self._v:
+            if self._taille > self.maximum:
+                self._f.close()
+                try:
+                    self.chemin.replace(self.chemin.with_suffix(".1.log"))
+                    self._ouvrir("a")
+                except OSError:  # ouvert dans un autre programme : on repart à zéro dans le même fichier
+                    self._ouvrir("w")
+            self._taille += len(texte.encode("utf-8", errors="replace"))
+            return self._f.write(texte)
+
+    def flush(self) -> None:
+        with self._v:
+            self._f.flush()
+
+    def writable(self) -> bool:
+        return True
+
+    def fileno(self) -> int:
+        return self._f.fileno()
+
+    @property
+    def encoding(self) -> str:
+        return "utf-8"
+
+
 def _journal() -> None:
     """Sans console (exe fenêtré), sys.stdout vaut None : on écrit dans un journal des réglages personnels."""
     if sys.stdout is not None and sys.stderr is not None:
@@ -27,7 +66,7 @@ def _journal() -> None:
 
     d = dossier_config_utilisateur()
     d.mkdir(parents=True, exist_ok=True)
-    f = open(d / "cerveau.log", "a", encoding="utf-8", buffering=1)  # noqa: SIM115 (ouvert toute la vie du programme)
+    f = JournalBorne(d / "cerveau.log")
     sys.stdout = sys.stdout or f
     sys.stderr = sys.stderr or f
 

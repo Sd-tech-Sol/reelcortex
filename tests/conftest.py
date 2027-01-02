@@ -26,6 +26,10 @@ _REGLAGES_ESSAI = tempfile.mkdtemp(prefix="s2b-reglages-essai-")
 _rediriger(_REGLAGES_ESSAI, os.environ.__setitem__)
 for _nom in ("S2B_DOSSIER_REGLAGES", "S2B_DOSSIER_CACHE", "S2B_CERVEAU"):
     os.environ.pop(_nom, None)
+# INCIDENT 2027-01-01 : sur le PC de OWNER, un essai a lancé le VRAI « tailscale funnel » une quinzaine de fois (rien ne s'est
+# ouvert : Funnel n'y était pas permis). Posé au chargement et jamais retiré : vaut aussi pour les serveurs lancés à part et
+# pour un fil qui survit à son essai. Un essai qui veut un Tailscale donne le chemin de son faux.
+os.environ["S2B_TAILSCALE"] = "0"
 
 
 @pytest.fixture(autouse=True)

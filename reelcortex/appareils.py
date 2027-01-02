@@ -30,6 +30,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from . import ecriture
 from .config import dossier_config_utilisateur
 
 PORT_DEFAUT = 8766
@@ -57,12 +58,13 @@ def _defaut() -> dict:
 def lire() -> dict:
     with _verrou:
         f = _fichier()
-        d = None
-        if f.exists():
-            try:
-                d = json.loads(f.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                d = None
+        brut = ecriture.lire_ou_rien(f)  # illisible à l'instant : une erreur, jamais des réglages neufs par-dessus les vrais
+        try:
+            d = json.loads(brut) if brut is not None else None
+        except ValueError:
+            d = None
+        if brut and not isinstance(d, dict):
+            ecriture.mettre_de_cote(f)
         if not isinstance(d, dict) or not re.fullmatch(r"[0-9a-f]{16}", str(d.get("id", ""))):
             d = _defaut()
             ecrire(d)
@@ -87,7 +89,7 @@ def ecrire(d: dict) -> None:
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             json.dump(d, fh, ensure_ascii=False, indent=1)
-        os.replace(tmp, f)
+        ecriture._patiemment(lambda: os.replace(tmp, f))
 
 
 def nom_valide(nom) -> str:

@@ -11,6 +11,23 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.37] - 2027-01-01
+
+### Ajouts
+
+- **Ton cerveau dans Claude sur le Web et au téléphone, et dans ChatGPT.** Dans Réglages → IA, ouvre l'accès à distance, colle l'adresse dans ton IA et écris
+  le code affiché sur ton ordinateur. Fermé au départ; ton IA voit seulement les sujets cochés, et tu peux la retirer à tout moment. Demande Tailscale (gratuit).
+- **Une IA peut modifier une fiche quand tu le demandes**, si tu le coches. L'ancienne version est toujours gardée : compare et remets-la au bas de la fiche.
+
+### Corrections
+
+- **Réglages → IA : chaque clic compte maintenant.** Décocher un sujet pendant que le changement d'avant s'enregistrait pouvait se perdre : la case semblait vide,
+  mais l'IA pouvait encore lire. Le dernier clic gagne toujours, et si l'enregistrement échoue, les cases remontrent le vrai choix.
+- **Tes appareils reliés sont mieux protégés.** Si leur fichier de réglages était pris un instant par un autre programme, ReelCortex pouvait repartir avec un
+  fichier vide. Maintenant il attend, et n'écrit jamais par-dessus ce qu'il n'a pas pu lire.
+- Les connexions coupées au milieu ne font plus grossir le journal du programme sans fin, et ce journal a maintenant une taille maximale.
+- Au téléphone, un panneau défilé ne glisse plus de côté.
+
 ## [0.11.36] - 2027-01-01
 
 ### Corrections
