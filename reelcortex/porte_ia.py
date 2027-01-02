@@ -453,6 +453,8 @@ class Porte:
                         if not e["funnel"]:
                             mes_ia.regler(relais=port)
                             acces_distant.activer(port)
+                    else:  # le port est encore pris (ReelCortex vient de redémarrer) : bientôt, pas dans une minute
+                        attente = courte
             except Exception:  # noqa: BLE001 - réessayé au prochain tour
                 pass
 

@@ -58,6 +58,22 @@ class Relais:
         return {"ok": not self.coince}
 
 
+@pytest.fixture(autouse=True)
+def _portes_fermees(monkeypatch):
+    """Une application créée par un essai garde sa porte éveillée; sans ceci, elle prenait le port de l'essai suivant."""
+    nees, vrai = [], porte_ia.Porte.__init__
+
+    def naitre(self, *a, **k):
+        vrai(self, *a, **k)
+        nees.append(self)
+    monkeypatch.setattr(porte_ia.Porte, "__init__", naitre)
+    yield
+    for porte in nees:
+        porte.fin()
+        if porte._veille:
+            porte._veille.join(5)
+
+
 @pytest.fixture
 def cfg(tmp_path, monkeypatch):
     monkeypatch.setenv("S2B_DOSSIER_REGLAGES", str(tmp_path / "_cfg"))
@@ -842,3 +858,19 @@ def test_public_ailleurs_que_sur_le_port_443(porte, relais):
     assert deux["autres"] == ["/"] and lire({"Foreground": {"abc": 3}}) is None
     relais.ailleurs = True
     assert porte.etat()["autre_public"]
+
+
+def test_un_port_encore_pris_est_reessaye_bientot(cfg, relais, monkeypatch):
+    import socket
+    monkeypatch.setattr(porte_ia, "ATTENTES", (0.05, 30.0, 0.1))
+    port = _ports(monkeypatch, 1)[0]
+    monkeypatch.setenv("S2B_PORT_IA", str(port))
+    mes_ia.regler(actif=True, hote=HOTE)
+    porte = porte_ia.Porte(lambda: cfg)
+    with socket.socket() as pris:  # l'ancien ReelCortex finit de se fermer
+        pris.bind(("127.0.0.1", port))
+        pris.listen()
+        porte.demarrer()
+        time.sleep(0.4)
+        assert not porte.ecoute and not relais.public  # jamais une adresse publique vers le programme d'un autre
+    assert _attendre(lambda: porte.ecoute and relais.public == port)
