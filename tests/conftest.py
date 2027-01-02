@@ -30,6 +30,7 @@ for _nom in ("S2B_DOSSIER_REGLAGES", "S2B_DOSSIER_CACHE", "S2B_CERVEAU"):
 # ouvert : Funnel n'y était pas permis). Posé au chargement et jamais retiré : vaut aussi pour les serveurs lancés à part et
 # pour un fil qui survit à son essai. Un essai qui veut un Tailscale donne le chemin de son faux.
 os.environ["S2B_TAILSCALE"] = "0"
+os.environ["S2B_CORBEILLE"] = os.path.join(_REGLAGES_ESSAI, "corbeille")  # de même : jamais la vraie corbeille de l'ordinateur
 
 
 @pytest.fixture(autouse=True)

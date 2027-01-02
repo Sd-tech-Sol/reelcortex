@@ -105,13 +105,14 @@ graphe. Délier retire seulement l'index : ton dossier reste intact.
 Dans Réglages › 🤝 IA, coche ce qu'une autre IA peut voir : sujet par sujet (**Lire**, ou **Lire** et
 **Ajouter**), et tes cerveaux reliés en entier ou dossier par dossier. Rien n'est coché au départ. Clique ensuite
 **Brancher à Claude Desktop**, ou copie la commande affichée pour Claude Code. Claude peut alors chercher dans ton
-cerveau avant d'aller ailleurs, lire ce que tu as partagé, et ajouter des fiches neuves au modèle de ReelCortex,
-marquées de son nom. Décocher coupe l'accès tout de suite. Ce connecteur tourne seulement sur ton ordinateur
+cerveau avant d'aller ailleurs, lire ce que tu as partagé, et ajouter des fiches neuves quand tu le demandes. Elles suivent
+le même guide d'écriture que celles de ReelCortex, un doublon est refusé, et *Évolution* dit quelle IA l'a ajoutée. Décocher coupe l'accès tout de suite. Ce connecteur tourne seulement sur ton ordinateur
 (`s2b mcp`) : rien n'est ouvert sur le réseau.
 
 Une case de plus lui permet de **modifier** des fiches quand tu le demandes, dans les sujets que tu as ouverts à l'ajout.
 L'ancienne version est toujours gardée : ouvre la fiche, regarde en bas, compare, et remets-la. Une IA ne peut jamais
-effacer une fiche.
+effacer une fiche. Toi seul le peux : au bas d'une fiche, **Mettre à la corbeille** l'envoie avec ses images dans la corbeille de
+ton ordinateur, où tu peux les reprendre.
 
 **Claude sur le Web et au téléphone, ou ChatGPT :** la même page peut ouvrir un accès à distance, fermé au départ. Il passe
 par [Tailscale](https://tailscale.com) Funnel (gratuit), qui donne une adresse sûre à ton ordinateur. Colle cette adresse

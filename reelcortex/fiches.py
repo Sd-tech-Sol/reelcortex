@@ -113,11 +113,14 @@ def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_
 
     corps = str(analyse.get("contenu_markdown") or "").strip()
     places = set()
+    sans_video = bool(analyse.get("ajoute_par"))  # écrite par une IA branchée : même fiche, sans vidéo derrière (TASK-153)
 
     def remplacer(m: re.Match) -> str:
         f = m.group(1).strip()
         if f in places:  # une image n'apparaît qu'une seule fois
             return ""
+        if sans_video and not re.fullmatch(r"img_[\w-]+\.\w+", f):  # {{ nom }} d'un gabarit cité, pas une image
+            return m.group(0)
         if f in remplacements:
             places.add(f)
             leg = legendes.get(f) or t("Image {0}", f, _code=code)
@@ -152,12 +155,14 @@ def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_
         **({"pages": int(video.extra["pages"])} if (video.extra or {}).get("pages") else {}),
         **({"taille_octets": _taille(video.chemin)} if not source.startswith("http") and _taille(video.chemin) else {}),
         "date_ajout": date.today().isoformat(),
+        **({"ajoute_par": str(analyse["ajoute_par"])} if sans_video else {}),  # dans l'entête seulement : rien ne se voit dans la fiche
     }
     lignes = ["---"] + [f"{k}: {_yaml(v)}" for k, v in entete.items()] + ["---", "", f"# {titre}", ""]
     if entete["resume"]:
         lignes += [f"> {entete['resume']}", ""]
     if entete["quantites_estimees"]:
         lignes += [t("> [!note] Quantités estimées", _code=code),
+                   t("> Certaines quantités n'étaient pas connues. Celles marquées ≈ ont été estimées par l'IA.", _code=code) if sans_video else
                    t("> La vidéo ne donnait pas toutes les quantités. Celles marquées ≈ ont été estimées par l'IA.",
                      _code=code), ""]
     lignes += [corps, ""]
@@ -176,7 +181,8 @@ def _composer(cerveau, analyse, video, trans, choisies, par_nom, dossier_cat, a_
     if coupe:
         lignes += [t("> [!warning] Contenu lu en partie", _code=code),
                    t("> Ce contenu est très long : les notes de {0} partie(s) ont été coupées, il peut manquer des détails.", coupe, _code=code), ""]
-    lignes += ["---", ""]
+    if entete["source"] or not sans_video:
+        lignes += ["---", ""]
     lignes += ligne_source(entete, code)
     if trans.texte and not (video.extra or {}).get("document"):  # un document reste à sa place : pas recopié ici
         lignes += ["", t("<details><summary>Transcription de la vidéo</summary>", _code=code), "", trans.texte, "", "</details>"]

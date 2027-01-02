@@ -89,7 +89,7 @@ def assurer(cfg: Config) -> None:
 
 
 def _consigner_neurone(cfg: Config, rel: str, entete: dict, total: int, regions_vues: set[str],
-                       date: str | None = None, creee_par_ia: bool = False) -> list[dict]:
+                       date: str | None = None, creee_par_ia: bool = False, par: str = "") -> list[dict]:
     cat = rel.split("/")[0]
     titre = str(entete.get("titre") or Path(rel).stem)
     sortie = []
@@ -100,7 +100,7 @@ def _consigner_neurone(cfg: Config, rel: str, entete: dict, total: int, regions_
         sortie.append(_ecrire(cfg, {"type": "region", "categorie": cat, "texte": texte,
                                     "creee_par_ia": creee_par_ia, "date": date}))
     sortie.append(_ecrire(cfg, {"type": "neurone", "chemin": rel, "categorie": cat, "titre": titre,
-                                "texte": t("Nouveau neurone : {0}", titre), "date": date}))
+                                "texte": t("{0} a ajouté « {1} »", par, titre) if par else t("Nouveau neurone : {0}", titre), "date": date}))
     avant, apres = stade(total - 1, _seuils(cfg)), stade(total, _seuils(cfg))
     if apres["niveau"] > avant["niveau"]:
         sortie.append(_ecrire(cfg, {"type": "stade", "stade": apres["niveau"], "nom": apres["nom"],
@@ -109,16 +109,17 @@ def _consigner_neurone(cfg: Config, rel: str, entete: dict, total: int, regions_
     return sortie
 
 
-def neurone(cfg: Config, fiche: Path, creee_par_ia: bool = False) -> list[dict]:
-    """À appeler après chaque fiche réussie."""
+def neurone(cfg: Config, fiche: Path, creee_par_ia: bool = False, par: str = "") -> list[dict]:
+    """À appeler après chaque fiche réussie. `par` : l'IA branchée qui l'a ajoutée."""
     assurer(cfg)
     rel = fiche.relative_to(cfg.cerveau).as_posix()
-    if any(e.get("chemin") == rel for e in lire(cfg)):
+    connus = [e for e in lire(cfg) if e.get("chemin") == rel]
+    if connus and connus[-1].get("type") != "corbeille":  # mise à la corbeille, sa place est libre : celle-ci est une autre fiche
         return []
     e, _ = lire_entete(fiche)
     total = sum(1 for _ in fiches_du_cerveau(cfg.cerveau))
     regions_vues = {ev.get("categorie") for ev in lire(cfg) if ev.get("type") == "region"}
-    return _consigner_neurone(cfg, rel, e, total, regions_vues, creee_par_ia=creee_par_ia)
+    return _consigner_neurone(cfg, rel, e, total, regions_vues, creee_par_ia=creee_par_ia, par=par)
 
 
 # ---------------------------------------------------------------------- niveaux et jalons (TASK-144)

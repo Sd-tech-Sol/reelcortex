@@ -36,7 +36,7 @@ from .fiches import lire_entete
 from .liens import liens_dans_chemin, liens_dans_texte, normaliser
 from .moteurs import creer as creer_moteur
 from .recherche import Index
-from . import categories as categories_mod, journal, lecture_images, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
+from . import categories as categories_mod, corbeille, journal, lecture_images, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
 from . import ecriture, outils_perso, son as son_mod, versions
 from . import porte_ia, requetes, reseau_local
 from . import enfant as enfant_mod
@@ -655,6 +655,22 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         except OSError as e:
             raise HTTPException(500, t("Impossible d'ouvrir le dossier : {0}", e))
         return {"dossier": f.parent.name}
+
+    @app.post("/api/fiche/corbeille", dependencies=[Depends(protection_csrf)])
+    async def api_corbeille(request: Request):
+        """La fiche et ses images vont dans la corbeille de l'ordinateur (TASK-153). Seulement d'ici : ni une IA, ni un appareil relié."""
+        corps = await request.json()
+        c, f, rel = _fiche_ouverte(corps.get("chemin"))
+        if enfant_mod.actif() and Path(enfant_mod.etat().get("dossier") or "").resolve() == c.cerveau.resolve():
+            raise HTTPException(409, t("Ces fiches viennent de ton appareil principal : mets-la à la corbeille depuis celui-ci."))
+        if lire_entete(f)[0].get("type") == "element_ia":
+            raise HTTPException(409, t("Cet élément se gère dans ta boîte à outils."))
+        try:
+            return await asyncio.to_thread(corbeille.mettre, c, rel)
+        except FileNotFoundError:
+            raise HTTPException(404, t("Fiche introuvable"))
+        except OSError as e:
+            raise _occupee(e, f)
 
     @app.get("/api/image")
     def api_image(chemin: str = Query(..., max_length=500)):

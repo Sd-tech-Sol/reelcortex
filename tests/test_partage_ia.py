@@ -18,6 +18,12 @@ def _fiche(titre, mots, contenu="## Étapes\n1. Première étape assez longue.\n
             "mots_cles": mots}
 
 
+BONNE = {"titre": "Gaspacho froid", "type": "recette", "resume": "Une soupe froide de légumes mixés.",
+         "contenu_markdown": "## En bref\n\n- Portions : 4\n\n## Ingrédients\n\n- 1 kg de tomates\n- ≈ 30 ml d'huile\n\n## Étapes\n\n1. Mixer les légumes.\n2. Laisser au froid 2 h.",
+         "mots_cles": ["gaspacho", "soupe", "froid", "légumes", "été"], "synonymes": ["cold soup"],
+         "questions": ["comment faire un gaspacho", "quelle soupe servir froide", "que faire avec des tomates mûres"]}
+
+
 @pytest.fixture
 def cerveau(tmp_path):
     racine = tmp_path / "cerveau"
@@ -82,7 +88,7 @@ def test_ajout_respecte_le_modele_et_les_droits(cerveau):
                                        "source": "javascript:alert(1)"}, "Claude")
     f = cfg.cerveau / r["id"].split(":", 1)[1]
     texte = f.read_text(encoding="utf-8")
-    assert "<script>" not in texte and "ajoute_par: \"Claude\"" in texte and "Fiche ajoutée par Claude" in texte
+    assert "<script>" not in texte and "ajoute_par: \"Claude\"" in texte and "ajoutée par" not in texte  # noté dans l'entête, invisible dans la fiche
     assert "javascript:" not in texte  # seule une source http(s) est gardée
     # jamais d'écrasement : un deuxième ajout du même titre donne un autre fichier
     r2 = partage_ia.ajouter_fiche(cfg, {"sujet": a, **_fiche("Pain alert(1) maison", ["pain"])}, "Claude")
@@ -130,7 +136,7 @@ def test_mcp_protocole(cerveau):
         {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
          "params": {"name": "cerveau_lire", "arguments": {"id": f"fiche:{b}/noeud-de-tarp-tomate.md"}}},
         {"jsonrpc": "2.0", "id": 5, "method": "tools/call",
-         "params": {"name": "cerveau_ajouter_fiche", "arguments": {"sujet": a, **_fiche("Gaspacho froid", ["gaspacho"])}}},
+         "params": {"name": "cerveau_ajouter_fiche", "arguments": {"sujet": a, **BONNE}}},
         {"jsonrpc": "2.0", "id": 6, "method": "inconnue"},
         {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "effacer_tout", "arguments": {}}},
     ])

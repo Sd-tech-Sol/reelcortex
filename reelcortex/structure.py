@@ -245,13 +245,12 @@ def ecrire_echecs(cerveau: Path, echecs) -> None:
     remplacer(f, "\n".join(lignes))
 
 
-def regenerer_index(cerveau: Path, categories: dict[str, str]) -> int:
+def regenerer_index(cerveau: Path, categories: dict[str, str], entetes=None) -> int:
+    """`entetes` : (chemin, entête) déjà lus (`graphe.entetes`), pour ne pas rouvrir toutes les fiches."""
     par_cat: dict[str, list[tuple[str, str, str]]] = {}
     total = 0
-    for f in fiches_du_cerveau(cerveau):
-        e, _ = lire_entete(f)
-        rel = f.relative_to(cerveau).as_posix()
-        par_cat.setdefault(rel.split("/")[0], []).append((str(e.get("titre", f.stem)), rel, str(e.get("resume", ""))))
+    for rel, e in entetes if entetes is not None else ((f.relative_to(cerveau).as_posix(), lire_entete(f)[0]) for f in fiches_du_cerveau(cerveau)):
+        par_cat.setdefault(rel.split("/")[0], []).append((str(e.get("titre", Path(rel).stem)), rel, str(e.get("resume", ""))))
         total += 1
     lignes = ["# Index global — Cerveau vidéos", "",
               f"{total} fiche(s). Mis à jour le {datetime.now():%Y-%m-%d %H:%M}.", "",

@@ -103,11 +103,13 @@ your folder stays untouched.
 In Settings › 🤝 AI, tick what another AI may see: subject by subject (**Read**, or **Read** and **Add**), and
 linked brains whole or folder by folder. Nothing is ticked at first. Then click **Connect to Claude Desktop**, or
 copy the command shown for Claude Code. Claude can then search your brain before looking elsewhere, read what you
-shared, and add new notes in the ReelCortex template, marked with its name. Unticking cuts access at once. This
+shared, and add new notes when you ask. They follow the same writing guide as ReelCortex's own notes, duplicates are
+refused, and *Evolution* says which AI added them. Unticking cuts access at once. This
 connector runs on your computer only (`s2b mcp`): nothing is opened on the network.
 
 One more tick lets it **edit** notes when you ask, in the topics you opened for adding. The previous version is always
-kept: open the note, look at the bottom, compare, and put it back. An AI can never delete a note.
+kept: open the note, look at the bottom, compare, and put it back. An AI can never delete a note. Only you can: at the
+bottom of a note, **Move to bin** sends it with its images to your computer's Recycle Bin or Trash, where you can get them back.
 
 **Claude on the web and on your phone, or ChatGPT:** the same page can open remote access, closed at first. It uses
 [Tailscale](https://tailscale.com) Funnel (free) to give your computer a secure address. Paste that address in your AI,

@@ -5,7 +5,7 @@ Règles :
   certains de leurs dossiers) qu'une IA peut voir. Ce qui n'est pas coché n'existe pas pour elle : la recherche ne
   le trouve pas, la lecture le refuse, la liste ne le nomme pas.
 - **L'écriture est à part** : sujet par sujet, et seulement des fiches NEUVES, au modèle de fiche de ReelCortex
-  (titre, résumé, contenu, mots-clés…), marquées « ajoutée par <IA> ». Un lobe n'est jamais écrit (règle d'or des lobes).
+  (TASK-153 : même guide d'écriture, même mise en page; l'auteur est noté dans l'entête et dans Évolution). Un lobe n'est jamais écrit (règle d'or des lobes).
 - **Modifier est un deuxième oui** (TASK-145), pour les sujets ouverts à l'écriture : l'ancienne version est gardée et l'usager
   peut revenir en arrière. Une IA n'efface jamais une fiche.
 - Le choix vit dans le cerveau : `.s2b/partage_ia.json`. Un fichier abîmé vaut « rien de partagé ».
@@ -20,12 +20,14 @@ import threading
 from datetime import date
 from pathlib import Path
 
-from .ecriture import creer_si_libre, noms
-from . import ecriture, lecture_images, lobes, recherche_ia
+from . import consigne, ecriture, graphe, lecture_images, lobes, recherche_ia
 from .config import Config, identite_cerveau
-from .fiches import _place_neuve, _yaml, decouper_entete, lire_entete, slug
+from .fiches import _yaml, decouper_entete, ecrire
 from .langue import t
 from .recherche import FICHIERS_SPECIAUX, Index, fiches_du_cerveau, normaliser, separer_transcription
+from .sous_categories import nom_propre
+from .telechargement import Video
+from .transcription import Transcription
 
 FICHIER = "partage_ia.json"
 _verrou = threading.RLock()
@@ -39,7 +41,22 @@ MODELE = {
     "titre": (3, 150), "resume": (10, 600), "contenu_markdown": (30, 60_000),
     "mots_cles": (1, 15), "questions": (0, 10), "synonymes": (0, 15),
 }
-TYPES = ("recette", "tutoriel", "astuce", "explication", "liste", "notes", "autre")
+TYPES = consigne.TYPES  # les mêmes que ReelCortex; une IA qui a gardé l'ancienne liste est encore comprise
+ANCIENS_TYPES = {"tutoriel": "technique", "explication": "information", "liste": "information", "notes": "information", "autre": "information"}
+MINIMUM_IA = {"mots_cles": 5, "questions": 3}  # demandé aux IA branchées : sans ça, leurs fiches se retrouvent moins bien que les autres
+
+
+# Ce qu'on attend d'une IA qui ajoute (TASK-153). Elle les reçoit avec le modèle de fiche; le reste est imposé par le code.
+REGLES = (
+    "Ajoute ou modifie seulement quand l'usager le demande. Tu peux le proposer, puis attendre sa réponse.",
+    "Cherche d'abord si une fiche en parle déjà. Si oui, dis-le-lui : mieux vaut compléter une fiche que d'en créer une deuxième.",
+    "Une fiche, un seul sujet, écrite selon « guide_d_ecriture » : elle doit ressembler en tout point à celles de ReelCortex.",
+    "Écris ce que l'usager t'a dit ou ce que tu as vérifié, sans rien inventer.",
+    "Donne la source (« source ») quand il y en a une.",
+    "Jamais de mot de passe, de clé, de numéro de carte ni de renseignement privé sur quelqu'un d'autre.",
+    "Ensuite, dis à l'usager le titre de la fiche et son sujet. Tu ne peux rien effacer : lui seul le fait, dans ReelCortex.",
+)
+RESSEMBLANCE = 0.75  # part des mots importants en commun à partir de laquelle l'IA doit d'abord lire l'autre fiche
 
 
 class Refus(ValueError):
@@ -137,13 +154,15 @@ def apercu(cfg: Config, p: dict | None = None) -> dict:
     """Ce qui est partagé : sujets (avec le nombre de fiches) et lobes; rien d'autre n'est nommé."""
     p = p or lire(cfg)
     compte: dict[str, int] = {}
-    if p["categories"]:
-        for f in fiches_du_cerveau(cfg.cerveau):
-            cat = f.relative_to(cfg.cerveau).parts[0]
-            if cat in p["categories"]:
-                compte[cat] = compte.get(cat, 0) + 1
-    sujets = [{"sujet": c, "description": cfg.categories.get(c, ""), "fiches": compte.get(c, 0),
-               "ecriture": c in p["ecriture"]} for c in p["categories"]]
+    sous: dict[str, dict[str, int]] = {}
+    for rel, e in graphe.entetes(cfg) if p["categories"] else ():
+        cat = rel.split("/")[0]
+        if cat in p["categories"]:
+            compte[cat] = compte.get(cat, 0) + 1
+            if s := nom_propre(e.get("sous_categorie")):
+                sous.setdefault(cat, {})[s] = sous.get(cat, {}).get(s, 0) + 1
+    sujets = [{"sujet": c, "description": cfg.categories.get(c, ""), "fiches": compte.get(c, 0), "ecriture": c in p["ecriture"],
+               **({"sous_categories": sorted(sous[c], key=lambda x: -sous[c][x])[:12]} if c in sous else {})} for c in p["categories"]]
     lb = []
     for l in lobes.lister(cfg):
         if l["id"] in p["lobes"]:
@@ -152,16 +171,16 @@ def apercu(cfg: Config, p: dict | None = None) -> dict:
     return {"cerveau": cfg.cerveau.name if sujets else "", "sujets": sujets, "lobes": lb,
             "ecriture_possible": [c for c in p["ecriture"]],
             "modification_possible": [c for c in p["ecriture"] if p["modifier"]],
-            "modele_de_fiche": modele()}
+            "regles": list(REGLES), "modele_de_fiche": modele(),
+            "guide_d_ecriture": consigne.guide_pour_une_ia(str(cfg["general"].get("langue_fiches") or "français"), str(cfg["general"].get("region") or ""))
+            if p["ecriture"] else ""}
 
 
 def modele() -> dict:
-    return {"champs_obligatoires": ["titre", "resume", "contenu_markdown", "sujet", "mots_cles"],
-            "champs_facultatifs": ["type", "questions", "synonymes", "source"],
-            "limites": {k: {"min": a, "max": b} for k, (a, b) in MODELE.items()},
-            "types": list(TYPES),
-            "conseil": "Résumé en une ou deux phrases. Contenu en Markdown : titres ##, listes, étapes numérotées. "
-                       "Mots-clés : les mots qu'on taperait pour retrouver la fiche."}
+    return {"champs_obligatoires": ["sujet", "type", "titre", "resume", "contenu_markdown", "mots_cles", "questions"],
+            "champs_facultatifs": ["sous_categorie", "synonymes", "source", "auteur", "quantites_estimees", "fiabilite"],
+            "limites": {k: {"min": MINIMUM_IA.get(k, a), "max": b} for k, (a, b) in MODELE.items()},
+            "types": list(TYPES)}
 
 
 def _cible(cfg: Config, p: dict, dans: str) -> tuple[list[str], list[str]]:
@@ -381,8 +400,74 @@ def modifier_fiche(cfg: Config, champs: dict, auteur: str, p: dict | None = None
             "ancienne_version": "gardée : l'usager peut revenir en arrière depuis la fiche"}
 
 
+def refuser_doublon(cfg: Config, champs: dict, p: dict | None = None) -> None:
+    """Une IA n'ajoute pas ce qui est déjà là. Même titre : refusé. Fiche très ressemblante : refusé tant que l'IA n'a pas dit
+    l'avoir lue (« differente »). Seules les fiches partagées sont comparées et nommées."""
+    from . import doublons
+
+    p = p or lire(cfg)
+    titre = " ".join(str(champs.get("titre") or "").split())
+    mots, synonymes = ([str(x) for x in v][:15] if isinstance(v := champs.get(k), list) else [] for k in ("mots_cles", "synonymes"))
+    index = Index(cfg.interne / "index.sqlite")
+    try:
+        proches = doublons.candidats(cfg, {"titre": titre, "mots_cles": mots, "synonymes": synonymes}, index, RESSEMBLANCE, 10)
+    finally:
+        index.db.close()
+    proches = [x for x in proches if x["chemin"].split("/")[0] in p["categories"]]
+    nommer = lambda l: "; ".join(f"« {x['titre']} » (fiche:{x['chemin']})" for x in l[:3])  # noqa: E731
+    memes = [x for x in proches if normaliser(x["titre"]) == normaliser(titre)]
+    if memes:
+        raise Refus(f"une fiche porte déjà ce titre : {nommer(memes)}. Lis-la avec cerveau_lire, puis dis à l'usager ce qui s'y trouve. "
+                    "Si la tienne parle d'autre chose, donne-lui un titre qui le montre")
+    if proches and champs.get("differente") is not True:
+        raise Refus(f"des fiches très ressemblantes existent : {nommer(proches)}. Lis-les avec cerveau_lire. Si la tienne apporte vraiment "
+                    "autre chose, recommence avec « differente » à true; sinon, dis à l'usager que c'est déjà dans son cerveau")
+
+
+def _genre(champs: dict) -> str:
+    g = str(champs.get("type") or "").strip().lower()
+    g = ANCIENS_TYPES.get(g, g)
+    return g if g in TYPES else ""
+
+
+def _corps_seul(contenu: str, titre: str) -> str:
+    """Le contenu sans titre de premier niveau : ReelCortex le met lui-même. Un # au milieu d'un bloc de code n'en est pas un."""
+    sortie, code = [], False
+    for l in contenu.strip().split("\n"):
+        if l.lstrip().startswith(("```", "~~~")):
+            code = not code
+        elif not code and re.match(r"#\s+\S", l):
+            if normaliser(l[1:]).strip() == normaliser(titre).strip():
+                continue
+            l = f"#{l}"
+        sortie.append(l)
+    return "\n".join(sortie).strip()
+
+
+def refuser_mal_formee(champs: dict) -> None:
+    """Ce qu'une IA branchée doit donner pour que sa fiche vaille celles de ReelCortex : tout est dit d'un coup, pour un seul nouvel essai."""
+    genre, contenu = _genre(champs), str(champs.get("contenu_markdown") or "")
+    manque = [] if genre else [f"« type » : un de {', '.join(TYPES)}"]
+    for cle, n in MINIMUM_IA.items():
+        v = champs.get(cle)
+        if (len(v) if isinstance(v, list) else len(str(v or "").split(",")) if v else 0) < n:
+            manque.append(f"« {cle} » : au moins {n}")
+    if genre != "divertissement" and len(re.findall(r"(?m)^##\s+\S", contenu)) < 2:
+        manque.append("« contenu_markdown » : les sections ## prévues pour ce type (au moins deux)")
+    numerote, puces = re.search(r"(?m)^\s*1[.)]\s+\S", contenu), re.search(r"(?m)^\s*[-*]\s+\S", contenu)
+    if genre in ("recette", "technique") and not numerote:
+        manque.append("les étapes en liste numérotée")
+    if genre == "recette" and not puces:
+        manque.append("les ingrédients en liste à puces, avec leurs quantités")
+    if manque:
+        raise Refus(f"la fiche ne suit pas encore le guide de ReelCortex. Il manque : {'; '.join(manque)}. Le guide complet est rendu par "
+                    "cerveau_partage (« guide_d_ecriture »)")
+
+
 def ajouter_fiche(cfg: Config, champs: dict, auteur: str, p: dict | None = None) -> dict:
     """Écrit une fiche NEUVE au modèle de ReelCortex, dans un sujet ouvert à l'écriture. Rend son id."""
+    from . import evolution
+
     p = p or lire(cfg)
     sujet = str(champs.get("sujet") or "").strip()
     if sujet not in p["ecriture"]:
@@ -395,31 +480,25 @@ def ajouter_fiche(cfg: Config, champs: dict, auteur: str, p: dict | None = None)
     titre, resume, contenu = (_texte_du_modele(champs, x) for x in ("titre", "resume", "contenu_markdown"))
     titre, resume = " ".join(titre.split()), " ".join(resume.split())  # une seule ligne
     mots, questions, synonymes = (_liste_du_modele(champs, x) for x in ("mots_cles", "questions", "synonymes"))
-    genre = str(champs.get("type") or "notes").strip().lower()
-    if genre not in TYPES:
-        genre = "autre"
     source = str(champs.get("source") or "").strip()[:500]
     if source and not re.match(r"https?://", source):
         source = ""
     auteur = _auteur(auteur)
-
-    dossier = cfg.cerveau / sujet
-    dossier.mkdir(parents=True, exist_ok=True)
-    entete = {"titre": titre, "type": genre, "categorie": sujet, "resume": resume,
-              "tags": sorted({slug(m, 40) for m in mots if slug(m, 40) != "fiche"}), "mots_cles": mots,
-              "aliases": synonymes, "questions": questions, "quantites_estimees": False,
-              "source": source, "auteur": "", "ajoute_par": auteur,
-              "date_ajout": date.today().isoformat()}
-    lignes = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in entete.items()] + ["---", "",
-              f"# {titre}", "", f"> {resume}", "", contenu, "", "---", "", f"*Fiche ajoutée par {auteur}.*"]
-    f = next(x for nom in noms(slug(titre), ".md")  # nom libre pris d'un seul coup, même face à l'apprentissage en cours
-             if creer_si_libre(x := dossier / nom, "\n".join(lignes) + "\n"))
-    _place_neuve(cfg.cerveau, f)
+    ligne = lambda cle, n: " ".join(_sans_html(str(champs.get(cle) or "")).split())[:n]  # noqa: E731
+    contenu = _corps_seul(contenu, titre)
+    genre = _genre(champs) or "information"
+    # mise en page par le même code que les fiches apprises : rien ne les distingue à la lecture (TASK-153)
+    f = ecrire(cfg.cerveau, {"titre": titre, "type": genre, "categorie": sujet, "sous_categorie": ligne("sous_categorie", 40), "resume": resume,
+                             "mots_cles": mots, "synonymes": synonymes, "questions": questions, "fiabilite": ligne("fiabilite", 600),
+                             "quantites_estimees": champs.get("quantites_estimees") is True or (genre == "recette" and "≈" in contenu),
+                             "contenu_markdown": contenu, "ajoute_par": auteur},
+               Video(Path(), auteur=ligne("auteur", 120)), Transcription(), [], {sujet: ""}, {}, source, cfg["general"].get("langue_fiches"))
     idx = Index(cfg.interne / "index.sqlite")
     try:
         idx.ajouter(cfg.cerveau, f)
     finally:
         idx.db.close()
+    evolution.neurone(cfg, f, par=auteur)  # sa trace dans Évolution, et le cerveau ouvert la voit naître
     return {"id": f"fiche:{f.relative_to(cfg.cerveau).as_posix()}", "titre": titre, "sujet": sujet}
 
 

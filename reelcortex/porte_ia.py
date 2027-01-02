@@ -27,7 +27,7 @@ from .langue import active, t
 from .requetes import RouteSure, SansPanne
 
 MAX_CORPS, CORPS_S = 512 * 1024, 20.0  # et vingt secondes pour tout recevoir
-PAR_MINUTE, ECRITURES_PAR_HEURE = 120, 40
+PAR_MINUTE, ECRITURES_PAR_HEURE = 120, mcp_local.PAR_HEURE
 ATTENTES = (1.0, 60.0, 15.0)  # la veille : premier tour, tour normal, quand Tailscale ne répond pas
 SANS_CACHE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
 

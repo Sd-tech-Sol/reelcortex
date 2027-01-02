@@ -11,6 +11,23 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.39] - 2027-01-02
+
+### Added
+
+- **Move to bin**, at the bottom of each note: the note and its images go to your computer's Recycle Bin or Trash, where you can get them back. On a drive without
+  one (network, USB stick), the note is set aside in your brain folder instead: nothing is ever erased for good. An AI cannot do this.
+
+### Changed
+
+- **A note added by Claude or ChatGPT now looks like the ones ReelCortex writes**: same writing guide, same sections, same layout, same source line. The line
+  “added by…” is gone from the note; *Evolution* says which AI added it.
+- Clearer rules for your AIs: add only when you ask, look first, one topic per note, invent nothing. ReelCortex refuses a duplicate or an incomplete note and says why.
+
+### Fixed
+
+- The “previous versions” of a note no longer stay on screen when you open a document from a linked brain.
+
 ## [0.11.38] - 2027-01-01
 
 ### Fixed

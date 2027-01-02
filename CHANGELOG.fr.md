@@ -11,6 +11,24 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.39] - 2027-01-02
+
+### Ajouts
+
+- **Mettre à la corbeille**, au bas de chaque fiche : la fiche et ses images vont dans la corbeille de ton ordinateur, où tu peux les reprendre. Sur un disque sans
+  corbeille (réseau, clé USB), la fiche est rangée à part dans le dossier de ton cerveau : rien n'est jamais effacé pour de bon. Une IA ne peut pas le faire.
+
+### Changements
+
+- **Une fiche ajoutée par Claude ou ChatGPT ressemble maintenant à celles de ReelCortex** : même guide d'écriture, mêmes sections, même mise en page, même source
+  en bas. La ligne « ajoutée par… » a quitté la fiche; *Évolution* dit quelle IA l'a ajoutée.
+- Des règles plus claires pour tes IA : ajouter seulement quand tu le demandes, chercher d'abord, un seul sujet par fiche, ne rien inventer. ReelCortex refuse un
+  doublon ou une fiche incomplète, et dit pourquoi.
+
+### Corrections
+
+- Les « versions d'avant » d'une fiche ne restent plus à l'écran quand tu ouvres un document d'un cerveau relié.
+
 ## [0.11.38] - 2027-01-01
 
 ### Corrections

@@ -3995,5 +3995,16 @@
  "Demande un nouveau code sur ton ordinateur, puis recommence.": "Ask for a new code on your computer, then try again.",
  "Texte d’avant les IA": "Text from before the AIs",
  "Écris ce code seulement sur la page que tu viens d’ouvrir toi-même depuis ton IA, jamais sur un lien reçu de quelqu’un.": "Only type this code on the page you just opened yourself from your AI, never on a link someone sent you.",
- "{0} mauvais codes reçus. Si ce n’est pas toi, quelqu’un d’autre essaie. Il ne peut pas annuler le tien : ton code reste bon.": "{0} wrong codes received. If it isn’t you, someone else is trying. They can’t cancel yours: your code is still good."
+ "{0} mauvais codes reçus. Si ce n’est pas toi, quelqu’un d’autre essaie. Il ne peut pas annuler le tien : ton code reste bon.": "{0} wrong codes received. If it isn’t you, someone else is trying. They can’t cancel yours: your code is still good.",
+ "> Certaines quantités n'étaient pas connues. Celles marquées ≈ ont été estimées par l'IA.": "> Some quantities were not known. Those marked ≈ were estimated by the AI.",
+ "Ce disque n'a pas de corbeille.": "This drive has no Recycle Bin.",
+ "Ce disque n’a pas de corbeille. « {0} » est rangée dans {1}, dans le dossier de ton cerveau.": "This drive has no Recycle Bin. “{0}” was moved to {1}, in your brain folder.",
+ "Ces fiches viennent de ton appareil principal : mets-la à la corbeille depuis celui-ci.": "These notes come from your main device: move it to the bin from there.",
+ "Cet élément se gère dans ta boîte à outils.": "This item is managed in your toolbox.",
+ "Mettre « {0} » à la corbeille ? La fiche et ses images iront dans la corbeille de ton ordinateur : tu pourras les y reprendre.": "Move “{0}” to the bin? The note and its images will go to your computer’s Recycle Bin or Trash, where you can get them back.",
+ "Mettre à la corbeille": "Move to bin",
+ "Mise à la corbeille : « {0} »": "Moved to the bin: “{0}”",
+ "Rangée dans les fiches écartées : « {0} »": "Moved to set-aside notes: “{0}”",
+ "{0} a ajouté « {1} »": "{0} added “{1}”",
+ "« {0} » est dans la corbeille de ton ordinateur.": "“{0}” is in your computer’s bin."
 }

@@ -1508,7 +1508,7 @@
     const region = etat.donnees.regions.find((r) => r.nom === n.categorie);
     $('#fiche-categorie').replaceChildren(point, region ? region.libelle : n.categorie);
     $('#fiche-titre').textContent = n.titre || chemin; $('#fiche-resume').textContent = n.resume || '';
-    afficherSource({}); afficherLiees(null); if (window.S2BVersions) window.S2BVersions.afficher(null);
+    afficherSource({}); afficherLiees(null); if (window.S2BVersions) window.S2BVersions.afficher(null); if (window.S2BCorbeille) window.S2BCorbeille.afficher(null);
     $('#fiche-contenu').replaceChildren(elt('p', 'petit-texte fiche-attente', _t('Ouverture de la fiche…')));
     $('#btn-ouvrir-document').hidden = $('#btn-copier-chemin').hidden = true;
     etat.ouvert = null; $('#panneau-fiche').scrollTop = 0; basculerPanneau('panneau-fiche', true);
@@ -1560,6 +1560,7 @@
     encadres(c);
     afficherLiees(chemin);
     if (window.S2BVersions) window.S2BVersions.afficher(chemin, d);
+    if (window.S2BCorbeille) window.S2BCorbeille.afficher(chemin, d);
     $('#panneau-fiche').scrollTop = deja ? haut : 0;  // remise à jour pendant la lecture : on garde sa place
     basculerPanneau('panneau-fiche', true);
     majNavResultats();
@@ -1677,7 +1678,7 @@
     $('#fiche-titre').textContent = d.titre;
     $('#fiche-resume').textContent = d.chemin;
     etat.ouvert = { genre: 'document', lobe, chemin };
-    afficherLiees(null);
+    afficherLiees(null); if (window.S2BVersions) window.S2BVersions.afficher(null); if (window.S2BCorbeille) window.S2BCorbeille.afficher(null);  // rien de la fiche d'avant ne reste
     $('#fiche-sous-zone').hidden = true;
     $('#btn-ouvrir-document').hidden = !d.ouvrable;
     $('#btn-copier-chemin').hidden = false;
@@ -2042,6 +2043,17 @@
     basculerPanneau('panneau-resultats', true);
     const cur = $('#liste-resultats').querySelectorAll('.carte-resultat')[etat.liste.i];
     if (cur) cur.scrollIntoView({ block: 'center' });
+  }
+  /** La fiche est à la corbeille (TASK-153) : elle quitte la liste des résultats, et l'on revient là d'où on l'avait ouverte. */
+  async function fichePartie(chemin) {
+    const L2 = etat.liste, i = L2 ? L2.items.findIndex((x) => x.genre === 'fiche' && x.chemin === chemin) : -1, liste = i >= 0 && !$('#nav-resultats').hidden;
+    if (i >= 0) { L2.items.splice(i, 1); L2.i = Math.max(0, Math.min(i, L2.items.length - 1)); if (!L2.items.length) etat.liste = null; }
+    etat.ouvert = null;
+    try { await rafraichir(); } catch { rafraichirBientot(); }  // d'abord le cerveau : la galerie où l'on revient ne la montre plus
+    const retour = $('#panneau-fiche > .ecrin-retour');
+    if (!liste && retour && !retour.hidden) { retour.click(); return; }
+    basculerPanneau('panneau-fiche', false);
+    if (liste && etat.liste) revenirListe();
   }
   $('#nav-liste').addEventListener('click', revenirListe);
   $('#nav-prec').addEventListener('click', () => choisirDansListe(etat.liste.i - 1));
@@ -2714,7 +2726,7 @@
   addEventListener('resize', () => { if (etat.graphe) etat.graphe.width(innerWidth).height(innerHeight); });
   let demarre = false;
   function surligner(ids) { etat.recherche = ids; }
-  window.S2B = { fondDecor, toast, basculerPanneau, ouvrirFiche, ouvrirDocument, demarrer, choisirVue, appliquerApparence, appliquerAccent,
+  window.S2B = { fondDecor, toast, basculerPanneau, ouvrirFiche, ouvrirDocument, fichePartie, demarrer, choisirVue, appliquerApparence, appliquerAccent,
     surligner, copierTexte, noeuds: () => etat.noeuds, cliquer: (id) => cliquer(etat.noeuds.get(id)), niveau: () => etat.dans && { ...etat.dans },
     rafraichir: () => rafraichirBientot(), lecture: () => ({ echec: lecture.echec }), reessayer: () => premiereLecture(), apparence: () => ({ ...etat.apparence }), donnees: () => etat.donnees,
     ficheOuverte: () => (etat.ouvert && etat.ouvert.genre === 'fiche' && $('#panneau-fiche').classList.contains('ouvert') ? etat.ouvert.chemin : null),
