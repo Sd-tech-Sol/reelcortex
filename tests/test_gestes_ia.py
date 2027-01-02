@@ -99,7 +99,7 @@ def test_un_oui_ne_vaut_que_pour_ce_geste_cette_ia_et_une_fois(net, jeton, porte
     d = json.loads(base64.urlsafe_b64decode(brut))
     faux = base64.urlsafe_b64encode(json.dumps({**d, "f": d["f"] + 9e9}).encode()).decode() + "." + signature
     for jeton_, geste, s in [(jeton, jeter, sceau), (autre, CREER, sceau), (jeton, CREER, faux), (jeton, CREER, None), (jeton, CREER, "x.y"), (jeton, CREER, "é.é"),
-                             (jeton, CREER, sceau[:-1] + "0"), (jeton, (CREER[0], {**CREER[1], "nom": "Secourisme"}), sceau)]:
+                             (jeton, CREER, sceau[:-1] + ("1" if sceau[-1] == "0" else "0")), (jeton, (CREER[0], {**CREER[1], "nom": "Secourisme"}), sceau)]:
         r = _geste(net, jeton_, *geste, reponse=OUI, sceau=s)
         assert r["isError"] and "expiré ou ne correspond pas" in _dit(r)["refus"]
     assert f.exists() and len(Config.charger(permis.cerveau).categories) == len(permis.categories)
