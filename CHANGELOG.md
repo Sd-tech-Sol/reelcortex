@@ -11,6 +11,29 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.40] - 2027-01-02
+
+### Added
+
+- **Your AIs can organize your brain, with your approval every time**: create a category, move a note, send one to the bin. One checkbox in Settings › 🤝 AI, off at
+  first. In Claude, ReelCortex's request appears with a button to accept and one to refuse. An AI that cannot show it must ask you, and has no access to the bin.
+- **All my topics, even future ones**: a single checkbox instead of ticking each topic.
+
+### Changed
+
+- The AI connector also speaks version 2026-07-28 of the MCP standard; earlier versions still work.
+- **Graph** has its own button next to **Brain** and **Notes** at the top, instead of a “⋯” menu.
+- The opening animation ends by itself and shows your home screen.
+
+### Removed
+
+- **The Atlas** (stars and planets) is gone: the brain, the notes and the graph already show the same notes. No note is touched. ReelCortex no longer asks your AI to
+  imagine a world for each new category, which leaves more of its usage for your videos.
+
+### Fixed
+
+- A category created by another program (Claude Desktop, for example) now appears right away in the open window.
+
 ## [0.11.39] - 2027-01-02
 
 ### Added

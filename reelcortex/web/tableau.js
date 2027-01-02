@@ -1,7 +1,7 @@
 /* Tableau de bord (TASK-085) : l'accueil de ReelCortex. Ce que le cerveau a appris, classé et cherchable, sans 3D :
  * domaines (catégories) › sous-catégories › fiches en cartes, ou en lexique de A à Z. Une fiche s'ouvre dans le
- * panneau habituel. Le graphe et l'Atlas restent à un clic (« Graphe », « Atlas ») ; aucun des deux ne
- * change l'écran d'accueil (TASK-117 : c'est le cerveau, ou le choix fait dans les réglages). Les données sont celles du graphe (/api/graphe) et la recherche celle de l'appli (/api/chercher) :
+ * panneau habituel. Le graphe reste à un clic (« Graphe ») ; il ne
+ * change pas l'écran d'accueil (TASK-117 : c'est le cerveau, ou le choix fait dans les réglages). Les données sont celles du graphe (/api/graphe) et la recherche celle de l'appli (/api/chercher) :
  * rien de nouveau côté serveur. Le graphe ne se dessine pas sous le tableau (S2B.pauserRendu). */
 (() => {
   'use strict';
@@ -83,22 +83,11 @@
 
   // les trois vues principales, dans la barre du haut
   const vues = elt('div', 'vues-principales'); vues.setAttribute('role', 'group'); vues.setAttribute('aria-label', _t('Vue'));
-  const vCerveau = bouton('vue-principale', _t('Cerveau')), vFiches = bouton('vue-principale', _t('Fiches')), vGraphe = bouton('vue-principale', _t('Graphe')), vAtlas = bouton('vue-principale', _t('Atlas'));
+  const vCerveau = bouton('vue-principale', _t('Cerveau')), vFiches = bouton('vue-principale', _t('Fiches')), vGraphe = bouton('vue-principale', _t('Graphe'));
   vCerveau.title = _t('Ton cerveau en 3D : clique une région pour y entrer');
   vFiches.title = _t('Tableau de bord : tes fiches classées, cherchables, en cartes ou en lexique');
   vGraphe.title = _t('Le cerveau en neurones (2D ou 3D)');
-  vAtlas.title = _t('Atlas spatial : tes domaines en étoiles et planètes');
-  // TASK-088 (OWNER : « ce qui doit être mis de l'avant, c'est le cerveau ») : Graphe et Atlas restent là, mais rangés
-  // derrière « ⋯ » (loi de Hick : deux choix en vue au lieu de quatre); l'onglet de la vue en cours, lui, reste visible
-  const vAutres = bouton('vue-principale vue-autres', '⋯'); vAutres.title = _t('Autres vues : Graphe, Atlas');
-  vAutres.setAttribute('aria-haspopup', 'menu'); vAutres.setAttribute('aria-expanded', 'false');
-  const menuVues = elt('div', 'vues-menu'); menuVues.setAttribute('role', 'menu'); menuVues.hidden = true;
-  const entreeMenu = (txt, aide, fn) => { const b = bouton('vues-menu-item', txt); b.setAttribute('role', 'menuitem'); b.append(elt('small', '', aide)); b.addEventListener('click', () => { fermerMenuVues(); fn(); }); return b; };
-  function fermerMenuVues() { menuVues.hidden = true; vAutres.setAttribute('aria-expanded', 'false'); }
-  vAutres.addEventListener('click', (e) => { e.stopPropagation(); const v = menuVues.hidden; menuVues.hidden = !v; vAutres.setAttribute('aria-expanded', String(v)); });
-  document.addEventListener('click', (e) => { if (!menuVues.hidden && !menuVues.contains(e.target)) fermerMenuVues(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menuVues.hidden) { e.stopPropagation(); fermerMenuVues(); } }, true);
-  vues.append(vCerveau, vFiches, vGraphe, vAtlas, vAutres, menuVues);
+  vues.append(vCerveau, vFiches, vGraphe);
 
   function installer() {
     document.body.append(racine);
@@ -378,15 +367,11 @@
 
   // ------------------------------------------------------------ ouvrir, fermer, vues
   function majVues() {
-    const atlas = document.body.classList.contains('atlas-ouvert');
     const c3d = !!(window.S2BCerveau3D && window.S2BCerveau3D.ouvert && window.S2BCerveau3D.ouvert());
-    vCerveau.setAttribute('aria-pressed', String(c3d && !atlas));
+    vCerveau.setAttribute('aria-pressed', String(c3d));
     vCerveau.hidden = !(window.S2BCerveau3D && window.S2BCerveau3D.disponible);
-    vFiches.setAttribute('aria-pressed', String(etat.ouvert && !atlas && !c3d));
-    vGraphe.setAttribute('aria-pressed', String(!etat.ouvert && !atlas && !c3d));
-    vAtlas.setAttribute('aria-pressed', String(atlas));
-    vGraphe.hidden = !(!etat.ouvert && !atlas && !c3d);  // seulement quand on y est
-    vAtlas.hidden = !window.S2BAtlas || !atlas;
+    vFiches.setAttribute('aria-pressed', String(etat.ouvert && !c3d));
+    vGraphe.setAttribute('aria-pressed', String(!etat.ouvert && !c3d));
   }
   function pause(v) { if (S().pauserRendu) S().pauserRendu(v, 'tableau'); }
   function ouvrir() {
@@ -401,25 +386,19 @@
     if (!etat.ouvert) return;
     etat.ouvert = false; racine.hidden = true; document.body.classList.remove('tableau-ouvert'); pause(false); majVues();
   }
-  const fermerAtlas = () => { if (window.S2BAtlas && window.S2BAtlas.ouvert && window.S2BAtlas.ouvert()) window.S2BAtlas.fermer(); };
   const c3d = () => (window.S2BCerveau3D && window.S2BCerveau3D.disponible ? window.S2BCerveau3D : null);
-  function montrerTableau() { if (c3d()) c3d().fermer(); ouvrir(); fermerAtlas(); }
-  function montrerGraphe() { if (c3d()) c3d().fermer(); fermer(); fermerAtlas(); }
+  function montrerTableau() { if (c3d()) c3d().fermer(); ouvrir(); }
+  function montrerGraphe() { if (c3d()) c3d().fermer(); fermer(); }
   function montrerCerveau() {
     if (!c3d()) { montrerTableau(); return; }
-    fermer(); fermerAtlas(); c3d().ouvrir().then(majVues); majVues();
+    fermer(); c3d().ouvrir().then(majVues); majVues();
   }
   vCerveau.addEventListener('click', montrerCerveau);
   vFiches.addEventListener('click', montrerTableau);
   vGraphe.addEventListener('click', montrerGraphe);
-  vAtlas.addEventListener('click', () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); });
-  menuVues.append(
-    entreeMenu(_t('Graphe'), _t('le cerveau en neurones, 2D ou 3D'), montrerGraphe),
-    entreeMenu(_t('Atlas'), _t('tes domaines en étoiles et planètes'), () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); }));
-
   // le catalogue complet arrive à chaque rafraîchissement du cerveau (nouvelle fiche, renommage…)
-  window.addEventListener('s2b-atlas-catalogue', (e) => { etat.donnees = e.detail; if (etat.ouvert) rendre(); });
-  // l'Atlas s'ouvre et se ferme par-dessus : le bouton actif suit
+  window.addEventListener('s2b-catalogue', (e) => { etat.donnees = e.detail; if (etat.ouvert) rendre(); });
+  // le cerveau s'ouvre et se ferme par-dessus : le bouton actif suit
   new MutationObserver(() => {
     majVues();
     // la veille dessine le graphe en plein écran : il doit reprendre sous le tableau, puis se remettre en pause
@@ -429,22 +408,18 @@
   addEventListener('keydown', (e) => {
     if (!etat.ouvert || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-    if (document.querySelector('.panneau.ouvert') || document.body.classList.contains('atlas-ouvert')) return;
+    if (document.querySelector('.panneau.ouvert')) return;
     e.preventDefault(); e.stopImmediatePropagation(); champ.focus();
   }, true);
-  // « revenir tout en haut » (logo, Échap, sortie de l'Atlas) : le tableau quand il est l'accueil, sinon la présentation
+  // « revenir tout en haut » (logo, Échap) : l'écran d'accueil choisi
   const ouv = window.S2BOuverture;
-  if (ouv && ouv.loin) {
-    const loin = ouv.loin;
-    ouv.loin = () => (accueil() === 'cerveau' ? montrerCerveau() : accueil() === 'tableau' ? montrerTableau() : loin());
-  }
+  const montrerAccueil = () => ({ cerveau: montrerCerveau, tableau: montrerTableau, graphe: montrerGraphe })[accueil()]();
 
   window.S2BIconeType = (type) => icone({ info: 'information', tutoriel: 'document' }[type] || type);  // le même dessin partout
-  window.S2BTableau = { ouvrir: montrerTableau, fermer: montrerGraphe, cerveau: montrerCerveau, ouvert: () => etat.ouvert, choisir, _etat: () => etat };
+  window.S2BTableau = { accueil: montrerAccueil, ouvrir: montrerTableau, fermer: montrerGraphe, cerveau: montrerCerveau, ouvert: () => etat.ouvert, choisir, _etat: () => etat };
   installer();
   const depart = !params.get('vue') && ouv && VUES.includes(ouv.reprise) ? ouv.reprise : accueil();
-  if (params.get('braincraft') === '1') majVues();
-  else if (depart === 'tableau') ouvrir();
+  if (depart === 'tableau') ouvrir();
   else if (depart === 'cerveau') {  // le cerveau 3D (cerveau3d.js) se charge juste après ce fichier
     ouvrir();
     const go = () => (c3d() ? montrerCerveau() : majVues());

@@ -1,10 +1,12 @@
 """TASK-092 : la galerie des tutoriels accepte l'archive v2 (22 guides, ancien accueil) ou v4 (18 guides filmés en mouvement).
+Ceux de l'Atlas, retiré de l'application (TASK-155), restent dans l'archive sans être montrés.
 Archives synthétiques : des octets au hasard à la place des vidéos."""
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import re
 import zipfile
 
 import pytest
@@ -29,14 +31,16 @@ def _archive(chemin, ids):
     return hashlib.sha256(chemin.read_bytes()).hexdigest()
 
 
-@pytest.mark.parametrize("ids, n", [(tg.BASE, 22), (tg.V4, 18)])
+@pytest.mark.parametrize("ids, n", [(tg.BASE, 20), (tg.V4, 17)])
 def test_v2_et_v3(tmp_path, ids, n):
     zipf = tmp_path / "t.zip"
     tg.build(zipf, tmp_path / "out", _archive(zipf, ids))
     fr = (tmp_path / "out" / "fr" / "index.html").read_text(encoding="utf-8")
     assert f"{n} guides pour" in fr and fr.count('class="guide-card"') == n
-    assert ('Tes ordis, ton téléphone et tes fichiers' in fr) == (n == 18)
-    assert ("ReelCortex-Tutoriels-v4.zip" in fr) == (n == 18)
+    assert ('Tes ordis, ton téléphone et tes fichiers' in fr) == (n == 17)
+    assert ("ReelCortex-Tutoriels-v4.zip" in fr) == (n == 17)
+    numeros = re.findall(r'class="guide-card".*?class="guide-number">(\d\d)<', fr)
+    assert numeros == [f"{k:02d}" for k in range(1, n + 1)] and "Atlas" not in fr  # sans trou
 
 
 def test_serie_incomplete_refusee(tmp_path):

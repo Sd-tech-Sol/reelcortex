@@ -70,22 +70,10 @@ def test_la_liste_legere_respecte_les_droits_et_ne_sort_pas_du_cerveau(tmp_path)
     assert not [x for x in r.manifeste_leger(cfg) if "secret" in x["chemin"]]
 
 
-def test_tout_ce_que_l_atlas_charge_est_pris_d_avance():
-    """Sans réseau, un fichier oublié ici, et l'Atlas ne s'ouvre plus."""
-    js = (WEB / "telephone_copie.js").read_text(encoding="utf-8")
-    pris = set(re.findall(r"'([^']+)'", js.split("const ATLAS = [", 1)[1].split("]", 1)[0]))
-    voulus, a_lire = set(), ["atlas_diorama.js"]
-    while a_lire:
-        nom = a_lire.pop()
-        if nom in voulus:
-            continue
-        voulus.add(nom)
-        code = (WEB / nom).read_text(encoding="utf-8")
-        a_lire += [n for n in re.findall(r"""(?:from\s+|import\(\s*|import\s+)['"](?:\./|/web/)([\w-]+\.js)""", code)]
-        voulus |= set(re.findall(r"/web/([\w-]+\.webp)", code))
-    page = (WEB / "index.html").read_text(encoding="utf-8")
-    assert not [n for n in voulus if n not in pris and f"/web/{n}" not in page]
-    assert all((WEB / n).is_file() for n in pris)
+def test_aucun_script_ne_se_charge_en_retard():
+    """La copie garde les fichiers que la page nomme. Un script chargé plus tard y manquerait, et sa vue ne s'ouvrirait plus sans réseau."""
+    for f in WEB.glob("*.js"):
+        assert not re.search(r"""\bimport\s*\(|createElement\(['"]script|importScripts""", f.read_text(encoding="utf-8")), f.name
 
 
 # ------------------------------------------------------------------------------- dans le navigateur
@@ -186,7 +174,7 @@ def test_rien_n_est_copie_sans_un_oui_et_la_taille_est_dite_avant(navigateur, me
 
 
 @navigateur_requis
-def test_mode_avion_chercher_lire_et_ouvrir_l_atlas(navigateur, mere):
+def test_mode_avion_chercher_lire_et_voir_le_graphe(navigateur, mere):
     g = _telephone(navigateur, mere)
     g.evaluate("S2BTelephone.choisir('leger')")
     _attendre(g, "S2BTelephone.complete()")
@@ -205,8 +193,8 @@ def test_mode_avion_chercher_lire_et_ouvrir_l_atlas(navigateur, mere):
     un = g.evaluate("S2B.donnees().neurones[0]")
     g.evaluate("(c) => S2B.ouvrirFiche(c)", un["id"])
     _attendre(g, "document.querySelector('#panneau-fiche').classList.contains('ouvert') && document.querySelector('#panneau-fiche .contenu').textContent.includes('Un point.')")
-    g.evaluate("S2BAtlas.ouvrir()")
-    _attendre(g, "document.body.className.includes('atlas')")
+    g.evaluate("S2BTableau.fermer()")
+    _attendre(g, "!document.body.classList.contains('cerveau3d-ouvert') && !document.body.classList.contains('tableau-ouvert')")
     assert not g.erreurs, g.erreurs
 
 

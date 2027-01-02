@@ -19,10 +19,7 @@
   const CLE_CHOIX = 's2b-copie-choix', CLE_RESTE = 's2b-copie-reste', CLE_POSEE = 's2b-copie-demandee', CLE_FACE = 's2b-copie-interface', CLE_TAILLE = 's2b-copie-taille', CLE_SORTE = 's2b-copie-sorte', CLE_VERIF = 's2b-copie-verif';
   const MAX_ATTENTE = 200, PAR_LOT = 3, PAR_LOT_VOULU = 6, PERIODE = 10 * 60 * 1000, DELAI = 8000;
   const DELAI_LISTE = 180000;  // la liste de milliers de fichiers peut être longue à faire sur un vieil ordinateur : on attend
-  const FIXES = ['/api/graphe', '/api/info', '/api/apparence', '/api/mondes', '/api/evolution'];
-  // l'Atlas charge ces fichiers seulement quand on descend au sol : pris d'avance, ils marchent aussi sans réseau
-  const ATLAS = ['atlas_diorama.js', 'atlas_diorama_logiciel.js', 'atlas_ingredients.js', 'atlas_paysages.js', 'atlas_decors.js', 'atlas_visite.js',
-    'atlas-sport-athlete.webp', 'atlas-sport-gear.webp', 'atlas-sport-track.webp'].map((f) => `/web/${f}`);
+  const FIXES = ['/api/graphe', '/api/info', '/api/apparence', '/api/evolution'];
   const FACE = 7e6;  // l'application elle-même, gardée avec les fiches
   const PETIT = 5e6;  // au-delà, une mise à jour automatique attend de ne plus être sur le réseau cellulaire
   const $ = (s) => document.querySelector(s);
@@ -228,10 +225,10 @@
     const page = [...document.querySelectorAll('script[src^="/web/"], link[rel="stylesheet"][href]')].map((n) => n.src || n.href);
     const vues = [...page, ...[...document.querySelectorAll('link[rel~="icon"][href]')].map((n) => n.href), ...performance.getEntriesByType('resource').map((e) => e.name)].map((u) => { try { return new URL(u, ici); } catch { return null; } })
       .filter((u) => u && u.origin === ici && (u.pathname.startsWith('/web/') || u.pathname === '/langue.js')).map((u) => u.pathname + u.search);
-    // la version se lit dans la page elle-même : ce qui se charge plus tard (le cerveau, l'Atlas) ne doit pas faire croire à une nouvelle version
+    // la version se lit dans la page elle-même : ce qui se charge plus tard (le cerveau) ne doit pas faire croire à une nouvelle version
     const signe = page.filter((u) => u.includes('?v=')).map((u) => u.slice(ici.length)).sort().join('|'), nouvelle = lireJSON(CLE_FACE, '') !== signe;
     let manque = 0; const aPrendre = [];
-    for (const u of new Set(['/', '/partager', '/web/appareils_partage.js', '/web/style.css', ...ATLAS, ...vues])) {
+    for (const u of new Set(['/', '/partager', '/web/appareils_partage.js', '/web/style.css', ...vues])) {
       if ((!nouvelle || u.includes('?v=')) && await iface.match(u)) continue;  // une adresse versionnée ne change jamais de contenu
       aPrendre.push(u);
     }
@@ -283,15 +280,12 @@
     await Promise.all(FIXES.slice(1).map((u) => garder(cache, u).catch(() => {})));
     await garderInterface((de, fait) => { if (de) etat.phase = 'copie'; etat.total += de; etat.faites += fait; majPastille(); });  // compté aussi : la barre avance dès le début
     const dejaPris = etat.faites;
-    const g = await (await cache.match('/api/graphe')).json();
-    const mondes = new Set((g.regions || []).map((r) => `/api/monde?categorie=${encodeURIComponent(r.nom)}`));
-    for (const u of mondes) if (!presentes.has(u) || neuf) taches.push(() => garder(cache, u));
     // ce qui n'est plus permis, plus voulu ou n'existe plus sur l'appareil principal disparaît d'ici, même une image vue une seule fois
     // (une image vue reste; sauf si la personne vient de passer de « toutes les images » à « une par fiche » : elle veut la place)
     const moins = sorte === 'leger' && lireJSON(CLE_SORTE, '') === 'tout';
     const permis = new Set((moins ? liste : plan.tout.liste).map(adresse));
     for (const url of presentes) {
-      if (url.startsWith('/__s2b/') || permis.has(url) || mondes.has(url) || FIXES.includes(url)) continue;
+      if (url.startsWith('/__s2b/') || permis.has(url) || FIXES.includes(url)) continue;
       if (illisibles.length && intouchable(new URL(url, location.origin).searchParams.get('chemin') || '')) continue;
       await cache.delete(url);
     }

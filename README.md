@@ -36,7 +36,7 @@ Local-first and private: plain Markdown files, on your computer.
 <tr>
 <td width="33%" valign="top"><b>🎬 Any video, any length</b><br>Reels, TikToks, Shorts, YouTube, documentaries, courses, or the MP4 you already have. Long ones are read in full, part by part.</td>
 <td width="33%" valign="top"><b>📄 Documents too</b><br>PDF, Word and OpenDocument, page by page, with the useful pictures and page markers.</td>
-<td width="33%" valign="top"><b>🧠 A brain you can explore</b><br>Every note is a point of light in a real 3D human brain, one region per topic. A dashboard, a graph and an atlas are one click away.</td>
+<td width="33%" valign="top"><b>🧠 A brain you can explore</b><br>Every note is a point of light in a real 3D human brain, one region per topic. A dashboard and a graph are one click away.</td>
 </tr>
 <tr>
 <td valign="top"><b>🔒 Yours, and private</b><br>Plain Markdown on your disk, no account, no telemetry. Transcription runs locally; the AI is yours to choose, down to 100% offline.</td>
@@ -45,9 +45,8 @@ Local-first and private: plain Markdown files, on your computer.
 </tr>
 </table>
 
-**New here?** Watch the [1:36 trailer and 18 short guides](https://sd-tech-sol.github.io/reelcortex/tutorials/) (English
-and French subtitles), try the [live demo](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en) in your browser, or
-take the [guided tour of the Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersive.html).
+**New here?** Watch the [1:36 trailer and 17 short guides](https://sd-tech-sol.github.io/reelcortex/tutorials/) (English
+and French subtitles), try the [live demo](https://sd-tech-sol.github.io/reelcortex/demo/?lang=en) in your browser.
 
 ## Why
 
@@ -78,7 +77,7 @@ hundreds of MB for a documentary), so a thousand notes fit in about 100 MB.
   from the backup, and it can be encrypted with a password so the cloud can't read it. *Restore a backup* rebuilds the
   brain on a new computer. Your cloud service does the uploading: nothing goes through a server of ours.
 - **Reading, searching and browsing work offline.** The app runs on your own computer (`127.0.0.1`); the dashboard,
-  the search, the graph and the atlas need no Internet.
+  the search and the graph need no Internet.
 - **Learning can be fully local too.** Speech is transcribed on your computer by Whisper. With the free
   [Ollama](https://ollama.com) engine, the note is written on your computer as well: drop in video files or PDFs and
   nothing leaves the machine. A link needs the Internet only to download its video; Claude and Codex are online
@@ -100,16 +99,20 @@ your folder stays untouched.
 
 ## Let your other AIs use your brain
 
-In Settings › 🤝 AI, tick what another AI may see: subject by subject (**Read**, or **Read** and **Add**), and
-linked brains whole or folder by folder. Nothing is ticked at first. Then click **Connect to Claude Desktop**, or
+In Settings › 🤝 AI, tick what another AI may see: subject by subject (**Read**, or **Read** and **Add**) or
+all of them at once, even future ones, and linked brains whole or folder by folder. Nothing is ticked at first. Then click **Connect to Claude Desktop**, or
 copy the command shown for Claude Code. Claude can then search your brain before looking elsewhere, read what you
 shared, and add new notes when you ask. They follow the same writing guide as ReelCortex's own notes, duplicates are
 refused, and *Evolution* says which AI added them. Unticking cuts access at once. This
 connector runs on your computer only (`s2b mcp`): nothing is opened on the network.
 
 One more tick lets it **edit** notes when you ask, in the topics you opened for adding. The previous version is always
-kept: open the note, look at the bottom, compare, and put it back. An AI can never delete a note. Only you can: at the
-bottom of a note, **Move to bin** sends it with its images to your computer's Recycle Bin or Trash, where you can get them back.
+kept: open the note, look at the bottom, compare, and put it back.
+
+Another tick lets it **organize**: create a category, move a note, or send one to the bin. ReelCortex asks you first, every
+time: in Claude, a card shows the exact request with a button to accept and one to refuse. In an AI that cannot show that
+card, it must ask you in the conversation, and the bin stays out of its reach. Nothing is ever deleted for good: at the bottom
+of a note, **Move to bin** does the same for you, and the note waits with its images in your computer's Recycle Bin or Trash.
 
 **Claude on the web and on your phone, or ChatGPT:** the same page can open remote access, closed at first. It uses
 [Tailscale](https://tailscale.com) Funnel (free) to give your computer a secure address. Paste that address in your AI,
@@ -144,21 +147,20 @@ names on hover or always, resting activity, following the music, and the options
 
 **Notes** shows what you learned by topic and subtopic, newest first, with a search that reads inside every note and
 a full table with filters and an A–Z index. The microphone button writes your search as you speak; your voice stays on
-your computer. The other views are under **More**: the graph of notes and the space
-Atlas.
+your computer. The graph of notes is under **More**.
 
 ![Notes: every note by topic, with search](docs/images/notes.webp)
 
 <details>
-<summary>See it in motion: the brain forms, a note opens, a search, the Atlas (no audio)</summary>
+<summary>See it in motion: the brain forms, a note opens, a search (no audio)</summary>
 
-![In motion: the brain forms, a note opens, a search, the Atlas](docs/images/demo.webp)
+![In motion: the brain forms, a note opens, a search](docs/images/demo.webp)
 
 </details>
 
 ## Gallery
 
-*Captured in ReelCortex with sample notes. No mock graphics. The 18 video guides show all of it in motion:
+*Captured in ReelCortex with sample notes. No mock graphics. The 17 video guides show all of it in motion:
 [watch the tutorials](https://sd-tech-sol.github.io/reelcortex/tutorials/).*
 
 | | |
@@ -173,8 +175,6 @@ Atlas.
 | **Linked brains.** An Obsidian vault or any folder, read in place. | **Search.** Finds a note from any word inside it. |
 | ![A second computer linked to the main ReelCortex](docs/images/second_computer.webp) | ![Devices: pair a phone or a computer with a QR code](docs/images/devices.webp) |
 | **A second computer.** Its own copy, updated every few minutes. | **Devices.** Pair with a QR code or a six-digit code. |
-| ![The Atlas: one star per topic](docs/images/atlas.webp) | ![A topic as a solar system of subtopics](docs/images/atlas_system.webp) |
-| **The Atlas.** Your topics as stars. | **A topic as a solar system.** Each planet is a subtopic. |
 | ![Self-improvement: ideas to improve the app](docs/images/mutations.webp) | ![New brain: a brain of notes or a code project from a template](docs/images/new_project.webp) |
 | **Self-improvement.** Ideas to improve the app; nothing changes without your OK. | **New brains and projects.** From your templates. |
 
@@ -193,7 +193,7 @@ Atlas.
   downloaded once and runs on your computer.
 - **A brain that grows, for years.** It starts as a single cell and grows with every video: there is always a next level, and
   milestones follow what you learn (topics, depth, months of learning…). Nothing is lost when you take a break.
-- **Other views, if you want them.** Under **More**, the same notes as a 2D/3D graph of neurons or as the space Atlas (stars and planets).
+- **Another view, if you want it.** Under **More**, the same notes as a 2D or 3D graph of neurons.
 - **Screensaver.** The 3D brain, full screen, glowing with the music playing on your computer.
 - **Easy learning queue.** Paste links or drop video files, documents and Messenger exports anywhere on the page.
   Parallel lanes, quick sort, duplicate detection, clear error messages with a *Retry* button.
@@ -240,7 +240,7 @@ flowchart LR
         F["Markdown note<br/>+ WebP images"]
         G[("Your brain folder")]
         H["Search index<br/>SQLite"]
-        I["3D brain · graph · atlas<br/>WebGL"]
+        I["3D brain · graph<br/>WebGL"]
     end
     E["AI engine of your choice<br/>Ollama (local) · Claude · Codex · API"]
     A --> B --> C & D
@@ -445,8 +445,8 @@ Your brain and settings stay as they are: older versions can open a brain made b
    chosen engine** button).
 3. Click **+ Learn**, paste links (or drop video files or documents), and watch the queue: each video or document
    becomes a note in **Notes** (and a new neuron in the **Graph**).
-4. Browse **Notes** by topic or as an A–Z index, search, and click a note to read it. **Graph** and **Atlas** show the
-   same notes as a brain and as stars and planets.
+4. Browse **Notes** by topic or as an A–Z index, search, and click a note to read it. **Graph** shows the
+   same notes as neurons.
 
 Just curious? `s2b demo` creates a brain with 60 synthetic notes to explore.
 
@@ -537,7 +537,7 @@ Details and the threat model: [SECURITY.md](SECURITY.md).
 
 | Feature | Windows | Linux | macOS | Phone |
 |---|---|---|---|---|
-| 3D brain, graph, atlas, search | ✅ | ✅ | ✅ | ✅ 2D by default, 3D if the device can |
+| 3D brain, graph, search | ✅ | ✅ | ✅ | ✅ 2D by default, 3D if the device can |
 | Add videos | ✅ | ✅ | ✅ | Share → sent to the paired computer |
 | AI engine (Claude Code, Codex, API, Ollama) | ✅ | ✅ | ✅ | Through the paired computer |
 | Screensaver dancing to the computer's sound | ✅ (WASAPI) | ✅ (PulseAudio/PipeWire) | Microphone or browser tab only, unless you add a tool such as BlackHole | Microphone only |

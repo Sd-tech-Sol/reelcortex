@@ -18,19 +18,12 @@ def test_ouverture_passable_desactivable_et_sans_innerhtml():
     assert "S2BOuverture" in (WEB / "atelier.js").read_text(encoding="utf-8")
 
 
-def test_ouverture_attend_le_clic():
+def test_la_presentation_finit_toute_seule():
+    """TASK-155 : plus d'Atlas où plonger; l'animation finie, le voile s'efface sur la vue d'accueil."""
     js = (WEB / "ouverture.js").read_text(encoding="utf-8")
-    assert "if (s * 1000 >= DUREE) attendre();" in js and "DUREE) finir()" not in js
-    assert "_t('Atlas')" in js and "_t('Graphe')" in js and "ouverture-prete" in js and "loin: () => jouer(true, true)" in js
-    assert "S2BAtlas.ouvrir()" in js and "'wheel'" in js  # zoomer sur l'étoile = plonger dans l'Atlas (TASK-050)
-    assert ".ouverture.ouverture-prete .ouverture-choix" in (WEB / "style.css").read_text(encoding="utf-8")
-
-
-def test_retour_a_la_presentation():
-    """Reculer tout au loin dans l'Atlas (ou Échap à la carte du ciel, ou le logo) ramène à l'étoile centrale."""
-    atlas = (WEB / "atlas.js").read_text(encoding="utf-8")
-    assert "function versPresentation()" in atlas and "etat.recul >= 3" in atlas
-    assert "S2BOuverture.loin" in (WEB / "app.js").read_text(encoding="utf-8")
+    assert "if (s * 1000 >= DUREE) finir();" in js and "'wheel'" in js and "plonger" not in js
+    assert "ouverture-choix" not in (WEB / "style.css").read_text(encoding="utf-8")
+    assert "window.S2BTableau.accueil()" in (WEB / "app.js").read_text(encoding="utf-8")  # le logo ramène à l'écran d'accueil
 
 
 def test_rejouee_a_chaque_chargement_sauf_rechargements_de_l_appli():

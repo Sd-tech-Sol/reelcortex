@@ -9,6 +9,7 @@ n'ouvre pas. À la fermeture de ReelCortex, le relais est retiré; il revient à
 from __future__ import annotations
 
 import asyncio
+import base64
 import html
 import ipaddress
 import json
@@ -29,6 +30,8 @@ from .requetes import RouteSure, SansPanne
 MAX_CORPS, CORPS_S = 512 * 1024, 20.0  # et vingt secondes pour tout recevoir
 PAR_MINUTE, ECRITURES_PAR_HEURE = 120, mcp_local.PAR_HEURE
 ATTENTES = (1.0, 60.0, 15.0)  # la veille : premier tour, tour normal, quand Tailscale ne répond pas
+FAITS = {"cerveau_ajouter_fiche": "fiche ajoutée", "cerveau_modifier_fiche": "fiche modifiée", "cerveau_creer_categorie": "catégorie créée",
+         "cerveau_deplacer_fiche": "fiche déplacée", "cerveau_mettre_corbeille": "fiche à la corbeille"}
 SANS_CACHE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
 
 
@@ -58,6 +61,27 @@ def _origine_connue(origine: str) -> bool:
         return urlsplit(origine).hostname in mes_ia.SERVICES
     except ValueError:  # illisible : pas l'une des leurs
         return False
+
+
+def _entetes_faux(request: Request, msg) -> str:
+    """Depuis 2026-07-28, l'entête HTTP répète la version, la méthode et le nom de l'outil : un écart est refusé. « » si tout va."""
+    dit = request.headers.get("mcp-protocol-version", "")
+    meta = mcp_local.version_moderne(msg.get("params")) if isinstance(msg, dict) else None
+    if not meta:
+        return "La version est dans l'entête, pas dans le message" if dit in mcp_local.MODERNES and not (isinstance(msg, dict) and msg.get("method") == "initialize") else ""
+    nom = request.headers.get("mcp-name", "")
+    if nom.startswith("=?base64?") and nom.endswith("?="):
+        try:
+            nom = base64.b64decode(nom[9:-2], validate=True).decode("utf-8")
+        except ValueError:
+            return "Mcp-Name illisible"
+    if dit != meta[0]:
+        return "MCP-Protocol-Version ne correspond pas au message"
+    if request.headers.get("mcp-method", "") != msg.get("method"):
+        return "Mcp-Method ne correspond pas au message"
+    if msg.get("method") == "tools/call" and nom != msg["params"].get("name"):
+        return "Mcp-Name ne correspond pas au message"
+    return ""
 
 
 def _visiteur(relaye: str) -> str:
@@ -259,8 +283,13 @@ def creer_app_porte(porte: "Porte") -> FastAPI:
             json.dumps(msg, ensure_ascii=False, allow_nan=False).encode("utf-8")  # ni nombre infini ni demi-caractère : rien d'impossible à écrire
         except (ValueError, RecursionError):
             return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "JSON illisible"}}, 400)
+        if ecart := _entetes_faux(request, msg):
+            return JSONResponse(mcp_local._erreur(msg.get("id") if isinstance(msg, dict) else None, -32020, ecart), 400)
         rep = await asyncio.to_thread(porte.repondre, s, msg, ecritures)
-        return JSONResponse(rep) if rep is not None else Response(status_code=202)
+        if rep is None:
+            return Response(status_code=202)
+        moderne = isinstance(msg, dict) and mcp_local.version_moderne(msg.get("params"))
+        return JSONResponse(rep, {-32601: 404, -32022: 400}.get((rep.get("error") or {}).get("code"), 200) if moderne else 200)
 
     app.add_middleware(SansPanne, ou="accès des IA")  # la dernière ajoutée est celle du dehors
     return app
@@ -294,10 +323,11 @@ class Porte:
                 if not ecritures.permis(service["id"]):
                     return dire(f"Plus de {ECRITURES_PAR_HEURE} fiches écrites en une heure : attends un peu, ou demande à l'usager.")
                 ecritures.noter(service["id"])
-        rep = mcp_local.Serveur(c.cerveau if c else None, partage=mes_ia.partage, client=service["nom"]).traiter(msg)
-        if isinstance(params, dict) and params.get("name") in mcp_local.ECRIVENT and rep and not (rep.get("result") or {"isError": True}).get("isError"):
+        rep = mcp_local.Serveur(c.cerveau if c else None, partage=mes_ia.partage, client=service["nom"], qui=service["id"]).traiter(msg)
+        r = (rep or {}).get("result") or {"isError": True}
+        if isinstance(params, dict) and params.get("name") in mcp_local.ECRIVENT and not r.get("isError") and r.get("resultType") != "input_required":
             mes_ia.noter_modification(service["id"])
-            appareils.journaliser("ia_ecrit", "", f"{service['nom']} : {'fiche modifiée' if 'modifier' in params['name'] else 'fiche ajoutée'}")
+            appareils.journaliser("ia_ecrit", "", f"{service['nom']} : {FAITS[params['name']]}")
         return rep
 
     # -------------------------------------------------------------- l'écouteur

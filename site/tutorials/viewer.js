@@ -98,7 +98,7 @@
     const suivant = ordre[ordre.indexOf(active) + 1];
     if (!suivant) { enchainer = false; return; }
     const lien = items.get(suivant);
-    document.getElementById('transition-numero').textContent = suivant === 'trailer' ? '' : suivant;
+    document.getElementById('transition-numero').textContent = suivant === 'trailer' ? '' : items.get(suivant).querySelector('.guide-number').textContent;
     document.getElementById('transition-titre').textContent = lien ? lien.dataset.title : '';
     carte.hidden = false; carte.classList.remove('vu'); void carte.offsetWidth; carte.classList.add('vu');
     attente = setTimeout(() => { choisir(suivant, true); }, 2600);

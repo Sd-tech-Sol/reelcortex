@@ -83,7 +83,7 @@ def test_le_retour_de_l_ordinateur_met_la_page_a_jour(copie, mere):  # noqa: F81
     f = sorted(mere.cerveau.glob("01_*/fiche-*.md"))[0]
     (f.parent / "fiche-neuve.md").write_text(re.sub(r"(?m)^titre:.*$", "titre: Revenue avec le réseau", f.read_text(encoding="utf-8")), encoding="utf-8")
     mere.p.send_signal(signal.SIGCONT)
-    _attendre(g, "fetch('/api/mondes').then(() => S2B.donnees().neurones.some((n) => n.titre === 'Revenue avec le réseau'))", 30)
+    _attendre(g, "fetch('/api/evolution').then(() => S2B.donnees().neurones.some((n) => n.titre === 'Revenue avec le réseau'))", 30)
 
 
 def test_une_nouvelle_version_est_prise_au_complet_avant_de_servir(copie):

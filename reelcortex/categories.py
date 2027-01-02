@@ -71,26 +71,30 @@ def resoudre(analyse: dict, cfg: Config) -> tuple[str, bool]:
     for nom in categories:
         if _sans_numero(nom) == base:
             return nom, False
-    if len(categories) >= MAX_CATEGORIES:
-        return autre, False
+    dossier = creer(cfg, base, str(proposition.get("description") or ""))
+    return (dossier, True) if dossier else (autre, False)
 
+
+def creer(cfg: Config, nom: str, description: str = "") -> str:
+    """Une catégorie neuve, au prochain numéro libre. Rend son dossier, ou « » s'il n'y a plus de place (ou pas de nom)."""
+    categories, base = cfg.categories, nom_propre(nom)
     numero = _prochain_numero(categories)
-    if numero >= 99:
-        return autre, False
+    if not base or len(categories) >= MAX_CATEGORIES or numero >= 99:
+        return ""
     dossier = f"{numero:02d}_{base}"
-    description = str(proposition.get("description") or base.replace("_", " ").lower()).strip()[:200]
+    description = str(description or base.replace("_", " ").lower()).strip()[:200]
 
     # Insérer avant les catégories 99_ (autre) pour garder l'ordre des dossiers.
     nouvelles: dict[str, str] = {}
-    for nom, desc in categories.items():
-        if nom.startswith("99_") and dossier not in nouvelles:
+    for c, desc in categories.items():
+        if c.startswith("99_") and dossier not in nouvelles:
             nouvelles[dossier] = description
-        nouvelles[nom] = desc
+        nouvelles[c] = desc
     nouvelles.setdefault(dossier, description)
     cfg.data["general"]["categories"] = nouvelles
     cfg.sauver()
     (cfg.cerveau / dossier).mkdir(parents=True, exist_ok=True)
-    return dossier, True
+    return dossier
 
 
 # ------------------------------------------------------------------ retirer une catégorie

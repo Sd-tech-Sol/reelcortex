@@ -429,7 +429,7 @@
     etat.noms = !!v; etat.dernierTri = 0;
     try { localStorage.setItem('s2b-noms', v ? '1' : '0'); } catch { /* stockage indisponible */ }
     majBoutonNoms();
-    window.dispatchEvent(new CustomEvent('s2b-noms', { detail: { visibles: etat.noms } }));  // l'atlas et les réglages suivent
+    window.dispatchEvent(new CustomEvent('s2b-noms', { detail: { visibles: etat.noms } }));  // les réglages suivent
   }
   // Le mode veille cache les noms sans modifier la préférence normale.
   const nomsDuGrapheRendus = () => etat.noms && !window.S2BVeille?.actif();
@@ -480,7 +480,7 @@
   }
   function animer(t) {
     requestAnimationFrame(animer);
-    if (!etat.mode3d || etat.pauses.size) return;  // caché (présentation, atlas, monde…) : aucun travail par image
+    if (!etat.mode3d || etat.pauses.size) return;  // caché (présentation, cerveau 3D…) : aucun travail par image
     desencombrerNoms(t);
     etat.douceur = douceur();
     if (etat.dans && etat.distRef && !etat.transition && performance.now() - (etat.dansDepuis || 0) > 2500) {
@@ -1340,12 +1340,6 @@
       r.addEventListener('click', () => window.dispatchEvent(new CustomEvent('s2b-sous-categories', { detail: { categorie: etat.dans.categorie } })));
       z.appendChild(r);
     }
-    if (etat.dans.type === 'region' || etat.dans.type === 'sousregion') {  // le monde de la catégorie (cuisine, gym, serveurs…)
-      const mo = elt('button', 'ariane-ranger', _t('Atlas'));  // TASK-050 : un seul chemin (ciel › planète › blocs › bâtisse)
-      mo.title = _t('Voir cette catégorie dans l’Atlas, puis descendre dans son monde');
-      mo.addEventListener('click', () => { if (!window.S2BAtlas) return; const cat = etat.dans.categorie; window.S2BAtlas.ouvrir().then(() => window.S2BAtlas.aller(cat)); });
-      z.appendChild(mo);
-    }
     const x = elt('button', 'ariane-x', '✕'); x.title = _t('Ressortir (Échap)');
     x.addEventListener('click', sortir);
     z.appendChild(x);
@@ -1462,9 +1456,9 @@
       if (etat.dans && !document.querySelector('.panneau.ouvert') && $('#fenetre').hidden) { sortir(); return; }
       if (!etat.dans && etat.vueRetour && !document.querySelector('.panneau.ouvert') && $('#fenetre').hidden) { revenirDuLobe(); return; }
       const rienDOuvert = !document.querySelector('.panneau.ouvert, #panneau-fiche.ouvert') && $('#fenetre').hidden && !document.getElementById('ouverture')
-        && !['atlas-ouvert', 'cerveau3d-ouvert', 'veille', 'recherche-ouverte', 'plein-ecran'].some((c) => document.body.classList.contains(c))
+        && !['cerveau3d-ouvert', 'veille', 'recherche-ouverte', 'plein-ecran'].some((c) => document.body.classList.contains(c))
         && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) && !e.defaultPrevented;  // la recherche se ferme d'abord
-      if (rienDOuvert && window.S2BOuverture && window.S2BOuverture.loin) { window.S2BOuverture.loin(); return; }  // tout en haut : la présentation
+      if (rienDOuvert && window.S2BTableau) { window.S2BTableau.accueil(); return; }  // tout en haut : l'écran d'accueil
       document.querySelectorAll('.panneau.ouvert').forEach((p) => basculerPanneau(p.id, false));
     }
   });
@@ -2182,10 +2176,9 @@
   document.addEventListener('mousedown', cacherBulle, true);
   addEventListener('scroll', cacherBulle, true);
   majBoutonNoms();
-  $('#btn-atlas').addEventListener('click', () => { if (window.S2BAtlas) window.S2BAtlas.ouvrir(); });
-  // le logo ramène à la page de présentation (l'étoile centrale : Atlas ou graphe), sans recharger
+  // le logo ramène à l'écran d'accueil choisi, sans recharger
   const logoBarre = document.querySelector('.barre .identite .logo');
-  if (logoBarre) { logoBarre.style.cursor = 'pointer'; logoBarre.title = _t('Page de présentation'); logoBarre.addEventListener('click', () => { if (window.S2BOuverture && window.S2BOuverture.loin) window.S2BOuverture.loin(); }); }
+  if (logoBarre) { logoBarre.style.cursor = 'pointer'; logoBarre.title = _t('Revenir à l’accueil'); logoBarre.addEventListener('click', () => { if (window.S2BTableau) window.S2BTableau.accueil(); }); }
   $('#btn-centrer').addEventListener('click', () => { if (etat.graphe) { focaliser(null); if (etat.dans) sortir(); else ajuster(900, 90, null, true); } });
   function appliquerVitesse(v) {
     etat.vitesse = v;
@@ -2631,7 +2624,7 @@
     if (etat.vue === 'tout' || etat.vue === 'videos') {
       d = await api('/api/graphe');
       if (depasse()) return;
-      window.dispatchEvent(new CustomEvent('s2b-atlas-catalogue', { detail: d }));
+      window.dispatchEvent(new CustomEvent('s2b-catalogue', { detail: d }));
       remplirChoixVue(d.lobes || []);
       if (etat.vue === 'videos') d = { ...d, lobes: [] };
     } else {
@@ -2708,6 +2701,7 @@
       else if (e.type === 'jalon') toast(e.texte, '#f2c94c', true, { libelle: _t('Voir'), fn: () => basculerPanneau('panneau-evolution', true) });
       else if (e.type === 'region') toast(e.texte, couleurRegion(e.categorie));
       else if (e.type === 'neurone') toast(e.texte, couleurRegion(e.categorie), false, e.chemin ? { libelle: _t('Ouvrir'), fn: () => ouvrirFiche(e.chemin) } : null);
+      else if (e.type === 'ia_organise' || (e.type === 'corbeille' && e.par)) toast(e.texte, '#5dd39e', true);
       else if (e.type === 'outil_ia') toast(_t("Boîte à outils IA : {0} (à essayer)", e.texte), '#9b7bff', true);
       if (e.type === 'mutation') {
         if (e.statut === 'proposee') toast(e.texte, '#9b7bff', true);
@@ -2733,7 +2727,7 @@
     couleurRegion: (c) => couleurRegion(c), couleurLobe: (l) => couleurLobe(l), vue: () => etat.vue, palettes: () => PALETTES,
     scenes: () => SCENES, scene: () => etat.scene, choisirScene,
     luminosite: () => etat.luminosite, appliquerLuminosite, effets: () => etat.effets, choisirEffets, noms: () => etat.noms, choisirNoms, mode3d: () => etat.mode3d, basculer2D3D,
-    // le cerveau caché derrière un écran plein (veille, atlas, cerveau 3D…) ne se dessine plus; chaque écran a sa raison
+    // le cerveau caché derrière un écran plein (veille, cerveau 3D…) ne se dessine plus; chaque écran a sa raison
     pauserRendu: (v, raison = 'veille') => {
       if (v) etat.pauses.add(raison); else etat.pauses.delete(raison);
       const G = etat.graphe; if (!G) return;

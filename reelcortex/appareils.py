@@ -329,21 +329,14 @@ def jumeles() -> list[dict]:
 DUREES_INVITATION = (1, 24, 72, 168, 720)  # heures
 
 
-ACCUEILS = ("cerveau", "braincraft")
-
-
-def creer_invitation(nom: str, droits: dict | None = None, heures: int = 72, accueil: str = "cerveau",
-                     cerveau: str = "") -> tuple[str, dict]:
-    """Lien personnel à usage unique. Le secret n'est rendu qu'une fois; seule son empreinte est gardée.
-    `accueil` : où le visiteur arrive (le cerveau, ou directement l’Atlas — TASK-043; valeur « braincraft » gardée pour les liens déjà envoyés)."""
+def creer_invitation(nom: str, droits: dict | None = None, heures: int = 72, cerveau: str = "") -> tuple[str, dict]:
+    """Lien personnel à usage unique. Le secret n'est rendu qu'une fois; seule son empreinte est gardée."""
     if heures not in DUREES_INVITATION:
         raise ValueError("durée invalide")
-    if accueil not in ACCUEILS:
-        raise ValueError("accueil invalide")
     secret = secrets.token_urlsafe(32)
     maintenant = time.time()
     entree = {"id": secrets.token_hex(6), "nom": nom_valide(nom), "empreinte": _hacher(secret),
-              "droits": droits_valides(droits or {}, DROITS_INVITE), "accueil": accueil, "cerveau": cerveau,
+              "droits": droits_valides(droits or {}, DROITS_INVITE), "cerveau": cerveau,
               "cree": datetime.now().isoformat(timespec="seconds"), "expire_ts": maintenant + heures * 3600,
               "expire": datetime.fromtimestamp(maintenant + heures * 3600).isoformat(timespec="minutes")}
     with _verrou:

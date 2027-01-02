@@ -11,7 +11,7 @@
   recipes keep quantities, techniques keep numbered steps with pictures, tips keep exact commands.
 - Files each note in a category automatically, links related notes, detects duplicates, then deletes the video:
   a note weighs 5-200 KB.
-- Shows the notes as a 3D/2D brain, a space atlas (categories as planets) and per-category 3D "worlds".
+- Shows the notes as points of light in a 3D human brain, and as a 2D or 3D graph.
 - Search ignores accents and simple plurals and uses synonyms and typical questions.
 - Plain Markdown files, readable in Obsidian or by AI coding agents. No account, no telemetry.
 - English and French interface (follows the operating system language).

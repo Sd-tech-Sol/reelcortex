@@ -239,7 +239,7 @@ const T = ctx.S2BTelephone, file = () => JSON.parse(mem.get('s2b-liens-attente')
   // copie : une fiche ratée garde son ancienne version, une fiche qui n'est plus permise disparaît
   const u = (c) => `/api/fiche?chemin=${encodeURIComponent(c)}`, im = '/api/image?chemin=B%2Fvieille.webp';
   const graphe = rep(200, { neurones: [] });
-  Object.assign(reponses, { '/api/graphe': graphe, '/api/info': rep(200, {}), '/api/apparence': rep(200, {}), '/api/mondes': rep(200, {}),
+  Object.assign(reponses, { '/api/graphe': graphe, '/api/info': rep(200, {}), '/api/apparence': rep(200, {}),
     '/partager': rep(200, {}), '/web/appareils_partage.js': rep(200, {}), '/web/style.css': rep(200, {}),
     '/icone.svg': rep(200, {}),
     '/api/lan/manifeste?leger=1': rep(200, { fichiers: [{ chemin: 'A/a.md', version: 'neuf', taille: 9 }, { chemin: 'A/b.md', version: 'b', taille: 9 }] }), [u('A/a.md')]: rep(500, {}), [u('A/b.md')]: rep(200, { entete: {}, markdown: 'b' }) });

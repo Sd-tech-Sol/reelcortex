@@ -62,7 +62,7 @@ def test_reglages_et_api():
 
 def test_garde_les_fonctions_d_avant():
     js = lire("cerveau3d.js")
-    assert "s2b-travail" in js and "s2b-atlas-catalogue" in js  # activité en direct pendant l'apprentissage, vraies fiches
+    assert "s2b-travail" in js and "s2b-catalogue" in js  # activité en direct pendant l'apprentissage, vraies fiches
     assert "audio()" in js and "bandes" in js  # la musique fait vivre les régions
     assert "classList.contains('veille')" in js and "c3d-veille" in js  # la mise en veille
     assert "pauserRendu(true, 'cerveau3d')" in js  # le graphe ne se dessine pas dessous
@@ -80,14 +80,10 @@ def test_pas_de_boucle_d_observateur():
     assert "if (pastille.textContent !== src.textContent)" in js  # on n'écrit que ce qui change
 
 
-def test_ouverture_et_atlas():
+def test_ouverture_garde_sa_duree():
     js = lire("cerveau3d.js")
-    assert "E.tempsIntro" in js and "Math.min(0.25, brut)" in js  # l'ouverture garde sa durée sur une machine lente
-    assert "function plonger(ensuite)" in js and "prefers-reduced-motion" in js
-    assert "if (document.body.classList.contains('atlas-ouvert')) return;" in js  # rien dessous l'Atlas
-    css = lire("cerveau3d.css")
-    assert ".c3d.c3d-plonge .c3d-scene" in css
-    assert "opacity: doux ? 0.68 : 1" in lire("atlas.js")  # noms de l'Atlas en retrait, comme ceux du cerveau
+    assert "E.tempsIntro" in js and "Math.min(0.25, brut)" in js  # sur une machine lente aussi
+    assert "prefers-reduced-motion" in js
 
 
 def test_ouverture_sans_flash():
@@ -106,15 +102,14 @@ def test_lois_d_interface():
     options = js.split("const OPTIONS = [", 1)[1].split("];", 1)[0]
     cles = re.findall(r"\{ cle: '(\w+)'", options)
     assert len(cles) <= 7 and cles[0] == "apprendre" and "plus" in cles  # Miller, Hick
-    assert "graphe" not in cles and "atlas" not in cles  # en retrait, dans « Plus »
+    assert "graphe" not in cles and "['graphe', _t('Graphe')" in js  # en retrait, dans « Plus »
     assert "principale: true" in options and ".c3d-principale .c3d-rond" in css  # Von Restorff
     assert "width: 66px; height: 66px" in css and "min-height: 52px" in css  # Fitts : grandes cibles
     assert ".c3d-attente" in css and ".c3d.c3d-pret .c3d-attente" in css  # Doherty : jamais d'écran vide
     assert "étape {0} sur 5" in js and ".c3d-progres" in css  # goal-gradient
     assert "function feter(" in js and "Traitement terminé" in js  # peak-end
     assert "if (!plusBoite.hidden) { e.preventDefault(); fermerPlus();" in js  # Jakob : Échap ferme le menu
-    t = lire("tableau.js")
-    assert "vue-autres" in t and "vGraphe.hidden = !(!etat.ouvert && !atlas && !c3d)" in t  # Graphe et Atlas derrière « ⋯ »
+    assert "vues.append(vCerveau, vFiches, vGraphe);" in lire("tableau.js")  # trois vues, sans menu (l'Atlas est parti, TASK-155)
 
 
 def test_icone_cortex():

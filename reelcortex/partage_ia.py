@@ -31,7 +31,7 @@ from .transcription import Transcription
 
 FICHIER = "partage_ia.json"
 _verrou = threading.RLock()
-VIDE = {"categories": [], "ecriture": [], "lobes": {}, "modifier": False}
+VIDE = {"categories": [], "ecriture": [], "lobes": {}, "modifier": False, "organiser": False, "tout": False}
 AVIS_IMAGE = ("Texte lu par reconnaissance dans une image : il peut contenir des erreurs. Vérifie l'original avant de citer "
               "une date, un montant ou un nom.")
 TOUT = "*"   # dans « lobes » : le lobe entier
@@ -54,7 +54,8 @@ REGLES = (
     "Écris ce que l'usager t'a dit ou ce que tu as vérifié, sans rien inventer.",
     "Donne la source (« source ») quand il y en a une.",
     "Jamais de mot de passe, de clé, de numéro de carte ni de renseignement privé sur quelqu'un d'autre.",
-    "Ensuite, dis à l'usager le titre de la fiche et son sujet. Tu ne peux rien effacer : lui seul le fait, dans ReelCortex.",
+    "Aucun sujet ne convient ? Propose à l'usager une catégorie neuve et large, puis crée-la s'il dit oui (« peut_organiser » doit être vrai).",
+    "Ensuite, dis à l'usager le titre de la fiche et son sujet. Tu ne peux rien effacer pour de bon.",
 )
 RESSEMBLANCE = 0.75  # part des mots importants en commun à partir de laquelle l'IA doit d'abord lire l'autre fiche
 
@@ -82,8 +83,9 @@ def _choix(cfg: Config) -> dict:
         return json.loads(json.dumps(VIDE))
     if not isinstance(d, dict):
         return json.loads(json.dumps(VIDE))
-    cats = [c for c in d.get("categories", []) if isinstance(c, str) and c in cfg.categories]
-    ecr = [c for c in d.get("ecriture", []) if isinstance(c, str) and c in cats]
+    tout = d.get("tout") is True  # tous les sujets, même ceux qui n'existent pas encore (TASK-154)
+    cats = list(cfg.categories) if tout else [c for c in d.get("categories", []) if isinstance(c, str) and c in cfg.categories]
+    ecr = list(cats) if tout else [c for c in d.get("ecriture", []) if isinstance(c, str) and c in cats]
     connus = {l["id"] for l in lobes.lister(cfg) if l.get("ia_peut_lire", True)}  # « local seulement » : jamais partagé
     lb = {}
     for ident, dossiers in (d.get("lobes") or {}).items():
@@ -91,7 +93,7 @@ def _choix(cfg: Config) -> dict:
             propres = sorted({str(x).strip("/") for x in dossiers if isinstance(x, str) and str(x).strip("/")})
             if propres:
                 lb[ident] = [TOUT] if TOUT in propres else propres
-    return {"categories": cats, "ecriture": ecr, "lobes": lb, "modifier": d.get("modifier") is True}
+    return {"categories": cats, "ecriture": ecr, "lobes": lb, "modifier": d.get("modifier") is True, "organiser": d.get("organiser") is True, "tout": tout}
 
 
 class Depasse(Refus):
@@ -107,15 +109,22 @@ def marque(cfg: Config) -> str:
     return hashlib.sha256(identite_cerveau(cfg.cerveau).encode() + b"\0" + contenu).hexdigest()[:20]
 
 
-def regler(cfg: Config, categories=None, ecriture=None, lobes_partages=None, modifier=None, vu: str | None = None) -> dict:
+def regler(cfg: Config, categories=None, ecriture=None, lobes_partages=None, modifier=None, organiser=None, tout=None, vu: str | None = None) -> dict:
     """Remplace le choix (seulement les champs donnés). Ce qui est inconnu est ignoré, jamais ajouté."""
     with _verrou:
         if vu is not None and vu != marque(cfg):
             raise Depasse(t("Ce choix a changé dans une autre fenêtre. Voici le vrai : recommence si tu veux le changer."))
-        return _regler(cfg, categories, ecriture, lobes_partages, modifier)
+        return _regler(cfg, categories, ecriture, lobes_partages, modifier, organiser, tout)
 
 
-def _regler(cfg: Config, categories, ecrire, lobes_partages, modifier) -> dict:
+def ouvrir(cfg: Config, sujet: str) -> None:
+    """Un sujet qu'une IA vient de créer avec l'accord de l'usager : elle y lit et y écrit."""
+    with _verrou:
+        d = _choix(cfg)
+        _regler(cfg, [*d["categories"], sujet], [*d["ecriture"], sujet], None, None, None, None)
+
+
+def _regler(cfg: Config, categories, ecrire, lobes_partages, modifier, organiser, tout) -> dict:
     d = _choix(cfg)  # illisible : une erreur, jamais un choix vide réécrit par-dessus le vrai
     if categories is not None:
         d["categories"] = [c for c in categories if c in cfg.categories]
@@ -128,6 +137,10 @@ def _regler(cfg: Config, categories, ecrire, lobes_partages, modifier) -> dict:
         d["lobes"] = dict(lobes_partages)
     if modifier is not None:
         d["modifier"] = modifier is True
+    if organiser is not None:
+        d["organiser"] = organiser is True
+    if tout is not None:
+        d["tout"] = tout is True
     d["ecriture"] = [c for c in d["ecriture"] if c in d["categories"]]  # écrire suppose lire
     f = _fichier(cfg)
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -171,6 +184,7 @@ def apercu(cfg: Config, p: dict | None = None) -> dict:
     return {"cerveau": cfg.cerveau.name if sujets else "", "sujets": sujets, "lobes": lb,
             "ecriture_possible": [c for c in p["ecriture"]],
             "modification_possible": [c for c in p["ecriture"] if p["modifier"]],
+            "peut_organiser": bool(p.get("organiser")),
             "regles": list(REGLES), "modele_de_fiche": modele(),
             "guide_d_ecriture": consigne.guide_pour_une_ia(str(cfg["general"].get("langue_fiches") or "français"), str(cfg["general"].get("region") or ""))
             if p["ecriture"] else ""}
@@ -472,7 +486,8 @@ def ajouter_fiche(cfg: Config, champs: dict, auteur: str, p: dict | None = None)
     sujet = str(champs.get("sujet") or "").strip()
     if sujet not in p["ecriture"]:
         ouverts = ", ".join(p["ecriture"]) or "aucun"
-        raise Refus(f"le sujet « {sujet} » n'est pas ouvert à l'écriture (sujets ouverts : {ouverts})")
+        raise Refus(f"le sujet « {sujet} » n'est pas ouvert à l'écriture (sujets ouverts : {ouverts})" + (
+            ". S'il en faut un neuf, propose-le à l'usager : cerveau_creer_categorie" if p.get("organiser") else ""))
 
     for cle in ("titre", "resume", "contenu_markdown"):  # pas de HTML (ni script) dans une fiche écrite par une IA
         if isinstance(champs.get(cle), str):

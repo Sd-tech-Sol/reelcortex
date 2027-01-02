@@ -67,10 +67,9 @@ def test_invitation_limitee_a_une_categorie(a):
     assert a.lan("GET", f"/api/fiche?chemin={quote(g['neurones'][0]['id'])}", entetes=temoin)[0] == 200
     res = a.lan("GET", "/api/chercher?q=fiche&n=100", entetes=temoin)[1]["resultats"]
     assert all(r["chemin"].split("/")[0] == permise for r in res)
-    mondes = a.lan("GET", "/api/mondes", entetes=temoin)[1]
-    assert [c["categorie"] for c in mondes["categories"]] == [permise]
-    assert a.lan("GET", f"/api/monde?categorie={quote(cachee)}", entetes=temoin)[0] == 404
-    assert a.lan("GET", f"/api/monde?categorie={quote(permise)}", entetes=temoin)[0] == 200
+    # l'Atlas est parti (TASK-155) : un téléphone pas encore à jour reçoit du vide, jamais une erreur ni un nom de catégorie
+    assert a.lan("GET", "/api/mondes", entetes=temoin)[1] == {"types": {}, "categories": []}
+    assert a.lan("GET", f"/api/monde?categorie={quote(cachee)}", entetes=temoin)[:2] == (200, {})
     ev = a.lan("GET", "/api/evolution", entetes=temoin)[1]["evenements"]
     assert all(x.get("categorie") == permise for x in ev)
     info = a.lan("GET", "/api/info", entetes=temoin)[1]
@@ -287,14 +286,11 @@ def test_tailscale_absent(monkeypatch):
     assert acces_distant.activer(8766)["ok"] is False
 
 
-def test_invitation_qui_arrive_dans_braincraft(a):
-    rep = a.local("POST", "/api/appareils/inviter", {"nom": "Visiteur", "accueil": "braincraft",
-                                                       "droits": {"categories": ["inconnue"]}})[1]
-    assert rep["invitation"]["accueil"] == "braincraft"
-    st, d, temoin = _accepter(a, _secret(rep))
-    assert st == 200 and d["accueil"] == "braincraft"
+def test_invitation_vers_une_categorie_inconnue(a):
+    rep = a.local("POST", "/api/appareils/inviter", {"nom": "Visiteur", "droits": {"categories": ["inconnue"]}})[1]
+    st, _, temoin = _accepter(a, _secret(rep))
+    assert st == 200
     assert a.lan("GET", "/api/graphe", entetes=temoin)[1]["neurones"] == []  # catégorie absente : rien d'autre
-    assert a.local("POST", "/api/appareils/inviter", {"nom": "x", "accueil": "ailleurs"})[0] == 400
 
 
 FAUX_TAILSCALE = r"""#!/usr/bin/env python3

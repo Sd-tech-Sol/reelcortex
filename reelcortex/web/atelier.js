@@ -2346,7 +2346,7 @@
     const det = sectionPerso(arretApparence.signal);
     det.open = true; det.classList.add('dans-apparence');
     const nav = elt('div', 'nav-apparence');
-    [[_t('Lumière'), null], [_t('Fond'), _t('Fond d’écran')], [_t('Ambiances'), _t('Ambiances')], [_t('Scène'), _t('Scène du cerveau')], [_t('Ciel'), _t('Ciel de l’Atlas')], [_t('Palettes'), _t('Palettes de couleurs')]].forEach(([nom, titre]) => {
+    [[_t('Lumière'), null], [_t('Fond'), _t('Fond d’écran')], [_t('Ambiances'), _t('Ambiances')], [_t('Scène'), _t('Scène du cerveau')], [_t('Palettes'), _t('Palettes de couleurs')]].forEach(([nom, titre]) => {
       const b = elt('button', 'filtre-ambiance', nom);
       b.addEventListener('click', () => {
         const cible = titre ? [...det.querySelectorAll('h3.groupe')].find((h) => h.textContent.startsWith(titre)) : det;
@@ -2530,7 +2530,7 @@
     const cn = document.createElement('input'); cn.type = 'checkbox'; cn.checked = S().noms();
     cn.addEventListener('change', () => { S().choisirNoms(cn.checked); toast(cn.checked ? _t('Noms : affichés') : _t('Noms : cachés')); });
     window.addEventListener('s2b-noms', (e) => { cn.checked = e.detail.visibles; }, { signal });
-    casNoms.append(cn, elt('span', '', _t(' Afficher les noms écrits (catégories, dossiers, étoiles de l’atlas)')));
+    casNoms.append(cn, elt('span', '', _t(' Afficher les noms écrits (catégories, dossiers)')));
     det.appendChild(casNoms);
     const eff = elt('label', 'case');
     const ce = document.createElement('input'); ce.type = 'checkbox'; ce.checked = S().effets() === 'complet';
@@ -2609,23 +2609,6 @@
     dessinerScenes();
     det.append(filtresSc, grilleSc);
     if (window.S2BFigures) det.appendChild(reglagesFigures());
-    // TASK-057 : le style du ciel de l'Atlas (50 au choix) : un aperçu par style, comme dans l'Atlas (🎨)
-    if (window.S2BAtlasStyles) {
-      const ST = window.S2BAtlasStyles;
-      det.appendChild(elt('h3', 'groupe', _t('Ciel de l’Atlas ({0}) — la carte des étoiles', ST.STYLES.length)));
-      const grilleCiel = elt('div', 'atlas-styles-grille ciel-apparence');
-      const dessinerCiel = () => {
-        const actuel = ST.actuel().id;
-        grilleCiel.replaceChildren(...ST.STYLES.map((s) => {
-          const b = elt('button', 'atlas-style' + (s.id === actuel ? ' choisi' : '')); const [c0, c1, c2] = s.palette.c;
-          b.style.background = `radial-gradient(circle at 30% 35%, ${c0}${s.nebuleuse > 0.5 ? 'cc' : '66'}, transparent 55%), radial-gradient(circle at 70% 65%, ${c1}${s.nebuleuse > 0.5 ? 'aa' : '55'}, transparent 60%), radial-gradient(circle at 55% 45%, ${c2}55, transparent 35%), ${s.palette.fond}`;
-          b.append(elt('span', '', ST.nom(s))); b.title = ST.nom(s);
-          b.addEventListener('click', () => { ST.choisir(s.id); dessinerCiel(); toast(_t('Style du ciel : {0}', ST.nom(s))); });
-          return b;
-        }));
-      };
-      dessinerCiel(); det.appendChild(grilleCiel);
-    }
     // palettes toutes faites
     det.appendChild(elt('h3', 'groupe', _t('Palettes de couleurs')));
     const grillePal = elt('div', 'grille-palettes');

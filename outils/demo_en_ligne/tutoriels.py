@@ -6,6 +6,7 @@ PUBLIC = 'https://sd-tech-sol.github.io/reelcortex/'
 DOWNLOADS = {2: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels.zip',
              4: 'https://github.com/Sd-tech-Sol/reelcortex/releases/download/tutorials-v2/ReelCortex-Tutoriels-v4.zip'}
 # v4 (TASK-092) : 18 guides filmés en mouvement sur l'accueil du cerveau 3D; remplace la v2 (22 guides, ancien accueil).
+# TASK-155 : l'Atlas a quitté l'application; son guide reste dans l'archive, mais la page ne le montre plus et se renumérote.
 # TASK-099 : numérotés 01 à 18 dans l'ordre du parcours (OWNER : « pourquoi c'est pas en ordre… 01, 18, 02, 04 »)
 COURSE_V4 = (
     ('start','Start here','Pour commencer','The brain, your first note and how to find it again.','Le cerveau, ta première fiche et comment la retrouver.', (
@@ -15,9 +16,9 @@ COURSE_V4 = (
         (5,'Sort videos before learning','Trier les vidéos avant d’apprendre'), (6,'The learning queue, day and night','La file d’apprentissage, jour et nuit'),
         (7,'Fix input errors and avoid duplicates','Corriger les erreurs et éviter les doublons'), (8,'Use the AI toolbox','Utiliser la boîte à outils IA'),
         (9,'Let ReelCortex learn a topic','Faire apprendre un sujet à ReelCortex'))),
-    ('brain','Make the brain yours','Ton cerveau à ta façon','Organize, change the look, watch it move and explore it as stars.','Organise, change l’apparence, regarde-le bouger et explore-le en étoiles.', (
+    ('brain','Make the brain yours','Ton cerveau à ta façon','Organize, change the look and watch it move.','Organise, change l’apparence et regarde-le bouger.', (
         (10,'Organize notes and topics','Organiser les fiches et les sujets'), (11,'Change the look','Changer l’apparence'),
-        (12,'Screensaver and music','La veille et la musique'), (13,'Explore the Atlas','Explorer l’Atlas'),
+        (12,'Screensaver and music','La veille et la musique'),
         (14,'Preview and undo a mutation','Prévisualiser et annuler une mutation'))),
     ('devices','Your computers, phone and files','Tes ordis, ton téléphone et tes fichiers','Use the same brain everywhere, and keep your notes as your own files.','Le même cerveau partout, et tes fiches comme de vrais fichiers à toi.', (
         (15,'Use the same brain on a second computer','Le même cerveau sur un 2e ordinateur'), (16,'Your phone, even offline','Ton téléphone, même hors ligne'),
@@ -36,8 +37,6 @@ COURSE = (
         (8,'Organize notes and categories','Organiser les fiches et les catégories'), (9,'Find a saved note','Retrouver une fiche'),
         (10,'Change the look','Changer le style'), (11,'Shapes and links','Formes des neurones et liens'),
         (12,'Use the full-screen screensaver','Utiliser la veille plein écran'), (13,'Make the graph react to sound','Faire réagir le graphe au son'))),
-    ('worlds','Atlas and landscapes','Atlas et paysages','See the same notes as stars, planets and explorable worlds.','Retrouve tes fiches parmi les étoiles, les planètes et les mondes.',(
-        (14,'Explore the Atlas','Explorer l’Atlas'),(15,'Land on a planet','Se poser sur une planète'))),
     ('workflow','Use ReelCortex every day','Utiliser ReelCortex au quotidien','Fix an import, pair a phone or organize local Markdown files.','Corrige un import, jumelle ton téléphone ou organise tes fichiers Markdown.',(
         (16,'Fix input errors and avoid duplicates','Corriger les erreurs et éviter les doublons'),(17,'Pair and use a phone','Jumeler et utiliser un téléphone'),
         (18,'Local Markdown and lobes','Markdown local et lobes'))),
@@ -99,7 +98,8 @@ def render(videos,lang,parcours=True):
     github='https://github.com/Sd-tech-Sol/reelcortex'
     page=tr('Tutorials','Tutoriels')
     subtitle=tr('Watch in your browser','À regarder dans ton navigateur')
-    v4=set(videos)==V4; n=len(videos)-1; DOWNLOAD=DOWNLOADS[4 if v4 else 2]; course=(COURSE_V4 if parcours else COURSE_V4_TOURNAGE) if v4 else COURSE
+    v4=set(videos)==V4; DOWNLOAD=DOWNLOADS[4 if v4 else 2]; course=(COURSE_V4 if parcours else COURSE_V4_TOURNAGE) if v4 else COURSE
+    n=sum(len(g[5]) for g in course); rang=0
     intro=tr(f'{n} short guides to turn saved videos into notes and make ReelCortex your own. No installation or account needed.',
         f'{n} guides pour transformer tes vidéos en fiches et personnaliser ReelCortex. Rien à installer et aucun compte requis.')
     secs=round(float(videos['trailer']['duration']))
@@ -112,11 +112,11 @@ def render(videos,lang,parcours=True):
         group=tr(en,fr_title)
         toc.append(f'<a href="#{slug}">{e(group)}</a>')
         cards=[]
-        for n,e_title,f_title in entries:
-            i=f'{n:02d}'; name=tr(e_title,f_title); dur=length(videos[i]['duration']); vv=e(str(videos[i].get('sha256',''))[:10])  # Python 3.11 : pas de mêmes guillemets dans un f-string
-            bande.append(f'<li><button type="button" class="strip-item" data-strip="{i}"><span class="guide-number">{i}</span><span class="strip-name">{e(name)}</span><small>{dur}</small></button></li>')
+        for numero,e_title,f_title in entries:
+            rang+=1; r=f'{rang:02d}'; i=f'{numero:02d}'; name=tr(e_title,f_title); dur=length(videos[i]['duration']); vv=e(str(videos[i].get('sha256',''))[:10])  # Python 3.11 : pas de mêmes guillemets dans un f-string
+            bande.append(f'<li><button type="button" class="strip-item" data-strip="{i}"><span class="guide-number">{r}</span><span class="strip-name">{e(name)}</span><small>{dur}</small></button></li>')
             cards.append(f'<li><a class="guide-card" id="ep-{i}" href="{prefix}media/{i}.mp4?v={vv}" data-v="{vv}" data-episode="{i}" data-title="{e(name)}" data-time="{dur}">'
-                         f'<span class="guide-number">{i}</span><span class="guide-name">{e(name)}</span>'
+                         f'<span class="guide-number">{r}</span><span class="guide-name">{e(name)}</span>'
                          f'<span class="guide-time">{dur}</span></a></li>')
         sections.append(f'<section class="guide-group" id="{slug}" aria-labelledby="{slug}-h">'
           f'<h2 id="{slug}-h">{e(group)}</h2><p>{e(tr(en_copy,fr_copy))}</p><ul class="guide-grid">{"".join(cards)}</ul></section>')

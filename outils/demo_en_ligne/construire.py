@@ -28,11 +28,11 @@ ICI = Path(__file__).resolve().parent
 RACINE = ICI.parents[1]
 
 # routes sûres : rien sur la machine qui construit, seulement le cerveau de démonstration
-ROUTES = ["/api/info", "/api/graphe", "/api/reglages", "/api/apparence", "/api/lobes", "/api/mondes",
+ROUTES = ["/api/info", "/api/graphe", "/api/reglages", "/api/apparence", "/api/lobes",
           "/api/reflexes", "/api/mutations", "/api/evolution", "/api/file", "/api/doublons",
           "/api/sous_categories", "/api/tri", "/api/tri/elements", "/api/boite", "/api/boite/menage/propositions",
           "/api/boite/skill/etat", "/api/autodidacte"]
-PAR_CATEGORIE = ["/api/monde", "/api/evolution_categorie", "/api/sous_categories/proposition", "/api/categories/fiches"]
+PAR_CATEGORIE = ["/api/sous_categories/proposition", "/api/categories/fiches"]
 
 
 def _isoler(tmp: Path) -> None:
@@ -75,7 +75,6 @@ def construire(site: Path, sortie: Path) -> dict:
         if corps is not None:
             reponses[chemin] = corps
     graphe = reponses["/api/graphe"]
-    graphe["atlas_graine"] = "demo-reelcortex-atlas-v1"  # démo stable, jamais de graine d’un cerveau réel
     for n in graphe["neurones"]:
         f = lire("/api/fiche", {"chemin": n["id"]})
         if not f:
@@ -108,7 +107,6 @@ def construire(site: Path, sortie: Path) -> dict:
                     ignore=shutil.ignore_patterns("index.html", "sw.js"))
     for js in (demo_dir / "web").glob("*.js"):  # chemins absolus du serveur local → relatifs à demo/
         js.write_text(js.read_text(encoding="utf-8").replace("'/web/", "'web/"), encoding="utf-8")
-    _versionner_modules_atlas(demo_dir / "web")
     shutil.copyfile(ICI / "demo_statique.js", demo_dir / "demo_statique.js")
     (demo_dir / "donnees.js").write_text("window.S2B_DEMO = " + texte + ";\n", encoding="utf-8")
 
@@ -145,53 +143,10 @@ def construire(site: Path, sortie: Path) -> dict:
     # Dans l'atelier, les captures de la page vivent dans docs/images (l'export public les copie dans site/images).
     if not (sortie / "images").exists() and (RACINE / "docs" / "images").is_dir():
         shutil.copytree(RACINE / "docs" / "images", sortie / "images")
-    _versionner_accueil_atlas(sortie)
     # Certains navigateurs demandent encore favicon.ico à la racine.
     shutil.copyfile(demo_dir / "web" / "logo.ico", sortie / "favicon.ico")
     shutil.rmtree(tmp, ignore_errors=True)
     return {"fiches": len(index), "images": len(images), "reponses": len(reponses), "octets": len(texte)}
-
-
-def _versionner_accueil_atlas(sortie: Path) -> None:
-    """Une visite repart du HTML compilé, même si le navigateur a gardé /demo/ en cache."""
-    for nom in ("atlas-immersif.html", "atlas-immersive.html"):
-        _versionner_page_atlas(sortie, sortie / nom)
-
-
-def _versionner_page_atlas(sortie: Path, accueil: Path) -> None:
-    if not accueil.is_file():
-        return
-    code = accueil.read_text(encoding="utf-8")
-    for css in ("style.css", "atlas-immersif.css"):
-        fichier = sortie / css
-        if fichier.is_file():
-            v = sha256(fichier.read_bytes()).hexdigest()[:12]
-            code = re.sub(rf'href="{re.escape(css)}(?:\?v=[a-f0-9]+)?"', f'href="{css}?v={v}"', code)
-    v = sha256((sortie / "demo" / "index.html").read_bytes()).hexdigest()[:12]
-    code = re.sub(r'href="(demo/\?[^"]+)"',
-                  lambda m: 'href="' + re.sub(r'&amp;v=[a-f0-9]+', '', m[1]) + f'&amp;v={v}"', code)
-    accueil.write_text(code, encoding="utf-8")
-
-
-def _versionner_modules_atlas(web: Path) -> None:
-    """Versionner les dépendances avant le module et son chargeur : pas de mélange de versions en cache."""
-    def version(nom: str) -> str:
-        return nom + "?v=" + sha256((web / nom).read_bytes()).hexdigest()[:12]
-
-    module = web / "atlas_diorama.js"
-    source = module.read_text(encoding="utf-8")
-    imports = re.compile(r'''(\bfrom\s+['"]\./)(atlas_[a-z_]+\.js)(['"])''')
-    # La projection web préserve les spécificateurs ./ et ajoute seulement leur empreinte.
-    code, nombre = imports.subn(lambda m: m[1] + version(m[2]) + m[3], source)
-    if not nombre:
-        raise SystemExit("Démo : les dépendances du diorama ne sont pas trouvées.")
-    module.write_text(code, encoding="utf-8")
-    atlas = web / "atlas.js"
-    code = atlas.read_text(encoding="utf-8")
-    ancien = "new URL('atlas_diorama.js',"
-    if code.count(ancien) != 1:
-        raise SystemExit("Démo : le point d’entrée du diorama doit être unique.")
-    atlas.write_text(code.replace(ancien, "new URL('" + version(module.name) + "',"), encoding="utf-8")
 
 
 def _texte_brut(md: str) -> str:

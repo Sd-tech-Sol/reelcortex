@@ -11,6 +11,30 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.40] - 2027-01-02
+
+### Ajouts
+
+- **Tes IA peuvent organiser ton cerveau, avec ton accord à chaque fois** : créer une catégorie, déplacer une fiche, en mettre une à la corbeille. Une case à cocher dans
+  Réglages › 🤝 IA, fermée au départ. Dans Claude, la demande de ReelCortex s'affiche avec un bouton pour accepter et un pour refuser. Une IA qui ne sait pas l'afficher
+  doit te poser la question, et n'a pas accès à la corbeille.
+- **Tous mes sujets, même ceux à venir** : une seule case au lieu de cocher chaque sujet.
+
+### Changements
+
+- Le connecteur des IA parle aussi la version 2026-07-28 de la norme MCP; les versions d'avant marchent toujours.
+- **Graphe** a son bouton à côté de **Cerveau** et **Fiches**, en haut, au lieu d'un menu « ⋯ ».
+- La présentation animée finit toute seule et montre ton écran d'accueil.
+
+### Retraits
+
+- **L'Atlas** (les étoiles et les planètes) est parti : le cerveau, les fiches et le graphe montrent déjà les mêmes fiches. Aucune fiche n'est touchée. ReelCortex ne demande plus
+  à ton IA d'imaginer un monde pour chaque nouvelle catégorie : c'est autant d'utilisation gardée pour tes vidéos.
+
+### Corrections
+
+- Une catégorie créée par un autre programme (Claude Desktop, par exemple) paraît tout de suite dans la fenêtre ouverte.
+
 ## [0.11.39] - 2027-01-02
 
 ### Ajouts

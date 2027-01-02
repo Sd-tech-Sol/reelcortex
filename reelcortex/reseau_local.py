@@ -9,7 +9,7 @@ Sur le réseau local, TOUTE requête exige le jeton d'un appareil jumelé (en-t�
 témoin HttpOnly Secure SameSite=Strict posé au jumelage dans un navigateur), sauf : la page et l'action de
 jumelage, l'identité publique (id, nom, empreinte), le certificat public de l'autorité, le manifeste PWA, le
 service worker et les icônes. Surface permise (liste blanche) : l'interface (fichiers statiques), le graphe, une
-fiche, une image, la recherche (sans les lobes de l'hôte), l'apparence et les mondes en lecture, les événements
+fiche, une image, la recherche (sans les lobes de l'hôte), l'apparence en lecture, les événements
 d'évolution, l'ajout d'un LIEN à la file d'apprentissage, le manifeste et les fichiers de fiches (synchronisation
 et lobe réseau). Rien qui change un réglage, lance un agent ou une commande, ou ouvre un fichier sur l'hôte.
 Hôtes HTTP : seulement une adresse IP (pas de nom de domaine : protège contre le « DNS rebinding »), sauf le nom
@@ -52,7 +52,7 @@ TEMOIN = "s2b_jeton"
 PUBLICS = {"/jumeler", "/jumeler.js", "/api/jumeler", "/api/appareil", "/certificat.crt", "/certificat.pem",
            "/manifest.webmanifest", "/sw.js", "/icone-192.png", "/icone-512.png", "/icone.svg"}
 # Lectures relayées telles quelles vers le serveur local (lecture seule, sans chemin de l'hôte)
-RELAIS_GET = {"/langue.js", "/api/apparence", "/api/mondes", "/api/monde", "/api/evolution", "/api/evolution_categorie"}
+RELAIS_GET = {"/langue.js", "/api/apparence", "/api/mondes", "/api/monde", "/api/evolution"}
 EXT_IMAGES = {".webp", ".png", ".jpg", ".jpeg", ".gif"}
 MAX_CORPS = 64 * 1024
 # en-têtes posés par un relais (tailscaled, cloudflared, nginx…) : la requête vient d'ailleurs que du réseau local
@@ -854,8 +854,7 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
             nom = appareils.nom_valide(f"{inv['nom']} ({nom})"[:40])
         jeton, entree = appareils.creer_jeton(nom, "invite", inv["droits"], cerveau=inv.get("cerveau", ""))
         appareils.journaliser("invitation_acceptee", ip, f"{entree['nom']}")
-        rep = JSONResponse({"appareil": appareils.public(), "id_acces": entree["id"],
-                            "accueil": inv.get("accueil", "cerveau")})
+        rep = JSONResponse({"appareil": appareils.public(), "id_acces": entree["id"]})
         rep.set_cookie(TEMOIN, jeton, max_age=400 * 86400, httponly=True, secure=True, samesite="strict", path="/")
         return rep
 
@@ -906,19 +905,11 @@ def creer_app_lan(reseau: Reseau, tunnel: bool = False) -> FastAPI:
         chemin = request.url.path
         d = droits(request)
         restreint = d["categories"] != "toutes"
-        if restreint and chemin in ("/api/monde", "/api/evolution_categorie"):
-            if not appareils.categorie_permise(d, request.query_params.get("categorie", "")):
-                raise HTTPException(404, t("Catégorie inconnue"))
         statut, entetes, corps = await appeler(reseau.app_principale, "GET", chemin, request.url.query or "")
-        if restreint and statut == 200 and chemin in ("/api/mondes", "/api/evolution"):
+        if restreint and statut == 200 and chemin == "/api/evolution":
             try:
-                donnees = json.loads(corps)
-                if chemin == "/api/mondes":
-                    donnees["categories"] = [c for c in donnees.get("categories", [])
-                                             if appareils.categorie_permise(d, c.get("categorie", ""))]
-                else:
-                    # niveau et jalons comptent tout le cerveau : un invité limité n'en saurait que ce qui lui est caché
-                    donnees = {"evenements": [e for e in donnees.get("evenements", []) if _evenement_permis(d, e)]}
+                # niveau et jalons comptent tout le cerveau : un invité limité n'en saurait que ce qui lui est caché
+                donnees = {"evenements": [e for e in json.loads(corps).get("evenements", []) if _evenement_permis(d, e)]}
                 corps = json.dumps(donnees, ensure_ascii=False).encode("utf-8")
             except (json.JSONDecodeError, AttributeError, TypeError):
                 raise HTTPException(502, "Réponse illisible")
@@ -1393,7 +1384,6 @@ def brancher(app: FastAPI, cfg: callable, csrf) -> Reseau:
         try:
             heures = int(corps.get("heures", 72))
             secret, entree = appareils.creer_invitation(str(corps.get("nom") or ""), corps.get("droits") or {}, heures,
-                                                        str(corps.get("accueil") or "cerveau"),
                                                         identite_cerveau(cfg().cerveau) if cfg() is not None else "")
         except (ValueError, TypeError) as e:
             raise HTTPException(400, str(e))

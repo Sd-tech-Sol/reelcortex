@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from reelcortex import categories, corbeille, enfant, evolution, mcp_local, structure, versions
+from reelcortex import categories, corbeille, enfant, evolution, gestes_ia, mcp_local, structure, versions
 from reelcortex.config import Config
 from reelcortex.recherche import Index
 from reelcortex.serveur import creer_app
@@ -165,8 +165,11 @@ def test_un_appareil_qui_suit_la_mere_ne_jette_rien(app, bac, tmp_path, monkeypa
     assert r.status_code == 409 and (tmp_path / "cerveau" / REL).exists()
 
 
-def test_aucune_ia_n_a_cet_outil():
-    assert {o["name"] for o in mcp_local.OUTILS} == {"cerveau_partage", "cerveau_chercher", "cerveau_lire", "cerveau_ajouter_fiche", "cerveau_modifier_fiche"}
+def test_les_outils_des_ia_sont_ecrits_ici_a_la_main():
+    """Un outil de plus donné aux IA est une décision de l'usager. Ceux qui rangent passent par `gestes_ia` (TASK-154)."""
+    assert {o["name"] for o in mcp_local.OUTILS} == {"cerveau_partage", "cerveau_chercher", "cerveau_lire", "cerveau_ajouter_fiche",
+                                                     "cerveau_modifier_fiche"} | gestes_ia.GESTES
+    assert gestes_ia.GESTES == {"cerveau_creer_categorie", "cerveau_deplacer_fiche", "cerveau_mettre_corbeille"}
 
 
 def test_une_autre_fiche_du_meme_nom_renait(bac, app, tmp_path):

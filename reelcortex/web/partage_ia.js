@@ -41,10 +41,12 @@
 
   function resume(choix) {
     const n = choix.categories.length, e = choix.ecriture.length, l = Object.keys(choix.lobes).length;
-    if (!n && !l) return _t('Rien n’est partagé : une IA connectée ne voit rien de ton cerveau.');
+    if (!n && !l && !choix.tout) return _t('Rien n’est partagé : une IA connectée ne voit rien de ton cerveau.');
     const parts = [];
-    if (n) parts.push(_t('{0} sujet(s) en lecture', n));
+    if (choix.tout) parts.push(_t('tous tes sujets, même ceux à venir'));
+    else if (n) parts.push(_t('{0} sujet(s) en lecture', n));
     if (e) parts.push(choix.modifier ? _t('{0} où elle peut ajouter et modifier des fiches', e) : _t('{0} où elle peut ajouter des fiches', e));
+    if (e && choix.organiser) parts.push(_t('elle peut organiser, avec ton accord'));
     if (l) parts.push(_t('{0} cerveau(x) relié(s)', l));
     return _t('Partagé : {0}.', parts.join(', '));
   }
@@ -80,6 +82,16 @@
       const bloc = elt('div', 'pia-bloc');
       bloc.appendChild(elt('h3', 'pia-titre', _t('Mes sujets')));
       if (!sujets.length) { bloc.appendChild(elt('p', 'pia-vide', _t('Aucun sujet pour l’instant.'))); return bloc; }
+      const [lTous, xTous] = case_(choix.tout, _t('Tous mes sujets, même ceux à venir : lire et ajouter'));
+      lTous.classList.add('pia-tous');
+      xTous.addEventListener('change', () => {
+        choix.tout = xTous.checked;
+        if (choix.tout) { choix.categories = sujets.map((s) => s.nom); choix.ecriture = [...choix.categories]; }
+        const neuf = dessinerSujets(sujets);
+        bloc.replaceWith(neuf); neuf.querySelector('.pia-tous input').focus();
+        enregistrer();
+      });
+      bloc.appendChild(lTous);
       const table = elt('div', 'pia-table');
       const tete = elt('div', 'pia-ligne pia-tete');
       tete.append(elt('span', '', _t('Sujet')), elt('span', '', _t('L’IA peut lire')), elt('span', '', _t('…et ajouter des fiches')));
@@ -89,8 +101,8 @@
         const nom = elt('span', 'pia-nom'); nom.append(elt('b', '', nomCat(sj.nom)), elt('small', '', ' ' + _t('{0} fiche(s)', sj.fiches)));
         if (sj.description) nom.title = sj.description;
         const [lLire, xLire] = case_(choix.categories.includes(sj.nom), _t('Lire'));
-        const [lAj, xAj] = case_(choix.ecriture.includes(sj.nom), _t('Ajouter'), _t('Elle crée des fiches neuves, marquées « ajoutée par » son nom.'));
-        const maj = () => { xAj.disabled = !xLire.checked; lAj.classList.toggle('pia-inactif', !xLire.checked); ligne.classList.toggle('pia-oui', xLire.checked); };
+        const [lAj, xAj] = case_(choix.ecriture.includes(sj.nom), _t('Ajouter'), _t('Elle crée des fiches neuves, au même format que les tiennes.'));
+        const maj = () => { xLire.disabled = choix.tout; xAj.disabled = choix.tout || !xLire.checked; lAj.classList.toggle('pia-inactif', !xLire.checked); ligne.classList.toggle('pia-oui', xLire.checked); };
         xLire.addEventListener('change', () => {
           choix.categories = choix.categories.filter((c) => c !== sj.nom);
           if (xLire.checked) choix.categories.push(sj.nom);
@@ -109,7 +121,10 @@
       const [lMod, xMod] = case_(choix.modifier, _t('Elle peut aussi modifier les fiches des sujets cochés « Ajouter », quand je le demande'));
       lMod.classList.add('pia-modifier');
       xMod.addEventListener('change', () => { choix.modifier = xMod.checked; enregistrer(); });
-      bloc.append(lMod, elt('p', 'pia-note', _t('L’ancienne version est toujours gardée : tu reviens en arrière au bas de la fiche. Une IA ne peut jamais effacer une fiche.')));
+      const [lOrg, xOrg] = case_(choix.organiser, _t('Elle peut aussi organiser : créer une catégorie, déplacer une fiche, en mettre une à la corbeille. Elle te demande ton accord à chaque fois'));
+      lOrg.classList.add('pia-organiser');
+      xOrg.addEventListener('change', () => { choix.organiser = xOrg.checked; enregistrer(); });
+      bloc.append(lMod, lOrg, elt('p', 'pia-note', _t('L’ancienne version est toujours gardée : tu reviens en arrière au bas de la fiche. Une IA ne peut jamais effacer une fiche pour de bon.')));
       return bloc;
     }
 
@@ -184,7 +199,7 @@
       let d;
       try { d = await lire('/api/partage_ia'); } catch (err) { etat.textContent = ''; corps.replaceChildren(elt('p', 'resultat-test ko', err.message)); return; }
       marque = d.marque;
-      choix = { categories: [...d.choix.categories], ecriture: [...d.choix.ecriture], lobes: { ...d.choix.lobes }, modifier: !!d.choix.modifier };
+      choix = { categories: [...d.choix.categories], ecriture: [...d.choix.ecriture], lobes: { ...d.choix.lobes }, modifier: !!d.choix.modifier, organiser: !!d.choix.organiser, tout: !!d.choix.tout };
       etat.textContent = resume(choix);
       corps.replaceChildren(dessinerSujets(d.sujets), dessinerLobes(d.lobes));
       if (!brancher.childElementCount) dessinerBrancher(d);

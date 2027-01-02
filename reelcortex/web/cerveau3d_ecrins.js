@@ -5,7 +5,7 @@
  *   (rien n'est recréé : leurs boutons, champs et chargements restent ceux d'app.js et atelier.js);
  * - Boîte à outils, Journal, Mes projets, Nouveau : la fenêtre d'atelier (#fenetre), habillée de la même façon;
  * - Fiches : une galerie propre au cerveau (recherche, domaines, aperçus); le tableau complet reste à un clic;
- * - hors de l'accueil Cerveau (tableau, graphe, atlas), les panneaux gardent leur place sur le côté.
+ * - hors de l'accueil Cerveau (tableau, graphe), les panneaux gardent leur place sur le côté.
  * Rien n'est envoyé nulle part. */
 (() => {
   'use strict';
@@ -194,7 +194,7 @@
     } else if (!ouvert) p.classList.remove('ecrin-entre');
     requestAnimationFrame(majVoile);
   });
-  // quitter l'accueil Cerveau (tableau, graphe, atlas) : les panneaux reprennent leur place sur le côté
+  // quitter l'accueil Cerveau (tableau, graphe) : les panneaux reprennent leur place sur le côté
   new MutationObserver(() => { if (!dansCerveau()) { document.querySelectorAll('.c3d-ecrin').forEach((p) => p.classList.remove('c3d-ecrin', 'ecrin-entre')); fermerGalerie(); } majVoile(); })
     .observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // rafraîchir les chiffres d'Apprendre pendant qu'il apprend

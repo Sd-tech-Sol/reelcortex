@@ -15,7 +15,7 @@
   // ce qui n'est « à côté » de rien : messages, questions, bandeau d'essai
   const NEUTRE = '.toasts, .bandeau, .micro-bulle, #ouverture, #assistant, .veille-barre';
   // les barres : au doigt aussi, leurs boutons agissent du premier coup
-  const BARRES = '.barre, .c3d-options, .atlas-navigation, .atlas-commandes, .atlas-x, .bouton-plein, .vues-menu, .fermer';
+  const BARRES = '.barre, .c3d-options, .bouton-plein, .fermer';
   // un texte tapé par la personne (pas celui que l'appli y a mis) et pas encore effacé
   const tapes = new WeakSet();
   window.addEventListener('input', (e) => { if (e.isTrusted && e.target.matches && e.target.matches('textarea, input') && !/^(search|checkbox|radio|range|color|file)$/.test(e.target.type)) tapes.add(e.target); }, true);
@@ -35,14 +35,12 @@
     if (fen) l.push({ dedans: (c) => !!c.closest('#fenetre .assistant-boite, .c3d-options'), fermer: () => {
       if (texteCommence(fen)) { if (window.S2B) window.S2B.toast(_t('Ton texte n’est pas enregistré : ferme la fenêtre avec « × » si tu n’en veux plus.')); return; }
       $('#fenetre-fermer').click(); } });
-    if (corps.contains('cerveau3d-ouvert') && !corps.contains('atlas-ouvert')) {
+    if (corps.contains('cerveau3d-ouvert')) {
       if (E().ouverte && E().ouverte() && !fen) l.push({ dedans: (c) => !!c.closest('.c3d-ecrin, .c3d-options'), fermer: () => E().toutFermer() });
     } else {
       const p = [...document.querySelectorAll('.panneau.ouvert')];
       if (p.length) l.push({ panneau: true, dedans: (c) => !!c.closest('.panneau'), fermer: () => p.forEach((x) => { if (x.classList.contains('ouvert')) window.S2B.basculerPanneau(x.id, false); }) });
     }
-    const nav = visible('.atlas-console');
-    if (nav && corps.contains('atlas-ouvert')) l.push({ dedans: (c) => nav.contains(c) || !!c.closest('.atlas-commande-navigation, .panneau'), fermer: () => $('.atlas-commande-navigation').click() });
     if (corps.contains('recherche-ouverte') && tactile()) l.push({ dedans: (c) => !!c.closest('.recherche, #btn-chercher, .panneau'), fermer: () => {
       const c = $('#recherche'); if (c.value) { c.value = ''; c.dispatchEvent(new Event('input', { bubbles: true })); } c.blur(); corps.remove('recherche-ouverte'); } });
     return l;

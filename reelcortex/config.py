@@ -13,7 +13,7 @@ import secrets
 import threading
 import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .ecriture import remplacer
@@ -396,11 +396,20 @@ def cerveau_par_defaut() -> Path | None:
     return None
 
 
+def _signature(f: Path) -> tuple | None:
+    try:
+        s = f.stat()
+    except OSError:
+        return None
+    return s.st_mtime_ns, s.st_size
+
+
 @dataclass
 class Config:
     cerveau: Path
     data: dict
     origine: dict | None = None  # les réglages tels que lus : sert à n'enregistrer que les changements
+    vu: tuple | None = field(default=None, compare=False)  # date et taille de config.toml à la dernière lecture
 
     @property
     def interne(self) -> Path:
@@ -421,11 +430,27 @@ class Config:
     def charger(cls, cerveau: Path) -> "Config":
         cerveau = Path(cerveau).expanduser()
         f = cerveau / DOSSIER_INTERNE / "config.toml"
+        vu = _signature(f)
         data = defauts_nouveau()  # nouveau cerveau : selon la langue active
         if f.exists():  # cerveau existant : ses réglages, complétés par DEFAUTS (inchangés)
             with open(f, "rb") as fh:
                 data = _fusion(DEFAUTS, tomllib.load(fh))
-        return cls(cerveau=cerveau, data=data, origine=copy.deepcopy(data) if f.exists() else None)
+        return cls(cerveau=cerveau, data=data, origine=copy.deepcopy(data) if f.exists() else None, vu=vu)
+
+    def rafraichir(self) -> None:
+        """Relit config.toml s'il a changé sur le disque : une IA branchée, dans un autre programme, a pu créer une catégorie
+        (TASK-154). Ce que cette copie a changé sans l'enregistrer est gardé. Illisible à l'instant : on garde ce qu'on a."""
+        if self.origine is None or (vu := _signature(self.fichier)) is None or vu == self.vu:
+            return
+        with _VERROU_REGLAGES:
+            try:
+                with open(self.fichier, "rb") as fh:
+                    actuel = _fusion(DEFAUTS, tomllib.load(fh))
+            except (OSError, ValueError):
+                return
+            lu = copy.deepcopy(actuel)
+            _reporter(self.origine, self.data, actuel)
+            self.data, self.origine, self.vu = actuel, lu, vu  # d'un seul coup : aucun lecteur ne voit des réglages vides
 
     def sauver(self) -> None:
         """Enregistre seulement ce que CETTE copie a changé, par-dessus ce qui est sur le disque : deux fenêtres (ou
@@ -439,4 +464,4 @@ class Config:
                 self.data.clear()
                 self.data.update(actuel)
             remplacer(self.fichier, vers_toml(self.data))
-            self.origine = copy.deepcopy(self.data)
+            self.origine, self.vu = copy.deepcopy(self.data), _signature(self.fichier)

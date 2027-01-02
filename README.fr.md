@@ -36,7 +36,7 @@ que tu peux explorer. Local d'abord et privé : des fichiers Markdown, sur ton o
 <tr>
 <td width="33%" valign="top"><b>🎬 Toute vidéo, toute durée</b><br>Reels, TikTok, Shorts, YouTube, documentaires, cours, ou le MP4 que tu as déjà. Les longues sont lues au complet, partie par partie.</td>
 <td width="33%" valign="top"><b>📄 Les documents aussi</b><br>PDF, Word et OpenDocument, page par page, avec les images utiles et les numéros de page.</td>
-<td width="33%" valign="top"><b>🧠 Un cerveau à explorer</b><br>Chaque fiche est un point lumineux dans un vrai cerveau humain en 3D, une région par sujet. Un tableau, un graphe et un atlas sont à un clic.</td>
+<td width="33%" valign="top"><b>🧠 Un cerveau à explorer</b><br>Chaque fiche est un point lumineux dans un vrai cerveau humain en 3D, une région par sujet. Un tableau et un graphe sont à un clic.</td>
 </tr>
 <tr>
 <td valign="top"><b>🔒 À toi, et privé</b><br>Du Markdown sur ton disque, sans compte ni télémétrie. La transcription se fait sur ton ordinateur; l'IA, tu la choisis, jusqu'au 100 % hors ligne.</td>
@@ -45,9 +45,9 @@ que tu peux explorer. Local d'abord et privé : des fichiers Markdown, sur ton o
 </tr>
 </table>
 
-**Nouveau ici?** Regarde la [bande-annonce de 1:36 et 18 courts guides](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/)
+**Nouveau ici?** Regarde la [bande-annonce de 1:36 et 17 courts guides](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/)
 (sous-titres français et anglais), essaie la [démo en direct](https://sd-tech-sol.github.io/reelcortex/demo/?lang=fr)
-dans ton navigateur, ou fais la [visite guidée de l'Atlas](https://sd-tech-sol.github.io/reelcortex/atlas-immersif.html).
+dans ton navigateur.
 
 ## Pourquoi
 
@@ -80,7 +80,7 @@ tiennent dans environ 100 Mo.
   la lire. *Restaurer une sauvegarde* refait le cerveau sur un nouvel ordinateur. C'est ton service de nuage qui envoie les
   fichiers : rien ne passe par un serveur à nous.
 - **Lire, chercher et parcourir marchent hors ligne.** L'application tourne sur ton propre ordinateur (`127.0.0.1`); le
-  tableau, la recherche, le graphe et l'atlas n'ont pas besoin d'Internet.
+  tableau, la recherche et le graphe n'ont pas besoin d'Internet.
 - **Apprendre peut aussi être 100 % local.** La voix est transcrite sur ton ordinateur par Whisper. Avec le moteur gratuit
   [Ollama](https://ollama.com), la fiche est écrite sur ton ordinateur aussi : dépose des fichiers vidéo ou des PDF et rien ne
   sort de la machine. Un lien a besoin d'Internet seulement pour télécharger sa vidéo; Claude et Codex sont des services
@@ -103,16 +103,20 @@ graphe. Délier retire seulement l'index : ton dossier reste intact.
 ## Tes autres IA peuvent se servir de ton cerveau
 
 Dans Réglages › 🤝 IA, coche ce qu'une autre IA peut voir : sujet par sujet (**Lire**, ou **Lire** et
-**Ajouter**), et tes cerveaux reliés en entier ou dossier par dossier. Rien n'est coché au départ. Clique ensuite
+**Ajouter**) ou tous d'un coup, même ceux à venir, et tes cerveaux reliés en entier ou dossier par dossier. Rien n'est coché au départ. Clique ensuite
 **Brancher à Claude Desktop**, ou copie la commande affichée pour Claude Code. Claude peut alors chercher dans ton
 cerveau avant d'aller ailleurs, lire ce que tu as partagé, et ajouter des fiches neuves quand tu le demandes. Elles suivent
 le même guide d'écriture que celles de ReelCortex, un doublon est refusé, et *Évolution* dit quelle IA l'a ajoutée. Décocher coupe l'accès tout de suite. Ce connecteur tourne seulement sur ton ordinateur
 (`s2b mcp`) : rien n'est ouvert sur le réseau.
 
 Une case de plus lui permet de **modifier** des fiches quand tu le demandes, dans les sujets que tu as ouverts à l'ajout.
-L'ancienne version est toujours gardée : ouvre la fiche, regarde en bas, compare, et remets-la. Une IA ne peut jamais
-effacer une fiche. Toi seul le peux : au bas d'une fiche, **Mettre à la corbeille** l'envoie avec ses images dans la corbeille de
-ton ordinateur, où tu peux les reprendre.
+L'ancienne version est toujours gardée : ouvre la fiche, regarde en bas, compare, et remets-la.
+
+Une autre case lui permet d'**organiser** : créer une catégorie, déplacer une fiche, ou en mettre une à la corbeille. ReelCortex te
+demande d'abord, à chaque fois : dans Claude, une carte montre la demande exacte, avec un bouton pour accepter et un pour refuser.
+Dans une IA qui ne sait pas montrer cette carte, elle doit te poser la question dans la conversation, et la corbeille lui reste
+fermée. Rien ne s'efface jamais pour de bon : au bas d'une fiche, **Mettre à la corbeille** fait la même chose pour toi, et la fiche
+attend avec ses images dans la corbeille de ton ordinateur.
 
 **Claude sur le Web et au téléphone, ou ChatGPT :** la même page peut ouvrir un accès à distance, fermé au départ. Il passe
 par [Tailscale](https://tailscale.com) Funnel (gratuit), qui donne une adresse sûre à ton ordinateur. Colle cette adresse
@@ -149,21 +153,20 @@ régions au survol ou toujours, activité au repos, suivi de la musique, et opti
 
 **Fiches** montre ce que tu as appris par domaine et sous-domaine, les plus récentes d’abord, avec une recherche qui
 lit dans chaque fiche et un tableau complet avec filtres et lexique A–Z. Le bouton micro écrit ta recherche quand tu
-parles; ta voix reste sur ton ordinateur. Les autres vues sont sous **Plus** : le
-graphe des fiches et l’Atlas spatial.
+parles; ta voix reste sur ton ordinateur. Le graphe des fiches est sous **Plus**.
 
 ![Fiches : toutes les fiches par domaine, avec la recherche](docs/images/notes.webp)
 
 <details>
-<summary>En mouvement : le cerveau se forme, une fiche s’ouvre, une recherche, l’Atlas (sans son)</summary>
+<summary>En mouvement : le cerveau se forme, une fiche s’ouvre, une recherche (sans son)</summary>
 
-![En mouvement : le cerveau se forme, une fiche s’ouvre, une recherche, l’Atlas](docs/images/demo.webp)
+![En mouvement : le cerveau se forme, une fiche s’ouvre, une recherche](docs/images/demo.webp)
 
 </details>
 
 ## Galerie
 
-*Captures faites dans ReelCortex avec des fiches fictives. Aucun faux visuel. Les 18 guides vidéo montrent tout en
+*Captures faites dans ReelCortex avec des fiches fictives. Aucun faux visuel. Les 17 guides vidéo montrent tout en
 mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tutorials/fr/).*
 
 | | |
@@ -178,8 +181,6 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
 | **Cerveaux reliés.** Un coffre Obsidian ou n’importe quel dossier, lu sur place. | **Recherche.** Trouve une fiche à partir de n’importe quel mot qu’elle contient. |
 | ![Un 2e ordinateur relié au ReelCortex principal](docs/images/second_computer.webp) | ![Appareils : jumeler un téléphone ou un ordinateur avec un code QR](docs/images/devices.webp) |
 | **Un 2e ordinateur.** Sa propre copie, mise à jour aux quelques minutes. | **Appareils.** Jumelage par code QR ou code à six chiffres. |
-| ![L’Atlas : une étoile par domaine](docs/images/atlas.webp) | ![Un domaine en système solaire de sous-domaines](docs/images/atlas_system.webp) |
-| **L’Atlas.** Tes domaines en étoiles. | **Un domaine, un système solaire.** Chaque planète est un sous-domaine. |
 | ![Auto-amélioration : des idées pour améliorer l’application](docs/images/mutations.webp) | ![Nouveau cerveau : un cerveau de fiches ou un projet de code](docs/images/new_project.webp) |
 | **Auto-amélioration.** Des idées pour améliorer l’application; rien ne change sans ton accord. | **Autres cerveaux et projets.** À partir de tes modèles. |
 
@@ -201,7 +202,7 @@ mouvement : [regarde les tutoriels](https://sd-tech-sol.github.io/reelcortex/tut
 - **Un cerveau qui grandit, pendant des années.** Il commence par une cellule et grandit à chaque vidéo : il y a toujours un
   prochain niveau, et des jalons suivent ce que tu apprends (sujets, profondeur, mois d'apprentissage…). Une pause ne
   fait rien perdre.
-- **D’autres vues, si tu veux.** Sous **Plus**, les mêmes fiches en graphe de neurones (2D ou 3D) ou en Atlas spatial (étoiles et planètes).
+- **Une autre vue, si tu veux.** Sous **Plus**, les mêmes fiches en graphe de neurones, en 2D ou en 3D.
 - **Veille.** Le cerveau 3D en plein écran, qui s’illumine au son de la musique de ton ordinateur.
 - **File d'apprentissage facile.** Colle des liens ou glisse des vidéos, des documents et des exports Messenger
   n'importe où sur la page. Voies parallèles, tri rapide, doublons détectés, messages d'erreur clairs avec un bouton
@@ -254,7 +255,7 @@ flowchart LR
         F["Fiche Markdown<br/>+ images WebP"]
         G[("Dossier de ton cerveau")]
         H["Index de recherche<br/>SQLite"]
-        I["Cerveau 3D · graphe · atlas<br/>WebGL"]
+        I["Cerveau 3D · graphe<br/>WebGL"]
     end
     E["Moteur IA de ton choix<br/>Ollama (local) · Claude · Codex · API"]
     A --> B --> C & D
@@ -464,8 +465,8 @@ Ton cerveau et tes réglages restent tels quels : une ancienne version ouvre un 
    **Tester le moteur choisi**).
 3. Clique sur **+ Apprendre**, colle des liens (ou glisse des vidéos ou des documents) et regarde la file avancer :
    chaque vidéo ou document devient une fiche dans **Fiches** (et un nouveau neurone dans le **Graphe**).
-4. Parcours **Fiches** par domaine ou en lexique A–Z, cherche, et clique sur une fiche pour la lire. **Graphe** et
-   **Atlas** montrent les mêmes fiches en cerveau et en étoiles et planètes.
+4. Parcours **Fiches** par domaine ou en lexique A–Z, cherche, et clique sur une fiche pour la lire. **Graphe**
+   montre les mêmes fiches en neurones.
 
 Simple curiosité ? `s2b demo` crée un cerveau de 60 fiches synthétiques (en anglais) à explorer.
 
@@ -560,7 +561,7 @@ Détails et modèle de menace : [SECURITY.fr.md](SECURITY.fr.md).
 
 | Fonction | Windows | Linux | macOS | Téléphone |
 |---|---|---|---|---|
-| Cerveau 3D, graphe, atlas, recherche | ✅ | ✅ | ✅ | ✅ 2D par défaut, 3D si l'appareil suit |
+| Cerveau 3D, graphe, recherche | ✅ | ✅ | ✅ | ✅ 2D par défaut, 3D si l'appareil suit |
 | Ajouter des vidéos | ✅ | ✅ | ✅ | Partager → envoyé à l'ordinateur jumelé |
 | Moteur IA (Claude Code, Codex, API, Ollama) | ✅ | ✅ | ✅ | Par l'ordinateur jumelé |
 | Veille au son de l'ordinateur | ✅ (WASAPI) | ✅ (PulseAudio/PipeWire) | Micro ou onglet seulement, sauf outil en plus (BlackHole) | Micro seulement |

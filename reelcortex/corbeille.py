@@ -1,4 +1,5 @@
-"""Mettre une fiche à la corbeille de l'ordinateur (TASK-153). Seul l'usager le fait, depuis la fiche ouverte; aucune IA.
+"""Mettre une fiche à la corbeille de l'ordinateur (TASK-153). L'usager le fait depuis la fiche ouverte; une IA branchée, seulement
+après son accord à chaque fois (`gestes_ia`).
 
 La fiche et ses images partent dans la corbeille du système (Windows, macOS, Linux), d'où l'on peut les reprendre à leur
 place. Certains disques n'ont pas de corbeille (réseau, clé USB, corbeille éteinte) : là, Windows effacerait pour de bon sans
@@ -94,8 +95,8 @@ def _jeter(f: Path) -> None:
         raise SansCorbeille(str(e)) from e
 
 
-def mettre(cfg: Config, rel: str) -> dict:
-    """{titre, ou : « corbeille » ou « ecartees »}. PermissionError : ouverte dans un autre programme, et rien n'a bougé."""
+def mettre(cfg: Config, rel: str, par: str = "") -> dict:
+    """`par` : l'IA qui l'a fait, avec l'accord de l'usager. {titre, ou : « corbeille » ou « ecartees »}. PermissionError : ouverte dans un autre programme, et rien n'a bougé."""
     f = cfg.cerveau / rel
     titre = str(lire_entete(f)[0].get("titre") or f.stem)
     images = f.parent / "img" / f.stem
@@ -125,6 +126,6 @@ def mettre(cfg: Config, rel: str) -> dict:
         index.db.close()
     structure.journaliser(cfg.cerveau, "mise à la corbeille" if ou == "corbeille" else "écartée", "", rel)
     structure.regenerer_index(cfg.cerveau, cfg.categories, graphe.entetes(cfg))
-    evolution.evenement(cfg, "corbeille", texte=t("Mise à la corbeille : « {0} »", titre) if ou == "corbeille"
-                        else t("Rangée dans les fiches écartées : « {0} »", titre), chemin=rel, categorie=rel.split("/")[0])
+    evolution.evenement(cfg, "corbeille", **({"par": par} if par else {}), texte=t("{0} a mis « {1} » à la corbeille", par, titre) if par and ou == "corbeille"
+                        else t("Mise à la corbeille : « {0} »", titre) if ou == "corbeille" else t("Rangée dans les fiches écartées : « {0} »", titre), chemin=rel, categorie=rel.split("/")[0])
     return {"titre": titre, "ou": ou}

@@ -1,6 +1,6 @@
 /* Le bouton (ou le geste) Retour du téléphone (TASK-116). Avant, il quittait ReelCortex même quand une fiche était
  * ouverte. Maintenant il referme ce qui est devant, une couche à la fois : question, fiche, catégorie, vitre, région,
- * puis la vue (Fiches, Graphe, Atlas) vers le cerveau. Quand il n'y a plus rien à refermer, il quitte comme d'habitude.
+ * puis la vue (Fiches, Graphe) vers le cerveau. Quand il n'y a plus rien à refermer, il quitte comme d'habitude.
  * Principe : dès qu'une couche est ouverte, une entrée d'historique est posée; Retour la consomme et on referme.
  * Seulement au doigt : à la souris, le Retour du navigateur reste celui du navigateur. */
 (() => {
@@ -12,7 +12,7 @@
   const panneau = () => document.querySelector('.panneau.ouvert');
   const boite = () => visible('#envoi-lien') || visible('#copie-telephone');
   const fenetre = () => visible('#fenetre');
-  const ailleurs = () => (corps.contains('atlas-ouvert') || !(C().ouvert && C().ouvert())) && C().disponible;
+  const ailleurs = () => !(C().ouvert && C().ouvert()) && C().disponible;
 
   const recherche = () => corps.contains('recherche-ouverte');
   const veille = () => !!(window.S2BVeille && window.S2BVeille.actif());
@@ -30,7 +30,6 @@
     }
     const p = panneau(); if (p) { window.S2B.basculerPanneau(p.id, false); return; }
     if (fenetre()) { document.getElementById('fenetre-fermer')?.click(); return; }
-    if (corps.contains('atlas-ouvert')) { if (window.S2BAtlas) window.S2BAtlas.fermer(); return; }
     if (C().sortirDuZoom && C().sortirDuZoom()) return;
     if (ailleurs() && window.S2BTableau && window.S2BTableau.cerveau) window.S2BTableau.cerveau();
   }

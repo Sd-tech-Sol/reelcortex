@@ -1,11 +1,11 @@
 """Langues (TASK-028, côté Python) : langue du système, t(), /langue.js et /api/langue, nouveaux cerveaux en
-anglais, alias anglais de la CLI, mondes et consignes. Données synthétiques; dossier de réglages temporaire."""
+anglais, alias anglais de la CLI et consignes. Données synthétiques; dossier de réglages temporaire."""
 import json
 
 import pytest
 from fastapi.testclient import TestClient
 
-from reelcortex import cli, consigne, langue, mondes
+from reelcortex import cli, consigne, langue
 from reelcortex.config import CATEGORIES_EN, DEFAUTS, Config
 from reelcortex.serveur import creer_app
 
@@ -156,31 +156,6 @@ def test_consigne_region_vide_et_langue_des_categories():
     assert "Québec, Canada" in consigne.consigne_region("Québec, Canada")
     regle = consigne.REGLE_NOUVELLE.replace("{langue}", "English")
     assert "écrits en English" in regle
-
-
-# ------------------------------------------------------------------ mondes
-def test_monde_traduit_au_rendu_ids_stables(tmp_path, monkeypatch, dico_en):
-    cfg = Config.charger(tmp_path / "c")
-    fiche(tmp_path / "c", "01_CUISINE_RECETTES", "knife", "How to slice an onion", ["knife", "slice"])
-    monkeypatch.setenv("S2B_LANGUE", "en")
-    m = mondes.monde(cfg, "01_CUISINE_RECETTES")
-    assert m["nom"] == "Kitchen" and m["nom_perso"] == "The chef" and m["type"] == "cuisine"
-    decoupe = next(p for p in m["postes"] if p["id"] == "decoupe")
-    assert decoupe["nom"] == "Cutting" and decoupe["debloque"]  # fiche anglaise classée par les mots anglais
-    cat = mondes.catalogue(cfg, ["01_CUISINE_RECETTES"])
-    assert {"id": "cuisine", "nom": "Kitchen", "icone": "🍳"} in cat["types"]
-    assert cat["tenues"][0] == "chef" and cat["noms_tenues"]["chef"] == "Chef"
-    assert mondes.TYPES["cuisine"]["nom"] == "Cuisine"  # le catalogue lui-même reste la source française
-
-
-def test_mondes_categories_anglaises():
-    assert mondes.type_auto("01_COOKING_RECIPES") == "cuisine"
-    assert mondes.type_auto("02_CAMPING_OUTDOORS") == "foret"
-    assert mondes.type_auto("03_CYBERSECURITY") == "serveurs"
-    assert mondes.type_auto("04_AI_TECHNOLOGY") == "labo"
-    assert mondes.type_auto("05_DIY_TIPS") == "atelier"
-    assert mondes.type_auto("99_OTHER") == "bibliotheque"
-    assert mondes.type_auto("06_AIDE_MENAGERE") == "bibliotheque"  # « ai » n'avale pas « aide »
 
 
 # ------------------------------------------------------------------ CLI

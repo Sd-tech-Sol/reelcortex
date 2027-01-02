@@ -257,10 +257,7 @@ def construire(cfg: Config) -> dict:
         })
 
     seuils = seuils_stades(cfg)
-    from .atlas_identite import graine
-
     return {
-        "atlas_graine": graine(cfg.interne),
         "noyau": {"id": "noyau", "titre": "Noyau"},
         "regions": regions,
         "neurones": neurones,

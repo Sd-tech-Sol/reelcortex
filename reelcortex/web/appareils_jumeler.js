@@ -44,7 +44,7 @@
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.detail || String(r.status));
       msg.className = 'ok'; msg.textContent = T.ok;
-      setTimeout(() => { location.replace(d.accueil === 'braincraft' ? '/?braincraft=1' : '/'); }, 700);
+      setTimeout(() => { location.replace('/'); }, 700);
     } catch (err) { msg.className = 'ko'; msg.textContent = T.ko.replace('{0}', err.message); }
   });
 })();

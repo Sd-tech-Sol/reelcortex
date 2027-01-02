@@ -36,14 +36,13 @@ from .fiches import lire_entete
 from .liens import liens_dans_chemin, liens_dans_texte, normaliser
 from .moteurs import creer as creer_moteur
 from .recherche import Index
-from . import categories as categories_mod, corbeille, journal, lecture_images, partage_ia, projets, scenarios, skill_global, sous_categories as sous_mod
+from . import categories as categories_mod, corbeille, journal, lecture_images, partage_ia, projets, skill_global, sous_categories as sous_mod
 from . import ecriture, outils_perso, son as son_mod, versions
 from . import porte_ia, requetes, reseau_local
 from . import enfant as enfant_mod
 from . import maj as maj_mod, systeme
 from . import langue as langue_mod
 from .langue import t
-from . import mondes as mondes_mod
 from .documents import EXTENSIONS_DOCUMENT
 from .telechargement import EXTENSIONS_VIDEO
 
@@ -291,6 +290,7 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     def C() -> Config:
         if S["cfg"] is None:
             raise HTTPException(409, t("Aucun cerveau choisi pour l'instant."))
+        S["cfg"].rafraichir()
         return S["cfg"]
 
     if cfg is not None:
@@ -486,59 +486,15 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
         return r
 
     # ---------- évolution d'une catégorie (prototype : le camp de bushcraft)
-    @app.get("/api/evolution_categorie")
-    def api_evolution_cat(categorie: str = Query(..., max_length=120)):
-        r = scenarios.evolution(C(), categorie)
-        if r is None:
-            raise HTTPException(404, t("Pas encore de scène d'évolution pour cette catégorie"))
-        return r
-
-    # ---------- mondes : chaque catégorie a sa pièce (cuisine, gym, salle de serveurs…), personnalisable
-    def _categories(c):
-        return sorted({f.relative_to(c.cerveau).parts[0] for f in graphe.fiches_du_cerveau(c.cerveau)})
-
+    # ---------- l'Atlas a été retiré (TASK-155). Un téléphone pas encore à jour copie ces deux adresses : il reçoit du vide, sinon
+    # il croirait sa copie incomplète. À enlever quand plus aucun appareil n'a une version d'avant la 0.11.41.
     @app.get("/api/mondes")
-    def api_mondes():
-        c = C()
-        return mondes_mod.catalogue(c, _categories(c))
+    def api_mondes_vides():
+        return {"types": {}, "categories": []}
 
     @app.get("/api/monde")
-    def api_monde(categorie: str = Query(..., max_length=120)):
-        c = C()
-        if categorie not in _categories(c):
-            raise HTTPException(404, t("Catégorie inconnue"))
-        return {**mondes_mod.monde(c, categorie), "proposition": mondes_mod.proposition(c, categorie)}
-
-    @app.post("/api/mondes/{action}", dependencies=[Depends(protection_csrf)])
-    async def api_mondes_action(action: str, request: Request):
-        corps = await request.json()
-        c = C()
-        cat = str(corps.get("categorie", ""))[:120]
-        if cat not in _categories(c):
-            raise HTTPException(404, t("Catégorie inconnue"))
-        if action == "personnaliser":
-            return mondes_mod.personnaliser(c, cat, corps.get("choix") if isinstance(corps.get("choix"), dict) else {})
-        if action == "oublier":
-            mondes_mod.oublier(c, cat)
-            return {"oublie": True}
-        if action == "proposer":  # l'IA imagine le monde (un appel, jusqu'à une minute ou deux)
-            def demander():
-                from .moteurs import leger
-                m = creer_moteur(c["moteur"]["nom"], c)
-                m.verifier()
-                return mondes_mod.proposer(c, cat, leger(m), souhait=str(corps.get("souhait") or "")[:300])
-            try:
-                return await asyncio.to_thread(demander)
-            except ValueError as e:
-                raise HTTPException(422, str(e))
-            except Exception as e:  # noqa: BLE001
-                raise HTTPException(502, " ".join(str(e).split())[:300] or t("L'IA n'a pas répondu."))
-        if action == "appliquer":
-            try:
-                return mondes_mod.appliquer_proposition(c, cat)
-            except FileNotFoundError as e:
-                raise HTTPException(404, str(e))
-        raise HTTPException(404, t("Action inconnue"))
+    def api_monde_vide():
+        return {}
 
     # ---------- retirer une catégorie (fiches déplacées ailleurs ou écartées, rien n'est supprimé)
     @app.get("/api/categories/fiches")
@@ -1997,13 +1953,13 @@ def creer_app(cfg: Config | None, hotes: list[str] | None = None) -> FastAPI:
     @app.post("/api/partage_ia", dependencies=[Depends(protection_csrf)])
     def api_partage_ia_regler(corps: dict = Body(...)):
         c = C()
-        cats, ecr, lb, mod, vu = (corps.get(x) for x in ("categories", "ecriture", "lobes", "modifier", "marque"))
+        cats, ecr, lb, mod, vu, org, tout = (corps.get(x) for x in ("categories", "ecriture", "lobes", "modifier", "marque", "organiser", "tout"))
         if (cats is not None and not isinstance(cats, list)) or (ecr is not None and not isinstance(ecr, list)) \
                 or (lb is not None and not isinstance(lb, dict)) or (mod is not None and not isinstance(mod, bool)) \
-                or (vu is not None and not isinstance(vu, str)):
+                or (vu is not None and not isinstance(vu, str)) or any(x is not None and not isinstance(x, bool) for x in (org, tout)):
             raise HTTPException(400, t("Choix invalide."))
         try:
-            choix = partage_ia.regler(c, categories=cats, ecriture=ecr, lobes_partages=lb, modifier=mod, vu=vu)
+            choix = partage_ia.regler(c, categories=cats, ecriture=ecr, lobes_partages=lb, modifier=mod, organiser=org, tout=tout, vu=vu)
             return {"choix": choix, "marque": partage_ia.marque(c)}
         except partage_ia.Depasse as e:
             raise HTTPException(409, str(e))

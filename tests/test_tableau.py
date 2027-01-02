@@ -15,16 +15,15 @@ def test_le_tableau_est_charge_apres_l_appli_et_avant_les_mises_a_jour():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     assert '<link rel="stylesheet" href="/web/tableau.css">' in html
     assert html.index('"/web/app.js"') < html.index('"/web/tableau.js"') < html.index('"/web/maj.js"')
-    assert html.index('"/web/atlas.js"') < html.index('"/web/tableau.js"')
 
 
 def test_aucune_nouvelle_route_serveur():
     """Le tableau lit le catalogue que l'appli diffuse déjà et cherche avec la recherche existante."""
     js = (WEB / "tableau.js").read_text(encoding="utf-8")
     assert set(re.findall(r"fetch\(`(/api/[a-z_]+)", js)) == {"/api/chercher"}
-    assert "s2b-atlas-catalogue" in js and "/api/image?chemin=" in js
+    assert "s2b-catalogue" in js and "/api/image?chemin=" in js
     app = (WEB / "app.js").read_text(encoding="utf-8")
-    assert "new CustomEvent('s2b-atlas-catalogue', { detail: d })" in app
+    assert "new CustomEvent('s2b-catalogue', { detail: d })" in app
 
 
 def test_le_graphe_ne_se_dessine_pas_sous_le_tableau():
@@ -37,7 +36,7 @@ def test_le_graphe_ne_se_dessine_pas_sous_le_tableau():
 
 def test_trois_vues_et_l_accueil_toujours_le_cerveau():
     js = (WEB / "tableau.js").read_text(encoding="utf-8")
-    for texte in ("_t('Fiches')", "_t('Graphe')", "_t('Atlas')", "_t('Cartes')", "_t('Lexique A–Z')"):
+    for texte in ("_t('Fiches')", "_t('Graphe')", "_t('Cartes')", "_t('Lexique A–Z')"):
         assert texte in js
     assert "const CLE = 's2b-ecran-accueil'" in js and "lire(CLE, 'cerveau')" in js  # TASK-088 : le cerveau 3D par défaut
     assert "ecrire(CLE," not in js  # TASK-117 (OWNER) : passer par Fiches ou Graphe ne change plus l'accueil

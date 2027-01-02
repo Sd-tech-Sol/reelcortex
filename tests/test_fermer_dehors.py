@@ -14,7 +14,7 @@ def lire(nom: str) -> str:
 
 def test_une_seule_regle_pour_toutes_les_fenetres():
     js, html = lire("fermer_dehors.js"), lire("index.html")
-    for f in (".panneau.ouvert", "#fenetre", "#envoi-lien", "#copie-telephone", "dialog[open]", ".atlas-console", "recherche-ouverte"):
+    for f in (".panneau.ouvert", "#fenetre", "#envoi-lien", "#copie-telephone", "dialog[open]", "recherche-ouverte"):
         assert f in js, f
     assert "E().toutFermer()" in js and re.search(r"\btoutFermer,", lire("cerveau3d_ecrins.js"))
     # chargé avant les vues : son écouteur passe le premier

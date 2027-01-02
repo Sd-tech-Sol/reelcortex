@@ -120,31 +120,3 @@ def test_plus_de_categorie_autre_donne_hors_sujet(cfg):
     cfg.data["general"]["categories"].pop("99_AUTRE", None)
     cfg.data["general"]["creer_categories"] = False
     assert cat.resoudre({"categorie": "inexistante"}, cfg) == (None, False)
-
-
-def test_evolution_du_camp_par_les_fiches(cfg):
-    from reelcortex import scenarios
-    assert scenarios.scenario_de("02_CAMPING_PLEIN_AIR") == "camping" and scenarios.scenario_de("01_CUISINE_RECETTES") is None
-    fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "a", "Nœud de chaise : boucle fixe", ["corde"], date="2026-11-01")
-    fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "b", "Allumer un feu sous la pluie", ["ferro"], date="2026-11-05")
-    r = scenarios.evolution(cfg, "02_CAMPING_PLEIN_AIR")
-    e = {x["id"]: x for x in r["etapes"]}
-    assert e["noeud"]["debloque"] and e["noeud"]["date"] == "2026-11-01"
-    assert e["feu"]["debloque"] and not e["abri"]["debloque"]
-    assert r["faites"] >= 2 and r["fiches"] == 3 and r["debut"]
-    assert scenarios.evolution(cfg, "01_CUISINE_RECETTES") is None
-    fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "c", "Creuser un abri sous terre", ["abri"], date="2026-11-09")
-    v = scenarios.evolution(cfg, "02_CAMPING_PLEIN_AIR")["variantes"]
-    assert [x["id"] for x in v] == ["sous_terre"] and v[0]["etape"] == "abri"
-
-
-def test_facons_d_une_etape(cfg):
-    from reelcortex import scenarios
-    fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "a", "Bâche en A sur une ridgeline", ["tarp"], date="2026-11-01")
-    fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "b", "Bâche en appentis contre le vent", ["tarp"], date="2026-11-03")
-    fiche(cfg.cerveau, "02_CAMPING_PLEIN_AIR", "c", "Feu en tipi sous la pluie", ["feu"], date="2026-11-04")
-    e = {x["id"]: x for x in scenarios.evolution(cfg, "02_CAMPING_PLEIN_AIR")["etapes"]}
-    assert [f["id"] for f in e["bache"]["facons"]] == ["a", "appentis"]
-    assert e["bache"]["facons"][1]["nb"] == 1 and e["bache"]["facons"][1]["fiches"][0].endswith("b.md")
-    assert [f["id"] for f in e["feu"]["facons"]] == ["tipi"] and e["orientation"]["facons"] == []
-    assert not scenarios.evolution(cfg, "02_CAMPING_PLEIN_AIR")["variantes"]  # un feu en tipi n'ouvre pas un coin « tipi »

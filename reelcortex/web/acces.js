@@ -134,8 +134,6 @@
         const noms = DUREES();
         (e.durees || [72]).forEach((h) => { const o = elt('option', '', noms[h] || `${h} h`); o.value = String(h); if (h === 72) o.selected = true; duree.appendChild(o); });
         const lDur = elt('label', 'etiquette-champ', _t('Le lien reste valable : ')); lDur.appendChild(duree);
-        const bc = document.createElement('input'); bc.type = 'checkbox';
-        const lBc = elt('label', 'etiquette-champ'); lBc.append(bc, document.createTextNode(' ' + _t('Arriver directement dans l’Atlas (les étoiles et les planètes de mon cerveau)')));
         const ok = bouton(_t('Créer l’invitation'), 'vert'); const non = bouton(_t('Annuler'));
         const sortie = elt('div');
         non.addEventListener('click', () => { edition = Math.max(0, edition - 1); dessiner(); });
@@ -144,7 +142,7 @@
           const v = droits.valeur();
           if (v.categories !== 'toutes' && !v.categories.length) { toast(_t('Choisis au moins une catégorie, ou « Tout mon cerveau ».')); return; }
           try {
-            const r = await envoyer('/api/appareils/inviter', { nom: nom.value.trim(), droits: v, heures: Number(duree.value), accueil: bc.checked ? 'braincraft' : 'cerveau' });
+            const r = await envoyer('/api/appareils/inviter', { nom: nom.value.trim(), droits: v, heures: Number(duree.value) });
             afficherInvitation(sortie, r);
             ok.remove(); non.textContent = _t('Terminé');
           } catch (err) { toast(err.message, ROUGE); }

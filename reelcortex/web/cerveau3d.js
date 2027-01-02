@@ -7,7 +7,7 @@
  *   qui perçoivent (voix : temporal, images : occipital, analyse : frontal) → la région du sujet de la nouvelle fiche;
  * - survol : le nom de la région apparaît; clic : la caméra plonge dans la catégorie et ses fiches s'ouvrent d'un clic;
  * - la musique (veille, bouton 🎵) fait vibrer les régions; `S2BCerveau3D.activite(n)` servira à une voix (Jarvis);
- * - les autres vues (Fiches, Graphe, Atlas) et toutes les fonctions restent : les options autour y mènent.
+ * - les autres vues (Fiches, Graphe) et toutes les fonctions restent : les options autour y mènent.
  * Réglages par navigateur (localStorage `s2b-cerveau3d`). Rien n'est envoyé nulle part. */
 (() => {
   'use strict';
@@ -211,7 +211,6 @@
     fiches: '<rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/>',
     boite: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18M11 12v2h2v-2"/>',
     graphe: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8 7l8 1M7 8l2 8M12 17l5-7"/>',
-    atlas: '<circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-20 12 12)"/>',
     lobes: '<circle cx="8" cy="9" r="4.5"/><circle cx="16" cy="15" r="4.5"/><path d="M11 12l2 1"/>',
     evolution: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
     mutations: '<path d="M7 3c0 6 10 6 10 12s-10 6-10 6M17 3c0 6-10 6-10 12M8.5 7h7M8.5 17h7"/>',
@@ -233,7 +232,7 @@
   const BOITE = '98_BOITE_A_OUTILS_IA';
   const OPTIONS = [
     // TASK-088 · lois d'interface : 7 options au plus (Miller), Apprendre ressort (Von Restorff), le reste est rangé
-    // dans « Plus » (Hick); Graphe et Atlas restent accessibles sans être mis de l'avant (demande d'OWNER)
+    // dans « Plus » (Hick); le Graphe reste accessible sans être mis de l'avant (demande d'OWNER)
     { cle: 'apprendre', nom: _t('Apprendre'), cote: -1, action: distant ? () => App().envoyerVideo() : clic('#btn-apprendre'), badge: '#badge-file', principale: true, fenetre: distant },
     { cle: 'fiches', nom: _t('Fiches'), cote: -1, action: () => (window.S2BEcrins ? window.S2BEcrins.fiches() : window.S2BTableau && window.S2BTableau.ouvrir()) },
     { cle: 'boite', nom: _t('Boîte à outils'), cote: -1,
@@ -254,9 +253,8 @@
       ['lobes', _t('Cerveaux reliés'), _t('tes autres dossiers de notes'), () => listeLobes()],
       ['appareils', _t('Appareils'), _t('ton téléphone, tes autres ordinateurs'), clic('#btn-appareils')],
       ['apparence', _t('Apparence'), _t('couleurs, fonds, lumière'), clic('#btn-apparence')]]],
-    [_t('Autres vues'), [
-      ['graphe', _t('Graphe'), _t('le cerveau en neurones, 2D ou 3D'), () => window.S2BTableau && window.S2BTableau.fermer()],
-      ['atlas', _t('Atlas'), _t('tes domaines en étoiles et planètes'), () => plonger(() => window.S2BAtlas && window.S2BAtlas.ouvrir())]]],
+    [_t('Autre vue'), [
+      ['graphe', _t('Graphe'), _t('le cerveau en neurones, 2D ou 3D'), () => window.S2BTableau && window.S2BTableau.fermer()]]],
     [_t('Atelier'), [
       ['nouveau', _t('Nouveau cerveau'), _t('ou projet, depuis tes modèles'), clic('#btn-nouveau')],
       ['projets', _t('Mes projets'), _t('tes projets de code'), clic('#btn-projets')],
@@ -375,7 +373,7 @@
     plusBoite.innerHTML = '';
     const petit = racine.classList.contains('c3d-petit');
     PLUS.forEach(([titre, entrees]) => {
-      const visibles = entrees.filter(([cle, , , , seul]) => !(cle === 'atlas' && !window.S2BAtlas) && !(distant && SUR_ORDI.has(cle)) && (seul !== 'petit' || petit));
+      const visibles = entrees.filter(([cle, , , , seul]) => !(distant && SUR_ORDI.has(cle)) && (seul !== 'petit' || petit));
       if (!visibles.length) return;
       const groupe = elt('div', 'c3d-plus-groupe'); groupe.setAttribute('role', 'group'); groupe.append(elt('h4', '', titre)); plusBoite.append(groupe);
       visibles.forEach(([cle, nom, aide, fn]) => {
@@ -1265,7 +1263,6 @@
   function image(now) {
     E.raf = 0;
     if (!E.ouvert || !E.pret || document.hidden) return;
-    if (document.body.classList.contains('atlas-ouvert')) return;  // l'Atlas couvre tout : on ne dessine plus dessous
     // téléphone : une vitre couvre presque tout l'écran; une fois ouverte, on ne redessine plus derrière (elle répond mieux)
     if (petitEcran() && document.body.classList.contains('ecrin-ouvert')) {
       if (!E.couvertDepuis) E.couvertDepuis = now;
@@ -1513,7 +1510,7 @@
     if (change && R.ouverture !== 'jamais') naitre(1.7, 0.3);  // ses points s'allument un à un : on voit que le cerveau a changé
     majPied();
   });
-  window.addEventListener('s2b-atlas-catalogue', (e) => { E.donnees = e.detail; if (E.pret) lier(e.detail); });
+  window.addEventListener('s2b-catalogue', (e) => { E.donnees = e.detail; if (E.pret) lier(e.detail); });
   window.addEventListener('s2b-lecture', () => { if (E.ouvert) majPied(); });
   const MULTI_ECRANS = new URLSearchParams(location.search).has('ecran');
   // la veille montre le cerveau 3D (un seul écran) : les options s'effacent, il tourne plus large
@@ -1526,7 +1523,7 @@
     // veille sur plusieurs écrans : le graphe sait voyager d'une fenêtre à l'autre, il reprend la main le temps de la veille
     if (veille && MULTI_ECRANS && E.ouvert) { E.repliVeille = true; fermer(); return; }
     if (!veille && E.repliVeille) { E.repliVeille = false; ouvrir(); return; }
-    if (!document.body.classList.contains('atlas-ouvert')) { racine.classList.remove('c3d-plonge'); relancer(); }
+    relancer();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   // seulement les pastilles de la barre (jamais tout le document : nos propres changements relanceraient l'observateur)
   const obsPastilles = new MutationObserver(suivrePastilles);
@@ -1541,17 +1538,6 @@
     if (!lobesBoite.hidden) { e.preventDefault(); lobesBoite.hidden = true; return; }
     if (E.zoom) { e.preventDefault(); zoomer(null); }
   });
-
-  // passage du cerveau à l'Atlas : on plonge dans la lueur, puis l'Atlas prend la place (même eau, même couleur)
-  function plonger(ensuite) {
-    const doux = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!E.ouvert || !E.pret || doux) { ensuite(); return; }
-    if (E.zoom) zoomer(null);
-    const de = E.camera.position.clone();
-    E.vol = { t: 0, duree: 0.7, de, vers: de.clone().multiplyScalar(0.45), cibleDe: E.controles.target.clone(), cibleVers: new T.Vector3() };
-    racine.classList.add('c3d-plonge');
-    setTimeout(() => { ensuite(); setTimeout(() => { E.camera.position.copy(de); racine.classList.remove('c3d-plonge'); }, 400); }, 560);
-  }
 
   function regler(cle, valeur) {
     R = { ...R, [cle]: valeur }; ecrireReglages();

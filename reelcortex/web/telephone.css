@@ -47,7 +47,7 @@
   body.cerveau3d-ouvert .chercher-devant { background: rgba(4, 18, 36, .94); color: #b9cbe2; border-color: rgba(160, 230, 255, .28); }
   body:not(.cerveau3d-ouvert) .chercher-devant { bottom: calc(12px + env(safe-area-inset-bottom)); right: 72px; margin: 0; }  /* graphe : à côté du bouton plein écran */
   body:not(.cerveau3d-ouvert) .legende { bottom: calc(74px + env(safe-area-inset-bottom)); }
-  body:is(.ecrin-ouvert, .recherche-ouverte, .veille, .plein-ecran, .atlas-ouvert, .tableau-ouvert, .c3d-au-zoom) .chercher-devant,
+  body:is(.ecrin-ouvert, .recherche-ouverte, .veille, .plein-ecran, .tableau-ouvert, .c3d-au-zoom) .chercher-devant,
   body:has(.panneau.ouvert) .chercher-devant, body:has(.c3d-zoom) .chercher-devant { display: none; }
   .barre .actions #btn-chercher { display: none; }  /* pas deux fois la même chose */
   body:has(.panneau.ouvert) .bouton-plein { display: none; }  /* il couvrait le bas des listes */
@@ -168,7 +168,7 @@ body:has(.envoi-lien:not([hidden])) .bouton-plein { display: none; }
   border-radius: 14px; background: var(--verre); border: 1px solid var(--bord); box-shadow: var(--ombre); display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
 .invite-copie p { margin: 0; flex: 1 1 230px; font-size: 15px; line-height: 1.35; } .invite-copie .ligne-boutons { display: flex; gap: 8px; margin: 0; }
 .invite-copie .bouton { width: auto; padding: 0 16px; white-space: nowrap; }
-body:is(.ecrin-ouvert, .recherche-ouverte, .veille, .plein-ecran, .atlas-ouvert) .invite-copie, body:not(.cerveau3d-ouvert) .invite-copie { display: none; }
+body:is(.ecrin-ouvert, .recherche-ouverte, .veille, .plein-ecran) .invite-copie, body:not(.cerveau3d-ouvert) .invite-copie { display: none; }
 .pastille-telephone.sans-copie i { background: transparent; box-shadow: none; border: 2px solid var(--texte-doux); }
 /* boutons des boîtes du téléphone (envoi d'un lien, copie) : pleine largeur, jamais écrasés */
 .envoi-lien .ligne-boutons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
@@ -194,7 +194,8 @@ body:is(.ecrin-ouvert, .recherche-ouverte, .veille, .plein-ecran, .atlas-ouvert)
 .pia-vide, .pia-note { color: var(--texte-doux); font-size: .88em; }
 .pia-appli { border: 1px solid var(--bord); border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
 .pia-etat-appli { margin: 4px 0 6px; }
-.pia-modifier { display: block; margin: 12px 0 2px; white-space: normal; }
+.pia-modifier, .pia-organiser, .pia-tous { display: block; margin: 12px 0 2px; white-space: normal; }
+.pia-tous { margin: 2px 0 8px; }
 .mia .bouton { margin: 4px 6px 4px 0; }
 .mia-point { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: #f0b45b; }
 .mia-point.oui { background: #5dd39e; }
