@@ -1,6 +1,6 @@
 """reelcortex : des vidéos courtes vers un cerveau numérique de fiches."""
 
-__version__ = "0.11.37"
+__version__ = "0.11.38"
 
 # Sous Windows : aucun programme lancé (claude, codex, ffmpeg…) n'ouvre de fenêtre de console (TASK-089).
 from . import fenetres as _fenetres  # noqa: E402

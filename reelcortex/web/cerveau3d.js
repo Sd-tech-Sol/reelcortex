@@ -841,7 +841,6 @@
   // s'active un peu, mais pas pareil à chaque fois, il faut que ça soit unique à chaque tâche ». Chacune montre ce que fait le
   // bouton, avec ce que le cerveau a déjà : ses points, ses courants, un petit mouvement. Rien de posé par-dessus.
   const cloche = (x, de, duree) => { const u = (x - de) / duree; return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 2; };
-  const tape = (x, de) => (x < de ? 0 : Math.min(1, (x - de) / 0.07) * Math.exp(-Math.max(0, x - de - 0.07) * 8));
   const relier = (a, b, couleur, duree, force) => { const A = E.regions[a], B = E.regions[b]; if (A && B) eclair(courbe(A.local, B.local), couleur, duree, force); };
   const COUPS = [0, 0.38, 0.76];
   const toucher = (region, force) => (E.regions[region]?.meshes || []).forEach((m) => { const u = m.material.uniforms.uActif; u.value = Math.max(u.value, force); });
@@ -858,21 +857,21 @@
     // Boîte à outils : trois petits coups secs : les outils répondent, et chaque coup fait une onde autour
     boite: { couleur: '#b896ff', gain: 1.7, duree: 1.7, chute: 2.7, point: (p) => { const d = COUPS[Math.floor(p.sort * 2.999)]; return p.outil ? d : p.pres < 0.42 ? d + p.pres * 0.8 : null; },
       courants: (c, f) => { COUPS.forEach((d) => plusTard(d, () => toucher(regionOutils(), 0.55 * f))); ['frontal_moy_L', 'central_L', 'frontal_inf_L'].forEach((r, i) => circuit(r, c, 0.7 * f, COUPS[i], 2)); },
-      geste: (x) => ({ x: 0.045 * COUPS.reduce((s, d) => s + tape(x, d), 0), s: -0.012 * COUPS.reduce((s, d) => s + tape(x, d), 0) }) },
+      geste: (x) => { const coup = COUPS.reduce((s, d) => s + cloche(x, d, 0.42), 0); return { x: 0.055 * coup, s: -0.015 * coup }; } },
     // Évolution : les fiches se rallument dans l'ordre où elles sont arrivées, et le cerveau grandit un peu
     evolution: { couleur: '#6ee7a8', duree: 2.3, chute: 1.5, point: (p) => (p.fiche ? 1.6 * p.rang : null),
       courants: (c, f) => habitees('y').slice(0, 5).forEach((r, i) => plusTard(0.15 + i * 0.28, () => relier('hippocampe', r.nom, c, 0.5, 0.6 * f))),
-      geste: (x) => ({ s: -0.035 * cloche(x, -0.5, 1.2) + 0.035 * cloche(x, 0.7, 1.6) }) },
+      geste: (x) => ({ s: -0.03 * cloche(x, 0, 1.1) + 0.035 * cloche(x, 0.7, 1.6) }) },
     // Auto-amélioration : une double hélice monte, et les deux moitiés s'échangent des courants
     mutations: { couleur: '#ff9fd8', duree: 2.1, chute: 3, point: (p) => { const d = ((p.angle - p.y * Math.PI * 2.4) % Math.PI + Math.PI) % Math.PI; return Math.min(d, Math.PI - d) < 0.42 ? 1.2 * p.y : null; },
       courants: (c, f) => ['temporal', 'frontal_moy', 'parietal'].forEach((r, i) => plusTard(0.1 + i * 0.3, () => { relier(`${r}_L`, `${r}_R`, c, 0.5, 0.75 * f); relier(`${r}_R`, `${r}_L`, '#9fd8ff', 0.5, 0.75 * f); })),
       liens: (x) => 0.8 * cloche(x, 0, 2.1), geste: (x) => ({ y: 0.24 * cloche(x, 0, 2.1), z: 0.03 * Math.sin(x * 3) * cloche(x, 0, 2.1) }) },
     // Réglages : un trait passe de haut en bas, et le cerveau tourne par crans, comme un bouton qu'on ajuste
     reglages: { couleur: '#b9c7ff', duree: 1.7, chute: 7, point: (p) => 1.15 * (1 - p.y),
-      courants: () => {}, geste: (x) => ({ y: 0.075 * Math.min(2, [0.15, 0.45].reduce((s, d) => s + T.MathUtils.smoothstep(x, d, d + 0.1), 0)) * (1 - T.MathUtils.smoothstep(x, 0.95, 1.6)) }) },
+      courants: () => {}, geste: (x) => ({ y: 0.075 * [0.02, 0.48].reduce((s, d) => s + T.MathUtils.smoothstep(x, d, d + 0.34), 0) * (1 - T.MathUtils.smoothstep(x, 1, 1.7)) }) },
     // Plus : trois points, l'un après l'autre
     plus: { couleur: '#e6f4ff', gain: 1.35, duree: 1.5, chute: 3.6, point: (p) => { for (let i = 0; i < 3; i++) { const d = Math.hypot(p.x - (0.22 + i * 0.28), (p.y - 0.5) * 0.8); if (d < (i === 1 ? 0.19 : 0.12)) return i * 0.3 + d * 0.8; } return null; },
-      courants: (c, f) => plusTard(0.3, () => toucher('hippocampe', 0.8 * f)), geste: (x) => ({ z: 0.03 * (cloche(x, 0, 0.5) - cloche(x, 0.56, 0.5)) }) },
+      courants: (c, f) => plusTard(0.3, () => toucher('hippocampe', 0.8 * f)), geste: (x) => ({ z: 0.036 * Math.sin(x * Math.PI * 2 / 1.5) * cloche(x, -0.3, 2.1) }) },
   };
   // les régions qui ont des fiches, de gauche à droite (ou de bas en haut)
   const habitees = (axe = 'x') => [...new Set(E.categories.map((c) => c.region))].map((r) => E.regions[r]).filter((r) => r && r.categories.length).sort((a, b) => a.local[axe] - b.local[axe]);
@@ -898,26 +897,70 @@
   function reagir(cle, survol = false) {
     const r = REACTIONS[cle], f = Math.min(1.5, eq('reactions'));
     if (!r || !f || !E.pret || !E.ouvert || E.intro || E.zoom || !E.attEveil || document.body.classList.contains('veille')) return false;
-    if (E.reaction && E.reaction.cle === cle && E.temps - E.reaction.t0 < (survol ? r.duree + 1.5 : r.duree)) return true;
-    const t0 = E.temps; E.reaction = { cle, r, f, t0 }; E.vifJusqua = performance.now() + r.duree * 1000;
+    const avant = E.reaction;
+    if (avant && avant.suite === cle) return true;
+    if (avant && avant.suite && avant.cle === cle) { avant.suite = null; avant.sort = null; E.matN.uniforms.uEveilF.value = avant.f * (avant.r.gain || 1); return true; }  // revenu au premier à temps
+    if (avant && !avant.suite && avant.cle === cle && E.temps - avant.t0 < (survol ? r.duree + 1.5 : r.duree)) return true;
+    if (avant && avant.cle !== cle && E.temps - avant.t0 > 0.05 && E.temps - avant.t0 < avant.r.duree) {  // la lueur d'avant s'efface d'abord (un dixième de seconde)
+      avant.suite = cle; if (avant.sort == null) avant.sort = E.temps; relancer(); return true;
+    }
+    return commencer(cle, r, f);
+  }
+  function commencer(cle, r, f) {
+    const t0 = E.temps; E.reaction = { cle, r, f, t0 }; E.vifJusqua = performance.now() + (r.duree + 1) * 1000;
     const a = E.attEveil.array; reperes().forEach((p, i) => { const d = r.point(p); a[i] = d == null ? -1e4 : t0 + d; }); E.attEveil.needsUpdate = true;
     const u = E.matN.uniforms; u.uEveilC.value.set(r.couleur); u.uEveilF.value = f * (r.gain || 1); u.uEveilV.value = r.chute;
     r.courants(r.couleur, Math.min(1, f)); impulsionOption(cle); relancer();
     return true;
   }
-  const RIEN = { x: 0, y: 0, z: 0, s: 0 };
-  function gesteDuMoment(t) {  // le petit mouvement de la réaction, ajouté à celui du cerveau; toujours zéro à la fin
-    const e = E.reaction; if (!e) return RIEN;
-    const x = t - e.t0, fin = x > e.r.duree + 0.5 || E.zoom || E.intro || !E.matN;
+  // OWNER (TASK-152) : « c'est saccadé… on veut ça fluide ». Passer d'un bouton à l'autre coupait le mouvement d'avant net : treize
+  // degrés en une image. Le cerveau ne saute plus jamais vers un geste : il y va comme tiré par un ressort amorti, qui garde son
+  // élan quand le geste change. Calcul exact : même résultat à 30, 60 ou 240 images par seconde, et jamais de dépassement fou.
+  const VIF = 13;
+  function ressort(p, cle, cible, force, dt) {
+    const d = (p[cle] || 0) - cible, v = (p.v[cle] || 0), c = v + force * d, e = Math.exp(-force * dt);
+    p[cle] = cible + (d + c * dt) * e; p.v[cle] = (v - force * c * dt) * e;
+    return p[cle];
+  }
+  const pose = () => ({ x: 0, y: 0, z: 0, s: 0, ombre: 0, fils: 0, v: {} });
+  const suivreGeste = (p, r, x, f, dt) => { const g = r ? r.geste(x) : {}; ['x', 'y', 'z', 's'].forEach((k) => ressort(p, k, (g[k] || 0) * f, VIF, dt)); return p; };
+  /** Le petit mouvement de la réaction, ajouté à celui du cerveau; revient toujours exactement à zéro. */
+  function gesteDuMoment(t, dt) {
+    const p = (E.pose ||= pose());
+    let e = E.reaction;
+    if (e && e.suite) {  // un autre bouton : la lueur d'avant s'éteint en un dixième de seconde, puis la suivante part
+      const reste = 1 - (t - e.sort) / 0.1;
+      if (reste > 0) E.matN.uniforms.uEveilF.value = e.f * (e.r.gain || 1) * reste;
+      else { commencer(e.suite, REACTIONS[e.suite], e.f); e = E.reaction; }
+    }
+    const ailleurs = E.zoom || E.intro || !E.matN;  // entré dans une région : la lumière est rendue tout de suite, le geste finit en douceur
+    if (e && (t - e.t0 > e.r.duree + 0.5 || ailleurs)) e = E.reaction = null;
+    if (!e && !E.poseVive) return p;
+    if (ailleurs && (p.ombre || p.fils)) { p.ombre = p.fils = p.v.ombre = p.v.fils = 0; if (E.matN) E.matN.uniforms.uEveilE.value = 0; reglerLumiere(); }
+    const x = e ? t - e.t0 : 0, calme = sansMouvement();
+    suivreGeste(p, e && !calme ? e.r : null, x, e ? e.f : 0, dt);
     // ce qui ne réagit pas baisse, puis revient : points (dans le dessin), peau, fils
-    const ombre = fin ? 0 : T.MathUtils.smoothstep(x, 0, 0.24) * (1 - T.MathUtils.smoothstep(x, e.r.duree - 0.5, e.r.duree + 0.5)) * Math.min(1, e.f);
-    if (E.matN) E.matN.uniforms.uEveilE.value = ombre;
-    if (fin) { E.reaction = null; reglerLumiere(); return RIEN; }
+    const ombre = Math.max(0, ressort(p, 'ombre', e ? (1 - T.MathUtils.smoothstep(x, e.r.duree - 0.5, e.r.duree + 0.3)) * Math.min(1, e.f) : 0, VIF, dt));
+    const fils = ressort(p, 'fils', e ? (e.r.liens ? e.r.liens(x) * e.f : -0.4 * ombre) : 0, VIF, dt);
+    E.poseVive = true;
+    if (!e && ['x', 'y', 'z', 's', 'ombre', 'fils'].every((k) => Math.abs(p[k]) < 2e-4 && Math.abs(p.v[k] || 0) < 2e-3)) {  // arrivé : exactement à sa place
+      E.pose = null; E.poseVive = false; if (E.matN) E.matN.uniforms.uEveilE.value = 0; reglerLumiere(); return pose();
+    }
+    if (ailleurs) return p;
+    E.matN.uniforms.uEveilE.value = ombre;
     E.actifs.forEach((m) => { m.uniforms.uVoile.value = E.peauVue * (1 - 0.24 * ombre); });
-    if (E.liens) E.liens.material.opacity = Math.min(1, E.liens.userData.opacite * (e.r.liens ? 1 + e.r.liens(x) * e.f : 1 - 0.4 * ombre));
+    if (E.liens) E.liens.material.opacity = Math.max(0, Math.min(1, E.liens.userData.opacite * (1 + fils)));
     if (E.dendrites) E.dendrites.material.opacity = E.dendrites.userData.opacite * (1 - 0.3 * ombre);
-    if (sansMouvement()) return RIEN;
-    const g = e.r.geste(x); return { x: (g.x || 0) * e.f, y: (g.y || 0) * e.f, z: (g.z || 0) * e.f, s: (g.s || 0) * e.f };
+    return p;
+  }
+  /** Pour les essais : le mouvement image par image d'une suite de boutons ([[seconde, bouton]…]), sans rien dessiner. */
+  function trajet(suite, duree, images = 60) {
+    const p = pose(), l = []; let r = null, t0 = 0, i = 0;
+    for (let n = 0; n <= duree * images; n++) {
+      const t = n / images; while (i < suite.length && suite[i][0] <= t) { r = REACTIONS[suite[i][1]]; t0 = suite[i][0]; i++; }
+      suivreGeste(p, r && t - t0 <= r.duree + 0.5 ? r : null, t - t0, 1, 1 / images); l.push([p.x, p.y, p.z, p.s]);
+    }
+    return l;
   }
   function eveilOption(cle) {
     if (!E.pret || !E.ouvert) return null;
@@ -1306,10 +1349,10 @@
       E.pouls.forEach((p) => { const x = t - p.t0; if (x >= 0) pouls += p.a * (x < 0.06 ? x / 0.06 : Math.exp(-(x - 0.06) * 9)); });
     }
     E.poulsValeur = pouls = Math.min(1.3, pouls) * force * Math.min(1.5, eq('mouvement'));
-    const geste = gesteDuMoment(t);
+    const geste = gesteDuMoment(t, dt);
     if (E.cerveau && !E.intro) {
       // une vitre ouverte : le cerveau recule de 10 % (profondeur), en douceur, et revient quand elle se ferme
-      E.reculV = (E.reculV || 0) + ((E.recul || 0) - (E.reculV || 0)) * (1 - Math.exp(-dt * 5));
+      E.reculV = ressort(E.elan ||= { v: {} }, 'recul', E.recul || 0, 6.5, dt);  // part et s'arrête en douceur
       const base = E.echelle * (0.84 + 0.16 * (E.maturite || 0.5)) * (1 - 0.1 * E.reculV), k = (1 + pouls * 0.045 + battement * 0.006) * (1 + geste.s);
       E.cerveau.scale.set(base * k, base * (1 + (k - 1) * 0.85), base * k);  // un peu plus en largeur : il se gonfle
     }
@@ -1589,6 +1632,6 @@
     sortirDuZoom: () => { if (!E.ouvert || !E.zoom) return false; zoomer(null); return true; },
     zoome: () => !!(E.ouvert && E.zoom),
     reculer: (oui) => { E.recul = oui ? 1 : 0; },
-    _essai: { mesurer, qualite: niveauDetails, circuit: (r, f) => circuit(r, th().bord, f || 1), allumer: (r, f) => allumer(r, f || 1), aleatoire: () => aleatoire() },  // pour les tests
+    _essai: { mesurer, qualite: niveauDetails, circuit: (r, f) => circuit(r, th().bord, f || 1), allumer: (r, f) => allumer(r, f || 1), aleatoire: () => aleatoire(), trajet },  // pour les tests
   };
 })();

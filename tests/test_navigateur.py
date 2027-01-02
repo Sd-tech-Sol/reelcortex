@@ -395,9 +395,37 @@ def test_la_reaction_finit_et_rend_le_cerveau_intact(navigateur, pc):
     avant = g.evaluate(lire)
     g.evaluate("S2BCerveau3D.reagir('mutations')")
     _attendre(g, "S2BCerveau3D._etat().matN.uniforms.uEveilE.value > 0.5")
-    _attendre(g, "S2BCerveau3D._etat().reaction === null", 90)
+    _attendre(g, "S2BCerveau3D._etat().reaction === null && !S2BCerveau3D._etat().poseVive", 90)
     g.wait_for_timeout(400)
     assert g.evaluate(lire) == avant and not g.erreurs
+
+
+def test_le_cerveau_glisse_et_ne_saute_jamais(navigateur, pc):
+    """TASK-152, OWNER : « c'est saccadé… on veut ça fluide ». Avant : 13 degrés en une image d'un bouton à l'autre, 3,35 % au départ d'Évolution."""
+    g = _cerveau(navigateur, pc)
+    lire = """(suite) => { const l = S2BCerveau3D._essai.trajet(suite, 6), u = [57.2958, 57.2958, 57.2958, 100]; let pas = 0, ampleur = 0;
+      l.forEach((p, i) => p.forEach((v, k) => { ampleur = Math.max(ampleur, Math.abs(v * u[k])); if (i) pas = Math.max(pas, Math.abs(v - l[i - 1][k]) * u[k]); }));
+      return { pas, ampleur, fin: Math.max(...l.at(-1).map(Math.abs)) }; }"""
+    for cle in g.evaluate("S2BCerveau3D.reactions()"):
+        r = g.evaluate(lire, [[0, cle]])
+        assert r["pas"] < 0.7 and r["ampleur"] > 1 and r["fin"] < 1e-4, (cle, r)  # doux, mais on le voit encore
+    r = g.evaluate(lire, [[0, "mutations"], [0.9, "reglages"], [1.15, "evolution"], [1.5, "fiches"], [2.4, "boite"]])
+    assert r["pas"] < 1.1 and r["fin"] < 1e-4, r
+    # le même mouvement, peu importe la vitesse de l'écran
+    a, b = (g.evaluate("(n) => S2BCerveau3D._essai.trajet([[0, 'fiches']], 2, n).filter((_, i) => i % (n / 30) === 0).map((p) => p[1])", n) for n in (30, 240))
+    assert max(abs(x - y) for x, y in zip(a, b)) < 0.03
+
+
+def test_changer_de_bouton_en_plein_mouvement(navigateur, pc):
+    g = _cerveau(navigateur, pc)
+    _attendre(g, "!S2BCerveau3D._etat().naissance && !S2BCerveau3D._etat().intro", 60)
+    g.evaluate("S2BCerveau3D.reagir('mutations')")
+    _attendre(g, "S2BCerveau3D._etat().matN.uniforms.uEveilE.value > 0.5")
+    assert g.evaluate("S2BCerveau3D.reagir('reglages') && S2BCerveau3D._etat().reaction.suite") == "reglages"  # la lueur s'efface d'abord
+    _attendre(g, "(S2BCerveau3D._etat().reaction || {}).cle === 'reglages'")
+    assert g.evaluate("Math.abs(S2BCerveau3D._etat().pose.y)") > 0.01  # le mouvement d'avant continue, il n'est pas coupé
+    _attendre(g, "!S2BCerveau3D._etat().reaction && !S2BCerveau3D._etat().poseVive", 90)
+    assert g.evaluate("S2BCerveau3D._etat().matN.uniforms.uEveilE.value") == 0 and not g.erreurs
 
 
 def test_la_fenetre_s_ouvre_apres_la_reaction(navigateur, pc):
@@ -410,6 +438,19 @@ def test_la_fenetre_s_ouvre_apres_la_reaction(navigateur, pc):
     g.evaluate("document.querySelector('.c3d-option[data-cle=evolution]').click()")
     assert g.evaluate("document.querySelector('#panneau-evolution').classList.contains('ouvert')")
     assert not g.erreurs
+
+
+def test_fiches_s_ouvre_par_petits_paquets(navigateur, tmp_path):
+    """TASK-152 : 120 cartes d'un coup figeaient le cerveau pendant que la vitre s'ouvre."""
+    a = Appareil(tmp_path / "gros", "PC", n=150)
+    try:
+        g = _cerveau(navigateur, a)
+        cartes = "document.querySelectorAll('.ecrin-galerie .ecrin-grille:not(.ecrin-moins) .ecrin-carte').length"
+        assert g.evaluate(f"(() => {{ S2BEcrins.fiches('fiches'); return {cartes}; }})()") == 24
+        _attendre(g, f"{cartes} === 120", 40)
+        assert "30" in g.inner_text(".ecrin-suite") and not g.erreurs
+    finally:
+        a.fermer()
 
 
 def test_deux_clics_rapides_n_ouvrent_que_le_dernier(navigateur, pc):

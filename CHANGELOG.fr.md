@@ -11,6 +11,14 @@ de cerveau et tes réglages sont toujours gardés.
 
 ## [Unreleased]
 
+## [0.11.38] - 2027-01-01
+
+### Corrections
+
+- **Le cerveau bouge en douceur.** Passer d'un bouton à l'autre coupait le mouvement net, et le cerveau sautait jusqu'à 13 degrés en une seule image. Maintenant il
+  glisse d'un mouvement à l'autre. Les sept réactions et le recul derrière une fenêtre partent et s'arrêtent doucement.
+- Ouvrir *Fiches* ne fige plus le cerveau un instant : les cartes arrivent par petits paquets.
+
 ## [0.11.37] - 2027-01-01
 
 ### Ajouts

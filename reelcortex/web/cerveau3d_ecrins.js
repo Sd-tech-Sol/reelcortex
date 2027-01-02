@@ -319,8 +319,15 @@
       grille.append(...lot.map((f) => carte(f, couleur.get(f.categorie), dom ? f.sous_categorie || nomDom : libelle.get(f.categorie))));
       suite.hidden = montrees >= liste.length; suite.textContent = _t('Voir plus ({0} restantes)', liste.length - montrees);
     }
+    let lot = 0;
     function montrer(l, n) {
-      liste = l; montrees = 0; grille.replaceChildren(); ajouter(n || LOT);
+      liste = l; montrees = 0; grille.replaceChildren();
+      // les premières cartes tout de suite, les autres par petits paquets entre deux images : dessinées d'un coup, elles
+      // figeaient le cerveau une centaine de millisecondes pendant que la vitre s'ouvre (TASK-152)
+      const voulu = Math.min(n || LOT, l.length), moi = ++lot, calme = window.requestIdleCallback || ((f) => setTimeout(f, 60));
+      ajouter(n ? voulu : Math.min(voulu, 24));
+      const suivre = () => { if (moi !== lot || !grille.isConnected || montrees >= voulu) return; ajouter(Math.min(12, voulu - montrees)); calme(suivre, { timeout: 400 }); };
+      if (montrees < voulu) { suite.hidden = true; setTimeout(suivre, 700); }
       const q = filtre.texte.trim(), mots = normal(q).split(/\s+/).filter(Boolean);
       domaines.hidden = !!q; sousTitre.hidden = !!dom && !q;
       sousTitre.textContent = q ? _t('Résultats') : _t('Les plus récentes');

@@ -11,6 +11,14 @@ are always kept.
 
 ## [Unreleased]
 
+## [0.11.38] - 2027-01-01
+
+### Fixed
+
+- **The brain moves smoothly.** Going from one button to the next used to cut the movement short, and the brain jumped by up to 13 degrees in a single image. It now
+  glides from one movement to the next. The seven reactions and the step back behind a window start and stop gently.
+- Opening *Notes* no longer freezes the brain for a moment: the cards arrive in small batches.
+
 ## [0.11.37] - 2027-01-01
 
 ### Added
